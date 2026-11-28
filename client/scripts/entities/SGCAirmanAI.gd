@@ -1369,16 +1369,18 @@ func _find_available_turret() -> DeployableTurret:
 			if not candidates.has(t):
 				candidates.append(t)
 
-	# Named bunker geometry turrets
-	var west: DeployableTurret = MissionWorld.find(self, "TurretWest") as DeployableTurret
-	if west != null and is_instance_valid(west) and west.mounted_player == null and not candidates.has(west):
-		candidates.append(west)
-	var east: DeployableTurret = MissionWorld.find(self, "TurretEast") as DeployableTurret
-	if east != null and is_instance_valid(east) and east.mounted_player == null and not candidates.has(east):
-		candidates.append(east)
-	var hallway: DeployableTurret = MissionWorld.find(self, "FixedTurretHallway") as DeployableTurret
-	if hallway != null and is_instance_valid(hallway) and hallway.mounted_player == null and not candidates.has(hallway):
-		candidates.append(hallway)
+	# Named bunker geometry turrets (O(1) direct paths inside SGC world)
+	var world: Node = MissionWorld.of(self)
+	if world != null and world.is_in_group(MissionWorld.GROUP):
+		for rel_path: String in ["BunkerGeometry/TurretWest", "BunkerGeometry/TurretEast", "FallbackHallway/FixedTurretHallway"]:
+			var named_turret := world.get_node_or_null(rel_path) as DeployableTurret
+			if named_turret != null and is_instance_valid(named_turret) and named_turret.mounted_player == null and not candidates.has(named_turret):
+				candidates.append(named_turret)
+	else:
+		for t_name: String in ["TurretWest", "TurretEast", "FixedTurretHallway"]:
+			var named_turret := MissionWorld.find(self, t_name) as DeployableTurret
+			if named_turret != null and is_instance_valid(named_turret) and named_turret.mounted_player == null and not candidates.has(named_turret):
+				candidates.append(named_turret)
 
 	var nearest: DeployableTurret = null
 	var min_d: float = 999999.0

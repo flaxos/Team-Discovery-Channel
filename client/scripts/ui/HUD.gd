@@ -91,6 +91,9 @@ var crosshair_color: Color = Color(0.2, 0.95, 1.0, 0.9)
 var crosshair_shadow_color: Color = Color(0.0, 0.0, 0.0, 0.6)
 var current_bound_weapon: WeaponBase = null
 var heat_pulse_time: float = 0.0
+var _prompt_poll_timer: float = 0.0
+var _last_ammo_color: Color = Color(-1.0, -1.0, -1.0, -1.0)
+var _heat_fill_stylebox: StyleBoxFlat = null
 
 
 func _ready() -> void:
@@ -510,25 +513,29 @@ func bind_local_player(player: PlayerController3D) -> void:
 
 func _process(delta: float) -> void:
 	if ammo_share_label != null:
-		var prompt := ""
-		if is_instance_valid(local_player) and not is_mission_ended:
-			var ammo_prompt: String = local_player.ammo_share_prompt()
-			var aid_prompt: String = local_player.field_aid_prompt()
-			if not ammo_prompt.is_empty() and not aid_prompt.is_empty():
-				if ammo_prompt.begins_with("[") and aid_prompt.begins_with("["):
-					prompt = ammo_prompt + "  |  " + aid_prompt
-				elif aid_prompt.begins_with("["):
+		_prompt_poll_timer -= delta
+		if _prompt_poll_timer <= 0.0 or delta <= 0.0:
+			_prompt_poll_timer = 0.065
+			var prompt := ""
+			if is_instance_valid(local_player) and not is_mission_ended:
+				var ammo_prompt: String = local_player.ammo_share_prompt()
+				var aid_prompt: String = local_player.field_aid_prompt()
+				if not ammo_prompt.is_empty() and not aid_prompt.is_empty():
+					if ammo_prompt.begins_with("[") and aid_prompt.begins_with("["):
+						prompt = ammo_prompt + "  |  " + aid_prompt
+					elif aid_prompt.begins_with("["):
+						prompt = aid_prompt
+					else:
+						prompt = ammo_prompt
+				elif not ammo_prompt.is_empty():
+					prompt = ammo_prompt
+				elif not aid_prompt.is_empty():
 					prompt = aid_prompt
 				else:
-					prompt = ammo_prompt
-			elif not ammo_prompt.is_empty():
-				prompt = ammo_prompt
-			elif not aid_prompt.is_empty():
-				prompt = aid_prompt
-			else:
-				prompt = local_player.close_quarters_prompt()
-		ammo_share_label.text = prompt
-		ammo_share_label.visible = not prompt.is_empty()
+					prompt = local_player.close_quarters_prompt()
+			if ammo_share_label.text != prompt:
+				ammo_share_label.text = prompt
+			ammo_share_label.visible = not prompt.is_empty()
 	if not is_mission_ended:
 		mission_seconds += delta
 	heat_pulse_time += delta * 6.0
@@ -628,16 +635,22 @@ func _update_weapon_display() -> void:
 			heat_container.visible = true
 		_bind_energy_weapon(weapon)
 		_update_heat_gauge(weapon)
+		var target_col: Color
 		if weapon.is_overheated:
 			ammo_label.text = "VENTING..."
-			ammo_label.add_theme_color_override("font_color", Color(1.0, 0.2, 0.2))
+			target_col = Color(1.0, 0.2, 0.2)
 		else:
 			ammo_label.text = "%d%% HEAT" % int(weapon.current_heat)
-			ammo_label.add_theme_color_override("font_color", Color(1.0, 0.75, 0.2) if (weapon.is_plasma or weapon.weapon_id == "staff_weapon") else Color(0.3, 0.85, 1.0))
+			target_col = Color(1.0, 0.75, 0.2) if (weapon.is_plasma or weapon.weapon_id == "staff_weapon") else Color(0.3, 0.85, 1.0)
+		if target_col != _last_ammo_color:
+			_last_ammo_color = target_col
+			ammo_label.add_theme_color_override("font_color", target_col)
 	else:
 		if heat_container != null:
 			heat_container.visible = false
-		ammo_label.add_theme_color_override("font_color", Color.WHITE)
+		if _last_ammo_color != Color.WHITE:
+			_last_ammo_color = Color.WHITE
+			ammo_label.add_theme_color_override("font_color", Color.WHITE)
 		if weapon.is_reloading:
 			ammo_label.text = "RELOADING..."
 		else:
@@ -756,28 +769,27 @@ func _apply_heat_state(cur_heat: float, overheated: bool, weapon: WeaponBase) ->
 		heat_bar.value = cur_heat
 
 		# Authentic orange (Staff) or blue (Zat) heat meter
-		var fill_sb: StyleBoxFlat = null
-		if heat_bar.has_theme_stylebox_override("fill"):
-			fill_sb = heat_bar.get_theme_stylebox("fill") as StyleBoxFlat
-		elif heat_bar.has_theme_stylebox("fill"):
-			fill_sb = heat_bar.get_theme_stylebox("fill").duplicate() as StyleBoxFlat
-		if fill_sb == null:
-			fill_sb = StyleBoxFlat.new()
-			fill_sb.corner_radius_top_left = 4
-			fill_sb.corner_radius_top_right = 4
-			fill_sb.corner_radius_bottom_right = 4
-			fill_sb.corner_radius_bottom_left = 4
+		if _heat_fill_stylebox == null:
+			if heat_bar.has_theme_stylebox_override("fill"):
+				_heat_fill_stylebox = heat_bar.get_theme_stylebox("fill") as StyleBoxFlat
+			elif heat_bar.has_theme_stylebox("fill"):
+				_heat_fill_stylebox = heat_bar.get_theme_stylebox("fill").duplicate() as StyleBoxFlat
+			if _heat_fill_stylebox == null:
+				_heat_fill_stylebox = StyleBoxFlat.new()
+				_heat_fill_stylebox.corner_radius_top_left = 4
+				_heat_fill_stylebox.corner_radius_top_right = 4
+				_heat_fill_stylebox.corner_radius_bottom_right = 4
+				_heat_fill_stylebox.corner_radius_bottom_left = 4
+			heat_bar.add_theme_stylebox_override("fill", _heat_fill_stylebox)
 
 		if weapon.is_zat or weapon.weapon_id == "zat":
 			# Electric Goa'uld blue arc
 			var base_blue := Color(0.2, 0.75, 1.0, 1.0)
-			fill_sb.bg_color = base_blue.lerp(Color(0.55, 0.35, 1.0, 1.0), cur_heat / 100.0)
+			_heat_fill_stylebox.bg_color = base_blue.lerp(Color(0.55, 0.35, 1.0, 1.0), cur_heat / 100.0)
 		else:
 			# Liquid Naquadah fiery orange plasma
 			var base_orange := Color(1.0, 0.55, 0.1, 1.0)
-			fill_sb.bg_color = base_orange.lerp(Color(1.0, 0.2, 0.08, 1.0), cur_heat / 100.0)
-
-		heat_bar.add_theme_stylebox_override("fill", fill_sb)
+			_heat_fill_stylebox.bg_color = base_orange.lerp(Color(1.0, 0.2, 0.08, 1.0), cur_heat / 100.0)
 
 	if heat_label != null:
 		heat_label.text = "HEAT: %d%%" % int(cur_heat)

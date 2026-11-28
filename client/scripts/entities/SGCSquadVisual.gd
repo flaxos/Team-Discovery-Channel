@@ -166,7 +166,7 @@ func attach_chest_kit(scene: PackedScene, label: StringName) -> BoneAttachment3D
 
 func _process(delta: float) -> void:
 	var health := player.health_component
-	if health == null or health.is_vaporized:
+	if health == null or health.is_vaporized or not is_visible_in_tree():
 		return
 	var shifting_vertically := sample_motion(delta, player.base_speed * player.sprint_multiplier)
 	var moving := ground_speed > 0.22
