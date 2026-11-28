@@ -69,7 +69,7 @@ func fit_underlayer() -> bool:
 
 
 func _process(delta: float) -> void:
-	if health.is_vaporized:
+	if health.is_vaporized or not is_visible_in_tree():
 		return
 	var shifting_vertically := sample_motion(delta, guard.combat_run_speed)
 	var moving := ground_speed > 0.22

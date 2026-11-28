@@ -615,10 +615,17 @@ func _nearby_npcs(here: Vector3) -> Array[CharacterBody3D]:
 	if actor == null or not is_instance_valid(actor) or not actor.is_inside_tree():
 		return result
 	var containers: Array[Node] = []
-	for group_name: String in ["Enemies", "Allies"]:
-		var found := MissionWorld.find(actor, group_name)
-		if found != null and not containers.has(found):
-			containers.append(found)
+	var world := MissionWorld.of(actor)
+	if world != null and world.is_in_group(MissionWorld.GROUP):
+		for group_name: String in ["Enemies", "Allies"]:
+			var found := world.get_node_or_null(group_name)
+			if found != null and not containers.has(found):
+				containers.append(found)
+	else:
+		for group_name: String in ["Enemies", "Allies"]:
+			var found := MissionWorld.find(actor, group_name)
+			if found != null and not containers.has(found):
+				containers.append(found)
 	var parent := actor.get_parent()
 	if parent != null and not containers.has(parent):
 		containers.append(parent)
@@ -642,12 +649,18 @@ func _nearby_npcs(here: Vector3) -> Array[CharacterBody3D]:
 
 
 func _avoid_corridor_npc(here: Vector3, target: Vector3) -> Vector3:
+	return _avoid_corridor_npc_with(here, target, _nearby_npcs(here))
+
+
+func _avoid_corridor_npc_with(here: Vector3, target: Vector3, nearby: Array[CharacterBody3D]) -> Vector3:
 	var to_next := Vector3(target.x - here.x, 0.0, target.z - here.z)
 	if to_next.length_squared() < 0.0001:
 		return target
+	if nearby.is_empty():
+		return target
 	var dir := to_next.normalized()
 	var right := dir.cross(Vector3.UP).normalized()
-	for other in _nearby_npcs(here):
+	for other in nearby:
 		var rel := Vector3(other.global_position.x - here.x, 0.0, other.global_position.z - here.z)
 		var dist := rel.length()
 		if dist > 3.0:
@@ -742,8 +755,10 @@ func next_position(goal: Vector3, delta: float = 1.0 / 60.0) -> Vector3:
 			_plan(goal)
 			if status != "moving":
 				return here
+	var nearby := _nearby_npcs(here)
 	var look_point := points[min(index + 1, points.size() - 1)] if index < points.size() - 1 and Vector2(points[index].x - here.x, points[index].z - here.z).length() < 0.9 else points[index]
-	var avoiding := _avoid_corridor_npc(here, look_point) != look_point
+	var look_avoided := _avoid_corridor_npc_with(here, look_point, nearby)
+	var avoiding := look_avoided != look_point
 	while index < points.size() - 1:
 		var offset := points[index] - here
 		var reach := 0.55 if avoiding else 0.25
@@ -765,4 +780,6 @@ func next_position(goal: Vector3, delta: float = 1.0 / 60.0) -> Vector3:
 				status = "waiting_for_door"
 				return here
 	status = "moving"
-	return _avoid_corridor_npc(here, points[index])
+	if points[index] == look_point:
+		return look_avoided
+	return _avoid_corridor_npc_with(here, points[index], nearby)

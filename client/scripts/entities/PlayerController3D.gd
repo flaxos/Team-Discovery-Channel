@@ -136,6 +136,15 @@ const ADS_ZOOM_STEP: float = 0.15 # Distance step per mouse wheel notch in ADS
 # Sprint 19: Dynamic Proximity Transparency / Fade on Player Model
 var original_visual_materials: Dictionary = {}
 var current_player_alpha: float = 1.0
+var _player_fade_active: bool = false
+var _fade_material_cache: Dictionary = {}
+var _last_occlusion_cam_pos: Vector3 = Vector3.INF
+var _last_occlusion_target_pos: Vector3 = Vector3.INF
+var _occlusion_poll_timer: float = 0.0
+var _last_cover_check_pos: Vector3 = Vector3.INF
+var _last_cover_check_yaw: float = INF
+var _cover_check_timer: float = 0.0
+var _cached_near_cover: bool = false
 
 # Windowed Mode Mouse Cursor Confinement (Captured in gameplay)
 var is_window_focused: bool = true
@@ -235,6 +244,7 @@ func _exit_tree() -> void:
 	close_squad_command_wheel()
 	_restore_all_occluded_nodes()
 	_restore_visual_materials()
+	_fade_material_cache.clear()
 
 
 func _ready() -> void:
@@ -309,7 +319,11 @@ func _is_ui_modal_open() -> bool:
 		var km: Control = hud.get("keybindings_modal") as Control
 		if km != null and km.visible:
 			return true
-	var standalone_km := MissionWorld.find(self, "KeybindingsModal") as Control
+		return false
+	var world := MissionWorld.of(self)
+	var standalone_km := world.get_node_or_null("KeybindingsModal") as Control if world != null else null
+	if standalone_km == null:
+		standalone_km = MissionWorld.find(self, "KeybindingsModal") as Control
 	if standalone_km != null and standalone_km.visible:
 		return true
 	return false
@@ -708,13 +722,28 @@ func _physics_process(delta: float) -> void:
 	# Process reviving nearby downed teammates while holding interact
 	_process_revive(delta)
 
-	# Process Iris servo repair channeling
-	var iris_servo := MissionWorld.find(self, "IrisServoHousing") as IrisServoHousingScript
+	# Process Iris servo repair channeling (direct child of GateRoom when present; O(1) when absent offworld)
+	var active_world := MissionWorld.of(self)
+	var in_world := active_world != null and active_world.is_in_group(MissionWorld.GROUP)
+	var iris_servo := (
+		active_world.get_node_or_null("IrisServoHousing")
+		if in_world
+		else MissionWorld.find(self, "IrisServoHousing")
+	) as IrisServoHousingScript
 	if iris_servo != null and iris_servo.is_repairing and iris_servo.repairer_player == self:
 		iris_servo.update_repair(delta)
 
-	# Process SGC Dialing console patch upload channeling
-	var sgc_console := MissionWorld.find(self, "SGCDialingConsole") as SGCDialingConsoleScript
+	# Process SGC Dialing console patch upload & active dialing (uses GateRoom's cached dialing_console when in a world)
+	var dhd: DHDDialer = null
+	if in_world:
+		dhd = active_world.get(&"dialing_console") as DHDDialer
+	else:
+		dhd = MissionWorld.find(self, "SGCDialingConsole") as DHDDialer
+		if dhd == null:
+			dhd = MissionWorld.find(self, "DHDConsole") as DHDDialer
+		if dhd == null:
+			dhd = MissionWorld.find(self, "DHD") as DHDDialer
+	var sgc_console := dhd as SGCDialingConsoleScript
 	if sgc_console != null and sgc_console.is_uploading_patch and sgc_console.uploader_player == self:
 		if sgc_console.update_upload(delta):
 			is_carrying_patch_rom = false
@@ -727,11 +756,6 @@ func _physics_process(delta: float) -> void:
 		return
 
 	# If actively dialing SGC console or DHD console, route directional inputs to glyph entries
-	var dhd := MissionWorld.find(self, "SGCDialingConsole") as DHDDialer
-	if dhd == null:
-		dhd = MissionWorld.find(self, "DHDConsole") as DHDDialer
-	if dhd == null:
-		dhd = MissionWorld.find(self, "DHD") as DHDDialer
 	if dhd != null and dhd.active_dialer == self:
 		if Input.is_action_just_pressed("move_up"):
 			dhd.input_glyph("UP")
@@ -838,11 +862,10 @@ func _update_camera_and_occlusion(delta: float) -> void:
 		return
 
 	# Level 27 Complex remains visible so Observation Lounge overlooks the Gate Room
-	var l27_node: Node3D = null
-	if get_tree() != null and get_tree().current_scene != null:
+	var l27_world := MissionWorld.of(self)
+	var l27_node: Node3D = l27_world.get_node_or_null("Level27Complex") as Node3D if l27_world != null else null
+	if l27_node == null and get_tree() != null and get_tree().current_scene != null:
 		l27_node = get_tree().current_scene.get_node_or_null("Level27Complex") as Node3D
-	if l27_node == null and get_tree() != null and get_tree().root != null:
-		l27_node = MissionWorld.find(self, "Level27Complex") as Node3D
 	if l27_node != null and not l27_node.visible:
 		l27_node.visible = true
 
@@ -895,10 +918,10 @@ func _update_camera_and_occlusion(delta: float) -> void:
 	_update_proximity_fade(delta)
 
 	# 4. Dynamic Wall & Structure Occlusion Fade
-	_update_wall_occlusion()
+	_update_wall_occlusion(delta)
 
 
-func _update_wall_occlusion() -> void:
+func _update_wall_occlusion(delta: float = 0.0) -> void:
 	if camera == null or not is_inside_tree():
 		return
 
@@ -913,6 +936,17 @@ func _update_wall_occlusion() -> void:
 	var sight_target := global_position + Vector3(0, 1.2, 0)
 	if is_crouching and body_mesh != null:
 		sight_target.y = body_mesh.global_position.y
+	_occlusion_poll_timer -= delta
+	if (
+		delta > 0.0
+		and _occlusion_poll_timer > 0.0
+		and cam_pos.distance_squared_to(_last_occlusion_cam_pos) < 0.0004
+		and sight_target.distance_squared_to(_last_occlusion_target_pos) < 0.0004
+	):
+		return
+	_last_occlusion_cam_pos = cam_pos
+	_last_occlusion_target_pos = sight_target
+	_occlusion_poll_timer = 0.12
 	var newly_hit: Dictionary = {}
 
 	# Cast 3 ray passes (center, left flank, right flank) to detect wide occluding structures
@@ -967,9 +1001,12 @@ func _update_wall_occlusion() -> void:
 
 			if orig_mat is StandardMaterial3D:
 				occluded_nodes[node] = orig_mat
-				var fade_mat := (orig_mat as StandardMaterial3D).duplicate() as StandardMaterial3D
-				fade_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-				fade_mat.albedo_color.a = 0.22
+				var fade_mat := _fade_material_cache.get(orig_mat) as StandardMaterial3D
+				if fade_mat == null:
+					fade_mat = (orig_mat as StandardMaterial3D).duplicate() as StandardMaterial3D
+					fade_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+					fade_mat.albedo_color.a = 0.22
+					_fade_material_cache[orig_mat] = fade_mat
 				if "material" in node:
 					node.set("material", fade_mat)
 				elif "material_override" in node:
@@ -1062,8 +1099,11 @@ func _update_proximity_fade(delta: float = 1.0) -> void:
 	if squad_rig != null:
 		squad_rig.set_camera_alpha(current_player_alpha)
 
-	var mesh_keys: Array = original_visual_materials.keys()
 	if current_player_alpha >= 0.999:
+		if not _player_fade_active:
+			return
+		_player_fade_active = false
+		var mesh_keys: Array = original_visual_materials.keys()
 		for mi_obj: Variant in mesh_keys:
 			if not is_instance_valid(mi_obj):
 				original_visual_materials.erase(mi_obj)
@@ -1073,6 +1113,9 @@ func _update_proximity_fade(delta: float = 1.0) -> void:
 				if mi.material_override != null and mi.material_override.has_meta("is_proximity_fade_mat"):
 					mi.material_override = original_visual_materials.get(mi, null) as Material
 		return
+
+	_player_fade_active = true
+	var mesh_keys: Array = original_visual_materials.keys()
 
 	for mi_obj: Variant in mesh_keys:
 		if not is_instance_valid(mi_obj):
@@ -1111,6 +1154,7 @@ func _restore_visual_materials() -> void:
 			var orig_mat: Material = original_visual_materials.get(mi, null) as Material
 			mi.material_override = orig_mat
 	current_player_alpha = 1.0
+	_player_fade_active = false
 	if is_instance_valid(squad_rig):
 		squad_rig.set_camera_alpha(1.0)
 
@@ -1544,7 +1588,17 @@ func _process_cover_and_peeking(delta: float, _move_dir: Vector3) -> void:
 	# Check cover proximity when auto-cover is enabled
 	var near_cover := false
 	if auto_cover_enabled:
-		near_cover = _check_near_cover()
+		_cover_check_timer -= delta
+		if (
+			_cover_check_timer <= 0.0
+			or global_position.distance_squared_to(_last_cover_check_pos) > 0.0025
+			or absf(angle_difference(rotation.y, _last_cover_check_yaw)) > 0.05
+		):
+			_last_cover_check_pos = global_position
+			_last_cover_check_yaw = rotation.y
+			_cover_check_timer = 0.12
+			_cached_near_cover = _check_near_cover()
+		near_cover = _cached_near_cover
 
 	is_in_cover = near_cover
 	if is_in_cover:
@@ -1588,8 +1642,13 @@ func _check_near_cover() -> bool:
 			if d <= cover_detection_distance + 1.2:
 				return true
 
-	# 2. Check barricades container in bunker geometry
-	var barricades := MissionWorld.find(self, "Barricades")
+	# 2. Check barricades container in bunker geometry (O(1) direct path inside SGC world)
+	var cover_world := MissionWorld.of(self)
+	var barricades: Node = (
+		cover_world.get_node_or_null("BunkerGeometry/Barricades")
+		if (cover_world != null and cover_world.is_in_group(MissionWorld.GROUP))
+		else MissionWorld.find(self, "Barricades")
+	)
 	if barricades != null:
 		for child in barricades.get_children():
 			if child is Node3D:
@@ -2718,6 +2777,9 @@ func _try_interact() -> void:
 	if dialer == null:
 		dialer = MissionWorld.find(self, "DHD") as DHDDialer
 	if dialer != null and global_position.distance_to(dialer.global_position) <= 3.5:
+		var interact_world := MissionWorld.of(self)
+		if interact_world != null and interact_world.is_in_group(MissionWorld.GROUP):
+			interact_world.set(&"dialing_console", dialer)
 		var sgc := dialer as SGCDialingConsoleScript
 		if sgc != null and is_carrying_patch_rom and sgc.is_buffer_corrupted:
 			if not sgc.is_uploading_patch:

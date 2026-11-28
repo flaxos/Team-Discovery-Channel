@@ -86,6 +86,13 @@ var sector_shrouds: Dictionary = {}
 var shroud_mat_opaque: StandardMaterial3D = null
 var shroud_mat_adjacent: StandardMaterial3D = null
 var shroud_mat_visited: StandardMaterial3D = null
+var _sgc_map: SGCMap = null
+var _lab_patch_drive: LabDataPatchDriveScript = null
+var _enemies_container: Node3D = null
+var _last_shroud_sector: String = ""
+var _last_shroud_upstairs: bool = false
+var _last_visited_count: int = -1
+var _fow_poll_timer: float = 0.0
 
 var sector_adjacency: Dictionary = {
 	SECTOR_GATE_ROOM: [SECTOR_EAST_CORRIDOR, SECTOR_WEST_CORRIDOR, SECTOR_CONTROL_ROOM, SECTOR_BRIEFING_ROOM],
@@ -226,6 +233,17 @@ func _ready() -> void:
 		stargate_mesh.player_extracted.connect(_on_player_extracted)
 
 	var map := get_node_or_null("SGCMap") as SGCMap
+	_sgc_map = map
+	_enemies_container = get_node_or_null("Enemies") as Node3D
+	_lab_patch_drive = find_child("LabDataPatchDrive", true, false) as LabDataPatchDriveScript
+	if emergency_lights_container != null:
+		for light in emergency_lights_container.get_children():
+			var omni := light as OmniLight3D
+			if omni != null:
+				omni.distance_fade_enabled = true
+				omni.distance_fade_begin = 22.0
+				omni.distance_fade_length = 8.0
+				omni.visible = is_emergency_active
 	if map != null:
 		sector_adjacency.clear()
 		for c in map.definition.connections:
@@ -300,7 +318,7 @@ func _process(delta: float) -> void:
 		if local_sector.is_empty():
 			local_sector = SECTOR_GATE_ROOM
 	if is_presented:
-		_update_sector_shrouding(local_sector)
+		_update_sector_shrouding(local_sector, delta)
 
 
 func _setup_sector_shrouds() -> void:
@@ -374,7 +392,7 @@ func _setup_sector_shrouds() -> void:
 			shroud.add_child(sub_shroud)
 
 
-func _update_sector_shrouding(local_sec: String) -> void:
+func _update_sector_shrouding(local_sec: String, delta: float = 0.0) -> void:
 	if sector_shrouds.is_empty():
 		return
 
@@ -390,32 +408,49 @@ func _update_sector_shrouding(local_sec: String) -> void:
 				upstairs = true
 				break
 
-	# Shroud management:
-	# - Current room: shroud hidden (fully clear and visible to operative).
-	# - Adjacent rooms: visible shroud with subtle structural silhouette (alpha ~0.90) and ambient emission.
-	# - Other rooms: visible shroud, fully opaque (alpha 1.0) showing structure of known hallways, hiding contents.
-	for sec_id: String in sector_shrouds:
-		var shroud := sector_shrouds[sec_id] as MeshInstance3D
-		if shroud == null:
-			continue
+	var shroud_dirty: bool = (
+		local_sec != _last_shroud_sector
+		or upstairs != _last_shroud_upstairs
+		or visited_sectors.size() != _last_visited_count
+	)
+	if shroud_dirty:
+		_last_shroud_sector = local_sec
+		_last_shroud_upstairs = upstairs
+		_last_visited_count = visited_sectors.size()
+		if _sgc_map != null and is_instance_valid(_sgc_map):
+			_sgc_map.set_shadow_sector(local_sec)
 
-		# Lower-level fog caps sit at Y=5.8; hide them from upstairs without revealing enemy entities.
-		if upstairs or sec_id == local_sec:
-			shroud.visible = false
-		elif sec_id in adj:
-			shroud.visible = true
-			shroud.material_override = shroud_mat_adjacent
-		elif visited_sectors.has(sec_id):
-			shroud.visible = true
-			shroud.material_override = shroud_mat_visited
-		else:
-			shroud.visible = true
-			shroud.material_override = shroud_mat_opaque
+		# Shroud management:
+		# - Current room: shroud hidden (fully clear and visible to operative).
+		# - Adjacent rooms: visible shroud with subtle structural silhouette (alpha ~0.90) and ambient emission.
+		# - Other rooms: visible shroud, fully opaque (alpha 1.0) showing structure of known hallways, hiding contents.
+		for sec_id: String in sector_shrouds:
+			var shroud := sector_shrouds[sec_id] as MeshInstance3D
+			if shroud == null:
+				continue
 
-		for child in shroud.get_children():
-			var sub_shroud := child as MeshInstance3D
-			if sub_shroud != null:
-				sub_shroud.material_override = shroud.material_override
+			# Lower-level fog caps sit at Y=5.8; hide them from upstairs without revealing enemy entities.
+			if upstairs or sec_id == local_sec:
+				shroud.visible = false
+			elif sec_id in adj:
+				shroud.visible = true
+				shroud.material_override = shroud_mat_adjacent
+			elif visited_sectors.has(sec_id):
+				shroud.visible = true
+				shroud.material_override = shroud_mat_visited
+			else:
+				shroud.visible = true
+				shroud.material_override = shroud_mat_opaque
+
+			for child in shroud.get_children():
+				var sub_shroud := child as MeshInstance3D
+				if sub_shroud != null:
+					sub_shroud.material_override = shroud.material_override
+
+	_fow_poll_timer -= delta
+	if not shroud_dirty and delta > 0.0 and _fow_poll_timer > 0.0:
+		return
+	_fow_poll_timer = 0.065
 
 	# Dynamic Fog of War: cull enemies and pickups in non-current / non-visited sectors
 	var local_pid := 1
@@ -430,7 +465,8 @@ func _update_sector_shrouding(local_sec: String) -> void:
 		elif players_container.get_child_count() > 0:
 			local_player = players_container.get_child(0) as CharacterBody3D
 
-	var enemies := get_node_or_null("Enemies") as Node3D
+	var enemies := _enemies_container if is_instance_valid(_enemies_container) else get_node_or_null("Enemies") as Node3D
+	_enemies_container = enemies
 	if enemies != null:
 		for child in enemies.get_children():
 			var jaffa := child as JaffaAI
@@ -450,8 +486,8 @@ func _update_sector_shrouding(local_sec: String) -> void:
 				enemy_node.visible = (e_sec == local_sec)
 
 	# Dynamic Fog of War: cull objective pickups in shrouded / unvisited sectors
-	var lab_patch := find_child("LabDataPatchDrive", true, false) as LabDataPatchDriveScript
-	if lab_patch != null and is_instance_valid(lab_patch) and not lab_patch.is_retrieved:
+	var lab_patch := _lab_patch_drive if is_instance_valid(_lab_patch_drive) else null
+	if lab_patch != null and not lab_patch.is_retrieved:
 		var patch_sec := get_current_sector(lab_patch.global_position)
 		if patch_sec == local_sec:
 			lab_patch.visible = true
@@ -478,8 +514,9 @@ func _update_sector_shrouding(local_sec: String) -> void:
 
 
 func get_current_sector(pos: Vector3) -> String:
-	var map := get_node_or_null("SGCMap") as SGCMap
+	var map := _sgc_map if is_instance_valid(_sgc_map) else get_node_or_null("SGCMap") as SGCMap
 	if map != null:
+		_sgc_map = map
 		var sector := map.definition.region_at(pos)
 		if sector != &"": return str(sector)
 	# ==========================================
@@ -600,11 +637,13 @@ func get_sector_display_name(sector_id: String) -> String:
 
 func set_emergency_lights(enabled: bool) -> void:
 	is_emergency_active = enabled
-	if not enabled and emergency_lights_container != null:
+	if emergency_lights_container != null:
 		for light in emergency_lights_container.get_children():
 			var omni := light as OmniLight3D
 			if omni != null:
-				omni.light_energy = 0.0
+				omni.visible = enabled
+				if not enabled:
+					omni.light_energy = 0.0
 	print("GateRoom: SGC Emergency alert lighting %s." % ("ACTIVATED" if enabled else "STANDBY"))
 
 

@@ -33,6 +33,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if not is_visible_in_tree():
+		return
 	var shifting_vertically := sample_motion(delta, airman.move_speed)
 	var state := airman.current_state
 	var turret := airman.mounted_turret

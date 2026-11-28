@@ -74,8 +74,9 @@ func _has_nearby_npc(radius: float) -> bool:
 		and global_position.distance_to(_last_ai_actor.global_position) <= radius
 	):
 		return true
+	var world := MissionWorld.of(self)
 	for group_name: String in ["Enemies", "Allies"]:
-		var container := MissionWorld.find(self, group_name)
+		var container := world.get_node_or_null(group_name) if (world != null and world.is_in_group(MissionWorld.GROUP)) else MissionWorld.find(self, group_name)
 		if container == null:
 			continue
 		for child in container.get_children():

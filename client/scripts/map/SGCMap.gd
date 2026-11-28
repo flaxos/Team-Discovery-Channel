@@ -7,6 +7,8 @@ var navigation_map: RID
 var nav_region: NavigationRegion3D
 var ready_for_navigation: bool = false
 var materials: Dictionary = {}
+var region_lights: Dictionary = {}
+var _shadow_sector: String = ""
 var passage_owners: Dictionary = {}
 var overrun_stage: int = 0
 var tactical_timer: float = 0.0
@@ -172,7 +174,18 @@ func _build_region(r: SGCRegion) -> void:
 	light.light_energy = r.light_energy
 	light.light_color = r.light_color
 	light.omni_range = 24.0 if r.id == &"GATE_ROOM" else 10.0
-	light.shadow_enabled = true
+	light.distance_fade_enabled = true
+	if r.id == &"GATE_ROOM":
+		light.distance_fade_begin = 36.0
+		light.distance_fade_shadow = 28.0
+		light.distance_fade_length = 10.0
+		light.shadow_enabled = true
+	else:
+		light.distance_fade_begin = 20.0
+		light.distance_fade_shadow = 14.0
+		light.distance_fade_length = 8.0
+		light.shadow_enabled = false
+	region_lights[str(r.id)] = light
 	add_child(light)
 	if r.floor_number == 26:
 		var alarm := OmniLight3D.new()
@@ -181,6 +194,10 @@ func _build_region(r: SGCRegion) -> void:
 		alarm.light_color = Color(1.0, 0.12, 0.08)
 		alarm.light_energy = 0.0
 		alarm.omni_range = 10.0
+		alarm.distance_fade_enabled = true
+		alarm.distance_fade_begin = 22.0
+		alarm.distance_fade_length = 8.0
+		alarm.visible = false
 		room.get_node("EmergencyLights").add_child(alarm)
 	var fixture := _box(
 		str(r.id) + "LightFixture",
@@ -202,6 +219,31 @@ func _build_region(r: SGCRegion) -> void:
 	sign.font_size = 24
 	sign.modulate = Color(0.6, 0.75, 0.78)
 	add_child(sign)
+
+
+func set_shadow_sector(active_sector: String) -> void:
+	if active_sector == _shadow_sector:
+		return
+	_shadow_sector = active_sector
+	var keep_gate_shadow := active_sector in [
+		"",
+		"GATE_ROOM",
+		"CONTROL_ROOM",
+		"BRIEFING_ROOM",
+		"EAST_CORRIDOR",
+		"WEST_CORRIDOR",
+		"GENERALS_OFFICE",
+		"SECURITY_STATION",
+		"LEVEL_27_MEZZANINE",
+	]
+	for region_id: String in region_lights:
+		var light := region_lights[region_id] as OmniLight3D
+		if light == null or not is_instance_valid(light):
+			continue
+		if region_id == "GATE_ROOM":
+			light.shadow_enabled = keep_gate_shadow
+		else:
+			light.shadow_enabled = (region_id == active_sector)
 
 
 func _wall(r: SGCRegion, side: int) -> void:

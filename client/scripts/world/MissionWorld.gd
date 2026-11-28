@@ -8,6 +8,7 @@ extends RefCounted
 ## The functions do not name this class: a script that names its own class from a static
 ## function is never freed.
 const GROUP := &"mission_world"
+const FIND_CACHE_META := &"_world_find_cache"
 
 
 ## The nearest ancestor of `node` (or `node` itself) that is a world. Outside any world it
@@ -28,7 +29,25 @@ static func find(node: Node, wanted: String) -> Node:
 		return null
 	if wanted == "GateRoom" and world.is_in_group(GROUP):
 		return world
-	return world.find_child(wanted, true, false)
+	var direct := world.get_node_or_null(NodePath(wanted))
+	if direct != null:
+		return direct
+	var cache: Dictionary
+	if world.has_meta(FIND_CACHE_META):
+		cache = world.get_meta(FIND_CACHE_META) as Dictionary
+	else:
+		cache = {}
+		world.set_meta(FIND_CACHE_META, cache)
+	var cached_ref := cache.get(wanted) as WeakRef
+	if cached_ref != null:
+		var cached := cached_ref.get_ref() as Node
+		if cached != null and cached.is_inside_tree() and world.is_ancestor_of(cached) and str(cached.name) == wanted:
+			return cached
+		cache.erase(wanted)
+	var found := world.find_child(wanted, true, false)
+	if found != null:
+		cache[wanted] = weakref(found)
+	return found
 
 
 ## The members of a group that an actor can meet: those in its own world and those in no
