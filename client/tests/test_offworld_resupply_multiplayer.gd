@@ -27,15 +27,23 @@ func frames(count: int) -> void:
 		await process_frame
 
 
+func wait_until(condition: Callable, timeout_ms: int = 30000) -> bool:
+	var deadline: int = Time.get_ticks_msec() + timeout_ms
+	while Time.get_ticks_msec() < deadline:
+		if condition.call():
+			return true
+		OS.delay_msec(5)
+		await process_frame
+	return condition.call()
+
+
 func mark(label: String, text: String = "ok") -> void:
 	FileAccess.open(output_dir.path_join(label), FileAccess.WRITE).store_string(text)
 
 
-func marked(label: String, limit: int = 3600) -> bool:
-	for _i: int in range(limit):
-		if FileAccess.file_exists(output_dir.path_join(label)):
-			return true
-		await frames(1)
+func marked(label: String, timeout_ms: int = 30000) -> bool:
+	if await wait_until(func() -> bool: return FileAccess.file_exists(output_dir.path_join(label)), timeout_ms):
+		return true
 	if not is_child():
 		print(FileAccess.get_file_as_string(output_dir.path_join("client.log")))
 	return false
@@ -46,23 +54,23 @@ func is_child() -> bool:
 
 
 func _finalize() -> void:
+	Engine.time_scale = 1.0
 	if child_pid > 0 and OS.is_process_running(child_pid):
 		OS.kill(child_pid)
 
 
 func mission(previous: int = 0) -> ModularMission:
-	for _i: int in range(3600):
+	var ready := await wait_until(func() -> bool:
 		var room := main.current_gate_room as ModularMission
-		if (
+		return (
 			room != null
 			and room.get_instance_id() != previous
 			and room.is_started
 			and room.players_container.has_node(str(net.local_peer_id))
-		):
-			return room
-		await frames(1)
-	assert(false, "Mission did not start")
-	return null
+		)
+	)
+	assert(ready, "Mission did not start")
+	return main.current_gate_room as ModularMission
 
 
 func place(actor: CharacterBody3D, spot: Vector3) -> void:
@@ -134,14 +142,15 @@ func run_host() -> void:
 	# Wait for client to connect to peer network
 	assert(await marked("client_network_connected"), "Client must connect to network")
 	var child_id: int = 0
-	for _i: int in range(600):
-		await frames(1)
-		for p in net.multiplayer.get_peers():
+	var peer_deadline: int = Time.get_ticks_msec() + 15000
+	while Time.get_ticks_msec() < peer_deadline and child_id == 0:
+		for p: int in net.multiplayer.get_peers():
 			if p != 1:
 				child_id = p
 				break
-		if child_id != 0:
-			break
+		if child_id == 0:
+			OS.delay_msec(5)
+			await process_frame
 	assert(child_id != 0, "Client must connect as multiplayer peer")
 
 	# LIVE RESUPPLY TEST WHILE LATE JOINER HAS NOT BUILT STATION/PLAYER:
@@ -153,10 +162,13 @@ func run_host() -> void:
 	place(me, armor_station.global_position + Vector3(0.5, 0.0, 0.5))
 	armor_station.interact(me)
 	assert(armor_station.current_cooldown > 0.0 and resupply_station.current_cooldown > 0.0, "Host live interaction must put stations on cooldown")
+	# Keep simulation clock slow while late-joining client loads the mission and fetches cooldown snapshots.
+	Engine.time_scale = 0.05
 	mark("host_interacted_live")
 
 	# Wait for late-joining client to load mission and verify snapshots
 	assert(await marked("snapshot_verified"), "Late join client must verify cooldown snapshots")
+	Engine.time_scale = 1.0
 
 	# Wait for cooldowns to finish
 	for _i: int in range(240):
@@ -167,11 +179,11 @@ func run_host() -> void:
 
 	# Wait for client operative to be registered in room on server
 	var client_op_on_server: PlayerController3D = null
-	for _i: int in range(300):
-		await frames(1)
-		client_op_on_server = room.players_container.get_node_or_null(str(child_id)) as PlayerController3D
-		if client_op_on_server != null and client_op_on_server.current_weapon != null:
-			break
+	await wait_until(func() -> bool:
+		var node := room.players_container.get_node_or_null(str(child_id)) as PlayerController3D
+		return node != null and node.current_weapon != null
+	, 15000)
+	client_op_on_server = room.players_container.get_node_or_null(str(child_id)) as PlayerController3D
 	assert(client_op_on_server != null, "Client operative must exist in server room")
 
 	# AUTHORITATIVE SERVER DEPLETION:
@@ -204,7 +216,9 @@ func run_host() -> void:
 	me.health_component.current_health = 1000000.0
 
 	# Wait for client in-reach interactions
+	Engine.time_scale = 0.05
 	assert(await marked("client_interacted"), "Client must complete in-reach interactions")
+	Engine.time_scale = 1.0
 
 	# AUTHORITATIVE SERVER VERIFICATION:
 	# Verify server state was refilled by authoritative server resolution
@@ -251,10 +265,9 @@ func run_client() -> void:
 	assert(armor_station != null and resupply_station != null, "Stations must exist on client under stable IDs")
 
 	# Wait for snapshots to arrive from server
-	for _i: int in range(120):
-		await frames(1)
-		if armor_station.current_cooldown > 0.0 and resupply_station.current_cooldown > 0.0:
-			break
+	await wait_until(func() -> bool:
+		return armor_station.current_cooldown > 0.0 and resupply_station.current_cooldown > 0.0
+	, 10000)
 
 	assert(armor_station.current_cooldown > 0.0, "Late joiner must receive armor cooldown snapshot")
 	assert(armor_station.station_light.light_color == Color(0.9, 0.6, 0.1, 1.0), "Armor light must be orange on late join")
@@ -305,7 +318,9 @@ func run_client() -> void:
 	# 4. In-reach interaction with armor station:
 	var wb := me.current_weapon as WeaponBase
 	armor_station.interact(me)
-	await frames(20)
+	await wait_until(func() -> bool:
+		return armor_station.current_cooldown > 0.0 and me.health_component.current_health == me.health_component.max_health and wb.reserve_ammo == 160
+	, 10000)
 	assert(me.health_component.current_health == me.health_component.max_health, "In-reach armor request must heal client to full")
 	assert(wb.reserve_ammo == 160, "Ballistic ammo replenished (10 depleted + 150 = 160)")
 	assert(armor_station.current_cooldown > 0.0, "Armor station cooldown synced to client")
@@ -314,7 +329,9 @@ func run_client() -> void:
 	place(me, resupply_station.global_position + Vector3(0.5, 0.0, 0.5))
 	await frames(20)
 	resupply_station.interact(me)
-	await frames(20)
+	await wait_until(func() -> bool:
+		return resupply_station.current_cooldown > 0.0 and wb.reserve_ammo == wb.reserve_capacity and me.claymore_charges == me.MAX_CLAYMORE_CHARGES
+	, 10000)
 	assert(wb.reserve_ammo == wb.reserve_capacity, "Reserve ammo must be replenished to capacity (%d)" % wb.reserve_capacity)
 	assert(me.claymore_charges == me.MAX_CLAYMORE_CHARGES, "Claymores replenished on client (%d)" % me.MAX_CLAYMORE_CHARGES)
 	assert(me.c4_charges_remaining == me.MAX_C4_CHARGES, "C4 replenished on client (%d)" % me.MAX_C4_CHARGES)
