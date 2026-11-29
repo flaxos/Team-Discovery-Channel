@@ -229,28 +229,43 @@ func get_stage_variant(index: int = -1) -> Dictionary:
 	return {}
 
 
-func record_stage_completion(debrief: Dictionary, victory: bool, captured_states: Dictionary) -> void:
+func _has_winning_stage_record(stage_idx: int) -> bool:
+	for record_v: Variant in stage_history:
+		if record_v is Dictionary:
+			var rec: Dictionary = record_v as Dictionary
+			if int(rec.get("stage_index", -1)) == stage_idx and bool(rec.get("victory", false)):
+				return true
+	return false
+
+
+func record_stage_completion(debrief: Dictionary, victory: bool, captured_states: Dictionary) -> Dictionary:
 	if _is_client_blocked():
-		return
+		return {}
 	if not is_campaign_active or active_campaign == null:
-		return
+		return {}
+	if campaign_completed:
+		return get_campaign_summary()
+	if victory and _has_winning_stage_record(current_stage_index):
+		return get_campaign_summary()
 
 	var current_stage := get_current_stage()
-	var stealth_str: String = str(debrief.get("stealth", ""))
+	var debrief_copy: Dictionary = debrief.duplicate(true)
+	var stealth_str: String = str(debrief_copy.get("stealth", ""))
 	if stealth_str.is_empty():
-		var status_str: String = str(debrief.get("status", ""))
+		var status_str: String = str(debrief_copy.get("status", ""))
 		if "ALARM RAISED" in status_str:
 			stealth_str = "ALARM RAISED"
 		elif "SPOTTED" in status_str:
 			stealth_str = "SPOTTED, NO ALARM"
 		else:
 			stealth_str = "UNDETECTED"
-	var lost_count: int = int(debrief.get("lost_count", 0))
-	var stage_rating: String = str(debrief.get("rating", ""))
-	if stage_rating.is_empty():
-		stage_rating = MissionDifficulty.compute_stage_rating(
-			victory, stealth_str, lost_count, campaign_difficulty, active_modifiers
-		)
+	var lost_count: int = maxi(0, int(debrief_copy.get("lost_count", 0)))
+	var stage_rating: String = MissionDifficulty.compute_stage_rating(
+		victory, stealth_str, lost_count, campaign_difficulty, active_modifiers
+	)
+	debrief_copy["stealth"] = stealth_str
+	debrief_copy["lost_count"] = lost_count
+	debrief_copy["rating"] = stage_rating
 
 	var record := {
 		"stage_index": current_stage_index,
@@ -261,26 +276,30 @@ func record_stage_completion(debrief: Dictionary, victory: bool, captured_states
 		"difficulty": campaign_difficulty,
 		"rating": stage_rating,
 		"variant": get_stage_variant(current_stage_index),
-		"debrief": debrief,
+		"debrief": debrief_copy,
 		"timestamp": Time.get_unix_time_from_system()
 	}
 	stage_history.append(record)
 
+	var summary: Dictionary = {}
 	if victory:
 		squad_carryover = captured_states.duplicate(true)
 		if current_stage_index + 1 >= active_campaign.stage_count():
 			campaign_completed = true
-			var summary := get_campaign_summary()
+			summary = get_campaign_summary()
 			_record_career_completion(summary)
 			save_records()
 			campaign_completed_event.emit(summary)
-			print("CampaignManager: CAMPAIGN COMPLETED! Rating %s, all %d stages successful." % [
-				str(summary.get("rating", "A")), active_campaign.stage_count()
+			print("CampaignManager: CAMPAIGN COMPLETED! Grade %s (%s), all %d stages successful." % [
+				str(summary.get("rating", "A")),
+				str(summary.get("challenge_summary", MissionDifficulty.tier_name(campaign_difficulty).to_upper())),
+				active_campaign.stage_count()
 			])
 
 	if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
 		sync_campaign_state.rpc(get_state_snapshot())
 	save_to_disk()
+	return summary if not summary.is_empty() else get_campaign_summary()
 
 
 func advance_to_next_stage() -> bool:
@@ -423,14 +442,18 @@ func get_campaign_summary() -> Dictionary:
 		"completed": campaign_completed,
 		"total_kills": total_kills,
 		"total_duration_seconds": total_duration,
+		"total_losses": int(rating_data.get("total_losses", 0)),
+		"zero_losses": bool(rating_data.get("zero_losses", true)),
+		"all_undetected": bool(rating_data.get("all_undetected", false)),
 		"difficulty": campaign_difficulty,
 		"difficulty_name": MissionDifficulty.tier_name(campaign_difficulty),
+		"challenge_summary": str(rating_data.get("challenge_summary", MissionDifficulty.format_challenge_summary(campaign_difficulty, active_modifiers))),
 		"run_seed": run_seed,
 		"active_modifiers": active_modifiers.duplicate(),
 		"stage_variants": stage_variants.duplicate(true),
 		"rating": str(rating_data.get("rating", "C")),
-		"honors": rating_data.get("honors", []),
-		"stage_history": stage_history
+		"honors": (rating_data.get("honors", []) as Array).duplicate(),
+		"stage_history": stage_history.duplicate(true)
 	}
 
 
@@ -588,14 +611,20 @@ func _record_career_completion(summary: Dictionary) -> void:
 	var history: Array = []
 	if career_records.get("recent_runs") is Array:
 		history = (career_records["recent_runs"] as Array).duplicate(true)
+	var honors_copy: Array = (summary.get("honors", []) as Array).duplicate()
+	var mods_copy: Array = (summary.get("active_modifiers", []) as Array).duplicate()
+	var total_losses: int = int(summary.get("total_losses", 0))
+	var challenge_summary: String = str(summary.get("challenge_summary", MissionDifficulty.format_challenge_summary(tier, mods_copy)))
 	history.append({
 		"campaign_id": cid,
 		"difficulty": tier,
 		"difficulty_name": MissionDifficulty.tier_name(tier),
+		"challenge_summary": challenge_summary,
 		"run_seed": int(summary.get("run_seed", run_seed)),
-		"modifiers": summary.get("active_modifiers", []),
+		"modifiers": mods_copy,
 		"rating": rating,
-		"honors": summary.get("honors", []),
+		"total_losses": total_losses,
+		"honors": honors_copy,
 		"total_kills": int(summary.get("total_kills", 0)),
 		"total_duration_seconds": duration_s,
 		"timestamp": Time.get_unix_time_from_system()
@@ -611,7 +640,9 @@ func _record_career_completion(summary: Dictionary) -> void:
 		"highest_difficulty_name": MissionDifficulty.tier_name(highest_diff),
 		"fastest_clear_seconds": fastest_clear,
 		"last_rating": rating,
-		"last_honors": summary.get("honors", []),
+		"last_total_losses": total_losses,
+		"last_challenge_summary": challenge_summary,
+		"last_honors": honors_copy,
 		"recent_runs": history
 	}
 
