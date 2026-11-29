@@ -76,6 +76,7 @@ func run() -> void:
 	else:
 		await run_host()
 	net.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	Engine.time_scale = 1.0
 	main.queue_free()
 	await physics_frame
 	await physics_frame
@@ -149,6 +150,7 @@ func run_host() -> void:
 	require(guard.global_position.is_equal_approx(guard_position) and late_shots[0] == 0)
 	require(not is_instance_valid(bolt) and not is_instance_valid(satchel) and not is_instance_valid(mine))
 
+	Engine.time_scale = 0.02 # Keep the retried staging timer pending during retry verification and teardown.
 	var previous := room.get_instance_id()
 	require(net.request_restart_game())
 	room = await room_ready(previous)
@@ -159,7 +161,6 @@ func run_host() -> void:
 	require(not room.has_node("Enemies/ResultGuard") and not room.has_node("TurretDeployments/ResultTripod"))
 	for index in range(1, count + 1):
 		mark("leave_%d" % index)
-	for index in range(1, count + 1):
 		require(await marked("exit_%d" % index))
 		await wait_until(func() -> bool: return not OS.is_process_running(children[index - 1]), "Client %d exits cleanly" % index)
 		var log := FileAccess.get_file_as_string(output_dir.path_join("client_%d.log" % index))
@@ -176,6 +177,8 @@ func run_client() -> void:
 	verify_result(room)
 	mark("finished_%d" % slot)
 	room = await room_ready(room.get_instance_id())
+	await wait_until(func() -> bool: return room.players_container.get_child_count() == 4, "All operatives respawn after retry")
+	await frames(10)
 	var pawn := room.players_container.get_node(str(net.local_peer_id)) as PlayerController3D
 	require(not pawn.health_component.frozen and not pawn.health_component.is_downed and pawn.is_physics_processing())
 	require(room.mission_result == -1 and not room.hud.is_mission_ended)
