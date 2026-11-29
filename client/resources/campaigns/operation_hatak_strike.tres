@@ -48,7 +48,7 @@ stages = [{
 }, {
 "briefing": "Using the shipboard manifest, infiltrate the Ha'tak upper decks. Sabotage the Hyperdrive Reactor Core in Engineering FIRST to release the locked Bridge blast door, then override the Bridge navigation helm and withdraw to the Stargate for SGC debrief.",
 "chevron_sequence": ["UP", "UP", "LEFT", "RIGHT", "DOWN", "RIGHT", "LEFT"],
-"hud_deployment_brief": "STAGE 3/3 HA'TAK BRIDGE: SABOTAGE REACTOR FIRST (UNLOCKS BRIDGE), OVERRIDE HELM & WITHDRAW — DIAL AT CONTROL ROOM",
+"hud_deployment_brief": "STAGE 3/3 HA'TAK BRIDGE: SABOTAGE HYPERDRIVE REACTOR FIRST (UNLOCKS BRIDGE), OVERRIDE HELM & WITHDRAW — DIAL AT CONTROL ROOM",
 "intel_unlocked_description": "Ha'tak Hyperdrive Sabotaged & Trajectory Locked — Fleet Threat Neutralized",
 "mission_id": "mothership_objective",
 "objective_variants": [{
