@@ -22,6 +22,7 @@ var active_variant: Dictionary = {}
 var active_patrol_plans: Array[Dictionary] = []
 var _patrols_spawned: int = 0
 var _exiting: bool = false
+var _had_active_runner: bool = false
 var wayfinding_signs: Dictionary = {}
 @onready var level: LevelAssembly = $Level
 @onready var outdoor: OutdoorBoundary = get_node_or_null("Exterior") as OutdoorBoundary
@@ -350,13 +351,24 @@ func _show_hostiles() -> void:
 	if hud != null and not hud.is_mission_ended:
 		var state := "HOSTILE PATROLS ACTIVE"
 		if alert.alert_level == MissionAlert.Level.SEARCHING:
-			state = "COMPOUND ALERTED"
+			if not alert.runner_name.is_empty():
+				var room_id: String = alert.runner_console_room_name()
+				var room_label: String = get_sector_display_name(room_id.to_upper()) if not room_id.is_empty() else "ALARM CONSOLE"
+				state = "COMPOUND ALERTED — RUNNER -> %s" % room_label
+			else:
+				state = "COMPOUND ALERTED"
 		elif alert.alert_level == MissionAlert.Level.ALARM:
-			state = "ALARM RAISED"
+			var budget: int = alert.reinforcement_budget()
+			if budget > 0 and alert.reinforcements_spawned < budget:
+				state = "ALARM RAISED — REINFORCEMENTS %d/%d" % [alert.reinforcements_spawned, budget]
+			else:
+				state = "ALARM RAISED — COMPOUND HUNTING"
 		hud.set_mission_banner(definition.title, "%s: %d JAFFA" % [state, hostiles_alive()])
 
 
 func _on_alert_changed(value: int) -> void:
+	if value == MissionAlert.Level.ALARM:
+		_had_active_runner = false
 	_show_hostiles()
 	if hud == null or hud.is_mission_ended:
 		return
@@ -375,8 +387,17 @@ func _on_alert_changed(value: int) -> void:
 
 
 func _on_alarm_runner(runner_name: String) -> void:
-	if hud != null and not hud.is_mission_ended and runner_name != "" and not alert.is_raised():
-		hud.show_squad_order_toast("A JAFFA IS RUNNING FOR THE ALARM — STOP HIM", 4.0)
+	_show_hostiles()
+	if hud == null or hud.is_mission_ended:
+		return
+	if runner_name != "" and not alert.is_raised():
+		_had_active_runner = true
+		var room_id: String = alert.runner_console_room_name()
+		var room_label: String = get_sector_display_name(room_id.to_upper()) if not room_id.is_empty() else "ALARM"
+		hud.show_squad_order_toast("ALARM RUNNER -> %s CONSOLE — STOP HIM OR DISABLE CONSOLE" % room_label, 4.5)
+	elif runner_name == "" and _had_active_runner and not alert.is_raised():
+		_had_active_runner = false
+		hud.show_squad_order_toast("ALARM RUNNER STOPPED — ALARM PREVENTED", 4.0)
 
 
 func _on_body_discovered(_at: Vector3) -> void:

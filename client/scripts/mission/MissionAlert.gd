@@ -41,8 +41,9 @@ var consoles: Array[MissionAlarmConsole] = []
 var runner: JaffaAI
 var runner_console := -1
 var raise_progress := 0.0
-## Replicated name of the runner, for the overhead tell on every peer.
+## Replicated name of the runner and targeted console index, for overhead/console/HUD tells on every peer.
 var runner_name := ""
+var synced_runner_console := -1
 var last_known := Vector3.INF
 ## Reinforcements that have arrived, counted on every peer.
 var reinforcements_spawned := 0
@@ -88,6 +89,16 @@ func is_raised() -> bool:
 
 func is_disabled(index: int) -> bool:
 	return index >= 0 and index < disabled.size() and disabled[index]
+
+
+func is_console_targeted(index: int) -> bool:
+	return not is_raised() and not runner_name.is_empty() and synced_runner_console == index
+
+
+func runner_console_room_name() -> String:
+	if definition == null or synced_runner_console < 0 or synced_runner_console >= definition.alarms.size():
+		return ""
+	return str(definition.alarms[synced_runner_console].room)
 
 
 func reinforcement_budget() -> int:
@@ -362,20 +373,23 @@ func _mask() -> int:
 ## sync_state, so the server and its clients run the same change handling.
 func _publish(value: int = -1, disable_mask: int = 0) -> void:
 	var next: int = alert_level if value < 0 else value
+	var has_runner: bool = is_instance_valid(runner) and next != Level.ALARM
+	var target_console: int = runner_console if has_runner else -1
 	var args := [
 		next,
 		_mask() | disable_mask,
-		str(runner.name) if is_instance_valid(runner) else "",
-		spotted or next != Level.CALM
+		str(runner.name) if has_runner else "",
+		spotted or next != Level.CALM,
+		target_console
 	]
 	SGCNetworkManager.mission_rpc(self, &"sync_state", args)
-	sync_state(args[0], args[1], args[2], args[3])
+	sync_state(args[0], args[1], args[2], args[3], args[4])
 
 
 ## Every peer. ALARM is final and disabled consoles stay disabled, so a stale message cannot
 ## undo either.
 @rpc("authority", "call_remote", "reliable")
-func sync_state(value: int, mask: int, running: String, was_spotted: bool) -> void:
+func sync_state(value: int, mask: int, running: String, was_spotted: bool, target_console: int = -1) -> void:
 	var before := alert_level
 	alert_level = Level.ALARM if before == Level.ALARM else (value as Level)
 	spotted = spotted or was_spotted or alert_level != Level.CALM
@@ -383,8 +397,11 @@ func sync_state(value: int, mask: int, running: String, was_spotted: bool) -> vo
 		if mask & (1 << i) and not disabled[i]:
 			disabled[i] = true
 			console_disabled.emit(i)
-	if running != runner_name:
-		runner_name = running
+	var next_console: int = -1 if (alert_level == Level.ALARM or running.is_empty()) else target_console
+	var runner_state_changed: bool = running != runner_name or next_console != synced_runner_console
+	if runner_state_changed:
+		runner_name = "" if alert_level == Level.ALARM else running
+		synced_runner_console = next_console
 		for child in enemies.get_children():
 			var jaffa := child as JaffaAI
 			if jaffa != null:
@@ -406,7 +423,8 @@ func request_snapshot() -> void:
 			int(alert_level),
 			_mask(),
 			runner_name,
-			spotted
+			spotted,
+			synced_runner_console
 		)
 
 

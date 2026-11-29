@@ -163,7 +163,25 @@ func run_host() -> void:
 	mark("runner", str(room.alert.runner.name))
 	place(me, entry_of(room))
 	assert(await marked("client_runner"), "The client sees the runner")
-	await frames(30)
+
+	# Sprint 43: Interrupt the runner (and clear the alerted checkpoint responders) before the
+	# alarm sounds; both peers must confirm the alarm stayed prevented (SPOTTED, NO ALARM)
+	# with zero reinforcements spawned and untimed infiltration preserved.
+	for enemy in room.enemies.get_children():
+		var jaffa := enemy as JaffaAI
+		if jaffa != null and (jaffa == room.alert.runner or jaffa.awareness_level == JaffaPerception.Level.ALERTED):
+			jaffa.health_component.take_damage(99999.0, me, "test")
+	for _i: int in range(60 * 5):
+		await frames(1)
+		if room.alert.runner_name.is_empty():
+			break
+	assert(room.alert.runner_name.is_empty() and not room.alert.is_raised(), "Intercepting runner prevents alarm")
+	assert(room.alert_summary() == "SPOTTED, NO ALARM", "Interrupted runner leaves debrief state SPOTTED, NO ALARM")
+	assert(room.alert.reinforcements_spawned == 0, "Interrupted alarm spawns zero reinforcements")
+	assert(room.events.timer_state == MissionEvents.TimerState.IDLE, "Ordinary infiltration remains untimed")
+	mark("runner_stopped")
+	assert(await marked("client_runner_stopped"), "The client confirmed runner interruption")
+	await frames(20)
 	var log_text := FileAccess.get_file_as_string(output_dir.path_join("client.log"))
 	assert(not "ERROR:" in log_text and not "ObjectDB" in log_text, log_text)
 
@@ -235,9 +253,26 @@ func run_client() -> void:
 		assert((enemy as JaffaAI).raising_alarm == (enemy == mirror))
 	await frames(2)
 	assert(mirror._tell.visible and mirror._tell.text == "!!")
+	assert(alert.synced_runner_console == 1 and alert.is_console_targeted(1), "Client syncs targeted alarm console index")
+	assert("RUNNER TARGET" in alert.consoles[1].prompt.text and alert.consoles[1].prompt.text.ends_with("DISABLE ALARM"),
+		"Targeted console prompt highlights runner target: %s" % alert.consoles[1].prompt.text)
+	assert(alert.consoles[1].prompt.visibility_range_end > MissionAlarmConsole.PROMPT_RANGE,
+		"Targeted console expands visibility range for muted/partner readability")
 	assert(room.hud.enemies_label.text.begins_with("COMPOUND ALERTED"), room.hud.enemies_label.text)
+	assert("RUNNER ->" in room.hud.enemies_label.text and "OBSERVATION" in room.hud.enemies_label.text,
+		"Persistent HUD banner names runner target console for muted readability: %s" % room.hud.enemies_label.text)
 	mark("client_runner")
-	await frames(30)
+
+	assert(await marked("runner_stopped"))
+	for _i: int in range(60 * 5):
+		await frames(1)
+		if alert.runner_name.is_empty():
+			break
+	assert(alert.runner_name.is_empty() and not alert.is_raised(), "Client syncs interrupted runner cleanly")
+	assert(not alert.is_console_targeted(1) and is_equal_approx(alert.consoles[1].prompt.visibility_range_end, MissionAlarmConsole.PROMPT_RANGE))
+	assert(room.alert_summary() == "SPOTTED, NO ALARM")
+	mark("client_runner_stopped")
+	await frames(20)
 
 
 func check_serpent_replicas(room: ModularMission) -> void:

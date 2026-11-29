@@ -36,12 +36,20 @@ func refresh() -> void:
 		add_to_group("interactable")
 	elif is_in_group("interactable"):
 		remove_from_group("interactable")
+	var targeted: bool = alert.has_method(&"is_console_targeted") and bool(alert.call(&"is_console_targeted", index))
+	prompt.visibility_range_end = 42.0 if targeted else PROMPT_RANGE
 	if raised and not disabled:
 		prompt.text = "ALARM ACTIVE"
 		prompt.modulate = Color(1.0, 0.3, 0.2)
 	elif disabled:
 		prompt.text = "ALARM DISABLED"
 		prompt.modulate = Color(0.3, 1.0, 0.5)
+	elif targeted:
+		var bindings := get_node_or_null("/root/KeybindingManager")
+		var label := "[E] " + str(alert.definition.alarms[index].prompt)
+		var formatted: String = bindings.format_prompt(label) if bindings != null else label
+		prompt.text = "!! RUNNER TARGET — " + formatted
+		prompt.modulate = Color(1.0, 0.2, 0.75)
 	else:
 		var bindings := get_node_or_null("/root/KeybindingManager")
 		var label := "[E] " + str(alert.definition.alarms[index].prompt)
