@@ -92,6 +92,11 @@ var boss_shield_label: Label = null
 var shock_flash_rect: ColorRect = null
 var shock_flash_alpha: float = 0.0
 var shock_flash_decay_rate: float = 1.0
+var wormhole_transit_rect: ColorRect = null
+var wormhole_transit_alpha: float = 0.0
+var wormhole_transit_elapsed: float = 0.0
+var wormhole_transit_duration: float = 0.95
+var is_wormhole_transit_active: bool = false
 
 # Crosshair and Heat Gauge Variables
 var crosshair_override_pos: Vector2 = Vector2.ZERO
@@ -149,6 +154,7 @@ func _ready() -> void:
 	_create_ammo_share_ui()
 	_create_boss_bar_ui()
 	_create_shock_flash_ui()
+	_create_wormhole_transit_ui()
 
 	objective_label.text = "DEFEND SGC LEVEL 28 - HOLD THE RAMP"
 
@@ -513,6 +519,61 @@ func _update_shock_flash(delta: float) -> void:
 		shock_flash_rect.color.a = shock_flash_alpha
 
 
+func _create_wormhole_transit_ui() -> void:
+	if wormhole_transit_rect != null:
+		return
+	wormhole_transit_rect = ColorRect.new()
+	wormhole_transit_rect.name = "WormholeTransitOverlay"
+	wormhole_transit_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	wormhole_transit_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wormhole_transit_rect.visible = false
+	if ResourceLoader.exists("res://shaders/WormholeTransit.gdshader"):
+		var mat := ShaderMaterial.new()
+		mat.shader = load("res://shaders/WormholeTransit.gdshader")
+		mat.set_shader_parameter("intensity", 0.0)
+		mat.set_shader_parameter("phase", 0.0)
+		wormhole_transit_rect.material = mat
+	else:
+		wormhole_transit_rect.color = Color(0.18, 0.65, 1.0, 0.0)
+	add_child(wormhole_transit_rect)
+
+
+func play_wormhole_transit(duration_s: float = 0.95) -> void:
+	if wormhole_transit_rect == null:
+		_create_wormhole_transit_ui()
+	wormhole_transit_duration = maxf(0.25, duration_s)
+	wormhole_transit_elapsed = 0.0
+	wormhole_transit_alpha = 0.96
+	is_wormhole_transit_active = true
+	if wormhole_transit_rect != null:
+		wormhole_transit_rect.visible = true
+		if wormhole_transit_rect.material is ShaderMaterial:
+			var sm := wormhole_transit_rect.material as ShaderMaterial
+			sm.set_shader_parameter("intensity", wormhole_transit_alpha)
+			sm.set_shader_parameter("phase", 0.0)
+		else:
+			wormhole_transit_rect.color.a = wormhole_transit_alpha
+
+
+func _update_wormhole_transit(delta: float) -> void:
+	if not is_wormhole_transit_active or wormhole_transit_rect == null:
+		return
+	wormhole_transit_elapsed += delta
+	var t: float = clampf(wormhole_transit_elapsed / maxf(0.25, wormhole_transit_duration), 0.0, 1.0)
+	# Hold bright tunnel briefly during first 35%, then dissolve smoothly into destination world.
+	wormhole_transit_alpha = 0.96 if t < 0.35 else (0.96 * (1.0 - (t - 0.35) / 0.65))
+	if wormhole_transit_rect.material is ShaderMaterial:
+		var sm := wormhole_transit_rect.material as ShaderMaterial
+		sm.set_shader_parameter("intensity", maxf(0.0, wormhole_transit_alpha))
+		sm.set_shader_parameter("phase", t)
+	else:
+		wormhole_transit_rect.color.a = maxf(0.0, wormhole_transit_alpha)
+	if t >= 1.0:
+		wormhole_transit_alpha = 0.0
+		is_wormhole_transit_active = false
+		wormhole_transit_rect.visible = false
+
+
 func _update_boss_bar() -> void:
 	if boss_panel == null:
 		return
@@ -706,6 +767,7 @@ func _process(delta: float) -> void:
 		_update_weapon_display()
 	_update_damage_vignette(delta)
 	_update_shock_flash(delta)
+	_update_wormhole_transit(delta)
 	_update_boss_bar()
 	if crosshair_overlay != null:
 		crosshair_overlay.queue_redraw()
@@ -1218,6 +1280,7 @@ func bind_dhd(dhd: DHDDialer) -> void:
 			sgc.buffer_lockout_triggered.connect(_on_buffer_lockout)
 			sgc.patch_upload_progress.connect(_on_patch_progress)
 			sgc.buffer_restored.connect(_on_buffer_restored)
+			sgc.chevron_encoding_changed.connect(_on_chevron_encoding_changed)
 
 
 func _on_buffer_lockout() -> void:
@@ -1261,6 +1324,18 @@ func _on_dhd_engaged(_player: Node) -> void:
 
 func _on_chevron_advanced(_cur: int, _total: int) -> void:
 	_render_glyphs()
+
+
+func _on_chevron_encoding_changed(encoding: bool, chevron_index: int, progress: float) -> void:
+	if dhd_title == null or current_dhd == null:
+		return
+	if encoding and current_dhd.current_phase == DHDDialer.DialPhase.CHEVRONS:
+		dhd_title.text = "SGC COMPUTER ENCODING CHEVRON %d/%d (%d%%)..." % [
+			chevron_index, DHDDialer.TOTAL_CHEVRONS, int(roundf(progress * 100.0))
+		]
+		dhd_title.add_theme_color_override("font_color", Color(1.0, 0.72, 0.18))
+	elif not encoding:
+		_render_glyphs()
 
 
 func _on_dhd_phase_changed(_new_phase: DHDDialer.DialPhase) -> void:

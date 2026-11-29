@@ -367,6 +367,10 @@ func _test_two_world_gate_travel() -> void:
 	await _frames(4)
 	var offworld_player := site.players_container.get_node_or_null("1") as PlayerController3D
 	assert(offworld_player != null, "Operative arrived at offworld village")
+	for _emerge_i: int in range(60):
+		if not offworld_player.is_emerging_from_wormhole:
+			break
+		await _frames(1)
 	assert(session.presented == site, "Presentation switched to village site")
 	var arrival: Vector3 = site.outdoor.marker_position(&"gate_arrival")
 	assert(offworld_player.global_position.distance_to(arrival) < 2.5, "Arrived at village gate_arrival pad")

@@ -51,6 +51,7 @@ var iris_repaired_under_fire: bool = false
 var defense_started: bool = false
 var outbound_reserved: bool = false
 var mission_ended: bool = false
+@export var inbound_chevron_interval_s: float = 0.95
 var sequence_token: int = 0
 var sequence_active: bool = false
 var sequence_run_token: int = 0
@@ -297,7 +298,10 @@ func _execute_inbound_gate_sequence(token: int = -1) -> void:
 	sequence_run_token = sequence_token if token < 0 else token
 	sequence_active = true
 	sequence_chevron = 0
-	sequence_wait = 0.2
+	sequence_wait = inbound_chevron_interval_s
+	var gate: StargateRing = _gate()
+	if gate != null:
+		gate.begin_chevron_encode(1, inbound_chevron_interval_s)
 	chevron_sequence_started.emit()
 
 
@@ -312,8 +316,10 @@ func _advance_inbound_sequence(delta: float) -> void:
 		sequence_wait -= delta
 		if sequence_wait <= 0.0:
 			sequence_chevron += 1
-			sequence_wait = 0.2
+			sequence_wait = inbound_chevron_interval_s
 			gate.lock_chevron(sequence_chevron)
+			if sequence_chevron < 7:
+				gate.begin_chevron_encode(sequence_chevron + 1, inbound_chevron_interval_s)
 		return
 	if gate.current_state != StargateRing.GateState.ACTIVE:
 		return

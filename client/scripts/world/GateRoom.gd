@@ -251,6 +251,8 @@ func _ready() -> void:
 
 	if stargate_mesh != null:
 		stargate_mesh.player_extracted.connect(_on_player_extracted)
+		stargate_mesh.travel_blocked.connect(_on_gate_travel_blocked)
+		stargate_mesh.iris_state_changed.connect(_on_gate_iris_state_changed)
 
 	var map := get_node_or_null("SGCMap") as SGCMap
 	_sgc_map = map
@@ -862,6 +864,32 @@ func _on_player_extracted(player: Node) -> void:
 		session.travel_player(player as PlayerController3D, self)
 		return
 	conclude(true)
+
+
+func _on_gate_travel_blocked(player: Node, reason: String) -> void:
+	if not multiplayer.is_server():
+		return
+	var operative := player as PlayerController3D
+	if operative == null:
+		return
+	if multiplayer.has_multiplayer_peer() and operative.peer_id != multiplayer.get_unique_id() and multiplayer.get_peers().has(operative.peer_id):
+		sync_gate_travel_blocked.rpc_id(operative.peer_id, reason)
+	else:
+		sync_gate_travel_blocked(reason)
+
+
+@rpc("authority", "call_remote", "reliable")
+func sync_gate_travel_blocked(reason: String) -> void:
+	if hud != null and not hud.is_mission_ended and not reason.is_empty():
+		hud.show_squad_order_toast(reason, 3.0)
+
+
+func _on_gate_iris_state_changed(closed: bool) -> void:
+	if hud != null and not hud.is_mission_ended and is_presented:
+		hud.show_squad_order_toast(
+			"SGC TRINIUM IRIS CLOSED" if closed else "SGC TRINIUM IRIS OPENED",
+			2.5
+		)
 
 
 func return_spawn_position(peer_id: int) -> Vector3:

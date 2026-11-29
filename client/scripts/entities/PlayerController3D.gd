@@ -112,6 +112,12 @@ var max_shake_yaw_deg: float = 1.5
 var max_aim_lead_dist: float = 2.8
 var occluded_nodes: Dictionary = {}
 var is_in_cctv_mode: bool = false
+signal wormhole_emerge_finished
+var is_emerging_from_wormhole: bool = false
+var _emerge_start: Vector3 = Vector3.ZERO
+var _emerge_end: Vector3 = Vector3.ZERO
+var _emerge_elapsed: float = 0.0
+var _emerge_duration: float = 0.0
 var is_aiming_down_sights: bool = false
 var ads_blend: float = 0.0
 var current_iso_cam_y: float = 12.0
@@ -248,6 +254,7 @@ func _exit_tree() -> void:
 
 
 func _ready() -> void:
+	set_process(false)
 	collision_mask |= 128
 	floor_snap_length = 0.4
 	platform_on_leave = CharacterBody3D.PLATFORM_ON_LEAVE_DO_NOTHING
@@ -628,6 +635,42 @@ func stand_down() -> void:
 	set_physics_process(false)
 
 
+func begin_wormhole_emerge(start_world: Vector3, end_world: Vector3, duration_s: float = 0.42) -> void:
+	_emerge_start = start_world
+	_emerge_end = end_world
+	_emerge_elapsed = 0.0
+	_emerge_duration = maxf(0.05, duration_s)
+	is_emerging_from_wormhole = true
+	velocity = Vector3.ZERO
+	if is_inside_tree():
+		global_position = start_world
+		var forward: Vector3 = end_world - start_world
+		forward.y = 0.0
+		if forward.length_squared() > 0.001:
+			rotation.y = atan2(-forward.x, -forward.z)
+	set_process(true)
+
+
+func _process(delta: float) -> void:
+	if not is_emerging_from_wormhole:
+		set_process(false)
+		return
+	if not is_inside_tree():
+		is_emerging_from_wormhole = false
+		set_process(false)
+		return
+	_emerge_elapsed += delta
+	var t: float = clampf(_emerge_elapsed / maxf(0.05, _emerge_duration), 0.0, 1.0)
+	var eased: float = 1.0 - pow(1.0 - t, 2.0)
+	global_position = _emerge_start.lerp(_emerge_end, eased)
+	velocity = Vector3.ZERO
+	if t >= 1.0:
+		global_position = _emerge_end
+		is_emerging_from_wormhole = false
+		set_process(false)
+		wormhole_emerge_finished.emit()
+
+
 func _physics_process(delta: float) -> void:
 	if multiplayer.is_server():
 		_server_revive_tick(delta)
@@ -697,6 +740,11 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		return
 
+	if is_emerging_from_wormhole:
+		velocity = Vector3.ZERO
+		_update_camera_and_occlusion(delta)
+		return
+
 	# Check Right-Click Aim Down Sights (ADS)
 	var wants_ads: bool = Input.is_action_pressed("aim") and not is_in_cctv_mode
 	var ads_state_changed: bool = (is_aiming_down_sights != wants_ads)
@@ -757,14 +805,20 @@ func _physics_process(delta: float) -> void:
 
 	# If actively dialing SGC console or DHD console, route directional inputs to glyph entries
 	if dhd != null and dhd.active_dialer == self:
+		var glyph_dir := ""
 		if Input.is_action_just_pressed("move_up"):
-			dhd.input_glyph("UP")
+			glyph_dir = "UP"
 		elif Input.is_action_just_pressed("move_down"):
-			dhd.input_glyph("DOWN")
+			glyph_dir = "DOWN"
 		elif Input.is_action_just_pressed("move_left"):
-			dhd.input_glyph("LEFT")
+			glyph_dir = "LEFT"
 		elif Input.is_action_just_pressed("move_right"):
-			dhd.input_glyph("RIGHT")
+			glyph_dir = "RIGHT"
+		if not glyph_dir.is_empty():
+			if sgc_console != null:
+				sgc_console.input_glyph_paced(glyph_dir)
+			else:
+				dhd.input_glyph(glyph_dir)
 
 		velocity.x = move_toward(velocity.x, 0.0, friction * delta)
 		velocity.z = move_toward(velocity.z, 0.0, friction * delta)
@@ -2773,6 +2827,13 @@ func _try_interact() -> void:
 		else:
 			iris_servo.cancel_repair()
 		return
+
+	# 6b. Check for SGC Control Room Iris Console (non-defense manual Iris toggle)
+	for node: Node in MissionWorld.in_group(self, &"sgc_iris_console"):
+		var iris_console := node as Node3D
+		if iris_console != null and global_position.distance_to(iris_console.global_position) <= 3.5:
+			if iris_console.has_method(&"interact") and bool(iris_console.call(&"interact", self)):
+				return
 
 	# 7. Check for SGC Dialing Computer / DHD Console (Control Room Mezzanine)
 	var dialer := MissionWorld.find(self, "SGCDialingConsole") as DHDDialer
