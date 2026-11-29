@@ -471,6 +471,10 @@ func sync_stabilized() -> void:
 func _on_kawoosh_hit_body(body: Node) -> void:
 	if current_state != GateState.KAWOOSH:
 		return
+	# An authorized friendly outbound return/extraction gate opening at the squad rally pad
+	# must not vaporize the operatives rallying there to go home.
+	if direction == GateDirection.OUTBOUND and extraction_authorized and body is PlayerController3D:
+		return
 
 	# Canonical Stargate rule: The unstable vortex dissolves anything in its path
 	var health := body.get_node_or_null("HealthComponent") as HealthComponent

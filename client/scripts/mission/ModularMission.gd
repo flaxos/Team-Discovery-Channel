@@ -525,10 +525,10 @@ func _open_return_gate() -> void:
 		stargate_mesh.close_wormhole()
 	if stargate_mesh.current_state == StargateRing.GateState.INACTIVE:
 		stargate_mesh.reserve_connection(false)
+	stargate_mesh.authorize_extraction()
 	if stargate_mesh.current_state == StargateRing.GateState.DIALING:
 		for i in range(stargate_mesh.locked_chevrons_count + 1, stargate_mesh.max_chevrons + 1):
 			stargate_mesh.lock_chevron(i)
-	stargate_mesh.authorize_extraction()
 
 
 func hostiles_eliminated_count() -> int:
