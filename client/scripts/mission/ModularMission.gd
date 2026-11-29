@@ -21,6 +21,7 @@ var active_modifiers: Array[String] = []
 var active_variant: Dictionary = {}
 var active_patrol_plans: Array[Dictionary] = []
 var _patrols_spawned: int = 0
+var _exiting: bool = false
 @onready var level: LevelAssembly = $Level
 @onready var outdoor: OutdoorBoundary = get_node_or_null("Exterior") as OutdoorBoundary
 @onready var objectives: MissionObjectives = $Objectives
@@ -30,8 +31,26 @@ var _patrols_spawned: int = 0
 
 
 func _enter_tree() -> void:
+	super._enter_tree()
+	_exiting = false
 	# The level builds in its own _ready, before this node's.
 	($Level as LevelAssembly).layout = definition.layout
+
+
+func _exit_tree() -> void:
+	_exiting = true
+	super._exit_tree()
+
+
+func _is_tearing_down() -> bool:
+	if _exiting or not is_inside_tree():
+		return true
+	var cur: Node = self
+	while cur != null:
+		if cur.is_queued_for_deletion():
+			return true
+		cur = cur.get_parent()
+	return false
 
 
 func _resolve_variation_context() -> void:
@@ -77,14 +96,15 @@ func _resolve_variation_context() -> void:
 func _ready() -> void:
 	_resolve_variation_context()
 	setup_errors = definition.validate()
-	var layout := level.layout
 	var entry: Node3D = null
 	if outdoor != null and outdoor.has_marker(outdoor.arrival_marker):
 		entry = outdoor.marker_node(outdoor.arrival_marker)
 	else:
+		var layout := level.layout
 		entry = (
 			level.get_node("%s/Markers/%s" % [layout.entry_instance, layout.entry_marker]) as Node3D
 		)
+		layout = null
 	for i in range(SGCNetworkManager.MAX_PLAYERS):
 		var point := Marker3D.new()
 		point.name = "Spawn%d" % (i + 1)
@@ -118,11 +138,21 @@ func _ready() -> void:
 		rings.enable_player_transport()
 	if DisplayServer.get_name() != "headless":
 		_add_presentation()
+	_await_navigation_and_start(entry)
+
+
+func _await_navigation_and_start(entry: Node3D) -> void:
+	if _is_tearing_down():
+		return
 	if not level.ready_for_navigation:
 		await level.navigation_ready
+		if _is_tearing_down():
+			return
 	if outdoor != null:
 		if not outdoor.ready_for_navigation:
 			await outdoor.navigation_ready
+			if _is_tearing_down():
+				return
 		setup_errors.append_array(outdoor.last_errors)
 		setup_errors.append_array(outdoor.validate_mission_markers(definition.exterior_markers))
 	if setup_errors.is_empty() and mission_result < 0:

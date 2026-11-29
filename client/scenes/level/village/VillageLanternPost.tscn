@@ -1,0 +1,71 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Material" path="res://resources/materials/offworld/gate_stone.tres" id="1_stone"]
+[ext_resource type="Material" path="res://resources/materials/sgc/briefing_wood.tres" id="2_wood"]
+[ext_resource type="Material" path="res://resources/level_themes/goauld/bronze.tres" id="3_bronze"]
+
+[sub_resource type="StandardMaterial3D" id="MatLanternGlow"]
+albedo_color = Color(1, 0.72, 0.32, 1)
+metallic = 0.0
+roughness = 0.3
+emission_enabled = true
+emission = Color(1, 0.68, 0.26, 1)
+emission_energy_multiplier = 1.6
+
+[sub_resource type="CylinderShape3D" id="ShapePost"]
+radius = 0.22
+height = 2.8
+
+[sub_resource type="BoxMesh" id="MeshPlinth"]
+material = ExtResource("1_stone")
+size = Vector3(0.42, 0.36, 0.42)
+
+[sub_resource type="BoxMesh" id="MeshPost"]
+material = ExtResource("2_wood")
+size = Vector3(0.16, 2.4, 0.16)
+
+[sub_resource type="BoxMesh" id="MeshArm"]
+material = ExtResource("2_wood")
+size = Vector3(0.55, 0.1, 0.1)
+
+[sub_resource type="BoxMesh" id="MeshCap"]
+material = ExtResource("3_bronze")
+size = Vector3(0.3, 0.08, 0.3)
+
+[sub_resource type="BoxMesh" id="MeshGlass"]
+material = SubResource("MatLanternGlow")
+size = Vector3(0.22, 0.28, 0.22)
+
+[node name="VillageLanternPost" type="StaticBody3D"]
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
+shape = SubResource("ShapePost")
+
+[node name="Plinth" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.18, 0)
+mesh = SubResource("MeshPlinth")
+
+[node name="Post" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.56, 0)
+mesh = SubResource("MeshPost")
+
+[node name="Arm" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.24, 2.66, 0)
+mesh = SubResource("MeshArm")
+
+[node name="LanternCap" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.44, 2.54, 0)
+mesh = SubResource("MeshCap")
+
+[node name="LanternGlass" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.44, 2.36, 0)
+mesh = SubResource("MeshGlass")
+
+[node name="LampLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.44, 2.36, 0)
+light_color = Color(1, 0.74, 0.38, 1)
+light_energy = 0.9
+omni_range = 6.5

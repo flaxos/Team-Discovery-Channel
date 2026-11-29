@@ -1,18 +1,19 @@
 # Documentation index
 
-Resume status checked **24 November 2026**. The original shared staff and Zat are merged. [Sprint 10’s six-weapon audit](reviews/2026-11-23-sprint10-held-weapon-audit.md) is ready for owner review. **Sprint 11’s M2 integration is ready for review.** [Sprint 11 review](reviews/2026-11-23-sprint11-m2-intake.md). Sprint 12 verifies all four field-kit deployments on listen and dedicated servers. [Sprint 12 review and captures](reviews/2026-11-23-sprint12-field-kit.md). Historical documents retain their stated baselines. Consult GitHub for merge and CI status and your local checkout for the code actually running.
+Design baseline reviewed 29 November 2026 against local main at `35aa57e`. Use the roadmap for current priorities and dated reviews for the evidence behind a delivery or playtest.
 
 ## Start here
 
 | Document | Purpose |
 | --- | --- |
 | [Roadmap](../ROADMAP.md) | **Authoritative.** What exists, what is next, milestone sequence, dependencies and acceptance gates. |
-| [Asset sprint programme](plans/asset-vertical-slices.md) | **Current agent sequence.** Sprint 11 M2 defensive position, then field kit, SGC, characters, offworld and mothership through Sprint 35; exact prompts and acceptance boundaries. |
+| [Sprints 36–47 for Antigravity Neon](plans/operation-quality-sprints.md) | Campaign integrity, village readiness, triage, balance, debrief and profiling, followed by the expedition and rescue briefs. |
+| [Asset sprint programme](plans/asset-vertical-slices.md) | Asset briefs and acceptance boundaries for Sprints 7–35. See the [programme review](reviews/2026-11-27-sprint35-programme-acceptance.md) for delivery evidence. |
 | [Human sessions and earlier packages](plans/next-work-packages.md) | Deferred human play sessions, tuning and dependent-PR guidance; the GA-0/GT-1 package prompts are historical completed work. |
 | [Master development plan](plans/master-development-roadmap.md) | Capability matrix with evidence, dependency graph, every milestone, the art and content track, the risk register and three agent-ready work packages. |
 | [Decision log](DECISIONS.md) | Architectural and direction decisions, with status and open questions. |
 | [Gate travel with a split team](plans/gate-travel-split-worlds.md) | The design for travelling between the SGC and an offworld site when players need not travel together: the owners' rules, what the code does today, the experiment, the strategy, edge cases and milestones GT-1 to GT-3. |
-| [Game design](../GDD.md) | Part 1: the game as implemented. Part 2: the intended game. |
+| [Game design](../GDD.md) | Game rules, access paths, the reference operation and proposed design targets. |
 | [Project README](../README.md) | Quick launch and developer entry points. |
 
 ## Playing, architecture and testing

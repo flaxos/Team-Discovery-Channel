@@ -6,6 +6,8 @@ signal status_changed(status: String)
 const DOOR_REACH := 2.5
 const STALL_SECONDS := 3.0
 const MAX_REPLANS := 3
+const EXTERIOR_ROOM := &"exterior"
+const EXTERIOR_ROOM_STR := "exterior"
 ## idle, waiting_for_navigation, moving, waiting_for_door, arrived,
 ## unreachable, blocked_door, stuck
 var status := "idle":
@@ -46,6 +48,41 @@ static func find_level(body: Node) -> LevelAssembly:
 				return child
 		parent = parent.get_parent()
 	return null
+
+
+static func _find_outdoor_boundary(assembly: LevelAssembly) -> Node:
+	if assembly == null:
+		return null
+	var parent := assembly.get_parent()
+	if parent == null:
+		return null
+	for child: Node in parent.get_children():
+		if child != assembly and child.has_method(&"contains_point") and child.has_method(&"marker_node"):
+			return child
+	return null
+
+
+static func _is_interior_occupied(assembly: LevelAssembly, world_pos: Vector3) -> bool:
+	if assembly == null or assembly.layout == null:
+		return false
+	for item in assembly.layout.instances:
+		var mod := assembly.get_node_or_null(str(item.id)) as Node3D
+		if mod != null and item.module != null and item.module.occupied.grow(0.3).has_point(mod.to_local(world_pos)):
+			return true
+	return false
+
+
+static func _is_exterior_point(assembly: LevelAssembly, pos: Vector3) -> bool:
+	if assembly == null or assembly.layout == null or assembly.exterior_portals.is_empty():
+		return false
+	if _is_interior_occupied(assembly, pos):
+		return false
+	var outdoor := _find_outdoor_boundary(assembly)
+	if outdoor != null and not bool(outdoor.call(&"contains_point", pos)):
+		return false
+	if not assembly.navigation_map.is_valid():
+		return false
+	return NavigationServer3D.map_get_closest_point(assembly.navigation_map, pos).distance_to(pos) <= 1.5
 
 
 ## Nearest reachable room `cover` marker on the actor's deck that keeps distance from the
@@ -148,6 +185,181 @@ static func _append_modular_anchor(
 	})
 
 
+static func _append_exterior_anchor(
+	anchors: Array[Dictionary],
+	assembly: LevelAssembly,
+	outdoor: Node,
+	room_id: StringName,
+	sector_name: String,
+	candidate: Vector3,
+	facing: Vector3,
+	anchor_type: String,
+	priority: int,
+	snap_limit: float = 0.55
+) -> void:
+	if not assembly.navigation_map.is_valid():
+		return
+	var snapped := NavigationServer3D.map_get_closest_point(assembly.navigation_map, candidate)
+	if snapped.distance_to(candidate) > snap_limit:
+		return
+	if not bool(outdoor.call(&"contains_point", snapped)):
+		return
+	if _is_interior_occupied(assembly, snapped):
+		return
+	for existing: Dictionary in anchors:
+		if (existing["pos"] as Vector3).distance_to(snapped) < 0.65:
+			return
+	var flat_dir := Vector3(facing.x, 0.0, facing.z)
+	flat_dir = Vector3.FORWARD if flat_dir.length_squared() < 0.0001 else flat_dir.normalized()
+	anchors.append({
+		"pos": snapped,
+		"dir": flat_dir,
+		"sector": sector_name,
+		"room_id": room_id,
+		"type": anchor_type,
+		"priority": priority,
+	})
+
+
+static func _exterior_cover_half_extents(prop: Node3D) -> Dictionary:
+	var half_x := 1.1
+	var half_y := 0.55
+	var half_z := 1.1
+	var center := prop.global_position
+	for child: Node in prop.get_children():
+		var cs := child as CollisionShape3D
+		if cs == null or cs.disabled or cs.shape == null:
+			continue
+		center = cs.global_position
+		if cs.shape is BoxShape3D:
+			var s := (cs.shape as BoxShape3D).size
+			half_x = s.x * 0.5
+			half_y = s.y * 0.5
+			half_z = s.z * 0.5
+			break
+		if cs.shape is CylinderShape3D:
+			var cyl := cs.shape as CylinderShape3D
+			half_x = cyl.radius
+			half_z = cyl.radius
+			half_y = cyl.height * 0.5
+			break
+	return {"base": Vector3(center.x, center.y - half_y, center.z), "hx": half_x, "hz": half_z}
+
+
+static func _append_exterior_tactical_anchors(
+	anchors: Array[Dictionary],
+	assembly: LevelAssembly,
+	outdoor: Node,
+	room_id: StringName,
+	sector_name: String,
+	threat: Vector3
+) -> void:
+	var has_threat := threat.is_finite()
+	for node: Node in MissionWorld.in_group(assembly, &"deployable_shield"):
+		if not (node is StaticBody3D and is_instance_valid(node) and (node as StaticBody3D).collision_layer != 0):
+			continue
+		var shield := node as Node3D
+		if not bool(outdoor.call(&"contains_point", shield.global_position)) or _is_interior_occupied(assembly, shield.global_position):
+			continue
+		var fwd := -shield.global_basis.z
+		fwd.y = 0.0
+		fwd = Vector3.FORWARD if fwd.length_squared() < 0.0001 else fwd.normalized()
+		var side_a := shield.global_position - fwd * 0.75
+		var side_b := shield.global_position + fwd * 0.75
+		var spot := side_a
+		var face := fwd
+		if has_threat:
+			if side_b.distance_squared_to(threat) > side_a.distance_squared_to(threat):
+				spot = side_b
+			face = Vector3(threat.x - spot.x, 0.0, threat.z - spot.z)
+		_append_exterior_anchor(anchors, assembly, outdoor, room_id, sector_name, spot, face, "deployable_shield", 0, 0.55)
+
+	for node: Node in MissionWorld.in_group(assembly, &"exterior_cover"):
+		if not (node is StaticBody3D and is_instance_valid(node) and (node as StaticBody3D).collision_layer != 0):
+			continue
+		var prop := node as Node3D
+		if not bool(outdoor.call(&"contains_point", prop.global_position)) or _is_interior_occupied(assembly, prop.global_position):
+			continue
+		var dims := _exterior_cover_half_extents(prop)
+		var base_pt := dims["base"] as Vector3
+		var hx := float(dims["hx"])
+		var hz := float(dims["hz"])
+		var emitted_threat := false
+		if has_threat:
+			var away := Vector3(base_pt.x - threat.x, 0.0, base_pt.z - threat.z)
+			if away.length_squared() >= 0.001:
+				away = away.normalized()
+				var reach := maxf(hx, hz) + 0.75
+				for angle: float in [0.0, 0.45, -0.45]:
+					var wanted := base_pt + away.rotated(Vector3.UP, angle) * reach
+					var face := Vector3(threat.x - wanted.x, 0.0, threat.z - wanted.z)
+					_append_exterior_anchor(anchors, assembly, outdoor, room_id, sector_name, wanted, face, "cover", 0, 0.65)
+				emitted_threat = true
+		if not emitted_threat:
+			var basis_x := Vector3(prop.global_basis.x.x, 0.0, prop.global_basis.x.z)
+			basis_x = Vector3.RIGHT if basis_x.length_squared() < 0.0001 else basis_x.normalized()
+			var basis_z := Vector3(prop.global_basis.z.x, 0.0, prop.global_basis.z.z)
+			basis_z = Vector3.BACK if basis_z.length_squared() < 0.0001 else basis_z.normalized()
+			for dir_step: Vector3 in [
+				basis_x * (hx + 0.75),
+				-basis_x * (hx + 0.75),
+				basis_z * (hz + 0.75),
+				-basis_z * (hz + 0.75),
+			]:
+				var wanted := base_pt + dir_step
+				var face := Vector3(base_pt.x - wanted.x, 0.0, base_pt.z - wanted.z)
+				_append_exterior_anchor(anchors, assembly, outdoor, room_id, sector_name, wanted, face, "cover", 0, 0.65)
+
+	var default_offset := 1.6
+	if outdoor.get("threshold_outward_offset") != null:
+		default_offset = float(outdoor.get("threshold_outward_offset"))
+	var doorway_offsets := {}
+	if outdoor.has_method(&"configured_doorways"):
+		for entry: Dictionary in outdoor.call(&"configured_doorways"):
+			doorway_offsets["%s/%s" % [entry.get("instance", &""), entry.get("socket", &"")]] = float(entry.get("outward_offset", default_offset))
+	for raw_key: String in assembly.exterior_portals:
+		var parts := raw_key.split("/")
+		if parts.size() != 2:
+			continue
+		var item := assembly.layout.instance(StringName(parts[0]))
+		var mod := assembly.get_node_or_null(parts[0]) as Node3D
+		if item == null or item.module == null or mod == null:
+			continue
+		var sock := item.module.socket(StringName(parts[1]))
+		if sock == null:
+			continue
+		var inside_w := mod.to_global(sock.approach)
+		var sock_w := mod.global_transform * sock.local_transform
+		var outward := sock_w.origin - inside_w
+		outward.y = 0.0
+		if outward.length_squared() < 0.0001:
+			outward = -sock_w.basis.z
+			outward.y = 0.0
+		outward = outward.normalized()
+		var offset := float(doorway_offsets.get(raw_key, default_offset))
+		var outside_w := sock_w.origin + outward * offset
+		var right := Vector3(-outward.z, 0.0, outward.x)
+		for side: float in [-1.1, 1.1]:
+			_append_exterior_anchor(anchors, assembly, outdoor, room_id, sector_name, outside_w + right * side, outward, "doorway_jamb", 2, 0.55)
+
+	var markers_root := outdoor.get_node_or_null("Markers")
+	if markers_root != null:
+		var arrival_name := str(outdoor.get("arrival_marker"))
+		for child: Node in markers_root.get_children():
+			var marker_3d := child as Node3D
+			if marker_3d == null:
+				continue
+			if str(marker_3d.name) == arrival_name:
+				for offset: Vector3 in [Vector3.ZERO, Vector3.LEFT * 1.3, Vector3.RIGHT * 1.3, Vector3.FORWARD * 1.3, Vector3.BACK * 1.3]:
+					var pt := marker_3d.to_global(offset)
+					var face := Vector3(threat.x - pt.x, 0.0, threat.z - pt.z) if has_threat else -marker_3d.global_basis.z
+					_append_exterior_anchor(anchors, assembly, outdoor, room_id, sector_name, pt, face, "rally", 3, 0.55)
+			else:
+				var pt := marker_3d.global_position
+				var face := Vector3(threat.x - pt.x, 0.0, threat.z - pt.z) if has_threat else -marker_3d.global_basis.z
+				_append_exterior_anchor(anchors, assembly, outdoor, room_id, sector_name, pt, face, "rally", 3, 0.55)
+
+
 ## Derive tactical anchors from modular room cover attachments, live deployable shields,
 ## `Markers/cover`, lateral doorway/socket jambs, and entry/patrol/destination markers.
 static func room_tactical_anchors(
@@ -221,6 +433,14 @@ static func room_tactical_anchors(
 				var pt := marker.to_global(offset)
 				var face := Vector3(threat.x - pt.x, 0.0, threat.z - pt.z) if has_threat else -marker.global_basis.z
 				_append_modular_anchor(anchors, assembly, module, item.id, has_bounds, occupied, pt, face, "rally", 3)
+	var outdoor := _find_outdoor_boundary(assembly)
+	if outdoor != null:
+		var sector_raw := str(outdoor.get("exterior_sector_id"))
+		var ext_sector_id := sector_raw.to_lower()
+		if room_id == &"" or room_id == EXTERIOR_ROOM or (not ext_sector_id.is_empty() and str(room_id) == ext_sector_id):
+			var sector_upper := sector_raw.to_upper() if not sector_raw.is_empty() else "EXTERIOR"
+			var ext_room_id := StringName(ext_sector_id) if not ext_sector_id.is_empty() else EXTERIOR_ROOM
+			_append_exterior_tactical_anchors(anchors, assembly, outdoor, ext_room_id, sector_upper, threat)
 	anchors.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return int(a["priority"]) < int(b["priority"])
 	)
@@ -330,13 +550,21 @@ func plan_flank(known: Vector3, max_walk: float = 80.0) -> PackedStringArray:
 	var direct := LevelTopology.path(links, str(from_room), str(to_room))
 	if direct.size() < 2:
 		return flank_rooms
-	var avoided := _connection_between(direct[-2], direct[-1])
-	var alternate := LevelTopology.path(_walking_graph(avoided), str(from_room), str(to_room))
-	if alternate.size() < 3:
+	var avoided := _connection_between(StringName(direct[-2]), StringName(direct[-1]))
+	if avoided == -1:
 		return flank_rooms
-	var last := _connection_between(alternate[-2], alternate[-1])
-	var approach := _connection_approach_points(last, alternate[-2])[-1]
-	var ordinary := _connection_approach_points(avoided, direct[-2])[-1]
+	var alternate := LevelTopology.path(_walking_graph(avoided), str(from_room), str(to_room))
+	if alternate.size() < 2:
+		return flank_rooms
+	var last := _connection_between(StringName(alternate[-2]), StringName(alternate[-1]), avoided)
+	if last == -1 or last == avoided:
+		return flank_rooms
+	var last_pts := _connection_approach_points(last, StringName(alternate[-2]))
+	var ord_pts := _connection_approach_points(avoided, StringName(direct[-2]))
+	if last_pts.is_empty() or ord_pts.is_empty():
+		return flank_rooms
+	var approach := last_pts[-1]
+	var ordinary := ord_pts[-1]
 	var a := Vector2(approach.x - known.x, approach.z - known.z)
 	var b := Vector2(ordinary.x - known.x, ordinary.z - known.z)
 	if a.length() < 2.7 or b.length() < 0.5 or absf(a.angle_to(b)) < PI / 4.0:
@@ -344,16 +572,22 @@ func plan_flank(known: Vector3, max_walk: float = 80.0) -> PackedStringArray:
 	var waypoints: Array[Vector3] = [actor.global_position]
 	var connections: Array[int] = []
 	for i in range(alternate.size() - 1):
-		var edge := _connection_between(alternate[i], alternate[i + 1])
+		var edge := _connection_between(StringName(alternate[i]), StringName(alternate[i + 1]), avoided)
+		if edge == -1:
+			return flank_rooms
 		connections.append(edge)
-		waypoints.append_array(_connection_approach_points(edge, alternate[i]))
+		waypoints.append_array(_connection_approach_points(edge, StringName(alternate[i])))
 	var stitched := _stitch_waypoints(waypoints)
 	var distance := 0.0
+	var ext_base := level.layout.connections.size()
 	for i in range(stitched.size() - 1):
 		distance += stitched[i].distance_to(stitched[i + 1])
-		for edge in range(level.layout.connections.size()):
+		for edge in range(ext_base):
 			if edge not in connections and _crosses_connection(edge, stitched[i], stitched[i + 1]):
 				return flank_rooms  # Reject shortcuts through a connection outside the chosen route.
+		for p in range(level.exterior_portals.size()):
+			if (ext_base + p) not in connections and _crosses_exterior_portal(p, stitched[i], stitched[i + 1]):
+				return flank_rooms
 	if stitched.is_empty() or distance > max_walk:
 		return flank_rooms
 	var candidates := MissionWorld.in_group(actor, &"modular_door")
@@ -370,16 +604,83 @@ func plan_flank(known: Vector3, max_walk: float = 80.0) -> PackedStringArray:
 
 
 func _inside_room(id: StringName, pos: Vector3) -> bool:
+	if id == EXTERIOR_ROOM:
+		return _is_exterior_point(level, pos)
 	var room := level.get_node_or_null(str(id)) as Node3D
 	var item := level.layout.instance(id)
 	return room != null and item != null and item.module.occupied.grow(0.3).has_point(room.to_local(pos))
 
 
-func _connection_between(a: StringName, b: StringName) -> int:
+func _exterior_portal_parts(portal_idx: int) -> PackedStringArray:
+	if level == null or portal_idx < 0 or portal_idx >= level.exterior_portals.size():
+		return PackedStringArray()
+	var parts := level.exterior_portals[portal_idx].split("/")
+	if parts.size() != 2 or parts[0].is_empty() or parts[1].is_empty():
+		return PackedStringArray()
+	return parts
+
+
+func _exterior_portal_door(portal_idx: int) -> ModularDoor:
+	var parts := _exterior_portal_parts(portal_idx)
+	if parts.size() != 2:
+		return null
+	return level.get_node_or_null("ExteriorDoor_%s_%s" % [parts[0], parts[1]]) as ModularDoor
+
+
+func _exterior_portal_points(portal_idx: int) -> Array[Vector3]:
+	var parts := _exterior_portal_parts(portal_idx)
+	if parts.size() != 2:
+		return []
+	var inst_id := StringName(parts[0])
+	var sock_id := StringName(parts[1])
+	var item := level.layout.instance(inst_id)
+	var mod := level.get_node_or_null(parts[0]) as Node3D
+	if item == null or item.module == null or mod == null:
+		return []
+	var sock := item.module.socket(sock_id)
+	if sock == null:
+		return []
+	var inside_world := mod.to_global(sock.approach)
+	var socket_world := mod.global_transform * sock.local_transform
+	var outward := socket_world.origin - inside_world
+	outward.y = 0.0
+	if outward.length_squared() < 0.0001:
+		outward = -socket_world.basis.z
+		outward.y = 0.0
+	outward = outward.normalized()
+	var outdoor := _find_outdoor_boundary(level)
+	var offset := 1.6
+	if outdoor != null:
+		if outdoor.has_method(&"configured_doorways"):
+			for entry: Dictionary in outdoor.call(&"configured_doorways"):
+				if entry.get("instance", &"") == inst_id and entry.get("socket", &"") == sock_id:
+					offset = float(entry.get("outward_offset", offset))
+					break
+		elif outdoor.get("threshold_outward_offset") != null:
+			offset = float(outdoor.get("threshold_outward_offset"))
+	var outside_world := socket_world.origin + outward * offset
+	var inside_snap := NavigationServer3D.map_get_closest_point(level.navigation_map, inside_world)
+	var outside_snap := NavigationServer3D.map_get_closest_point(level.navigation_map, outside_world)
+	return [inside_snap, outside_snap]
+
+
+func _connection_between(a: StringName, b: StringName, excluded: int = -1) -> int:
 	for i in range(level.layout.connections.size()):
+		if i == excluded or _is_connection_locked(i):
+			continue
 		var edge := level.layout.connections[i]
 		if (edge.from_instance == a and edge.to_instance == b) or (edge.from_instance == b and edge.to_instance == a):
 			return i
+	if a == EXTERIOR_ROOM or b == EXTERIOR_ROOM:
+		var target_inst := str(b if a == EXTERIOR_ROOM else a)
+		var base := level.layout.connections.size()
+		for p in range(level.exterior_portals.size()):
+			var edge_id := base + p
+			if edge_id == excluded or _is_connection_locked(edge_id):
+				continue
+			var parts := _exterior_portal_parts(p)
+			if parts.size() == 2 and parts[0] == target_inst:
+				return edge_id
 	return -1
 
 
@@ -395,7 +696,39 @@ func _walking_graph(excluded: int = -1) -> Dictionary:
 		var b := str(edge.to_instance)
 		links[a].append({"to": b, "connection": i})
 		links[b].append({"to": a, "connection": i})
+	if not level.exterior_portals.is_empty():
+		links[EXTERIOR_ROOM_STR] = []
+		var base := level.layout.connections.size()
+		for p in range(level.exterior_portals.size()):
+			var edge_id := base + p
+			if edge_id == excluded or _is_connection_locked(edge_id):
+				continue
+			var parts := _exterior_portal_parts(p)
+			if parts.size() != 2 or not links.has(parts[0]):
+				continue
+			links[parts[0]].append({"to": EXTERIOR_ROOM_STR, "connection": edge_id})
+			links[EXTERIOR_ROOM_STR].append({"to": parts[0], "connection": edge_id})
 	return links
+
+
+func _crosses_exterior_portal(portal_idx: int, start: Vector3, end: Vector3) -> bool:
+	var parts := _exterior_portal_parts(portal_idx)
+	if parts.size() != 2:
+		return false
+	var room := level.get_node_or_null(parts[0]) as Node3D
+	var item := level.layout.instance(StringName(parts[0]))
+	if room == null or item == null or item.module == null:
+		return false
+	var socket := item.module.socket(StringName(parts[1]))
+	if socket == null:
+		return false
+	var inverse := (room.global_transform * socket.local_transform).affine_inverse()
+	var a := inverse * start
+	var b := inverse * end
+	if a.z * b.z > 0.0 or is_equal_approx(a.z, b.z):
+		return false
+	var hit := a.lerp(b, a.z / (a.z - b.z))
+	return absf(hit.x) <= socket.width / 2 + 0.3 and hit.y > -1.0 and hit.y < socket.height + 1.0
 
 
 ## Native socket plane, including open passages without a runtime door node.
@@ -504,17 +837,25 @@ func _reroute_around_locked_doors(goal: Vector3, candidates: Array[Node]) -> boo
 	# First try stitching through intermediate room entry/patrol markers.
 	var room_waypoints: Array[Vector3] = [actor.global_position]
 	for i in range(1, room_seq.size() - 1):
-		room_waypoints.append(_room_waypoint(room_seq[i]))
+		if room_seq[i] == EXTERIOR_ROOM_STR:
+			var out_pts := _connection_approach_points(conn_seq[i - 1], StringName(room_seq[i - 1]))
+			if not out_pts.is_empty():
+				room_waypoints.append(out_pts[-1])
+			var in_pts := _connection_approach_points(conn_seq[i], EXTERIOR_ROOM)
+			if not in_pts.is_empty():
+				room_waypoints.append(in_pts[0])
+		else:
+			room_waypoints.append(_room_waypoint(StringName(room_seq[i])))
 	room_waypoints.append(goal)
 	if _try_apply_stitched_route(room_waypoints, candidates):
 		return true
 	# Fallback: include connection socket approach points so tight loops cannot shortcut back.
 	var detailed_waypoints: Array[Vector3] = [actor.global_position]
 	for i in range(conn_seq.size()):
-		for pt in _connection_approach_points(conn_seq[i], room_seq[i]):
+		for pt in _connection_approach_points(conn_seq[i], StringName(room_seq[i])):
 			detailed_waypoints.append(pt)
-		if i + 1 < room_seq.size() - 1:
-			detailed_waypoints.append(_room_waypoint(room_seq[i + 1]))
+		if i + 1 < room_seq.size() - 1 and room_seq[i + 1] != EXTERIOR_ROOM_STR:
+			detailed_waypoints.append(_room_waypoint(StringName(room_seq[i + 1])))
 	detailed_waypoints.append(goal)
 	return _try_apply_stitched_route(detailed_waypoints, candidates)
 
@@ -553,6 +894,9 @@ func _stitch_waypoints(waypoints: Array[Vector3]) -> PackedVector3Array:
 
 
 func _is_connection_locked(conn_index: int) -> bool:
+	if conn_index >= level.layout.connections.size():
+		var ext_door := _exterior_portal_door(conn_index - level.layout.connections.size())
+		return ext_door != null and ext_door.locked
 	# LevelAssembler names runtime doors by their native layout connection index.
 	var door := level.get_node_or_null("Door_%03d" % conn_index) as ModularDoor
 	return door != null and door.locked
@@ -578,7 +922,11 @@ func _room_at(pos: Vector3) -> StringName:
 			if center_dist < best_near_dist:
 				best_near_dist = center_dist
 				best_near = item.id
-	return best_inside if best_inside != &"" else best_near
+	if best_inside != &"":
+		return best_inside
+	if _is_exterior_point(level, pos):
+		return EXTERIOR_ROOM
+	return best_near
 
 
 func _room_waypoint(room_id: StringName) -> Vector3:
@@ -593,6 +941,17 @@ func _room_waypoint(room_id: StringName) -> Vector3:
 
 
 func _connection_approach_points(conn_index: int, from_room: StringName) -> Array[Vector3]:
+	if conn_index >= level.layout.connections.size():
+		var pts := _exterior_portal_points(conn_index - level.layout.connections.size())
+		var ext_pts: Array[Vector3] = []
+		if pts.size() >= 2:
+			if from_room == EXTERIOR_ROOM:
+				ext_pts.append(pts[1])
+				ext_pts.append(pts[0])
+			else:
+				ext_pts.append(pts[0])
+				ext_pts.append(pts[1])
+		return ext_pts
 	var result: Array[Vector3] = []
 	var edge := level.layout.connections[conn_index]
 	var a_id := edge.from_instance if edge.from_instance == from_room else edge.to_instance

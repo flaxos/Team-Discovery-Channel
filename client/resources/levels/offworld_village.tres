@@ -1,0 +1,170 @@
+[gd_resource type="Resource" script_class="LevelLayout" load_steps=25 format=3]
+
+[ext_resource type="Script" path="res://scripts/level/LevelModuleConnection.gd" id="1_kp5k5"]
+[ext_resource type="Script" path="res://scripts/level/LevelModuleInstance.gd" id="2_m08jm"]
+[ext_resource type="Script" path="res://scripts/level/LevelRoomOverride.gd" id="3_l4xdm"]
+[ext_resource type="Resource" path="res://resources/level_modules/Room04Chamber.tres" id="4_k254o"]
+[ext_resource type="Resource" path="res://resources/room_presets/security_checkpoint.tres" id="5_1gi8u"]
+[ext_resource type="Script" path="res://scripts/level/LevelTransportEndpoint.gd" id="6_x43il"]
+[ext_resource type="Resource" path="res://resources/room_presets/jaffa_barracks.tres" id="7_bevf5"]
+[ext_resource type="Resource" path="res://resources/room_presets/cargo.tres" id="8_xj2pi"]
+[ext_resource type="Resource" path="res://resources/level_modules/Room10LongChamber.tres" id="9_6uv7h"]
+[ext_resource type="Resource" path="res://resources/room_presets/generator.tres" id="10_lta01"]
+[ext_resource type="Resource" path="res://resources/level_modules/Room11LargeChamber.tres" id="11_1fm2x"]
+[ext_resource type="Resource" path="res://resources/room_presets/command.tres" id="12_lcyuc"]
+[ext_resource type="Resource" path="res://resources/room_presets/armoury.tres" id="13_1h3hx"]
+[ext_resource type="Script" path="res://scripts/level/LevelLayout.gd" id="14_pj8md"]
+[ext_resource type="Script" path="res://scripts/level/LevelThemeZone.gd" id="15_yjlqt"]
+
+[sub_resource type="Resource" id="Resource_h1kde"]
+script = ExtResource("1_kp5k5")
+from_instance = &"guardhouse_post"
+from_socket = &"north"
+to_instance = &"guardhouse_barracks"
+to_socket = &"south"
+security_id = &""
+initially_locked = false
+state = "door"
+
+[sub_resource type="Resource" id="Resource_48wu0"]
+script = ExtResource("1_kp5k5")
+from_instance = &"storehouse_cargo"
+from_socket = &"north"
+to_instance = &"storehouse_generator"
+to_socket = &"south"
+security_id = &""
+initially_locked = false
+state = "door"
+
+[sub_resource type="Resource" id="Resource_3q8xq"]
+script = ExtResource("1_kp5k5")
+from_instance = &"outpost_command"
+from_socket = &"west_00"
+to_instance = &"outpost_armoury"
+to_socket = &"east"
+security_id = &""
+initially_locked = false
+state = "door"
+
+[sub_resource type="Resource" id="Resource_fbolx"]
+script = ExtResource("2_m08jm")
+id = &"guardhouse_post"
+module = ExtResource("4_k254o")
+deck = &"deck0"
+transport_endpoints = Array[ExtResource("6_x43il")]([])
+socket_decks = {}
+position = Vector2(-16, 16)
+quarter_turn = 0
+available_sockets = PackedStringArray()
+tags = PackedStringArray()
+style = &"neutral"
+room_preset = ExtResource("5_1gi8u")
+attachment_overrides = Array[ExtResource("3_l4xdm")]([])
+theme_id = &""
+theme_zone = &""
+role = &"security_checkpoint"
+
+[sub_resource type="Resource" id="Resource_lmd6k"]
+script = ExtResource("2_m08jm")
+id = &"guardhouse_barracks"
+module = ExtResource("4_k254o")
+deck = &"deck0"
+transport_endpoints = Array[ExtResource("6_x43il")]([])
+socket_decks = {}
+position = Vector2(-16, 8)
+quarter_turn = 0
+available_sockets = PackedStringArray()
+tags = PackedStringArray()
+style = &"neutral"
+room_preset = ExtResource("7_bevf5")
+attachment_overrides = Array[ExtResource("3_l4xdm")]([])
+theme_id = &""
+theme_zone = &""
+role = &"jaffa_barracks"
+
+[sub_resource type="Resource" id="Resource_yhll8"]
+script = ExtResource("2_m08jm")
+id = &"storehouse_cargo"
+module = ExtResource("4_k254o")
+deck = &"deck0"
+transport_endpoints = Array[ExtResource("6_x43il")]([])
+socket_decks = {}
+position = Vector2(16, 16)
+quarter_turn = 0
+available_sockets = PackedStringArray()
+tags = PackedStringArray()
+style = &"neutral"
+room_preset = ExtResource("8_xj2pi")
+attachment_overrides = Array[ExtResource("3_l4xdm")]([])
+theme_id = &""
+theme_zone = &""
+role = &"cargo"
+
+[sub_resource type="Resource" id="Resource_xen6c"]
+script = ExtResource("2_m08jm")
+id = &"storehouse_generator"
+module = ExtResource("9_6uv7h")
+deck = &"deck0"
+transport_endpoints = Array[ExtResource("6_x43il")]([])
+socket_decks = {}
+position = Vector2(16, 0)
+quarter_turn = 0
+available_sockets = PackedStringArray()
+tags = PackedStringArray()
+style = &"neutral"
+room_preset = ExtResource("10_lta01")
+attachment_overrides = Array[ExtResource("3_l4xdm")]([])
+theme_id = &""
+theme_zone = &""
+role = &"generator"
+
+[sub_resource type="Resource" id="Resource_d2f5k"]
+script = ExtResource("2_m08jm")
+id = &"outpost_command"
+module = ExtResource("11_1fm2x")
+deck = &"deck0"
+transport_endpoints = Array[ExtResource("6_x43il")]([])
+socket_decks = {}
+position = Vector2(-4, -28)
+quarter_turn = 0
+available_sockets = PackedStringArray()
+tags = PackedStringArray()
+style = &"neutral"
+room_preset = ExtResource("12_lcyuc")
+attachment_overrides = Array[ExtResource("3_l4xdm")]([])
+theme_id = &""
+theme_zone = &""
+role = &"command"
+
+[sub_resource type="Resource" id="Resource_o8ry3"]
+script = ExtResource("2_m08jm")
+id = &"outpost_armoury"
+module = ExtResource("4_k254o")
+deck = &"deck0"
+transport_endpoints = Array[ExtResource("6_x43il")]([])
+socket_decks = {}
+position = Vector2(-12, -28)
+quarter_turn = 0
+available_sockets = PackedStringArray()
+tags = PackedStringArray()
+style = &"neutral"
+room_preset = ExtResource("13_1h3hx")
+attachment_overrides = Array[ExtResource("3_l4xdm")]([])
+theme_id = &""
+theme_zone = &""
+role = &"armoury"
+
+[resource]
+script = ExtResource("14_pj8md")
+schema_version = 1
+decks = {
+"deck0": 0.0
+}
+default_theme = &"goauld"
+theme_zones = Array[ExtResource("15_yjlqt")]([])
+instances = Array[ExtResource("2_m08jm")]([SubResource("Resource_fbolx"), SubResource("Resource_lmd6k"), SubResource("Resource_yhll8"), SubResource("Resource_xen6c"), SubResource("Resource_d2f5k"), SubResource("Resource_o8ry3")])
+connections = Array[ExtResource("1_kp5k5")]([SubResource("Resource_h1kde"), SubResource("Resource_48wu0"), SubResource("Resource_3q8xq")])
+entry_instance = &"guardhouse_post"
+entry_marker = &"entry"
+destination_instance = &"outpost_command"
+destination_marker = &"destination"

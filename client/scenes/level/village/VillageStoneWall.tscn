@@ -1,0 +1,56 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Material" path="res://resources/materials/offworld/gate_stone.tres" id="1_stone"]
+
+[sub_resource type="StandardMaterial3D" id="MatCoping"]
+albedo_color = Color(0.24, 0.24, 0.23, 1)
+metallic = 0.0
+roughness = 0.88
+
+[sub_resource type="BoxShape3D" id="ShapeWall"]
+size = Vector3(3.0, 1.12, 0.85)
+
+[sub_resource type="BoxMesh" id="MeshFooting"]
+material = ExtResource("1_stone")
+size = Vector3(3.08, 0.18, 0.92)
+
+[sub_resource type="BoxMesh" id="MeshBody"]
+material = ExtResource("1_stone")
+size = Vector3(2.94, 0.82, 0.76)
+
+[sub_resource type="BoxMesh" id="MeshCoping"]
+material = SubResource("MatCoping")
+size = Vector3(3.06, 0.12, 0.86)
+
+[sub_resource type="BoxMesh" id="MeshPillar"]
+material = ExtResource("1_stone")
+size = Vector3(0.52, 1.24, 0.9)
+
+[node name="VillageStoneWall" type="StaticBody3D" groups=["cover", "exterior_cover"]]
+collision_layer = 1
+collision_mask = 0
+metadata/attachment_bounds = AABB(-1.5, 0, -0.425, 3, 1.12, 0.85)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.56, 0)
+shape = SubResource("ShapeWall")
+
+[node name="Footing" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.09, 0)
+mesh = SubResource("MeshFooting")
+
+[node name="Body" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.59, 0)
+mesh = SubResource("MeshBody")
+
+[node name="Coping" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.06, 0)
+mesh = SubResource("MeshCoping")
+
+[node name="PillarLeft" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.32, 0.62, 0)
+mesh = SubResource("MeshPillar")
+
+[node name="PillarRight" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.32, 0.62, 0)
+mesh = SubResource("MeshPillar")

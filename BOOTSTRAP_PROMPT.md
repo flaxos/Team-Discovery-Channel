@@ -13,7 +13,7 @@ This is an existing playable Godot **4.4.1** project, not an instruction to scaf
 ## Current scope and interfaces
 
 - The normal entry is `client/scenes/main/Main.tscn`, with `MainGameCoordinator`, the lobby and the `NetworkManager` autoload.
-- Two missions run on modular levels through `ModularMission` and a `MissionDefinition` resource: Modular Extraction UAT ([guide](docs/maps/modular-extraction-mission.md)) and Goa'uld Infiltration — Greybox ([guide](docs/maps/goauld-infiltration-mission.md)). Patrols see and hear (`JaffaPerception`), the compound has an alert level, alarm consoles and reinforcements (`MissionAlert`, [guide](docs/maps/mission-alert.md)), and Jaffa fight from cover props.
+- Consult the [GDD catalogue](GDD.md#mission-catalogue-at-the-reviewed-revision) for standalone, travel, campaign and development entries. Modular missions share a host and native mission definitions. Split-team outcomes belong to the travel session. Linked-stage progression belongs to the campaign manager. Verify the current registry and stage resource before changing a selection or objective.
 - Defense and UAT share the three-level SGC map. UAT uses `SGCUATBase.tscn` and disables automatic hostile activation/waves. Mission/difficulty are host owned and synchronize before world initialization and on join/retry.
 - Keep the native ENet server-authoritative combat and interaction paths. Do not add a Node/WebSocket game server; the Alignment app is a separate planning service.
 - Gate state/direction belongs to `StargateRing`; wave progression/objective eligibility belongs to `WaveManager`; approved dialing/ROM upload belongs to the dialing console. Preserve reservation and stale-callback protections.

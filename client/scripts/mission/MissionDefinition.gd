@@ -19,6 +19,9 @@ extends Resource
 ## Optional named exterior markers provided by a sibling OutdoorBoundary (roadmap OW-0 / D-006).
 ## Interior-only missions leave this empty.
 @export var exterior_markers: PackedStringArray = PackedStringArray()
+## Optional exterior portals ("<instance_id>/<socket_id>") bridging separate buildings
+## via a sibling OutdoorBoundary. Leave empty for pure-interior or single-building layouts.
+@export var exterior_portals: PackedStringArray = PackedStringArray()
 
 
 static func parse_patrol_room(entry: String) -> Dictionary:
@@ -92,6 +95,33 @@ func validate() -> PackedStringArray:
 	if layout == null or objectives.is_empty():
 		errors.append("Mission needs a layout and at least one objective")
 		return errors
+	errors.append_array(LevelLayoutValidator.validate(layout, true, exterior_portals))
+	if not exterior_portals.is_empty():
+		var connected_indoor := {}
+		for edge in layout.connections:
+			connected_indoor["%s/%s" % [edge.from_instance, edge.from_socket]] = true
+			connected_indoor["%s/%s" % [edge.to_instance, edge.to_socket]] = true
+		var seen_portals := {}
+		for raw_key: String in exterior_portals:
+			var parts := raw_key.split("/")
+			if parts.size() != 2 or parts[0].is_empty() or parts[1].is_empty():
+				errors.append("Malformed exterior portal declaration: " + raw_key)
+				continue
+			if seen_portals.has(raw_key):
+				errors.append("Duplicate exterior portal declaration: " + raw_key)
+				continue
+			seen_portals[raw_key] = true
+			if connected_indoor.has(raw_key):
+				errors.append("Exterior portal is already connected indoors: " + raw_key)
+				continue
+			var inst_id := StringName(parts[0])
+			var sock_id := StringName(parts[1])
+			var portal_item := layout.instance(inst_id)
+			if portal_item == null or portal_item.module == null:
+				errors.append("Unknown exterior portal instance: " + raw_key)
+				continue
+			if portal_item.module.socket(sock_id) == null or not portal_item.allows(sock_id):
+				errors.append("Unknown or disabled exterior portal socket: " + raw_key)
 	var ids := {}
 	var obj_by_id := {}
 	var disabled_objectives := {}
@@ -268,15 +298,37 @@ func validate() -> PackedStringArray:
 			errors.append("Disabled objective has no enable trigger: %s" % disabled_id)
 	if timer_count > 1:
 		errors.append("Mission supports one extraction timer")
+	if errors.is_empty() and not exterior_portals.is_empty():
+		var ext_links := _topology_graph_with_exterior(layout)
+		var ext_reach := LevelTopology.reach(ext_links, "__exterior__")
+		for objective in objectives:
+			if objective != null and objective.room != &"exterior" and not ext_reach.has(str(objective.room)):
+				errors.append("Objective room unreachable from exterior: %s/%s" % [objective.id, objective.room])
+		for patrol in patrols:
+			if patrol == null:
+				continue
+			for room: String in patrol.rooms:
+				if not room.begins_with("exterior:") and not ext_reach.has(room):
+					errors.append("Patrol room unreachable from exterior: " + room)
+		for alarm in alarms:
+			if alarm != null and not ext_reach.has(str(alarm.room)):
+				errors.append("Alarm room unreachable from exterior: %s" % alarm.room)
+		for group in reinforcements:
+			if group != null and not ext_reach.has(str(group.room)):
+				errors.append("Reinforcement room unreachable from exterior: %s" % group.room)
+		for trigger in triggers:
+			if trigger != null and trigger.condition == "room_entered" and not ext_reach.has(str(trigger.room)):
+				errors.append("Trigger room unreachable from exterior: %s" % trigger.room)
 	if errors.is_empty() and not triggers.is_empty():
 		# Prove the authored sequence can earn each release. In particular, a console
 		# cannot be placed behind the door that only that console can unlock.
-		var links := LevelTopology.graph(layout)
+		var links := _topology_graph_with_exterior(layout)
 		for edges: Array in links.values():
 			for edge: Dictionary in edges:
 				if door_ids.has(StringName(edge.security_id)):
 					edge.locked = true
-		var previous := str(layout.entry_instance)
+		var start_node := "__exterior__" if not exterior_portals.is_empty() else str(layout.entry_instance)
+		var previous := start_node
 		var unlock_room_releases := func() -> void:
 			var progressed := true
 			while progressed:
@@ -291,7 +343,7 @@ func validate() -> PackedStringArray:
 									progressed = true
 		for objective in objectives:
 			unlock_room_releases.call()
-			var target_room := str(layout.entry_instance) if objective.room == &"exterior" else str(objective.room)
+			var target_room := start_node if objective.room == &"exterior" else str(objective.room)
 			if LevelTopology.path(links, previous, target_room, [], true).is_empty():
 				errors.append("Mission doors block objective: %s" % objective.id)
 			for trigger in triggers:
@@ -302,19 +354,19 @@ func validate() -> PackedStringArray:
 								edge.locked = false
 			previous = target_room
 		unlock_room_releases.call()
-		var all_reachable := LevelTopology.reach(links, str(layout.entry_instance), [], true)
+		var all_reachable := LevelTopology.reach(links, start_node, [], true)
 		for trigger in triggers:
 			if trigger.condition == "room_entered" and not all_reachable.has(str(trigger.room)):
 				errors.append("Mission doors block trigger room: %s" % trigger.room)
 		if not lock_ids.is_empty():
-			var lock_links := LevelTopology.graph(layout)
+			var lock_links := _topology_graph_with_exterior(layout)
 			for edges: Array in lock_links.values():
 				for edge: Dictionary in edges:
 					if lock_ids.has(StringName(edge.security_id)):
 						edge.locked = true
 			for objective in objectives:
-				var lock_room := str(layout.entry_instance) if objective.room == &"exterior" else str(objective.room)
-				if LevelTopology.path(lock_links, str(layout.entry_instance), lock_room, [], true).is_empty():
+				var lock_room := start_node if objective.room == &"exterior" else str(objective.room)
+				if LevelTopology.path(lock_links, start_node, lock_room, [], true).is_empty():
 					errors.append("Lock trigger permanently blocks objective: %s" % objective.id)
 
 	var variant_ids := {}
@@ -332,6 +384,36 @@ func validate() -> PackedStringArray:
 			for err: String in (applied.call(&"validate") as PackedStringArray):
 				errors.append("Variant %s: %s" % [variant.id, err])
 	return errors
+
+
+func _topology_graph_with_exterior(layout_res: LevelLayout) -> Dictionary:
+	var links := LevelTopology.graph(layout_res)
+	if exterior_portals.is_empty():
+		return links
+	var connected_indoor := {}
+	for edge in layout_res.connections:
+		connected_indoor["%s/%s" % [edge.from_instance, edge.from_socket]] = true
+		connected_indoor["%s/%s" % [edge.to_instance, edge.to_socket]] = true
+	links["__exterior__"] = []
+	var seen := {}
+	for raw_key: String in exterior_portals:
+		if seen.has(raw_key) or connected_indoor.has(raw_key):
+			continue
+		seen[raw_key] = true
+		var parts := raw_key.split("/")
+		if parts.size() != 2 or parts[0].is_empty() or parts[1].is_empty():
+			continue
+		var inst_id := StringName(parts[0])
+		var sock_id := StringName(parts[1])
+		var item := layout_res.instance(inst_id)
+		if item == null or item.module == null or item.module.socket(sock_id) == null or not item.allows(sock_id):
+			continue
+		var room_key := str(inst_id)
+		if not links.has(room_key):
+			continue
+		links[room_key].append({"to": "__exterior__", "type": "exterior_door", "locked": false, "security_id": ""})
+		links["__exterior__"].append({"to": room_key, "type": "exterior_door", "locked": false, "security_id": ""})
+	return links
 
 
 func attachment(objective: MissionObjective) -> LevelRoomAttachment:

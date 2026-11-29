@@ -1,10 +1,8 @@
 # Team Discovery Channel
 
-Stargate: SG Extraction is a Godot 4.4.1 co-op tactical shooter. The main playable setting is the three-level SGC (Sublevels 28, 27 and 26); a first development mission also runs on a modular offworld-style facility. The repository also contains a separate Alignment & Voting web app for planning.
+Stargate SG Extraction is a Godot 4.4.1 tactical co-op game for up to four operatives. Defend the SGC, deploy to an offworld compound or play the three-stage Operation Ha’tak Strike campaign. The Alignment & Voting app is a separate planning tool.
 
-**What to build next:** see the [roadmap](ROADMAP.md).
-
-**Asset programme status, 23 November 2026.** The MP5SD, shared staff and original Zat from Sprints 7–9 are on `main`. Sprint 10 audited all six held weapons in SGC and offworld. Owner mesh and material review is pending. **Sprint 11’s M2 integration is ready for review.** Sprint 12 covers field kit. Later slices cover SGC areas, characters, offworld and mothership art. [Sprint 11 intake](docs/reviews/2026-11-23-sprint11-m2-intake.md) · [Sprint 10 review](docs/reviews/2026-11-23-sprint10-held-weapon-audit.md) · [Sprint sequence and prompts](docs/plans/asset-vertical-slices.md).
+For current design, playable missions and the next proposed sprints, start with the [GDD](GDD.md) and [roadmap](ROADMAP.md).
 
 ## Play locally
 
@@ -16,12 +14,7 @@ godot --path client
 
 In the lobby, select a callsign and class, click **ESTABLISH SGC BASE**, choose **LEVEL / MISSION**, then click **LAUNCH SELECTED MISSION**.
 
-| Mission | Behavior |
-| --- | --- |
-| **SGC Defense — Levels 28/27/26** | Incoming Jaffa, objectives and outbound extraction. The host selects difficulty. |
-| **SGC UAT Base — No Hostile Activation** | The same map, equipment and friendly personnel for exploration, with automatic hostile activation and waves disabled. Difficulty is disabled. |
-| **Goa'uld Infiltration — Greybox** | A two-deck compound with sight-based Jaffa sentries: sabotage the generator, download the command records and return to the Stargate, by the guarded checkpoint or the quiet service route. See [its guide](docs/maps/goauld-infiltration-mission.md). |
-| **Modular Extraction UAT — Development** | A development slice on a modular test facility: reach the command room, use a console and return, with Jaffa patrols. See [its guide](docs/maps/modular-extraction-mission.md). |
+For an expedition from the SGC and back, select **Operation Infiltration — SGC to Offworld**. For the linked operation, select **Campaign: Operation Ha'tak Strike**. SGC Defense, standalone scenarios and development entries are listed in the [mission catalogue](GDD.md#mission-catalogue-at-the-reviewed-revision).
 
 To preselect quiet UAT, run `godot --path client -- --mission sgc_uat`, then host and launch in the lobby. This flag selects the mission; it does not bypass the lobby. The normal game directory on the development machine is `/home/flax/games/Team-Discovery-Channel`; it is separate from Orca worktrees. Restart a running game after updating its checkout.
 
@@ -33,7 +26,7 @@ Operations is raised above embarkation behind sealed observation glass, with sid
 
 The lift has aimed floor buttons and a floor picker. Both factions navigate the region graph, stairs and lift. Corridor openings are clipped to adjoining rooms; enclosure validation checks the built walls, floors, ceilings and connecting shafts. A failed enclosure check blocks the navigation bake. Buffer-lockout and ROM-upload messages use the objective HUD rather than opening a stuck dialing panel.
 
-The [map authoring contract](docs/maps/sgc.md) covers layout references, schema, art-replacement slots, navigation and enclosure checks. Modular facilities are built with a separate room kit and the shared [AI authoring CLI](docs/maps/ai-level-authoring.md). The [roadmap](ROADMAP.md) distinguishes implemented work from planned stealth, gate travel and faction content.
+The [map authoring contract](docs/maps/sgc.md) covers layout references, schema, art-replacement slots, navigation and enclosure checks. Modular facilities are built with a separate room kit and the shared [AI authoring CLI](docs/maps/ai-level-authoring.md). The [roadmap](ROADMAP.md) tracks the next playable milestones and their acceptance criteria.
 
 ## Developer checks
 

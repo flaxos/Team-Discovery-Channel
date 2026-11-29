@@ -1,153 +1,107 @@
-# Game design: Stargate SG Extraction
+# Stargate SG Extraction
 
-A Stargate-inspired, four-player tactical co-op shooter about reconnaissance, infiltration, combat, objectives and extraction. Built in **Godot 4.4.1** with native ENet multiplayer.
+**A squad goes through the Stargate to answer a question, acts on what it finds, and gets its people home.** One operator at the command terminal can learn where the Ha’tak is going. The other can hear the patrol coming back. Both should have something worth telling the other.
 
-This document keeps two things apart: **Part 1** is what the game does today, **Part 2** is what it is meant to become. Reconciled 12 November 2026 against `main` at `bf56743`. Delivery order is in the [roadmap](ROADMAP.md); evidence for every status claim is in the [capability matrix](docs/plans/master-development-roadmap.md#2-capability-matrix).
+Reconciled on 29 November 2026 against local main at `35aa57e` (Godot 4.4.1, native ENet). The rules and catalogue below describe that revision. The reference operation and design targets are proposals for the owners. The founding commitment is two friends walking through the gate, encountering Jaffa and dialing home under pressure. The game supports solo play and up to four operatives. [Team contract](TEAM_CONTRACT.md) · [Delivery roadmap](ROADMAP.md)
 
----
+## The design target
 
-# Part 1 — The game as implemented
+Build the operation for two people first. Give them incomplete but actionable information, time to read a situation and a reason to tell each other what they see. Let a quiet approach conserve attention and resources. Let a discovered squad recover by making a new decision. Give extraction a consequence even on a perfect stealth run: someone must bring the intelligence home.
 
-## Selectable missions
+**Proposed order of emphasis:** discovery gives the operation its purpose, cooperation changes how the team carries it out, and escalation gives a plan gone wrong a playable ending. Players should be able to name what they discovered, what their partner did that mattered, and what they would try on a replay. Relative emphasis and preferred session length remain owner decisions.
 
-| Mission | Play | Standing |
+### Reference operation · recover the Ha’tak ring codes
+
+The first stage of Operation Ha’tak Strike supplies the fiction, compound and rules. The following beats specify the intended experience. Wording and presentation are design proposals. The authored generator already releases command security, and the stage already awards cargo-bay coordinates and a ring frequency. [Campaign stages](client/resources/campaigns/operation_hatak_strike.tres) · [Compound objectives and encounters](client/resources/missions/goauld_infiltration.tres)
+
+| Beat | What players should know or decide | How to judge it in play |
 |---|---|---|
-| **SGC Defense — Levels 28/27/26** | Defend the base against incoming Jaffa, meet the difficulty's objectives, dial an authorised outbound gate and extract | The most complete mission |
-| **SGC UAT Base — No Hostile Activation** | The same geometry and props with hostile activation and waves disabled | Exploration and interaction testing |
-| **Goa'uld Infiltration — Greybox** | Sabotage the generator, download command records on the upper deck and return to the Stargate, through a compound guarded by sentries that see and hear, with alarm consoles, reinforcements and barricades; a guarded checkpoint route and a quiet service route | Greybox testbed for stealth. No alarm, reinforcements or Goa'uld art yet. See [its guide](docs/maps/goauld-infiltration-mission.md) |
-| **Modular Extraction UAT — Development** | Deploy into a modular test facility, reach the command room, download from a console, return to the insertion point; five Jaffa patrol | A development slice on neutral placeholder rooms. No gate, stealth, alarm or reinforcements. See [its guide](docs/maps/modular-extraction-mission.md) |
+| SGC briefing | Command knows the outpost holds the ship’s transit records. The squad needs its destination and a way aboard. Pick a loadout and agree who will watch the approach. | Before dialing, each player can explain what they are bringing back. |
+| Arrival | The checkpoint is a direct, guarded way in. The service approach trades speed for a chance to observe the patrol. Make the first junction readable from the arrival side. | A new pair describes two plausible approaches before committing. Record what they actually saw. |
+| First contact | One player watches the sentry or alarm station while the other moves. A suspicious guard gives them a chance to pause, divert or press on. | A player can explain why the guard reacted and whether an alarm actually sounded. |
+| Generator | Cutting power releases command security upstairs. The useful information is the destination, the way up, and what is now accessible. | Starting at the generator, the pair finds the ascent without coaching and can explain why it is heading for command. |
+| Upper command | The operator retrieves the codes. Their partner chooses a job such as watching the approach, locating the exit or recovering a teammate. A quiet squad can leave quietly. | Both players describe a contribution. The discovery is intelligible to the player who did not use the console. |
+| Return | Read the squad’s condition and choose when to break contact, revive or leave. Regrouping at the site and crossing the open horizon are distinct actions. | The pair can predict when the mission will end and who will be recorded as lost. |
+| Debrief | Account for the people and intelligence brought home. The destination and ring frequency explain the cargo-bay deployment that follows. | Asked what the team can do now, a player names the next destination and why it is accessible. |
 
-No mission has a signed human acceptance run yet. The **Stargate in the infiltration compound is inert**: insertion is a spawn beside it and extraction is walking back to it.
+The historical solo run took 58 lower-deck room entries between the last reinforcement fight and the first ascent. That observation identifies a place to watch on a current build. It does not tell us whether the problem was the sign, the objective prompt, the ramp sightline or the player choosing to explore. Record the first wrong turn and ask why before changing the route. [Owner run](docs/reviews/2026-11-14-owner-solo-uat.md)
 
-### SGC Defense rules
+## Mission catalogue at the reviewed revision
 
-| Difficulty | Outbound requirements |
-| --- | --- |
-| Easy | At least three cleared incursions. |
-| Medium | Three cleared incursions plus the lab-ROM dialing-computer upgrade. |
-| Hard | Medium requirements plus iris repair during an active incoming breach. |
+The registry defines the launch IDs. The lobby normally omits hidden entries unless already selected. Hidden missions can still have a campaign role or a direct launch path. [Mission registry](client/scripts/net/NetworkManager.gd) · [Lobby selection](client/scripts/ui/Lobby.gd)
 
-Incoming windows default to 38 seconds, followed by 20-second recharge periods. Pressure continues until requirements are satisfied. A valid outbound dial reserves the gate against new incoming activation. Dialing uses seven chevrons and four GDO beats; extraction requires an authorized outbound gate. These are game timings rather than the television show's maximum wormhole duration.
-
-### Modular Extraction rules
-
-Objectives are sequential and decided by the server. Extraction succeeds when every standing operative is in the zone and at least one is; downed operatives neither block it nor are required. If nobody is standing the mission fails. The first result is final.
-
-## Space and visual direction (SGC)
-
-The SGC includes Level 28 embarkation, operations and combat corridors; Level 27 briefing, command and security; and Level 26 support, staging, storage and service rooms. Operations is 1.5 m above embarkation behind sealed glazing, with side/rear stairs. Briefing overlooks the chamber from 5.5 m. Main floor elevations are 0, 5.5 and 11 m; Level 25 is excluded.
-
-The 6.7 m gate sits in a 24 m wide, 12 m high chamber. The layout follows referenced SG-1 relationships, with gameplay proportions and authored peripheral/support spaces rather than a claim of measured blueprint accuracy. Muted concrete, charcoal steel, subdued lighting, ceiling panels/beams and clear thresholds support the former-silo setting. Independent control/briefing shutters remain inside their frames.
-
-Generated modules carry dimensions, material briefs and replacement-art slots. Visual replacement preserves gameplay collision and rejects oversized assets. See the [SGC map contract](docs/maps/sgc.md) for provenance, palette and schema.
-
-## Modular facilities
-
-Offworld interiors are assembled from a separate modular kit: structural rooms with sockets, functional room presets (barracks, checkpoint, generator, command, ring room and others), multi-deck ramps and reusable composites, saved as native layout resources. Layouts are authored in a visual editor or through the shared [AI authoring CLI](docs/maps/ai-level-authoring.md), which can plan a map from a room graph and check route requirements.
-
-Every modular room currently renders in a neutral placeholder style. Faction themes exist as identifiers only. Room presets place props and named markers; they do not add behaviour. The ring-transport and gate presets place the real props, inert.
-
-## Classes and combat
-
-| Class | Primary | Secondary | Health | Base speed | Loadout feature |
-| --- | --- | --- | --- | --- | --- |
-| SG-3 Heavy Support Marine | M249 | M9 | 150 | 6.0 m/s | Deployable .50 cal tripod |
-| Tech Specialist & Archaeologist | Suppressed MP5SD | Zat | 100 | 6.8 m/s | Quiet stun sidearm |
-| Pointman / Recon Leader | P90 | M9 | 120 | 7.2 m/s | C4 satchels (timed or remote) |
-| Allied Jaffa / Tok'ra Infiltrator | Staff weapon | Zat | 160 | 6.5 m/s | Both weapons use heat |
-
-All classes can use claymores, the ballistic shield, smoke, body dragging, revive and squad orders. The SGC adds resupply and armour stations, weapon racks and fixed turrets. Zat progression is stun, kill, then corpse vaporization; stun defaults to 20 seconds. A downed operative bleeds out in 20 seconds and is revived to 40% health.
-
-The lobby shows each class's starting weapons, maximum health, base movement speed and shared field kit. Weapon names are shared with the in-game display.
-
-Players use a tactical third-person camera with shoulder ADS and camera-relative movement. The squad radial works while holding ADS. Persistent remapping supports keyboard/mouse alternatives, conflict resolution and live prompts. [Playing](docs/PLAYING.md) is the control reference.
-
-## AI as implemented
-
-**Jaffa** march in columns, advance through the SGC, patrol named room markers on modular levels, open unlocked doors, and fight with staff weapons and melee. In the SGC they take sandbag cover and flank by fixed corridor points. On modular levels they crouch behind low cover props (barricades, crates), stand to fire over them and move when flanked; where a room has no such prop they fall back to a room-centre marker.
-
-**Detection depends on the Jaffa's role.** *Patrols* (modular missions) are sentries: they see inside a view cone with line of sight, become suspicious before they are alerted, show a **?** or **!** overhead, alert patrols nearby, and search the last seen position before resuming their route. Damage alerts them at once. *Gate waves and column marches* (SGC Defense) keep the original assault rule: the nearest operative in sight within about 33 m, or failing that any operative within 22 m regardless of walls. All Jaffa fire only with line of sight, and target a downed operative only when no standing one is in reach. Smoke blocks sight. Patrols also **hear** gunfire and explosions within a straight-line radius per weapon (Carter's suppressed MP5 about 6 m, rifles 25–40 m, C4 45 m) and go to search the source; walls do not muffle. A search looks around the position, then checks a few points nearby before the patrol resumes.
-
-**Compound alert (modular missions).** Once a sentry is alerted the compound is *alerted*, and the alerted sentry nearest a working alarm console runs for it, marked **!!**. If it works the console for a couple of seconds the alarm sounds: a klaxon, every sentry searches where the squad was last seen, and reinforcement groups arrive once each, up to the mission's budget. Operatives can disable consoles before that, and killing or stunning the runner stops the run. Without an alarm the compound calms down after a few quiet seconds. The infiltration mission has two consoles and four reinforcements; the extraction UAT has none.
-
-**Airmen** follow squad orders, hold corners, leapfrog, crew turrets and revive in the SGC. On modular levels they can be ordered to a position; their tactical behaviour still depends on SGC sector names.
-
-Both factions share one navigator. In the SGC it plans over regions, stairs and the lift with passage reservations; on modular levels it follows the baked navigation mesh. Movement never teleports an actor. Known gaps: no avoidance between NPCs, no route around a locked door, doors are left open.
-
-## World and network contracts
-
-Mission, combat, AI and shared interactions are server controlled. Joining and retrying clients receive the selected mission and difficulty and the current gate, objective, NPC, door, shutter and lift state. UI observes those states. One world is loaded per mission; there is no travel between worlds, and walking into the authorised gate ends the SGC mission. See [architecture](docs/ARCHITECTURE.md).
-
-In the SGC, walking portals share a room boundary; exterior walls, floors, ceilings and shafts must close the shell, and enclosure failure blocks the map bake. The lift serves three floors and riders remain grounded.
-
----
-
-# Part 2 — The intended game
-
-Nothing in this part is implemented unless Part 1 says so.
-
-## The loop
-
-SGC preparation → Stargate deployment → offworld reconnaissance → stealth or combat approach → objective completion → dynamic enemy response → squad extraction → return to SGC → debrief and persistent outcomes.
-
-Inspirations: Stargate SG-1, Helldivers, Door Kickers, Alien Swarm, GTFO.
-
-## Pillars
-
-1. **The approach is a choice.** A mission can be done quietly or loudly, and the level offers more than one route.
-2. **Being seen escalates; it does not end the mission.** Detection leads to alarm, reinforcements and a harder extraction.
-3. **Getting out is the climax.** Objectives are the middle; the run home under pressure is the end.
-4. **Four roles, one squad.** Classes differ in what they enable for the team, not only in damage.
-5. **Shared parts.** Every mission type uses the same gate, weapons, enemies and mission framework ([team contract](TEAM_CONTRACT.md)).
-
-## Stealth and enemy response (design intent)
-
-- Enemies notice by sight within a view cone and, later, by sound. Awareness is graded (unaware, suspicious, alerted) and visible to players as a tell, with time to react.
-- A patrol that loses its target investigates the last place it saw one, then searches, then returns to its route.
-- An alerted enemy tries to raise a level-wide alarm. The alarm brings reinforcements up to a budget and can change the level (locked doors, more patrols).
-- Quiet tools (Zat stun, later takedowns and thrown weapons) trade speed and ammunition for staying unnoticed. Loud tools are faster and draw attention.
-- Cover is real geometry, for both sides.
-
-## Mission styles and the systems they share
-
-Mission styles are configurations of shared systems, not separate engines.
-
-| Style | Built from | Additionally needs |
+| Entry | Access | Player-facing contract |
 |---|---|---|
-| SGC defence | Exists | — |
-| Goa'uld compound infiltration | Modular mission host, objectives, patrols | Perception, alert and reinforcements |
-| Sabotage | Interact objective | A timed escape (mission timer event) |
-| Intelligence retrieval | Interact objective (the current console download) | Optionally a carried item |
-| Rescue and prisoner extraction | Detention preset, friendly follow orders | An escort objective |
-| Alpha Site defence or evacuation | Reinforcement events, modular level | Defence waves off the SGC gate; escort for evacuees |
-| Civilian protection | Escort objective | A protected-NPC failure rule |
-| Ha'tak infiltration | Goa'uld kit, multi-deck layouts | Working ring transport |
-| Multi-stage missions | All of the above | Mission stages; gate travel |
-| Linked campaign | — | Persistent outcomes |
+| `sgc_defense` | Lobby | Hold the base through three cleared incursions. Medium adds the lab-ROM upgrade. Hard also requires iris repair during a breach. Dial an authorised outbound gate and extract. |
+| `sgc_uat` · `modular_extraction_uat` | Lobby, development | Explore the quiet SGC, or exercise navigation, patrols, console use and a standing-squad extraction in a modular facility. |
+| `goauld_infiltration` | Lobby, standalone | Enter beside the gate, sabotage, download, rally at the gate. The rally resolves this version. |
+| `travel_infiltration` | Lobby, travel | Prepare in the SGC, deploy to the same compound, complete its objectives and cross the horizon home. |
+| `goauld_timed_extraction` · `goauld_alarm_escape` | Lobby, standalone | A download starts the clock in Timed Extraction. A raised alarm starts it in Alarm Escape, allowing an untimed quiet run. |
+| `campaign_operation` | Lobby, linked travel | Three-stage Operation Ha’tak Strike, with host-owned progress, squad carryover and career records. |
+| `offworld_village` · `travel_offworld_village` | Lobby, standalone / travel | Exterior Stargate plaza beside a multi-building offworld village: disable the storehouse generator relay, download garrison dispatches, and extract at the gate (or cross home to the SGC in the travel variant). |
+| `travel_mothership` · `mothership_objective` | Normally hidden, also campaign stages | Cargo-bay boarding and ring transit lead to a ship manifest. Engineering sabotage and bridge override culminate in withdrawal. |
+| `tauri_alpha_site` · `outdoor_gate_site` · `travel_outdoor_site` | Normally hidden | Tau’ri outpost reconnaissance, exterior gate-to-bunker reconnaissance, and its SGC travel entry. |
+| `two_worlds_dev` | Normally hidden, development | Loads two sites for coexistence checks. |
 
-The shared systems are therefore: the mission host and objective list, perception and alert, a small event layer (reinforce, door, timer), gate travel, and co-op state. That is the order the roadmap builds them in.
+**OW-2 exterior expansion:** `offworld_village` and `travel_offworld_village` expand `OutdoorBoundary` to multiple exterior-linked buildings and doorways with plaza arrival, storehouse relay, garrison dispatches, exterior patrols and gate rally. [Outdoor boundary contract](docs/plans/outdoor-world-boundary.md)
 
-## Stargate travel
+## Mission rules that other features depend on
 
-The squad prepares in the SGC, dials, and steps through together into the offworld mission carrying its health and ammunition; it dials home from an offworld DHD and returns to a debrief. The intended approach is one world loaded at a time with mission state held above the world ([decision D-002](docs/DECISIONS.md)). Transport rings become short-range travel inside ships and bases. MALP or UAV reconnaissance remains an idea without a design.
-
-## Factions and places
-
-| Place | Character | Distinctive needs |
+| Situation | Current rule | Design consequence |
 |---|---|---|
-| Goa'uld compounds and motherships | Angular, monumental, gold and stone, ring rooms | First art kit; ring transport; shielded and officer enemies |
-| Tau'ri Alpha Sites | Prefabricated military, close to the SGC palette | Defence and evacuation play |
-| Asgard ships and bases | Clean, bright, sparse | Its own kit; beaming |
-| Tok'ra tunnels | Crystalline, organic tunnels | Probably new tunnel modules |
-| Replicator structures | Block-built, shifting | A new enemy type |
-| Outdoor gate sites, villages, outposts | Terrain, cliffs, forest | A separate terrain authoring path ([decision D-006](docs/DECISIONS.md)) |
+| Standalone modular mission | The server advances the first enabled, unfinished objective. A reach needs a standing operative. An interaction uses a designated attachment. Extraction requires at least one standing operative and every standing operative in the zone. | An unconscious teammate can be left behind. Convey that consequence before the final rally if a brief makes rescue important. |
+| Travel mission | The SGC and one site coexist. Operatives cross individually with equipment and health. Late joiners arrive at the SGC. Homeward travel opens after site objectives. | Preserve independent deployment. A player waiting at home can still go through to help. A home operator is an optional player choice. |
+| End of travel | Everyone down across both worlds loses. After objectives, at least one return and zero standing offworld resolve success. A standing player who stayed home does not count as a return. The SGC also has an abort path. | An away team going down can still leave a rescue opportunity if someone is standing at home. Showing a home player as an extracted away operative would misdescribe the result. |
+| Retry and joining | Shared outcomes belong to the server. Active peers receive session state. Campaign run settings and stage variation are built around reproducible retries. | Check what a joining player sees after a discovery or alarm and what disappears on retry. |
+| Campaign | Cargo-bay intel leads to boarding, the manifest leads to engineering and bridge objectives, and the final debrief records the operation. The host stores campaign progress and career records separately. Carried supplies and a tier-dependent health floor affect the next deployment. | Make debrief useful for preparation. A failed run, a successful return with losses, a retry and a fresh campaign need distinguishable outcomes. |
 
-Art for all of these is original work inspired by the setting, fitted to the existing theme contract so that it never changes collision or navigation.
+Sources for these contracts include the owners’ split-team rules in D-017, the objective resolver, the session result calculation and the campaign manager. The default travel success rule and quiet SGC originated as design defaults. [Decision log](docs/DECISIONS.md) · [Objectives](client/scripts/mission/MissionObjectives.gd) · [Travel session](client/scripts/world/MissionSession.gd) · [Campaign state](client/scripts/campaign/CampaignManager.gd)
 
-## Special weapons and faction mechanics (to be designed)
+### The other reference mission · SGC Defense
 
-Stealth takedowns, knife and thrown weapons, and Goa'uld personal shields that stop fast projectiles and are beaten by slow attacks or flanking. Each is to be specified as an interaction with perception and alert before it is built, not added as a weapon type.
+Defense gives the gate a different job. For most of this mission danger comes **in** through the horizon. The squad earns the right to dial **out**. Incoming windows default to 38 seconds with 20 seconds of recharge. A valid outbound dial reserves the gate against the next incursion. On Medium, somebody must bring the clean ROM from the lab and upgrade the dialing computer. Hard adds an iris repair during an active breach. These are base-defense objectives. Offworld difficulty tiers use different rules. [Wave controller](client/scripts/world/WaveManager.gd) · [Player guide](docs/PLAYING.md)
 
-## Scope boundary
+**Design target.** A pair under pressure should be able to say “I have the lab run, you have the gate” and later decide when to break away together. The operator needs to know which prerequisite is missing. The defender needs to know whether the gate is admitting enemies or ready for extraction. When changing shared gate prompts, include one Defense run that moves from blocked dial to authorised outbound. A travel-mission prompt that tells the defender to rally offworld would make this mode harder to understand.
 
-Prioritise a playable two-person mission over bespoke art, new networking systems or widening the galaxy. A feature belongs in Part 1 only when it is in the code and covered by a test; it is called human-accepted only when a dated human run is recorded. The [team contract](TEAM_CONTRACT.md) and [testing guide](docs/TESTING.md) define the grounding and verification rules.
+## Operatives and encounter design
+
+| Operative | Current identity | Proposed encounter opportunity |
+|---|---|---|
+| SG-3 Heavy | M249, M9 and deployable M2. 150 HP, 6.0 m/s. | Decide when a loud hold is worth giving away the squad’s position while a partner moves. |
+| Tech / Carter | Suppressed MP5SD, Zat, faster revives with greater recovery, two field medkits. 100 HP, 6.8 m/s. | Choose between preserving a quiet route and crossing exposed ground to recover someone. |
+| Recon / O’Neill | P90, M9 and timed or remote C4. 120 HP, 7.2 m/s. | Read the next junction and call the patrol crossing. A deliberate loud intervention should cost the team its concealment. |
+| Allied Jaffa / Teal’c | Heat-based staff and Zat. Plasma can drain a personal shield. 160 HP, 6.5 m/s. | Recognise a shield response, create an opening and let a partner exploit it. |
+
+Everyone can revive, use shared field kit, move bodies and issue squad orders. Compatible finite reserves can be shared with a nearby teammate. A pair without Carter still has a recovery decision. Missions can opt into friendly Airman support and modular tactical orders. Keep mission-critical interactions accessible to each class unless a future brief explicitly introduces a different rule. [Class and gear contract](docs/plans/co2-roles-and-cover.md) · [Ammo sharing](docs/plans/ammunition-sharing.md) · [Modular squad orders](client/scripts/mission/ModularSquadOrders.gd)
+
+**Recovery and quiet tools.** A downed operative has a 20-second bleedout window. A standard revive restores 40% health, Carter’s restores 75%. A Zat can stun, then kill, then remove a corpse across successive qualifying hits. Stunned guards and bodies can affect later patrol decisions. At a blind corner, the cost of stopping to revive or move someone is time spent exposed. Give the partner a place to observe the approach while that decision plays out. [Health and Zat rules](client/scripts/entities/HealthComponent.gd) · [Stealth coverage](client/tests/test_stealth_takedowns_and_weapons.gd)
+
+**One, two and four players.** For a solo run, provide observation time before a mandatory interaction and a reachable exit afterward. For a pair, give the second player a view or decision the operator lacks. With four, allow players to scout, cover or regroup as pairs without obliging everyone to stand at one console. Shared rally rules still apply. The production benchmark proposed here is a first-time pair on Easy. Use higher tiers to test mastery after the first route reads well.
+
+**Stealth and escalation.** On modular missions, patrols use sight, suspicion, sound, searches and body discovery. Doors and walls can affect hearing. An alerted guard can attempt a console run. An operator can disable a console or interrupt the runner. A completed alarm spends authored reinforcement groups and may trigger a mission-specific consequence. SGC invasion waves have their own assault detection profile. Teach the differences between being noticed, being pursued and the compound alarm sounding. Reserve a forced timer for a mission that authors one. [Alert contract](docs/maps/mission-alert.md) · [Acoustics coverage](client/tests/test_ev2_triggers_and_acoustics.gd) · [Body discovery coverage](client/tests/test_stealth_body_discovery_and_cqc.gd)
+
+**Enemy readability.** A sentry tests observation. An officer can rally guards or accelerate the alarm. A heavy makes holding one approach costly. A grenadier forces a decision about staying in cover. The System Lord on the mothership combines a personal shield with the Kara Kesh. Introduce a recognisable cue and a recoverable first encounter before layering threats. Ask players which enemy changed their plan and how they knew. [Specialist design](docs/plans/sw3-specialist-enemies-and-boss.md) · [Finale patrol and objectives](client/resources/missions/goauld_mothership_objective.tres)
+
+## Places, presentation and player information
+
+Keep the three-floor SGC navigable by purpose. Level 28 contains embarkation and operations, Level 27 briefing and command, and Level 26 support. Preserve the gate silhouette, views through sealed glazing, physical stairs and lift routes. Familiar landmarks should let a returning player find the ramp under alarm lighting. In the compound, give the route to upper command a landmark a player can call out. At an outdoor site, compose the gate, approach and entrance so players can recognise the reverse journey. The enclosed room and exterior navigation contracts are different. [SGC map contract](docs/maps/sgc.md) · [Modular authoring](docs/maps/ai-level-authoring.md) · [Outdoor boundary](docs/plans/outdoor-world-boundary.md)
+
+Use the established third-person view, shoulder aim, remappable controls and live interaction prompts. Proposed readability standard: an essential state change has a visible cue, remains recoverable after a transient message, and can be understood with sound muted or with a rebound interaction key. A teammate looking away from the terminal should still be able to answer “what changed?” Pair each alarm or gate sound with its visible state. Place signs where players actually choose a route. Preserve camera clearance, navigation, collision and gameplay anchors when dressing a space. [Player controls](docs/PLAYING.md) · [Asset workflow](docs/assets/ai-asset-workflow.md)
+
+## Replay and progression
+
+The campaign already has authored stage variants, run seeds, difficulty, operational modifiers, tactical grades and persistent honors. A fixed seed makes route comparisons meaningful. A new seed can vary patrols or objectives within the authored layout. The proposed reward priority is completing the assignment and recovering the team, with recognisable honors for particular ways of doing it. Preserve a satisfying loud success. Review the existing scoring before adding progression currency or power unlocks. One concrete mismatch is that “SYSTEM LORD SLAYER” currently follows Hard difficulty and does not inspect a boss kill. [Tier and scoring rules](client/scripts/mission/MissionDifficulty.gd) · [Campaign design](docs/plans/campaign-variation-and-tiers.md)
+
+### Campaign readiness and tuning
+
+The stage resources and disk format exist. The source review found gaps in loading the correct physical site on advance, restoring an active run from the lobby after a restart, and starting and advancing a dedicated campaign. Sprint 36 proves each through the player entry point. Sprint 38 tests Airman triage and compares open crouching with physical cover. Sprint 39 reconciles the final debrief with career history and tests whether modifiers obscure a squad loss. Treat these behaviours as open until their acceptance cases pass. [Delivery briefs for Antigravity Neon](docs/plans/operation-quality-sprints.md)
+
+## Authoring the next feature
+
+For a mission pitch, specify the question in the briefing, the evidence players find, the decision it enables, the pressure if discovered, the return condition and the line in the debrief that pays it off. Name a solo path and a contribution open to the second operative. List the existing mission entry and resources to reuse. Record the missing capability if a proposed verb falls outside the supported set.
+
+Current mission data supports reach, interact and extract. Events can enable objectives, operate security doors, start a timer and post a notice under supported conditions. A patrol route or dressed detention room alone cannot deliver a protected-prisoner objective. Escort, persistent branching, remote MALP scouting, additional faction kits and civilian evacuation are candidate features. The next programme tests one new mission verb after a reference operation has been played. [Objective schema](client/scripts/mission/MissionObjective.gd) · [Trigger schema](client/scripts/mission/MissionTrigger.gd) · [Proposed sprint briefs](docs/plans/operation-quality-sprints.md)
+
+## Evidence and acceptance
+
+Implementation claims refer to source and fixtures at the reviewed revision. Sprint 35 records automated four-operative and presentation checks. The dated owner session accepted the early gates on solo play and deferred the two-person checks. New playtest verdicts should name the revision, mission, peer count, route and what the players actually observed. An implementation, a recorded automated pass, an owner art decision and a human co-op verdict answer different questions. [Programme review](docs/reviews/2026-11-27-sprint35-programme-acceptance.md) · [Human playtest record](docs/reviews/2026-11-14-owner-solo-uat.md) · [Testing guide](docs/TESTING.md)

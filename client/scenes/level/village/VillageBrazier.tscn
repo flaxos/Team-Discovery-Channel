@@ -1,0 +1,67 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Material" path="res://resources/level_themes/goauld/basalt.tres" id="1_basalt"]
+[ext_resource type="Material" path="res://resources/level_themes/goauld/bronze.tres" id="2_bronze"]
+
+[sub_resource type="StandardMaterial3D" id="MatEmbers"]
+albedo_color = Color(0.95, 0.38, 0.08, 1)
+metallic = 0.0
+roughness = 0.45
+emission_enabled = true
+emission = Color(1, 0.42, 0.1, 1)
+emission_energy_multiplier = 1.8
+
+[sub_resource type="BoxShape3D" id="ShapeBrazier"]
+size = Vector3(0.95, 1.1, 0.95)
+
+[sub_resource type="BoxMesh" id="MeshPlinth"]
+material = ExtResource("1_basalt")
+size = Vector3(0.95, 0.24, 0.95)
+
+[sub_resource type="CylinderMesh" id="MeshPedestal"]
+material = ExtResource("1_basalt")
+top_radius = 0.34
+bottom_radius = 0.42
+height = 0.62
+
+[sub_resource type="CylinderMesh" id="MeshBowl"]
+material = ExtResource("2_bronze")
+top_radius = 0.52
+bottom_radius = 0.34
+height = 0.26
+
+[sub_resource type="SphereMesh" id="MeshEmbers"]
+material = SubResource("MatEmbers")
+radius = 0.34
+height = 0.22
+
+[node name="VillageBrazier" type="StaticBody3D" groups=["cover", "exterior_cover"]]
+collision_layer = 1
+collision_mask = 0
+metadata/attachment_bounds = AABB(-0.475, 0, -0.475, 0.95, 1.1, 0.95)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+shape = SubResource("ShapeBrazier")
+
+[node name="Plinth" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.12, 0)
+mesh = SubResource("MeshPlinth")
+
+[node name="Pedestal" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+mesh = SubResource("MeshPedestal")
+
+[node name="Bowl" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.99, 0)
+mesh = SubResource("MeshBowl")
+
+[node name="Embers" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.08, 0)
+mesh = SubResource("MeshEmbers")
+
+[node name="GlowLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.38, 0)
+light_color = Color(1, 0.62, 0.28, 1)
+light_energy = 1.1
+omni_range = 7.5

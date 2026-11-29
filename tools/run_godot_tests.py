@@ -46,6 +46,8 @@ MULTIPLAYER = (
     'test_campaign_variation_dedicated',
     'test_ow1_exterior_gate_site_multiplayer',
     'test_ow1_exterior_gate_site_dedicated',
+    'test_ow2_village_outpost_multiplayer',
+    'test_ow2_village_outpost_dedicated',
     'test_stealth_body_discovery_and_cqc_multiplayer',
     'test_stealth_body_discovery_and_cqc_dedicated',
     'test_sw3_specialist_enemies_multiplayer',

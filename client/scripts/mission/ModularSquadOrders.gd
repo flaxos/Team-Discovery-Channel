@@ -95,27 +95,76 @@ static func _anchor(
 		return {}
 	var room_id := StringName(world.get_current_sector(floor_point).to_lower())
 	var item := level.layout.instance(room_id)
-	if item == null:
+	var outdoor := world.get("outdoor") as OutdoorBoundary
+	var is_exterior := (
+		item == null
+		and outdoor != null
+		and outdoor.ready_for_navigation
+		and str(room_id) == outdoor.exterior_sector_id.to_lower()
+	)
+	if item == null and not is_exterior:
 		return {}
 	var options: Array[Dictionary] = []
 	for raw: Dictionary in LevelNavigator.room_tactical_anchors(level, room_id):
 		var anchor_type := str(raw.get("type", "rally"))
 		var kind := "rally"
 		var rank := 0 if not prefer_cover else 3
-		if anchor_type in ["cover", "deployable_shield"]:
-			kind = "cover"
-			rank = 0 if prefer_cover else 2
-		elif anchor_type == "cover_marker":
-			kind = "cover"
-			rank = 1 if prefer_cover else 2
-		elif anchor_type == "doorway_jamb":
-			kind = "doorway_jamb"
-			rank = 1 if prefer_corner else (2 if prefer_cover else 3)
 		var pos: Vector3 = raw["pos"] as Vector3
+		if is_exterior:
+			var dist := pos.distance_to(floor_point)
+			if not prefer_cover:
+				if anchor_type in ["cover", "deployable_shield", "cover_marker"]:
+					kind = "cover"
+					rank = 2
+				elif anchor_type == "doorway_jamb":
+					kind = "doorway_jamb"
+					rank = 3
+				else:
+					rank = 1
+			elif not prefer_corner:
+				if anchor_type in ["cover", "deployable_shield"]:
+					kind = "cover"
+					rank = 0 if dist <= 4.5 else 3
+				elif anchor_type == "cover_marker":
+					kind = "cover"
+					rank = 1 if dist <= 4.5 else 3
+				elif anchor_type == "doorway_jamb":
+					kind = "doorway_jamb"
+					rank = 2 if dist <= 4.5 else 3
+				else:
+					rank = 2 if dist <= 4.5 else 4
+			else:
+				if anchor_type in ["cover", "deployable_shield"]:
+					kind = "cover"
+					rank = 0 if dist <= 10.0 else 3
+				elif anchor_type == "cover_marker":
+					kind = "cover"
+					rank = 1 if dist <= 10.0 else 3
+				elif anchor_type == "doorway_jamb":
+					kind = "doorway_jamb"
+					rank = 1 if dist <= 10.0 else 3
+				else:
+					rank = 2
+		else:
+			if anchor_type in ["cover", "deployable_shield"]:
+				kind = "cover"
+				rank = 0 if prefer_cover else 2
+			elif anchor_type == "cover_marker":
+				kind = "cover"
+				rank = 1 if prefer_cover else 2
+			elif anchor_type == "doorway_jamb":
+				kind = "doorway_jamb"
+				rank = 1 if prefer_corner else (2 if prefer_cover else 3)
 		var facing: Vector3 = raw["dir"] as Vector3
 		if kind == "rally":
 			facing = _heading(pos, aim, facing)
 		options.append({"point": pos, "kind": kind, "facing": facing, "rank": rank})
+	if is_exterior:
+		var direct_rank := 0 if not prefer_cover else (1 if not prefer_corner else 3)
+		for offset: Vector3 in [Vector3.ZERO, Vector3.LEFT * 1.3, Vector3.RIGHT * 1.3, Vector3.FORWARD * 1.3, Vector3.BACK * 1.3]:
+			var pos := floor_point + offset
+			var facing := _heading(pos, aim, -airman.global_basis.z)
+			options.append({"point": pos, "kind": "rally", "facing": facing, "rank": direct_rank})
 	options.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		if int(a.rank) != int(b.rank):
 			return int(a.rank) < int(b.rank)

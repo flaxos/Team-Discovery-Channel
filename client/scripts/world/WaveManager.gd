@@ -165,7 +165,7 @@ func request_outbound() -> bool:
 
 
 func release_outbound() -> void:
-	if not multiplayer.is_server() or not outbound_reserved:
+	if not is_inside_tree() or multiplayer == null or not multiplayer.has_multiplayer_peer() or not multiplayer.is_server() or not outbound_reserved:
 		return
 	outbound_reserved = false
 	if not mission_ended:

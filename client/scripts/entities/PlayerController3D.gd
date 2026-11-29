@@ -1310,6 +1310,10 @@ func revive_health_ratio() -> float:
 
 func _send_field_kit_inventory() -> void:
 	if is_inside_tree() and multiplayer != null and multiplayer.has_multiplayer_peer() and multiplayer.is_server() and peer_id in multiplayer.get_peers():
+		var net: Node = get_node_or_null("/root/NetworkManager")
+		if net != null and net.is_in_active_session() and multiplayer == net.multiplayer:
+			if not (net.get("mission_ready_peers") as Dictionary).has(peer_id):
+				return
 		_confirm_field_kit.rpc_id(peer_id, claymore_charges, c4_charges_remaining, smoke_grenades_count, deployable_shields_count, medkit_charges, throwing_knives_count)
 
 
@@ -3175,8 +3179,14 @@ func server_request_reload() -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func request_weapon_snapshot() -> void:
-	var sender := multiplayer.get_remote_sender_id()
-	if multiplayer.is_server() and sender in multiplayer.get_peers():
+	if not is_inside_tree() or multiplayer == null or not multiplayer.has_multiplayer_peer() or not multiplayer.is_server():
+		return
+	var sender: int = multiplayer.get_remote_sender_id()
+	if sender in multiplayer.get_peers():
+		var net: Node = get_node_or_null("/root/NetworkManager")
+		if net != null and net.is_in_active_session() and multiplayer == net.multiplayer:
+			if not (net.get("mission_ready_peers") as Dictionary).has(sender):
+				return
 		_broadcast_weapon_state(sender)
 		if sender == peer_id:
 			_send_field_kit_inventory()
