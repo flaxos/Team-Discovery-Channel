@@ -367,9 +367,90 @@ func run() -> void:
 	assert(not reached.is_empty() and reached[0] == resume_index, "It continues to its next waypoint")
 	await retire(s)
 
+	# Sprint 40: Assault-profile _nearest_of() range pre-filter discards out-of-range candidates
+	# before smoke/physics raycasts while preserving exact target choice across visible, wall-occluded,
+	# smoke-obscured, downed, and out-of-range cases.
+	var assault := (load(JAFFA) as PackedScene).instantiate() as JaffaAI
+	assault.name = "AssaultPrefilterProbe"
+	assault.profile = JaffaAI.Profile.ASSAULT
+	room.enemies.add_child(assault)
+	assault.set_physics_process(false)
+	place(assault, open["at"])
+	await frames(2)
+
+	var hidden_same := hidden_setup(false)
+	assert(not hidden_same.is_empty(), "Fixture has a wall-hidden spot")
+	var far_dummy := Node3D.new()
+	room.add_child(far_dummy)
+	far_dummy.global_position = open["at"] + Vector3(assault.combat_range * 2.0 + 10.0, 0.0, 0.0)
+	var mid_visible := Node3D.new()
+	room.add_child(mid_visible)
+	mid_visible.global_position = open["front"]
+	var wall_hidden := Node3D.new()
+	room.add_child(wall_hidden)
+	wall_hidden.global_position = hidden_same["spot"]
+	await frames(1)
+
+	# 1. Out-of-range candidate triggers ZERO smoke checks and ZERO physics rays
+	JaffaAI.reset_perf_counters()
+	JaffaAI.perf_profile_enabled = true
+	var out_target := assault._nearest_of([far_dummy] as Array[Node3D])
+	assert(out_target == null, "Out-of-range candidate must return null")
+	assert(JaffaAI.perf_nearest_los_calls == 0 and JaffaAI.perf_smoke_checks == 0 and JaffaAI.perf_los_rays_cast == 0,
+		"Out-of-range candidate must be rejected before smoke and LOS raycasts")
+
+	# 2. Visible close target short-circuits further candidates without casting rays for them
+	JaffaAI.reset_perf_counters()
+	var vis_target := assault._nearest_of([mid_visible, far_dummy] as Array[Node3D])
+	assert(vis_target == mid_visible, "Visible in-range target must be selected")
+	assert(JaffaAI.perf_nearest_los_calls == 1, "Only the closer visible candidate should incur LOS work")
+
+	# 3. Wall-occluded candidate within combat_range still selected as assault fallback when no visible target exists
+	place(assault, hidden_same["at"])
+	await frames(1)
+	JaffaAI.reset_perf_counters()
+	var occluded_target := assault._nearest_of([wall_hidden, far_dummy] as Array[Node3D])
+	assert(occluded_target == wall_hidden, "Assault fallback still selects occluded candidate within combat_range")
+	assert(JaffaAI.perf_nearest_los_calls == 1, "Out-of-range candidate still skipped when fallback exists")
+
+	# 4. Smoke-obscured candidate within combat_range falls back cleanly without breaking assault rule,
+	# while visible non-smoked target takes priority over closer smoked target.
+	# Place smoke cloud past `behind` (outside the 4.5m radius around `assault`) so only the
+	# `assault -> smoked_near` segment passes through smoke, leaving `assault -> mid_visible` clear.
+	place(assault, open["at"])
+	var smoke_probe := Area3D.new()
+	smoke_probe.add_to_group(&"smoke_cloud")
+	room.add_child(smoke_probe)
+	var rear_dir: Vector3 = (open["behind"] - open["at"]).normalized()
+	smoke_probe.global_position = open["behind"] + rear_dir * 2.0
+	var smoked_near := Node3D.new()
+	room.add_child(smoked_near)
+	smoked_near.global_position = open["behind"]
+	await frames(1)
+	var smoke_choice := assault._nearest_of([smoked_near, mid_visible] as Array[Node3D])
+	assert(smoke_choice == mid_visible, "Visible target takes priority over closer smoke-obscured target")
+	var smoke_only := assault._nearest_of([smoked_near] as Array[Node3D])
+	assert(smoke_only == smoked_near, "Smoke-obscured target within combat_range remains assault fallback")
+
+	# 5. Standing target beats downed target under assault _find_nearest_target()
+	place(player, open["front"])
+	player.health_component.is_downed = true
+	assault._find_nearest_target()
+	assert(assault.current_target == player, "Downed operative targeted when no standing candidate is in range")
+	player.health_component.is_downed = false
+	JaffaAI.perf_profile_enabled = false
+
+	smoke_probe.queue_free()
+	smoked_near.queue_free()
+	far_dummy.queue_free()
+	mid_visible.queue_free()
+	wall_hidden.queue_free()
+	assault.queue_free()
+	await frames(2)
+
 	net.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	main.queue_free()
 	await frames(3)
 	net.disconnect_game()
-	print("PASS sentry perception: walls, decks, cone, notice time, forgetting, smoke, doors, damage, spread, search and resume")
+	print("PASS sentry perception: walls, decks, cone, notice time, forgetting, smoke, doors, damage, spread, search, resume and assault prefilter")
 	await preload("res://tests/support/finish.gd").success(self)
