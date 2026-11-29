@@ -313,27 +313,44 @@ static func resolve_patrol_plans(
 	return plans
 
 
+const HONOR_GHOST_SQUAD := "GHOST SQUAD"
+const HONOR_NO_ONE_LEFT_BEHIND := "NO ONE LEFT BEHIND"
+const HONOR_HARD_COMPLETION := "HARD MODE CLEAR"
+const HONOR_MUTATOR_VETERAN := "MUTATOR VETERAN"
+
+
+static func format_challenge_summary(tier: int, modifiers: Array = [], include_names: bool = false) -> String:
+	var clean_tier: int = clamp_tier(tier)
+	var clean_mods: Array[String] = sanitize_modifiers(modifiers)
+	var base: String = tier_name(clean_tier).to_upper()
+	if clean_mods.is_empty():
+		return base
+	var mod_tag: String = "+%d %s" % [clean_mods.size(), "MOD" if clean_mods.size() == 1 else "MODS"]
+	if include_names:
+		return "%s %s (%s)" % [base, mod_tag, ", ".join(modifier_names(clean_mods))]
+	return "%s %s" % [base, mod_tag]
+
+
 static func compute_stage_rating(
 	victory: bool,
 	stealth: String,
 	lost_count: int,
-	tier: int,
-	modifiers: Array = []
+	_tier: int = TIER_EASY,
+	_modifiers: Array = []
 ) -> String:
 	if not victory:
 		return "F"
+	var losses: int = maxi(0, lost_count)
 	var score: int = 100
 	if stealth == "UNDETECTED":
-		score += 25
+		score += 20
 	elif "NO ALARM" in stealth:
-		score += 10
+		score += 5
 	else:
-		score -= 15
-	score -= 20 * maxi(0, lost_count)
-	score += 10 * clamp_tier(tier)
-	score += 5 * sanitize_modifiers(modifiers).size()
+		score -= 10
+	score -= 25 * losses
 
-	if score >= 115:
+	if score >= 115 and losses == 0:
 		return "S"
 	if score >= 95:
 		return "A"
@@ -346,6 +363,18 @@ static func rating_rank(rating: String) -> int:
 	return int({"S": 4, "A": 3, "B": 2, "C": 1, "F": 0}.get(rating, 0))
 
 
+static func _extract_stealth(debrief: Dictionary) -> String:
+	var stealth: String = str(debrief.get("stealth", ""))
+	if not stealth.is_empty():
+		return stealth
+	var status_str: String = str(debrief.get("status", ""))
+	if "ALARM RAISED" in status_str:
+		return "ALARM RAISED"
+	if "SPOTTED" in status_str:
+		return "SPOTTED, NO ALARM"
+	return "UNDETECTED"
+
+
 static func compute_campaign_rating(
 	stage_history: Array,
 	tier: int,
@@ -353,45 +382,69 @@ static func compute_campaign_rating(
 ) -> Dictionary:
 	var clean_tier: int = clamp_tier(tier)
 	var clean_mods: Array[String] = sanitize_modifiers(modifiers)
+	var challenge_summary: String = format_challenge_summary(clean_tier, clean_mods)
 	var stages_won: int = 0
 	var all_undetected: bool = true
 	var zero_losses: bool = true
+	var total_losses: int = 0
 	var score_sum: int = 0
 
+	# Keep the winning record for each stage_index when present (retries leave prior failures in history).
+	var winning_records: Array[Dictionary] = []
+	var seen_stage_indices: Dictionary = {}
 	for record_v: Variant in stage_history:
 		if not (record_v is Dictionary):
 			continue
 		var record: Dictionary = record_v as Dictionary
 		if not bool(record.get("victory", false)):
 			continue
-		stages_won += 1
-		var debrief: Dictionary = record.get("debrief", {})
-		var stealth: String = str(debrief.get("stealth", ""))
-		if stealth.is_empty():
-			var status_str: String = str(debrief.get("status", ""))
-			if "ALARM RAISED" in status_str:
-				stealth = "ALARM RAISED"
-			elif "SPOTTED" in status_str:
-				stealth = "SPOTTED, NO ALARM"
+		if record.has("stage_index"):
+			var s_idx: int = int(record.get("stage_index", -1))
+			if seen_stage_indices.has(s_idx):
+				winning_records[int(seen_stage_indices[s_idx])] = record
 			else:
-				stealth = "UNDETECTED"
+				seen_stage_indices[s_idx] = winning_records.size()
+				winning_records.append(record)
+		else:
+			winning_records.append(record)
+
+	for record: Dictionary in winning_records:
+		stages_won += 1
+		var raw_debrief: Variant = record.get("debrief", {})
+		var debrief: Dictionary = raw_debrief as Dictionary if raw_debrief is Dictionary else {}
+		var stealth: String = _extract_stealth(debrief)
 		if stealth != "UNDETECTED":
 			all_undetected = false
-		var lost_count: int = int(debrief.get("lost_count", 0))
+		var lost_count: int = maxi(0, int(debrief.get("lost_count", 0)))
 		if lost_count > 0:
 			zero_losses = false
-		var stage_rating: String = str(record.get("rating", ""))
-		if stage_rating.is_empty():
+			total_losses += lost_count
+		var stage_rating: String
+		if debrief.has("stealth") or debrief.has("status") or debrief.has("lost_count"):
 			stage_rating = compute_stage_rating(true, stealth, lost_count, clean_tier, clean_mods)
+		else:
+			stage_rating = str(record.get("rating", ""))
+			if stage_rating.is_empty():
+				stage_rating = compute_stage_rating(true, stealth, lost_count, clean_tier, clean_mods)
 		score_sum += rating_rank(stage_rating)
 
 	var honors: Array[String] = []
 	if stages_won == 0:
-		return {"rating": "F", "honors": honors}
+		return {
+			"rating": "F",
+			"honors": honors,
+			"total_losses": 0,
+			"zero_losses": true,
+			"all_undetected": false,
+			"challenge_tier": clean_tier,
+			"challenge_tier_name": tier_name(clean_tier),
+			"challenge_modifiers": clean_mods,
+			"challenge_summary": challenge_summary
+		}
 
 	var avg_rank: float = float(score_sum) / float(stages_won)
 	var overall_rating: String = "C"
-	if avg_rank >= 3.5:
+	if avg_rank >= 3.5 and zero_losses:
 		overall_rating = "S"
 	elif avg_rank >= 2.5:
 		overall_rating = "A"
@@ -399,15 +452,22 @@ static func compute_campaign_rating(
 		overall_rating = "B"
 
 	if all_undetected:
-		honors.append("GHOST SQUAD")
+		honors.append(HONOR_GHOST_SQUAD)
 	if zero_losses:
-		honors.append("NO ONE LEFT BEHIND")
+		honors.append(HONOR_NO_ONE_LEFT_BEHIND)
 	if clean_tier == TIER_HARD:
-		honors.append("SYSTEM LORD SLAYER")
+		honors.append(HONOR_HARD_COMPLETION)
 	if not clean_mods.is_empty():
-		honors.append("MUTATOR VETERAN")
+		honors.append(HONOR_MUTATOR_VETERAN)
 
 	return {
 		"rating": overall_rating,
-		"honors": honors
+		"honors": honors,
+		"total_losses": total_losses,
+		"zero_losses": zero_losses,
+		"all_undetected": all_undetected,
+		"challenge_tier": clean_tier,
+		"challenge_tier_name": tier_name(clean_tier),
+		"challenge_modifiers": clean_mods,
+		"challenge_summary": challenge_summary
 	}

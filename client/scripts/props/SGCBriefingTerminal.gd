@@ -110,11 +110,15 @@ func _update_display() -> void:
 		var summary: Dictionary = campaign_mgr.call(&"get_campaign_summary")
 		var honors: Array = summary.get("honors", [])
 		var honors_line: String = "" if honors.is_empty() else "\nHONORS: %s" % ", ".join(honors)
-		screen_label.text = "CAMPAIGN VICTORY — %s\n=================================\nALL %d OPERATIONAL STAGES ACCOMPLISHED\nTIER: %s | RATING: %s | SEED: #%d%s\nTOTAL HOSTILES ELIMINATED: %d%s\nSTATUS: MISSION COMPLETE — SGC SECURE" % [
+		var total_losses: int = int(summary.get("total_losses", 0))
+		var loss_tag: String = "ALL RETURNED" if total_losses == 0 else ("%d LOSS" % total_losses if total_losses == 1 else "%d LOSSES" % total_losses)
+		var challenge_text: String = str(summary.get("challenge_summary", tier_label))
+		screen_label.text = "CAMPAIGN VICTORY — %s\n=================================\nALL %d OPERATIONAL STAGES ACCOMPLISHED\nCHALLENGE: %s | SQUAD GRADE: %s (%s) | SEED: #%d%s\nTOTAL HOSTILES ELIMINATED: %d%s\nSTATUS: MISSION COMPLETE — SGC SECURE" % [
 			campaign_title.to_upper(),
 			int(summary.get("total_stages", 0)),
-			tier_label,
+			challenge_text,
 			str(summary.get("rating", "A")),
+			loss_tag,
 			seed_val,
 			mod_line,
 			int(summary.get("total_kills", 0)),

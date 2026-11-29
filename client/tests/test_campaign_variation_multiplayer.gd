@@ -188,6 +188,47 @@ func run_host() -> void:
 	assert(stage1_site.active_run_seed == TEST_SEED)
 	mark("host_stage1_ok", str(stage1_site.definition.objectives.size()))
 
+	assert(await marked("client_stage1_ok"))
+
+	# Sprint 39: Complete Stage 1 cleanly, advance to Stage 2 finale, trigger bridge alarm
+	# (with boss untouched / zero kills on stage 2) and finish via MissionSession so host,
+	# guest, and reloaded career history all agree on the exact same post-finale grade & honors.
+	campaign_mgr.clear_records()
+	campaign_mgr.record_stage_completion({"kill_count": 8, "duration_seconds": 100, "stealth": "UNDETECTED", "lost_count": 0}, true, {})
+	assert(campaign_mgr.advance_to_next_stage())
+	assert(campaign_mgr.current_stage_index == 2)
+	await frames(6)
+	stage1_site.alert.alert_level = MissionAlert.Level.ALARM
+	stage1_site.alert.spotted = true
+	main.session.finish(true)
+	await frames(6)
+
+	var host_debrief: Dictionary = main.session.last_debrief
+	var host_summary: Dictionary = campaign_mgr.get_campaign_summary()
+	assert(campaign_mgr.campaign_completed, "Host campaign must be completed after finale")
+	assert(host_debrief.get("campaign_rating") == "A", "Finale alarm must drop host debrief grade from S to A (got %s)" % str(host_debrief.get("campaign_rating")))
+	assert(host_summary.get("rating") == "A")
+	var host_honors: Array = host_debrief.get("campaign_honors", [])
+	assert(not host_honors.has(MissionDifficulty.HONOR_GHOST_SQUAD), "Bridge alarm must strip GHOST SQUAD")
+	assert(host_honors.has(MissionDifficulty.HONOR_HARD_COMPLETION), "Hard finale must earn HARD MODE CLEAR")
+	assert(not host_honors.has("SYSTEM LORD SLAYER"))
+	assert(host_summary.get("honors") == host_honors)
+
+	# Verify persisted career record reloads identically from disk
+	var career_check := SGCCampaignManager.new()
+	career_check.name = "CareerReloadVerifier"
+	root.add_child(career_check)
+	assert(career_check.load_records(), "Host persisted career records must load cleanly")
+	var reloaded := career_check.get_career_records()
+	assert(reloaded.get("last_rating") == host_debrief.get("campaign_rating"), "Reloaded career rating must match host debrief")
+	assert(reloaded.get("last_honors") == host_honors, "Reloaded career honors must match host debrief")
+	career_check.queue_free()
+
+	mark("host_finale_ok", JSON.stringify({
+		"rating": host_debrief.get("campaign_rating", ""),
+		"honors": host_honors,
+		"subtitle": host_debrief.get("subtitle", "")
+	}))
 	assert(await marked("client_done"))
 
 
@@ -249,10 +290,30 @@ func run_client() -> void:
 	assert(await marked("host_stage1_ok"))
 	var stage1_objs: int = FileAccess.get_file_as_string(output_dir.path_join("host_stage1_ok")).to_int()
 	var stage1_worlds := await wait_worlds(-1, old_home_id)
+	var stage1_home: GateRoom = stage1_worlds[0] as GateRoom
 	var stage1_site: ModularMission = stage1_worlds[1] as ModularMission
 	assert(campaign_mgr.current_stage_index == 1)
 	assert(stage1_site.active_difficulty == SGCNetworkManager.DIFFICULTY_HARD)
 	assert(stage1_site.definition.objectives.size() == stage1_objs)
+	mark("client_stage1_ok")
+
+	# Sprint 39: Verify guest HUD debrief, session debrief, and synced CampaignManager summary match host finale
+	assert(await marked("host_finale_ok"))
+	var host_payload: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(output_dir.path_join("host_finale_ok"))) as Dictionary
+	var finale_deadline := Time.get_ticks_msec() + 15000
+	while Time.get_ticks_msec() < finale_deadline:
+		if campaign_mgr.campaign_completed and not main.session.last_debrief.is_empty():
+			break
+		await frames(1)
+	assert(campaign_mgr.campaign_completed, "Client must sync campaign_completed after finale")
+	var guest_debrief: Dictionary = main.session.last_debrief
+	var guest_summary: Dictionary = campaign_mgr.get_campaign_summary()
+	assert(guest_debrief.get("campaign_rating") == host_payload.get("rating"), "Guest debrief rating must match host")
+	assert(guest_summary.get("rating") == host_payload.get("rating"), "Guest campaign summary rating must match host")
+	assert(guest_debrief.get("campaign_honors") == host_payload.get("honors"), "Guest debrief honors must match host")
+	assert(guest_summary.get("honors") == host_payload.get("honors"), "Guest summary honors must match host")
+	assert(guest_debrief.get("subtitle") == host_payload.get("subtitle"), "Guest debrief subtitle must match host")
+	assert(stage1_home.hud.debrief_subtitle.text == str(host_payload.get("subtitle", "")), "Guest HUD debrief text must match host")
 
 	mark("client_done")
 

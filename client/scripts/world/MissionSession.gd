@@ -142,7 +142,6 @@ func finish(victory: bool) -> void:
 		return
 	result = 1 if victory else 0
 	var debrief: Dictionary = _build_debrief(victory)
-	last_debrief = debrief
 
 	var campaign_mgr: Node = get_node_or_null("/root/CampaignManager")
 	if campaign_mgr != null and campaign_mgr.get("is_campaign_active") and multiplayer.is_server():
@@ -154,13 +153,42 @@ func finish(victory: bool) -> void:
 					var p := child as PlayerController3D
 					if p != null and not captured_squad.has(p.peer_id):
 						captured_squad[p.peer_id] = capture_state(p)
-		campaign_mgr.call(&"record_stage_completion", debrief, victory, captured_squad)
+		# Record the completed stage FIRST so finale rating, honors and career records derive
+		# from the exact same completed operation (including the final stage).
+		var summary_v: Variant = campaign_mgr.call(&"record_stage_completion", debrief, victory, captured_squad)
+		if victory and summary_v is Dictionary:
+			var summary: Dictionary = summary_v as Dictionary
+			if bool(summary.get("completed", false)) and not debrief.is_empty():
+				_apply_campaign_finale_summary(debrief, summary)
+
+	last_debrief = debrief
 
 	for world in worlds:
 		world.call(&"_finish_mission", victory)
 	if not debrief.is_empty():
 		SGCNetworkManager.mission_rpc(self, &"sync_debrief", [debrief, victory])
 		sync_debrief(debrief, victory)
+
+
+func _apply_campaign_finale_summary(debrief: Dictionary, summary: Dictionary) -> void:
+	var stage_total: int = int(summary.get("total_stages", 3))
+	var challenge_text: String = str(summary.get("challenge_summary", MissionDifficulty.tier_name(int(summary.get("difficulty", 0))).to_upper()))
+	var camp_grade: String = str(summary.get("rating", debrief.get("rating", "C")))
+	var total_losses: int = int(summary.get("total_losses", 0))
+	var loss_tag: String = "ALL RETURNED" if total_losses == 0 else ("%d LOSS" % total_losses if total_losses == 1 else "%d LOSSES" % total_losses)
+	var honors_arr: Array = (summary.get("honors", []) as Array).duplicate()
+	var honors_suffix: String = "" if honors_arr.is_empty() else " | HONORS: %s" % ", ".join(honors_arr)
+	debrief["title"] = "CAMPAIGN VICTORY — OPERATION COMPLETE"
+	debrief["subtitle"] = "ALL %d STAGES CLEARED | CHALLENGE: %s | SQUAD GRADE: %s (%s)%s" % [
+		stage_total, challenge_text, camp_grade, loss_tag, honors_suffix
+	]
+	debrief["leave"] = "FINALIZE CAMPAIGN"
+	debrief["campaign_rating"] = camp_grade
+	debrief["campaign_honors"] = honors_arr
+	debrief["campaign_total_losses"] = total_losses
+	debrief["campaign_challenge"] = challenge_text
+	debrief["campaign_total_kills"] = int(summary.get("total_kills", debrief.get("kill_count", 0)))
+	debrief["campaign_duration_seconds"] = int(summary.get("total_duration_seconds", debrief.get("duration_seconds", 0)))
 
 
 func _build_debrief(victory: bool) -> Dictionary:
@@ -224,11 +252,13 @@ func _build_debrief(victory: bool) -> Dictionary:
 		if not str(site_var.get("objective_variant_label", "")).is_empty():
 			variant_label = str(site_var.get("objective_variant_label"))
 
-	var tier_name: String = MissionDifficulty.tier_name(tier).to_upper()
+	var challenge_summary: String = MissionDifficulty.format_challenge_summary(tier, active_mods)
 	var stage_rating: String = MissionDifficulty.compute_stage_rating(
 		victory, stealth, lost_names.size(), tier, active_mods
 	)
-	var status_text: String = "STATUS: %s — %s | TIER: %s | RATING: %s" % [outcome, stealth, tier_name, stage_rating]
+	var status_text: String = "STATUS: %s — %s | CHALLENGE: %s | SQUAD GRADE: %s" % [
+		outcome, stealth, challenge_summary, stage_rating
+	]
 
 	var title_text: String = "EXTRACTION SUCCESSFUL" if victory else "MISSION FAILED"
 	var subtitle_text: String = (
@@ -252,14 +282,11 @@ func _build_debrief(victory: bool) -> Dictionary:
 				subtitle_text = "INTEL SECURED: %s" % str(stage_data.get("intel_unlocked_description", "GATE TELEMETRY ACQUIRED"))
 				leave_text = "PROCEED TO NEXT STAGE (STAGE %d/%d)" % [stage_idx + 2, stage_total]
 			else:
-				var camp_rating: Dictionary = MissionDifficulty.compute_campaign_rating(
-					campaign_mgr.get("stage_history"), tier, active_mods
-				)
-				var honors_arr: Array = camp_rating.get("honors", [])
-				var honors_suffix: String = "" if honors_arr.is_empty() else " | HONORS: %s" % ", ".join(honors_arr)
+				# Final campaign summary fields are populated immediately after record_stage_completion()
+				# so the final stage is included in rating, honors, and career history identically.
 				title_text = "CAMPAIGN VICTORY — OPERATION COMPLETE"
-				subtitle_text = "ALL %d STAGES CLEARED (%s · GRADE %s%s)" % [
-					stage_total, tier_name, str(camp_rating.get("rating", stage_rating)), honors_suffix
+				subtitle_text = "ALL %d STAGES CLEARED | CHALLENGE: %s | SQUAD GRADE: %s" % [
+					stage_total, challenge_summary, stage_rating
 				]
 				leave_text = "FINALIZE CAMPAIGN"
 		else:
@@ -281,6 +308,7 @@ func _build_debrief(victory: bool) -> Dictionary:
 		"stealth": stealth,
 		"lost_count": lost_names.size(),
 		"difficulty": tier,
+		"challenge_summary": challenge_summary,
 		"rating": stage_rating,
 		"run_seed": run_seed,
 		"variant_label": variant_label

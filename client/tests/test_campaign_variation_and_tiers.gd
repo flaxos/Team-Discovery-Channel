@@ -71,19 +71,74 @@ func run() -> void:
 	var mods: Array[String] = MissionDifficulty.sanitize_modifiers(["RAPID_RESPONSE", "invalid_mod", "rapid_response", "iron_discipline"])
 	assert(mods == ["rapid_response", "iron_discipline"], "Invalid or duplicate modifiers must be stripped")
 
-	assert(MissionDifficulty.compute_stage_rating(true, "UNDETECTED", 0, MissionDifficulty.TIER_HARD, mods) == "S")
+	# Sprint 39: Separate challenge conditions from squad performance; S requires zero losses;
+	# losses stay visible at every modifier count (0..4); loud victory stays legible as B;
+	# Hard completion earns HARD MODE CLEAR (not SYSTEM LORD SLAYER) regardless of boss kill.
+	var all_four_mods: Array[String] = ["shielded_vanguard", "rapid_response", "heightened_watch", "iron_discipline"]
+	for tier_val: int in [MissionDifficulty.TIER_EASY, MissionDifficulty.TIER_MEDIUM, MissionDifficulty.TIER_HARD]:
+		for mod_count: int in range(all_four_mods.size() + 1):
+			var sub_mods: Array = all_four_mods.slice(0, mod_count)
+			assert(
+				MissionDifficulty.compute_stage_rating(true, "UNDETECTED", 0, tier_val, sub_mods) == "S",
+				"Zero-loss undetected clear earns S (tier=%d, mods=%d)" % [tier_val, mod_count]
+			)
+			assert(
+				MissionDifficulty.compute_stage_rating(true, "UNDETECTED", 1, tier_val, sub_mods) == "A",
+				"A loss must prevent S even with %d modifiers on tier %d" % [mod_count, tier_val]
+			)
+			assert(
+				MissionDifficulty.compute_stage_rating(true, "SPOTTED, NO ALARM", 0, tier_val, sub_mods) == "A",
+				"Spotted no-alarm zero-loss clear earns A"
+			)
+			assert(
+				MissionDifficulty.compute_stage_rating(true, "SPOTTED, NO ALARM", 1, tier_val, sub_mods) == "B",
+				"Spotted no-alarm with 1 loss drops to B regardless of modifiers"
+			)
+			assert(
+				MissionDifficulty.compute_stage_rating(true, "ALARM RAISED", 0, tier_val, sub_mods) == "B",
+				"Loud victory with all returned remains legible as a B success"
+			)
+			assert(
+				MissionDifficulty.compute_stage_rating(true, "ALARM RAISED", 1, tier_val, sub_mods) == "C",
+				"Loud victory with 1 loss drops to C regardless of modifiers"
+			)
 	assert(MissionDifficulty.compute_stage_rating(false, "ALARM RAISED", 1, MissionDifficulty.TIER_HARD) == "F")
+
 	var camp_eval := MissionDifficulty.compute_campaign_rating([
-		{"victory": true, "debrief": {"stealth": "UNDETECTED", "lost_count": 0}, "rating": "S"},
-		{"victory": true, "debrief": {"stealth": "UNDETECTED", "lost_count": 0}, "rating": "S"},
-		{"victory": true, "debrief": {"stealth": "UNDETECTED", "lost_count": 0}, "rating": "S"}
+		{"stage_index": 0, "victory": true, "debrief": {"stealth": "UNDETECTED", "lost_count": 0}, "rating": "S"},
+		{"stage_index": 1, "victory": true, "debrief": {"stealth": "UNDETECTED", "lost_count": 0}, "rating": "S"},
+		{"stage_index": 2, "victory": true, "debrief": {"stealth": "UNDETECTED", "lost_count": 0}, "rating": "S"}
 	], MissionDifficulty.TIER_HARD, mods)
 	assert(camp_eval["rating"] == "S")
+	assert(int(camp_eval["total_losses"]) == 0)
+	assert(str(camp_eval["challenge_summary"]) == "HARD +2 MODS")
 	var honors: Array = camp_eval["honors"]
-	assert(honors.has("GHOST SQUAD"))
-	assert(honors.has("NO ONE LEFT BEHIND"))
-	assert(honors.has("SYSTEM LORD SLAYER"))
-	assert(honors.has("MUTATOR VETERAN"))
+	assert(honors.has(MissionDifficulty.HONOR_GHOST_SQUAD))
+	assert(honors.has(MissionDifficulty.HONOR_NO_ONE_LEFT_BEHIND))
+	assert(honors.has(MissionDifficulty.HONOR_HARD_COMPLETION))
+	assert(not honors.has("SYSTEM LORD SLAYER"), "Hard-completion honor must describe Hard completion, not a literal boss kill")
+	assert(honors.has(MissionDifficulty.HONOR_MUTATOR_VETERAN))
+
+	# Clean first two stages + finale casualty or alarm must lower campaign grade and strip the broken honor
+	var camp_with_loss := MissionDifficulty.compute_campaign_rating([
+		{"stage_index": 0, "victory": true, "debrief": {"stealth": "UNDETECTED", "lost_count": 0}},
+		{"stage_index": 1, "victory": true, "debrief": {"stealth": "UNDETECTED", "lost_count": 0}},
+		{"stage_index": 2, "victory": true, "debrief": {"stealth": "UNDETECTED", "lost_count": 1}}
+	], MissionDifficulty.TIER_HARD, all_four_mods)
+	assert(camp_with_loss["rating"] == "A", "Finale casualty must cap campaign grade below S even with 4 modifiers")
+	assert(int(camp_with_loss["total_losses"]) == 1)
+	assert(not (camp_with_loss["honors"] as Array).has(MissionDifficulty.HONOR_NO_ONE_LEFT_BEHIND))
+	assert((camp_with_loss["honors"] as Array).has(MissionDifficulty.HONOR_HARD_COMPLETION))
+
+	var camp_with_alarm := MissionDifficulty.compute_campaign_rating([
+		{"stage_index": 0, "victory": true, "debrief": {"stealth": "UNDETECTED", "lost_count": 0}},
+		{"stage_index": 1, "victory": true, "debrief": {"stealth": "UNDETECTED", "lost_count": 0}},
+		{"stage_index": 2, "victory": true, "debrief": {"stealth": "ALARM RAISED", "lost_count": 0}}
+	], MissionDifficulty.TIER_HARD, mods)
+	assert(camp_with_alarm["rating"] == "A", "Finale alarm after two clean stages must drop campaign grade from S to A")
+	assert(not (camp_with_alarm["honors"] as Array).has(MissionDifficulty.HONOR_GHOST_SQUAD))
+	assert((camp_with_alarm["honors"] as Array).has(MissionDifficulty.HONOR_NO_ONE_LEFT_BEHIND))
+	assert((camp_with_alarm["honors"] as Array).has(MissionDifficulty.HONOR_HARD_COMPLETION))
 
 	# 2. Validate authored campaign stage MissionDefinitions including objective_variants
 	for mission_path: String in [
@@ -215,10 +270,48 @@ func run() -> void:
 	assert(campaign_mgr.apply_carryover(test_player))
 	assert(is_equal_approx(test_player.health_component.current_health, 15.0), "Hard + Iron Discipline must clamp carryover floor at 15.0 HP")
 
-	# Verify debrief contains TIER & RATING metadata
+	# Verify debrief separates CHALLENGE conditions from SQUAD GRADE metadata
 	var debrief: Dictionary = main.session._build_debrief(true)
-	assert("TIER: HARD" in debrief["status"])
-	assert("RATING: S" in debrief["status"] or "RATING: A" in debrief["status"])
+	assert("CHALLENGE: HARD +3 MODS" in debrief["status"], "Debrief status must display challenge separately: %s" % debrief["status"])
+	assert("SQUAD GRADE: S" in debrief["status"] or "SQUAD GRADE: A" in debrief["status"])
+
+	# Sprint 39 live finale ordering check: clean stages 0 & 1 followed by bridge alarm on stage 2
+	# (with zero hostiles/boss killed) must change BOTH displayed debrief grade/honors and career record identically.
+	campaign_mgr.clear_records()
+	campaign_mgr.stage_history.clear()
+	campaign_mgr.campaign_completed = false
+	campaign_mgr.current_stage_index = 0
+	campaign_mgr.record_stage_completion({"kill_count": 6, "duration_seconds": 80, "stealth": "UNDETECTED", "lost_count": 0}, true, {})
+	assert(campaign_mgr.advance_to_next_stage())
+	campaign_mgr.record_stage_completion({"kill_count": 8, "duration_seconds": 90, "stealth": "UNDETECTED", "lost_count": 0}, true, {})
+	assert(campaign_mgr.advance_to_next_stage())
+	assert(campaign_mgr.current_stage_index == 2)
+	site_retry.alert.alert_level = MissionAlert.Level.ALARM
+	site_retry.alert.spotted = true
+	main.session.finish(true)
+	await frames(2)
+	var finale_debrief: Dictionary = main.session.last_debrief
+	var finale_summary: Dictionary = campaign_mgr.get_campaign_summary()
+	var finale_career: Dictionary = campaign_mgr.get_career_records()
+	var home_retry: GateRoom = res_retry[0] as GateRoom
+	assert(finale_debrief.get("campaign_rating") == "A", "Live finale debrief must reflect stage 2 alarm (got %s)" % str(finale_debrief.get("campaign_rating")))
+	assert(finale_summary.get("rating") == "A", "Campaign summary must agree with finale debrief")
+	assert(finale_career.get("last_rating") == "A", "Career record must agree with finale debrief")
+	var finale_honors: Array = finale_debrief.get("campaign_honors", [])
+	assert(not finale_honors.has(MissionDifficulty.HONOR_GHOST_SQUAD), "Bridge alarm must remove GHOST SQUAD from finale debrief")
+	assert(finale_honors.has(MissionDifficulty.HONOR_HARD_COMPLETION), "Hard win without boss kill must earn HARD MODE CLEAR")
+	assert(not finale_honors.has("SYSTEM LORD SLAYER"))
+	assert(finale_summary.get("honors") == finale_honors, "Summary honors must match debrief honors")
+	assert(finale_career.get("last_honors") == finale_honors, "Career honors must match debrief honors")
+	assert("SQUAD GRADE: A" in home_retry.hud.debrief_subtitle.text, "HUD debrief subtitle must show post-finale grade A")
+	assert(MissionDifficulty.HONOR_HARD_COMPLETION in home_retry.hud.debrief_subtitle.text, "HUD debrief subtitle must show HARD MODE CLEAR")
+	assert(not ("GHOST SQUAD" in home_retry.hud.debrief_subtitle.text), "HUD debrief subtitle must not show stripped GHOST SQUAD honor")
+	# Duplicate finalization retry must remain idempotent
+	var prev_completions: int = int(finale_career.get("total_completions", 0))
+	var prev_history_len: int = campaign_mgr.stage_history.size()
+	campaign_mgr.record_stage_completion({"kill_count": 99, "duration_seconds": 10, "stealth": "UNDETECTED", "lost_count": 0}, true, {})
+	assert(int(campaign_mgr.get_career_records().get("total_completions", 0)) == prev_completions, "Retry finalization must not double-count completions")
+	assert(campaign_mgr.stage_history.size() == prev_history_len, "Retry finalization must not duplicate stage history")
 
 	# 6. Isolated CampaignManager tests: v1 backward compatibility, v2 roundtrip, career records across reset/replay
 	var mgr := SGCCampaignManager.new()

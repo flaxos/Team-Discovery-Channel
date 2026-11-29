@@ -96,18 +96,89 @@ func run() -> void:
 	# Attempt to advance past final stage
 	assert(not mgr2.advance_to_next_stage(), "Cannot advance past final stage")
 
-	# 6. Reset campaign
+	# 6. Sprint 39: Read an existing career record, retry a failed finale with a casualty,
+	# verify grade/honors/career agreement and idempotent finalisation across disk reload.
+	var test_records_path := "user://test_campaign_records_s39.json"
+	var legacy_records := {
+		"version": 1,
+		"total_completions": 2,
+		"best_rating": "B",
+		"highest_difficulty": SGCNetworkManager.DIFFICULTY_MEDIUM,
+		"highest_difficulty_name": "Medium",
+		"fastest_clear_seconds": 620,
+		"last_rating": "B",
+		"last_honors": ["NO ONE LEFT BEHIND"],
+		"recent_runs": [{
+			"campaign_id": "operation_hatak_strike",
+			"difficulty": SGCNetworkManager.DIFFICULTY_MEDIUM,
+			"difficulty_name": "Medium",
+			"run_seed": 111111,
+			"modifiers": [],
+			"rating": "B",
+			"honors": ["NO ONE LEFT BEHIND"],
+			"total_kills": 20,
+			"total_duration_seconds": 620,
+			"timestamp": 1700000000
+		}]
+	}
+	var legacy_file := FileAccess.open(test_records_path, FileAccess.WRITE)
+	legacy_file.store_string(JSON.stringify(legacy_records, "\t"))
+	legacy_file.close()
+
+	var mgr3 := SGCCampaignManager.new()
+	mgr3.name = "TestCampaignManager3"
+	root.add_child(mgr3)
+	assert(mgr3.load_records(test_records_path), "Must read existing career record from disk")
+	assert(int(mgr3.get_career_records().get("total_completions", 0)) == 2)
+
+	mgr3.start_campaign(null, SGCNetworkManager.DIFFICULTY_HARD, 909090, ["shielded_vanguard", "rapid_response", "heightened_watch", "iron_discipline"])
+	mgr3.record_stage_completion({"kill_count": 5, "duration_seconds": 100, "stealth": "UNDETECTED", "lost_count": 0}, true, {})
+	assert(mgr3.advance_to_next_stage())
+	mgr3.record_stage_completion({"kill_count": 6, "duration_seconds": 110, "stealth": "UNDETECTED", "lost_count": 0}, true, {})
+	assert(mgr3.advance_to_next_stage())
+	# Fail stage 2 first, then succeed on seeded retry with 1 casualty and 0 kills (boss alive)
+	mgr3.record_stage_completion({"kill_count": 2, "duration_seconds": 45, "stealth": "ALARM RAISED", "lost_count": 2}, false, {})
+	assert(not mgr3.campaign_completed, "Failed stage 2 attempt must not complete campaign")
+	var retry_summary := mgr3.record_stage_completion({"kill_count": 0, "duration_seconds": 120, "stealth": "UNDETECTED", "lost_count": 1}, true, {})
+	assert(mgr3.campaign_completed)
+	assert(retry_summary.get("rating") == "A", "Casualty on stage 2 must prevent S even with 4 modifiers")
+	assert(int(retry_summary.get("total_losses", 0)) == 1)
+	var retry_honors: Array = retry_summary.get("honors", [])
+	assert(not retry_honors.has(MissionDifficulty.HONOR_NO_ONE_LEFT_BEHIND), "Casualty must omit NO ONE LEFT BEHIND")
+	assert(retry_honors.has(MissionDifficulty.HONOR_HARD_COMPLETION), "Hard retry win without boss kill earns HARD MODE CLEAR")
+	assert(not retry_honors.has("SYSTEM LORD SLAYER"))
+	# Calling finalisation again must be idempotent
+	mgr3.record_stage_completion({"kill_count": 0, "duration_seconds": 50, "stealth": "UNDETECTED", "lost_count": 0}, true, {})
+	assert(int(mgr3.get_career_records().get("total_completions", 0)) == 3, "Idempotent finalisation increments completions exactly once")
+	assert(mgr3.save_records(test_records_path))
+
+	var mgr4 := SGCCampaignManager.new()
+	mgr4.name = "TestCampaignManager4"
+	root.add_child(mgr4)
+	assert(mgr4.load_records(test_records_path))
+	var reloaded_career := mgr4.get_career_records()
+	assert(int(reloaded_career.get("total_completions", 0)) == 3)
+	assert(reloaded_career.get("last_rating") == "A")
+	assert(reloaded_career.get("best_rating") == "A")
+	assert(int(reloaded_career.get("last_total_losses", -1)) == 1)
+	assert(reloaded_career.get("last_honors") == retry_honors)
+	assert((reloaded_career.get("recent_runs", []) as Array).size() == 2, "Previous career history preserved alongside new completion")
+
+	# 7. Reset campaign
 	mgr2.reset_campaign()
 	assert(not mgr2.is_campaign_active)
 	assert(mgr2.stage_history.is_empty())
 	assert(mgr2.current_stage_index == 0)
 
-	# Cleanup test file
-	if FileAccess.file_exists(TEST_SAVE_PATH):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SAVE_PATH))
+	# Cleanup test files
+	for p: String in [TEST_SAVE_PATH, test_records_path]:
+		if FileAccess.file_exists(p):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
 
 	mgr.queue_free()
 	mgr2.queue_free()
+	mgr3.queue_free()
+	mgr4.queue_free()
 
 	print("PASS: test_campaign_persistence completed successfully.")
 	quit(0)
