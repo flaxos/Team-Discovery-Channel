@@ -1399,6 +1399,8 @@ func _on_peer_connected_during_mission(peer_id: int) -> void:
 	var points: Array[Node] = spawns_container.get_children()
 	var profile: String = net.peers[peer_id].get("class_id", SGCNetworkManager.CLASS_SG3_HEAVY)
 	_spawn_player(peer_id, profile, (points[peer_id % points.size()] as Node3D).global_position)
+	if session != null and session.has_method(&"sync_withdrawal_to_peer"):
+		session.call(&"sync_withdrawal_to_peer", peer_id)
 	if net.is_dedicated_server and wave_manager != null and not wave_manager.defense_started:
 		_start_foothold_defense()
 
