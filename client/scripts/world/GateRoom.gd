@@ -363,15 +363,6 @@ func _await_worlds_baked_and_report(epoch: int) -> void:
 	for world: Node in world_list:
 		if not is_instance_valid(world) or not world.is_inside_tree():
 			continue
-		var level_node: Node = world.get_node_or_null("Level")
-		if level_node != null:
-			var door_stack: Array[Node] = level_node.get_children()
-			while not door_stack.is_empty():
-				var cur: Node = door_stack.pop_back()
-				if cur.is_in_group(&"modular_door") and cur.has_method(&"request_snapshot"):
-					cur.rpc_id(1, &"request_snapshot")
-				for child: Node in cur.get_children():
-					door_stack.append(child)
 		for sync_name: String in ["Objectives", "Alert", "Events"]:
 			var sync_node: Node = world.get_node_or_null(sync_name)
 			if sync_node != null and sync_node.has_method(&"request_snapshot"):
@@ -1197,6 +1188,54 @@ func _on_peer_connected_during_mission(peer_id: int) -> void:
 	var had_existing_players: bool = false
 	_poll_waiters += 1
 	set_physics_process(true)
+	# Ensure server worlds have finished baking (and created ExteriorDoor_* nodes) before
+	# pushing authoritative door snapshots to the already-baked joining peer.
+	for world: Node in worlds_to_check:
+		if not is_instance_valid(world) or not world.is_inside_tree():
+			continue
+		var level_node: Node = world.get_node_or_null("Level")
+		if level_node == null:
+			continue
+		while not bool(level_node.get(&"ready_for_navigation")):
+			var errs: Variant = level_node.get(&"last_errors")
+			var has_errs: bool = errs is PackedStringArray and not (errs as PackedStringArray).is_empty()
+			if has_errs or not level_node.has_signal(&"navigation_ready"):
+				break
+			await _poll_tick
+			if (
+				_gate_exiting
+				or not is_inside_tree()
+				or is_queued_for_deletion()
+				or multiplayer == null
+				or not multiplayer.has_multiplayer_peer()
+				or not multiplayer.is_server()
+				or not is_instance_valid(net)
+				or not net.is_in_active_session()
+				or not net.mission_started
+				or net.restart_pending
+				or not net.mission_ready_peers.has(peer_id)
+				or not net.peers.has(peer_id)
+				or not multiplayer.get_peers().has(peer_id)
+				or players_container.has_node(str(peer_id))
+				or not hosts_peer(peer_id)
+				or not is_instance_valid(world)
+				or not world.is_inside_tree()
+				or not is_instance_valid(level_node)
+				or not level_node.is_inside_tree()
+			):
+				worlds_to_check.clear()
+				_poll_waiters = maxi(0, _poll_waiters - 1)
+				if _poll_waiters == 0:
+					set_physics_process(false)
+				return
+		var door_stack: Array[Node] = level_node.get_children()
+		while not door_stack.is_empty():
+			var cur: Node = door_stack.pop_back()
+			if cur is ModularDoor:
+				var door := cur as ModularDoor
+				door.sync_security_state.rpc_id(peer_id, door.is_open, door.locked)
+			for child: Node in cur.get_children():
+				door_stack.append(child)
 	for _frame: int in range(30):
 		var waiting_replica: bool = false
 		for world: Node in worlds_to_check:

@@ -823,6 +823,10 @@ func _physics_process(delta: float) -> void:
 		return
 	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
 		return
+	if current_target != null and (not is_instance_valid(current_target) or not current_target.is_inside_tree()):
+		current_target = null
+	if perception != null and perception.target != null and (not is_instance_valid(perception.target) or not perception.target.is_inside_tree()):
+		perception.target = null
 	_flank_cooldown = maxf(0.0, _flank_cooldown - delta)
 	_rally_resolve_timer = maxf(0.0, _rally_resolve_timer - delta)
 	_rally_cooldown = maxf(0.0, _rally_cooldown - delta)
@@ -1046,7 +1050,7 @@ func _alert_nearby_formation_jaffa() -> void:
 					and other.perception.level != JaffaPerception.Level.ALERTED
 					and other.current_state not in [State.DEAD, State.STUNNED, State.DOWNED]
 				):
-					var known := is_instance_valid(current_target)
+					var known := is_instance_valid(current_target) and current_target.is_inside_tree()
 					other.perception.alert(
 						current_target if known else null,
 						current_target.global_position if known else global_position
@@ -1067,7 +1071,7 @@ func _alert_nearby_formation_jaffa() -> void:
 func _try_modular_flank() -> bool:
 	if not multiplayer.is_server() or profile != Profile.SENTRY or formation_rank < 1 or is_front_rank or _flank_cooldown > 0.0:
 		return false
-	if not is_instance_valid(current_target) or perception == null or not perception.can_see(current_target):
+	if not is_instance_valid(current_target) or not current_target.is_inside_tree() or perception == null or not perception.can_see(current_target):
 		return false
 	if global_position.distance_to(perception.stimulus) <= melee_range + 1.0:
 		return false
@@ -1123,7 +1127,7 @@ func _end_modular_flank(reason: String) -> void:
 	_flank_cooldown = FLANK_COOLDOWN
 	velocity.x = 0.0
 	velocity.z = 0.0
-	if perception.target == null or not is_instance_valid(perception.target):
+	if perception.target == null or not is_instance_valid(perception.target) or not perception.target.is_inside_tree():
 		_start_investigation()
 		return
 	current_target = perception.target
@@ -1201,7 +1205,7 @@ func _assign_tactical_role() -> void:
 func _take_prop_cover(max_walk: float) -> bool:
 	cover_prop = null
 	var level := LevelNavigator.find_level(self)
-	if level == null or current_target == null or not is_instance_valid(current_target):
+	if level == null or current_target == null or not is_instance_valid(current_target) or not current_target.is_inside_tree():
 		return false
 	var taken: Array[Vector3] = []
 	var siblings: Node = get_parent()
@@ -2092,7 +2096,7 @@ func issue_rally_command() -> int:
 		return 0
 	var radius: float = BOSS_RALLY_RADIUS if is_boss() else OFFICER_RALLY_RADIUS
 	var rallied: int = 0
-	var known := is_instance_valid(current_target)
+	var known := is_instance_valid(current_target) and current_target.is_inside_tree()
 	for child: Node in enemies.get_children():
 		var ally := child as JaffaAI
 		if ally == null or ally == self or not is_instance_valid(ally):

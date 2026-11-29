@@ -223,6 +223,11 @@ func run_host() -> void:
 	assert(remote_player != null, "Server found remote client operative")
 	remote_player.health_component.max_health = 1000000.0
 	remote_player.health_component.current_health = 1000000.0
+	await wait_until(func() -> bool:
+		return is_instance_valid(remote_player) and remote_player.global_position.distance_to(spot.front as Vector3) < 1.5
+	, 15000)
+	assert(remote_player.global_position.distance_to(spot.front as Vector3) < 1.5,
+		"Server received client position at SW-3 encounter front")
 
 	# 1. Server Grenadier throws Goa'uld Shock Grenade at client -> replicates under FieldKitDeployments
 	grenadier._shock_grenade_cooldown = 0.0

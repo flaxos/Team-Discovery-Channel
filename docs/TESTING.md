@@ -7,7 +7,7 @@ Run from the repository root with Godot **4.4.1**. The runner checks the engine 
 ```sh
 python3 tools/run_godot_tests.py --profile full --jobs auto --timeout 240
 python3 tools/run_godot_tests.py --profile single --shard 1/2 --jobs 4
-python3 tools/run_godot_tests.py --profile multiplayer --shard 1/3 --jobs 2
+python3 tools/run_godot_tests.py --profile multiplayer --shard 1/5 --jobs 1
 python3 tools/run_godot_tests.py --profile fast
 python3 tools/run_godot_tests.py --profile full --list
 ```

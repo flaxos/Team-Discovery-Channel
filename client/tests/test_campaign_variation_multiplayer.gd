@@ -57,8 +57,9 @@ func mark(label: String, text: String = "ok") -> void:
 	assert(DirAccess.rename_absolute(staged, destination) == OK)
 
 
-func marked(label: String, limit: int = 3000) -> bool:
-	for _i: int in range(limit):
+func marked(label: String, timeout_ms: int = 45000) -> bool:
+	var deadline := Time.get_ticks_msec() + timeout_ms
+	while Time.get_ticks_msec() < deadline:
 		if FileAccess.file_exists(output_dir.path_join(label)):
 			return true
 		await frames(1)
@@ -83,7 +84,8 @@ func _spawn_peer(peer_role: String, log_file: String) -> int:
 
 
 func wait_worlds(expected_players: int = -1, previous_home: int = 0) -> Array:
-	for _i: int in range(3000):
+	var deadline := Time.get_ticks_msec() + 45000
+	while Time.get_ticks_msec() < deadline:
 		var home := main.current_gate_room as GateRoom
 		var site := main.current_site as ModularMission
 		var has_local := dedicated_host or (home != null and home.players_container.has_node(str(net.local_peer_id)))

@@ -604,7 +604,18 @@ func sync_peer_info(peer_id: int, p_name: String, p_class_id: String) -> void:
 	player_list_updated.emit()
 
 
+func _configure_enet_timeouts(peer_id: int) -> void:
+	if _peer == null:
+		return
+	var packet_peer := _peer.get_peer(peer_id)
+	if packet_peer != null:
+		# Raise timeout_min from ENet's 5s default so heavy two-world loads/navmesh bakes
+		# on low-RTT links never falsely drop a loading peer. Explicit disconnects remain instant.
+		packet_peer.set_timeout(32, 15000, 45000)
+
+
 func _on_peer_connected(id: int) -> void:
+	_configure_enet_timeouts(id)
 	print("NetworkManager: Peer connected with ID: %d" % id)
 	peer_connected_event.emit(id)
 
@@ -640,6 +651,7 @@ func sync_peer_removed(id: int) -> void:
 
 
 func _on_connected_to_server() -> void:
+	_configure_enet_timeouts(1)
 	local_peer_id = multiplayer.get_unique_id()
 	reconnect_attempts = 0
 	print("NetworkManager: Successfully connected to server. Local Peer ID: %d" % local_peer_id)

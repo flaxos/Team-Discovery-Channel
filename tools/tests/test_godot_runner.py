@@ -158,7 +158,7 @@ print('PASS fixture GODOT=' + os.environ.get('GODOT', ''))
         self.assertEqual([name for name in single if 'dedicated' in name], [], 'Dedicated suites must run in multiplayer profile')
 
         single_shards = [runner.shard_suites(single, idx, 2) for idx in range(1, 3)]
-        mp_shards = [runner.shard_suites(multiplayer, idx, 3) for idx in range(1, 4)]
+        mp_shards = [runner.shard_suites(multiplayer, idx, 5) for idx in range(1, 6)]
         all_sharded = [name for shard in (*single_shards, *mp_shards) for name in shard]
         self.assertEqual(len(all_sharded), len(set(all_sharded)), 'Shards must not overlap')
         self.assertEqual(sorted(all_sharded), full, 'CI shards must cover full inventory with zero omissions')
