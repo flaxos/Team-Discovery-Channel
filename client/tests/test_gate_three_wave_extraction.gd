@@ -14,6 +14,7 @@ func run_test() -> void:
 	world.players_container.add_child(player)
 	player.set_physics_process(false)
 	gate.kawoosh_duration_s = 0.05
+	waves.inbound_chevron_interval_s = 0.05
 	waves.wormhole_duration_s = 0.18
 	waves.inter_gate_recharge_s = 0.2
 	waves.rank_spawn_interval = 100

@@ -149,8 +149,8 @@ func _process(delta: float) -> bool:
 		quit(0)
 		return true
 
-	# Allow up to 10 seconds of simulated game time for full cinematic sequence
-	if elapsed_time > 10.0 and not test_passed:
+	# Allow up to 20 seconds of simulated game time for full cinematic sequence (including slower inbound chevron encoding)
+	if elapsed_time > 20.0 and not test_passed:
 		push_error("[TEST FAILURE] Test timed out after %.2fs (%d ticks)." % [elapsed_time, ticks])
 		quit(1)
 		return true
