@@ -71,7 +71,7 @@ func _resolve_launch_spec(mission_id: String) -> Dictionary:
 	var entry: Dictionary = SGCNetworkManager.MISSIONS.get(mission_id, SGCNetworkManager.MISSIONS[SGCNetworkManager.MISSION_SGC_DEFENSE]) as Dictionary
 	var home_path: String = str(entry.get("scene", GATE_ROOM_SCENE_PATH))
 	var site_path: String = str(entry.get("site", ""))
-	var site_mission_id: String = mission_id
+	var site_mission_id: String = ""
 	var campaign_mgr: Node = get_node_or_null("/root/CampaignManager")
 	if mission_id == SGCNetworkManager.MISSION_CAMPAIGN_OPERATION and campaign_mgr != null and bool(campaign_mgr.get("is_campaign_active")):
 		var stage_mission: String = str(campaign_mgr.call(&"get_current_mission_id"))
