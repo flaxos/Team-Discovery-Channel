@@ -253,18 +253,30 @@ func _build_beacon() -> void:
 	beacon.add_child(beacon_label)
 
 
-## Floor ring on the active reach/extract location, so the region is unmistakable.
+## Floor ring + through-wall label on the active objective (interact, reach, or extract).
 func _show() -> void:
 	var objective := current()
-	beacon.visible = objective != null and objective.kind != "interact"
+	beacon.visible = objective != null
 	if not beacon.visible:
 		return
 	var extraction := objective.kind == "extract"
+	var interaction := objective.kind == "interact"
 	var mesh := beacon.mesh as CylinderMesh
-	mesh.top_radius = objective.radius
-	mesh.bottom_radius = objective.radius
-	var colour := Color(0.2, 1.0, 0.4) if extraction else Color(0.3, 0.8, 1.0)
+	var radius: float = 1.35 if interaction else objective.radius
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	var colour := (
+		Color(0.2, 1.0, 0.4)
+		if extraction
+		else (Color(1.0, 0.85, 0.25) if interaction else Color(0.3, 0.8, 1.0))
+	)
 	(beacon.material_override as StandardMaterial3D).albedo_color = Color(colour, 0.3)
-	beacon_label.text = "EXTRACTION" if extraction else "OBJECTIVE"
+	if extraction:
+		beacon_label.text = "EXTRACTION"
+	elif interaction:
+		beacon_label.text = objective.prompt.to_upper() if not objective.prompt.is_empty() else "OBJECTIVE"
+	else:
+		beacon_label.text = "OBJECTIVE"
 	beacon_label.modulate = colour
-	beacon.global_position = position_of(objective) + Vector3(0, 0.05, 0)
+	var pos := position_of(objective)
+	beacon.global_position = Vector3(pos.x, pos.y + (0.05 if not interaction else 0.0), pos.z)

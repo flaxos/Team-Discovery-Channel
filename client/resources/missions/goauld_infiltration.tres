@@ -15,7 +15,7 @@ script = ExtResource("7_trigger")
 id = &"generator_releases_command"
 objective_id = &"sabotage_generator"
 security_id = &"cmd_command"
-notice = "GENERATOR SABOTAGED — COMMAND SECURITY RELEASED"
+notice = "GENERATOR SABOTAGED — COMMAND SECURITY RELEASED · ASCEND RAMP VIA INNER JUNCTION"
 
 [sub_resource type="Resource" id="sabotage"]
 script = ExtResource("2_objective")
@@ -23,7 +23,7 @@ id = &"sabotage_generator"
 kind = "interact"
 room = &"generator"
 attachment = &"console"
-text = "SABOTAGE THE GENERATOR CONTROLS"
+text = "SABOTAGE THE GENERATOR (GUARDED CHECKPOINT OR QUIET SERVICE ROUTE)"
 prompt = "SABOTAGE GENERATOR"
 
 [sub_resource type="Resource" id="download"]
@@ -32,8 +32,8 @@ id = &"download_records"
 kind = "interact"
 room = &"cmd_command"
 attachment = &"main_console"
-text = "DOWNLOAD THE COMMAND RECORDS ON THE UPPER DECK"
-prompt = "DOWNLOAD RECORDS"
+text = "DOWNLOAD COMMAND RECORDS ON UPPER DECK (ASCEND RAMP VIA INNER JUNCTION)"
+prompt = "DOWNLOAD RECORDS (UPPER DECK)"
 
 [sub_resource type="Resource" id="extract"]
 script = ExtResource("2_objective")
