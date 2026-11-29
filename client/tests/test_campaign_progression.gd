@@ -109,10 +109,18 @@ func run() -> void:
 	}
 	campaign_mgr.record_stage_completion(mock_debrief, true, {1: captured_state})
 
-	# Verify debrief wording for campaign stage 0
+	# Verify debrief wording for campaign stage 0 (Sprint 45: connects ring codes -> Stage 2 + carried state,
+	# and contrasts failure/retry vs victory/advance)
 	var debrief_dict: Dictionary = session._build_debrief(true)
 	assert("STAGE 1 SECURED" in debrief_dict["title"])
 	assert("PROCEED TO NEXT STAGE (STAGE 2/3)" == debrief_dict["leave"])
+	assert("Ring Codes" in debrief_dict["subtitle"] and "Stage 2: Mothership Cargo Bay" in debrief_dict["subtitle"],
+		"Stage 1 debrief must connect ring codes to Stage 2 cargo bay: %s" % debrief_dict["subtitle"])
+	assert("HP 95/" in debrief_dict["subtitle"] and "C4 1" in debrief_dict["subtitle"] and "CLAYMORE 2" in debrief_dict["subtitle"],
+		"Stage 1 debrief must display recognizable carried state for preparation: %s" % debrief_dict["subtitle"])
+	var fail_debrief: Dictionary = session._build_debrief(false)
+	assert("RETRY REPLAYS STAGE 1" in fail_debrief["subtitle"] and "CARRYOVER PRESERVED" in fail_debrief["subtitle"],
+		"Failure debrief must contrast retry vs advance: %s" % fail_debrief["subtitle"])
 
 	# --- 2. Advance to Stage 1 (Stage 2 of 3: Mothership Cargo Bay Breach)
 	assert(campaign_mgr.advance_to_next_stage())
@@ -132,10 +140,14 @@ func run() -> void:
 	assert(op1_stage1.c4_charges_remaining == 1, "Carried C4 charges preserved")
 	assert(op1_stage1.claymore_charges == 2, "Carried claymores preserved")
 
-	# Verify Briefing Terminal updated to Stage 2
+	# Verify Briefing Terminal updated to Stage 2 with prior ring-code intel and carried squad state
 	terminal = home.find_child("SGCBriefingTerminal", true, false) as SGCBriefingTerminal
 	assert(terminal != null)
 	assert("STAGE 2" in terminal.screen_label.text)
+	assert("PRIOR INTEL:" in terminal.screen_label.text and "Ring Codes" in terminal.screen_label.text,
+		"Stage 2 briefing terminal must trace Stage 1 ring codes into cargo bay breach: %s" % terminal.screen_label.text)
+	assert("CARRIED STATE:" in terminal.screen_label.text and "HP 95/" in terminal.screen_label.text and "C4 1" in terminal.screen_label.text,
+		"Stage 2 briefing terminal must show carried squad supplies: %s" % terminal.screen_label.text)
 
 	# Verify SGC dialer uses Stage 1 chevron sequence
 	dialer = home.dhd_console
@@ -145,6 +157,9 @@ func run() -> void:
 	dialer.cancel_dialing()
 
 	# --- 3. Advance to Stage 2 (Stage 3 of 3: Bridge & Reactor Sabotage)
+	var stage1_debrief: Dictionary = session._build_debrief(true)
+	assert("Shipboard Manifest" in stage1_debrief["subtitle"] and "Bridge Blast Door" in stage1_debrief["subtitle"],
+		"Stage 2 debrief must explain how manifest unlocks reactor & bridge: %s" % stage1_debrief["subtitle"])
 	campaign_mgr.record_stage_completion(mock_debrief, true, {1: captured_state})
 	assert(campaign_mgr.advance_to_next_stage())
 	assert(campaign_mgr.current_stage_index == 2)
@@ -154,6 +169,11 @@ func run() -> void:
 	old_home = home.get_instance_id()
 	assert(net.request_restart_game())
 	await launch(old_home)
+
+	terminal = home.find_child("SGCBriefingTerminal", true, false) as SGCBriefingTerminal
+	assert(terminal != null and "STAGE 3" in terminal.screen_label.text)
+	assert("Shipboard Manifest" in terminal.screen_label.text and "FIRST" in terminal.screen_label.text,
+		"Stage 3 briefing terminal must explain why hyperdrive reactor comes before the Bridge: %s" % terminal.screen_label.text)
 
 	# Complete final stage
 	campaign_mgr.record_stage_completion(mock_debrief, true, {1: captured_state})

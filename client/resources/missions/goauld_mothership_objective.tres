@@ -20,7 +20,7 @@ id = &"sabotage_hyperdrive"
 kind = "interact"
 room = &"engineering"
 attachment = &"console"
-text = "SABOTAGE HYPERDRIVE REACTOR CORE CONTROLS"
+text = "SABOTAGE HYPERDRIVE REACTOR CORE FIRST (RELEASES LOCKED BRIDGE BLAST DOOR)"
 prompt = "SABOTAGE HYPERDRIVE"
 
 [sub_resource type="Resource" id="override_bridge_helm"]
@@ -29,7 +29,7 @@ id = &"override_bridge_helm"
 kind = "interact"
 room = &"bridge"
 attachment = &"bridge_console"
-text = "OVERRIDE NAVIGATION HELM ON MOTHERSHIP BRIDGE"
+text = "OVERRIDE BRIDGE NAVIGATION HELM TO LOCK SHIP TRAJECTORY BEFORE WITHDRAWAL"
 prompt = "LOCK SHIP TRAJECTORY"
 
 [sub_resource type="Resource" id="extract_gate"]
@@ -39,14 +39,14 @@ kind = "extract"
 room = &"gate"
 marker = &"entry"
 radius = 4.0
-text = "RETURN TO STARGATE FOR EXTRACTION"
+text = "WITHDRAW TO STARGATE AFTER SABOTAGE FOR EXTRACTION"
 
 [sub_resource type="Resource" id="trigger_release_bridge"]
 script = ExtResource("5_trigger")
 id = &"sabotage_releases_bridge"
 objective_id = &"sabotage_hyperdrive"
 security_id = &"bridge_blast_door"
-notice = "HYPERDRIVE SABOTAGED — BRIDGE BLAST DOOR RELEASED"
+notice = "HYPERDRIVE SABOTAGED — BRIDGE BLAST DOOR RELEASED · OVERRIDE BRIDGE HELM NEXT"
 
 [sub_resource type="Resource" id="patrol_cargo"]
 script = ExtResource("3_patrol")

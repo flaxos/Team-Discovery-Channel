@@ -109,7 +109,9 @@ func run_child() -> void:
 	assert(campaign_mgr.get_current_mission_id() == SGCNetworkManager.MISSION_TRAVEL_MOTHERSHIP)
 	assert("STAGE 2/3" in home_scene.hud.objective_label.text and "CARGO BAY" in home_scene.hud.objective_label.text and "MANIFEST" in home_scene.hud.objective_label.text,
 		"Guest resuming Stage 2 must see Ha'tak ship boarding assignment: %s" % home_scene.hud.objective_label.text)
-	assert("STAGE 2" in guest_terminal.screen_label.text and "cargo bay" in guest_terminal.screen_label.text.to_lower())
+	assert("OUTPOST RING CODES" in home_scene.hud.objective_label.text and "BREACH DECK 1" in home_scene.hud.objective_label.text,
+		"Guest at Stage 2 must see why the transport ring platform matters: %s" % home_scene.hud.objective_label.text)
+	assert("STAGE 2" in guest_terminal.screen_label.text and "cargo bay" in guest_terminal.screen_label.text.to_lower() and "Ring Codes" in guest_terminal.screen_label.text)
 
 	mark("client_stage1_synced")
 

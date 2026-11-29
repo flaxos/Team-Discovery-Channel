@@ -72,6 +72,10 @@ func run() -> void:
 	assert(mgr2.stage_history.size() == 1)
 	assert(mgr2.has_carryover(1) == true)
 	assert(mgr2.get_carryover(1)["health"] == 110.0)
+	assert(int(mgr2.get_carryover(1)["c4_charges_remaining"]) == 2, "Spent/carried C4 count survives disk resume")
+	assert("Ring Codes" in mgr2.get_previous_stage_intel(), "Resumed Stage 2 preserves prior ring-code intel link")
+	assert("HP 110/150" in mgr2.format_carryover_summary(1) and "C4 2" in mgr2.format_carryover_summary(1),
+		"Resumed Stage 2 formats recognizable carried state: %s" % mgr2.format_carryover_summary(1))
 
 	# 5. Complete Stage 1 and Stage 2 to verify Campaign Completion
 	mgr2.record_stage_completion(mock_debrief, true, mock_squad)
