@@ -10,6 +10,7 @@ description = "Three-stage expeditionary campaign against System Lord forces. Se
 stages = [{
 "briefing": "Deploy from SGC Sublevel 28 to the Goa'uld offworld outpost. Sabotage the secondary naquadah generator to cut security grids, then access the command terminal to download Ha'tak mothership telemetry and ring access codes. Extract back to SGC.",
 "chevron_sequence": ["UP", "RIGHT", "DOWN", "LEFT", "UP", "UP", "RIGHT"],
+"hud_deployment_brief": "STAGE 1/3 OUTPOST: RECOVER HA'TAK RING CODES — DIAL AT CONTROL ROOM (BRIEFING: LVL 27)",
 "intel_unlocked_description": "Ha'tak Mothership Cargo Bay Gate Address & Ring Frequency",
 "mission_id": "travel_infiltration",
 "objective_variants": [{
@@ -28,6 +29,7 @@ stages = [{
 }, {
 "briefing": "Dial the Ha'tak mothership's cargo bay Stargate using recovered coordinates. Fight through security bulkheads, neutralize cargo patrols, and breach to the upper decks via transport rings. Secure the intermediate deck manifest before extraction.",
 "chevron_sequence": ["RIGHT", "UP", "LEFT", "DOWN", "RIGHT", "UP", "DOWN"],
+"hud_deployment_brief": "STAGE 2/3 HA'TAK CARGO BAY: BREACH VIA RINGS & SECURE MANIFEST — DIAL AT CONTROL ROOM",
 "intel_unlocked_description": "Command Bridge Layout & Reactor Diagnostic Keys",
 "mission_id": "travel_mothership",
 "objective_variants": [{
@@ -46,6 +48,7 @@ stages = [{
 }, {
 "briefing": "Infiltrate the upper decks of the Ha'tak. Sabotage the hyperdrive naquadah reactor core in Engineering, override ship navigation at the Bridge helm, and execute a tactical withdrawal under red alarm to the Stargate for debrief at SGC.",
 "chevron_sequence": ["UP", "UP", "LEFT", "RIGHT", "DOWN", "RIGHT", "LEFT"],
+"hud_deployment_brief": "STAGE 3/3 HA'TAK BRIDGE: SABOTAGE HYPERDRIVE & OVERRIDE HELM — DIAL AT CONTROL ROOM",
 "intel_unlocked_description": "Ha'tak System Offline — Fleet Threat Neutralized",
 "mission_id": "mothership_objective",
 "objective_variants": [{

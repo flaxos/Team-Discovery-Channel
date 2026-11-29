@@ -137,10 +137,19 @@ func _physics_process(_delta: float) -> void:
 	_poll_tick.emit()
 
 
+var _campaign_manager: Node = null
+
+
 func _exit_tree() -> void:
 	_gate_exiting = true
 	set_physics_process(false)
 	_poll_tick.emit()
+	if is_instance_valid(_campaign_manager):
+		if _campaign_manager.has_signal(&"campaign_state_synced") and _campaign_manager.is_connected(&"campaign_state_synced", _update_home_briefing_hud):
+			_campaign_manager.disconnect(&"campaign_state_synced", _update_home_briefing_hud)
+		if _campaign_manager.has_signal(&"campaign_reset_event") and _campaign_manager.is_connected(&"campaign_reset_event", _update_home_briefing_hud):
+			_campaign_manager.disconnect(&"campaign_reset_event", _update_home_briefing_hud)
+	_campaign_manager = null
 
 
 func _find_dialing_console() -> DHDDialer:
@@ -232,8 +241,14 @@ func _ready() -> void:
 				hud.on_iris_malfunction()
 		)
 		wave_manager.objective_status_changed.connect(func(text: String) -> void:
-			if hud != null:
-				hud.update_objective(text)
+			if hud == null or _gate_exiting or not is_inside_tree():
+				return
+			if mission_id == SGCNetworkManager.MISSION_SGC_UAT:
+				if (is_instance_valid(_campaign_manager) and bool(_campaign_manager.get("is_campaign_active"))) or _is_travel_mission_selected():
+					if text.is_empty() or text.begins_with("UAT BASE:"):
+						_update_home_briefing_hud()
+						return
+			hud.update_objective(text)
 		)
 		wave_manager.lab_patch_objective_started.connect(func() -> void:
 			if hud != null:
@@ -274,11 +289,14 @@ func _ready() -> void:
 			sector_adjacency[str(c.from_region)].append(str(c.to_region))
 			sector_adjacency[str(c.to_region)].append(str(c.from_region))
 	_setup_sector_shrouds()
-	if mission_id == SGCNetworkManager.MISSION_SGC_UAT and hud != null:
-		if _is_travel_mission_selected():
-			hud.update_objective("TRAVEL MISSION: DIAL STARGATE TO DEPLOY AWAY TEAM", Color(0.4, 0.9, 1.0))
-		else:
-			hud.update_objective("UAT BASE: EXPLORE SUBLEVELS 28 / 27 / 26 — NO HOSTILE ACTIVATION", Color(0.4, 0.9, 1.0))
+	if mission_id == SGCNetworkManager.MISSION_SGC_UAT:
+		_campaign_manager = get_node_or_null("/root/CampaignManager")
+		if _campaign_manager != null:
+			if _campaign_manager.has_signal(&"campaign_state_synced") and not _campaign_manager.is_connected(&"campaign_state_synced", _update_home_briefing_hud):
+				_campaign_manager.connect(&"campaign_state_synced", _update_home_briefing_hud)
+			if _campaign_manager.has_signal(&"campaign_reset_event") and not _campaign_manager.is_connected(&"campaign_reset_event", _update_home_briefing_hud):
+				_campaign_manager.connect(&"campaign_reset_event", _update_home_briefing_hud)
+		_update_home_briefing_hud()
 	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
 		request_room_snapshot.rpc_id(1)
 
@@ -1097,15 +1115,40 @@ func _is_travel_mission_selected() -> bool:
 	return entry.has("site")
 
 
+func _update_home_briefing_hud() -> void:
+	if hud == null or _gate_exiting or not is_inside_tree() or mission_id != SGCNetworkManager.MISSION_SGC_UAT or mission_result >= 0:
+		return
+	var campaign_mgr: Node = _campaign_manager if is_instance_valid(_campaign_manager) else get_node_or_null("/root/CampaignManager")
+	if campaign_mgr != null and bool(campaign_mgr.get("is_campaign_active")):
+		var stage_idx: int = int(campaign_mgr.get("current_stage_index"))
+		var camp_res: Variant = campaign_mgr.get("active_campaign")
+		var stage_total: int = int(camp_res.stage_count()) if camp_res != null else 3
+		var camp_title: String = str(camp_res.title).to_upper() if camp_res != null else "OPERATION HA'TAK STRIKE"
+		var stage_data: Dictionary = campaign_mgr.call(&"get_current_stage") as Dictionary
+		var stage_title: String = str(stage_data.get("stage_title", "Stage %d" % (stage_idx + 1)))
+		var deploy_brief: String = str(stage_data.get("hud_deployment_brief", ""))
+		if deploy_brief.is_empty():
+			var intel_desc: String = str(stage_data.get("intel_unlocked_description", "OBJECTIVE INTEL"))
+			deploy_brief = "STAGE %d/%d %s: %s — DIAL AT CONTROL ROOM (BRIEFING: LVL 27)" % [
+				stage_idx + 1, stage_total, stage_title.to_upper(), intel_desc.to_upper()
+			]
+		hud.set_mission_banner(
+			"%s — STAGE %d/%d" % [camp_title, stage_idx + 1, stage_total],
+			"%s | BRIEFING TERMINAL: LVL 27" % stage_title.to_upper()
+		)
+		hud.update_objective(deploy_brief, Color(0.4, 0.9, 1.0))
+		return
+	if _is_travel_mission_selected():
+		hud.update_objective("TRAVEL MISSION: DIAL STARGATE AT CONTROL ROOM TO DEPLOY AWAY TEAM", Color(0.4, 0.9, 1.0))
+	else:
+		hud.update_objective("UAT BASE: EXPLORE SUBLEVELS 28 / 27 / 26 — NO HOSTILE ACTIVATION", Color(0.4, 0.9, 1.0))
+
+
 func _start_foothold_defense() -> void:
 	if mission_result >= 0 or _defense_staging_started:
 		return
 	if mission_id == SGCNetworkManager.MISSION_SGC_UAT:
-		if hud != null:
-			if _is_travel_mission_selected():
-				hud.update_objective("TRAVEL MISSION: DIAL STARGATE TO DEPLOY AWAY TEAM", Color(0.4, 0.9, 1.0))
-			else:
-				hud.update_objective("UAT BASE: EXPLORE SUBLEVELS 28 / 27 / 26 — NO HOSTILE ACTIVATION", Color(0.4, 0.9, 1.0))
+		_update_home_briefing_hud()
 		return
 	if wave_manager == null or wave_manager.mission_ended or wave_manager.defense_started:
 		return

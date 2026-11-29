@@ -10,6 +10,7 @@ extends Node3D
 @onready var status_light: OmniLight3D = $StatusLight if has_node("StatusLight") else null
 
 var active_player: PlayerController3D = null
+var _campaign_manager: Node = null
 
 
 func _ready() -> void:
@@ -17,32 +18,33 @@ func _ready() -> void:
 		interact_area.body_entered.connect(_on_body_entered)
 		interact_area.body_exited.connect(_on_body_exited)
 
-	var campaign_mgr: Node = get_node_or_null("/root/CampaignManager")
-	if campaign_mgr != null:
-		if campaign_mgr.has_signal(&"campaign_state_synced") and not campaign_mgr.is_connected(&"campaign_state_synced", _update_display):
-			campaign_mgr.connect(&"campaign_state_synced", _update_display)
-		if campaign_mgr.has_signal(&"campaign_stage_advanced") and not campaign_mgr.is_connected(&"campaign_stage_advanced", _on_campaign_stage_advanced):
-			campaign_mgr.connect(&"campaign_stage_advanced", _on_campaign_stage_advanced)
-		if campaign_mgr.has_signal(&"campaign_completed_event") and not campaign_mgr.is_connected(&"campaign_completed_event", _on_campaign_completed):
-			campaign_mgr.connect(&"campaign_completed_event", _on_campaign_completed)
-		if campaign_mgr.has_signal(&"campaign_reset_event") and not campaign_mgr.is_connected(&"campaign_reset_event", _update_display):
-			campaign_mgr.connect(&"campaign_reset_event", _update_display)
+	_campaign_manager = get_node_or_null("/root/CampaignManager")
+	if _campaign_manager != null:
+		if _campaign_manager.has_signal(&"campaign_state_synced") and not _campaign_manager.is_connected(&"campaign_state_synced", _update_display):
+			_campaign_manager.connect(&"campaign_state_synced", _update_display)
+		if _campaign_manager.has_signal(&"campaign_stage_advanced") and not _campaign_manager.is_connected(&"campaign_stage_advanced", _on_campaign_stage_advanced):
+			_campaign_manager.connect(&"campaign_stage_advanced", _on_campaign_stage_advanced)
+		if _campaign_manager.has_signal(&"campaign_completed_event") and not _campaign_manager.is_connected(&"campaign_completed_event", _on_campaign_completed):
+			_campaign_manager.connect(&"campaign_completed_event", _on_campaign_completed)
+		if _campaign_manager.has_signal(&"campaign_reset_event") and not _campaign_manager.is_connected(&"campaign_reset_event", _update_display):
+			_campaign_manager.connect(&"campaign_reset_event", _update_display)
 
 	_update_display()
 
 
 func _exit_tree() -> void:
-	var campaign_mgr: Node = get_node_or_null("/root/CampaignManager")
-	if campaign_mgr == null:
+	if not is_instance_valid(_campaign_manager):
+		_campaign_manager = null
 		return
-	if campaign_mgr.has_signal(&"campaign_state_synced") and campaign_mgr.is_connected(&"campaign_state_synced", _update_display):
-		campaign_mgr.disconnect(&"campaign_state_synced", _update_display)
-	if campaign_mgr.has_signal(&"campaign_stage_advanced") and campaign_mgr.is_connected(&"campaign_stage_advanced", _on_campaign_stage_advanced):
-		campaign_mgr.disconnect(&"campaign_stage_advanced", _on_campaign_stage_advanced)
-	if campaign_mgr.has_signal(&"campaign_completed_event") and campaign_mgr.is_connected(&"campaign_completed_event", _on_campaign_completed):
-		campaign_mgr.disconnect(&"campaign_completed_event", _on_campaign_completed)
-	if campaign_mgr.has_signal(&"campaign_reset_event") and campaign_mgr.is_connected(&"campaign_reset_event", _update_display):
-		campaign_mgr.disconnect(&"campaign_reset_event", _update_display)
+	if _campaign_manager.has_signal(&"campaign_state_synced") and _campaign_manager.is_connected(&"campaign_state_synced", _update_display):
+		_campaign_manager.disconnect(&"campaign_state_synced", _update_display)
+	if _campaign_manager.has_signal(&"campaign_stage_advanced") and _campaign_manager.is_connected(&"campaign_stage_advanced", _on_campaign_stage_advanced):
+		_campaign_manager.disconnect(&"campaign_stage_advanced", _on_campaign_stage_advanced)
+	if _campaign_manager.has_signal(&"campaign_completed_event") and _campaign_manager.is_connected(&"campaign_completed_event", _on_campaign_completed):
+		_campaign_manager.disconnect(&"campaign_completed_event", _on_campaign_completed)
+	if _campaign_manager.has_signal(&"campaign_reset_event") and _campaign_manager.is_connected(&"campaign_reset_event", _update_display):
+		_campaign_manager.disconnect(&"campaign_reset_event", _update_display)
+	_campaign_manager = null
 
 
 func _on_campaign_stage_advanced(_idx: int, _data: Dictionary) -> void:
@@ -76,9 +78,9 @@ func interact(player: PlayerController3D) -> void:
 
 
 func _update_display() -> void:
-	var campaign_mgr: Node = get_node_or_null("/root/CampaignManager")
-	if screen_label == null:
+	if not is_inside_tree() or screen_label == null:
 		return
+	var campaign_mgr: Node = _campaign_manager if is_instance_valid(_campaign_manager) else get_node_or_null("/root/CampaignManager")
 
 	if campaign_mgr == null or not campaign_mgr.get("is_campaign_active"):
 		var standby := "SGC MISSION BRIEFING TERMINAL\n=================================\nSTATUS: STANDBY — ALL QUIET\nNO ACTIVE CAMPAIGN OPERATION\n\nAccess lobby or select Campaign Mode\nto initiate an expeditionary directive."
@@ -136,7 +138,7 @@ func _update_display() -> void:
 	var stage_var: Dictionary = campaign_mgr.call(&"get_stage_variant", stage_idx) if campaign_mgr.has_method(&"get_stage_variant") else {}
 	var var_label: String = str(stage_var.get("objective_variant_label", "STANDARD DIRECTIVE"))
 
-	screen_label.text = "%s — STAGE %d\n=================================\n%s\nTIER: %s | SEED: #%d | VARIANT: %s%s\n\nOBJECTIVES:\n%s\n\nGATE ADDRESS:\n[ %s ]" % [
+	screen_label.text = "%s — STAGE %d\n=================================\n%s\nTIER: %s | SEED: #%d | VARIANT: %s%s\n\nOBJECTIVES:\n%s\n\nDEPLOY: LVL 28 CONTROL ROOM DIALING CONSOLE\nGATE ADDRESS:\n[ %s ]" % [
 		campaign_title.to_upper(),
 		stage_idx + 1,
 		stage_title,

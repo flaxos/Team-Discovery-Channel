@@ -89,17 +89,34 @@ func run_child() -> void:
 	assert(campaign_mgr.current_stage_index == 0)
 	assert(campaign_mgr.get_current_mission_id() == SGCNetworkManager.MISSION_TRAVEL_INFILTRATION)
 
+	# Sprint 41: Guest joining at SGC home sees Stage 1 target, intel wanted, and deployment cue on HUD & terminal
+	var home_scene := (load("res://scenes/main/SGCUATBase.tscn") as PackedScene).instantiate() as GateRoom
+	root.add_child(home_scene)
+	await frames(5)
+	assert(home_scene.hud != null)
+	assert("STAGE 1/3" in home_scene.hud.objective_label.text and "OUTPOST" in home_scene.hud.objective_label.text and "RING CODES" in home_scene.hud.objective_label.text,
+		"Guest at home must see Stage 1 target & intel wanted: %s" % home_scene.hud.objective_label.text)
+	assert("CONTROL ROOM" in home_scene.hud.objective_label.text, "Guest at home must see deployment location")
+	var guest_terminal := home_scene.find_child("SGCBriefingTerminal", true, false) as SGCBriefingTerminal
+	assert(guest_terminal != null and "STAGE 1" in guest_terminal.screen_label.text and "CONTROL ROOM" in guest_terminal.screen_label.text)
+
 	mark("client_stage0_synced")
 
-	# Wait for host to advance stage to 1
+	# Wait for host to advance stage to 1 (Boarding — Ha'tak Cargo Bay)
 	await wait_until(func() -> bool: return campaign_mgr.current_stage_index == 1, 25000)
+	await frames(3)
 	assert(campaign_mgr.current_stage_index == 1, "Client synchronized stage 1 advancement")
 	assert(campaign_mgr.get_current_mission_id() == SGCNetworkManager.MISSION_TRAVEL_MOTHERSHIP)
+	assert("STAGE 2/3" in home_scene.hud.objective_label.text and "CARGO BAY" in home_scene.hud.objective_label.text and "MANIFEST" in home_scene.hud.objective_label.text,
+		"Guest resuming Stage 2 must see Ha'tak ship boarding assignment: %s" % home_scene.hud.objective_label.text)
+	assert("STAGE 2" in guest_terminal.screen_label.text and "cargo bay" in guest_terminal.screen_label.text.to_lower())
 
 	mark("client_stage1_synced")
 
 	# Wait for test completion signal
 	assert(await marked("test_complete", 25000))
+	home_scene.queue_free()
+	await frames(3)
 	net.disconnect_game()
 	print("PASS: test_campaign_multiplayer [Client] completed successfully.")
 	quit(0)
@@ -115,6 +132,12 @@ func run_parent() -> void:
 	campaign_mgr.start_campaign()
 	assert(campaign_mgr.is_campaign_active)
 	assert(campaign_mgr.current_stage_index == 0)
+
+	# Mount SGC home on host as well so RPC paths match when client joins at home
+	var host_home := (load("res://scenes/main/SGCUATBase.tscn") as PackedScene).instantiate() as GateRoom
+	root.add_child(host_home)
+	await frames(5)
+	assert(host_home.hud != null and "STAGE 1/3" in host_home.hud.objective_label.text and "RING CODES" in host_home.hud.objective_label.text)
 
 	# Spawn child client process
 	var engine_path := OS.get_executable_path()
@@ -133,9 +156,11 @@ func run_parent() -> void:
 	# Wait for client to connect and sync stage 0
 	assert(await marked("client_stage0_synced"), "Client synced stage 0")
 
-	# Advance host to stage 1
+	# Advance host to stage 1 (Boarding — Ha'tak Cargo Bay)
 	assert(campaign_mgr.advance_to_next_stage())
 	assert(campaign_mgr.current_stage_index == 1)
+	await frames(3)
+	assert("STAGE 2/3" in host_home.hud.objective_label.text and "CARGO BAY" in host_home.hud.objective_label.text)
 
 	# Wait for client to sync stage 1
 	assert(await marked("client_stage1_synced"), "Client synced stage 1")
@@ -144,6 +169,8 @@ func run_parent() -> void:
 	await frames(15)
 
 	_finalize()
+	host_home.queue_free()
+	await frames(3)
 	campaign_mgr.reset_campaign()
 	net.disconnect_game()
 

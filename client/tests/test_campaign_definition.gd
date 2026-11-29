@@ -23,14 +23,18 @@ func run() -> void:
 	assert(stage0.get("stage_id") == "stage_1_intel")
 	assert(stage0.get("mission_id") == SGCNetworkManager.MISSION_TRAVEL_INFILTRATION)
 	assert(stage0.get("chevron_sequence", []).size() == 7)
+	assert("OUTPOST" in str(stage0.get("hud_deployment_brief", "")) and "RING CODES" in str(stage0.get("hud_deployment_brief", "")))
+	assert("CONTROL ROOM" in str(stage0.get("hud_deployment_brief", "")))
 
 	var stage1: Dictionary = campaign.get_stage(1)
 	assert(stage1.get("stage_id") == "stage_2_breach")
 	assert(stage1.get("mission_id") == SGCNetworkManager.MISSION_TRAVEL_MOTHERSHIP)
+	assert("CARGO BAY" in str(stage1.get("hud_deployment_brief", "")) and "MANIFEST" in str(stage1.get("hud_deployment_brief", "")))
 
 	var stage2: Dictionary = campaign.get_stage(2)
 	assert(stage2.get("stage_id") == "stage_3_objective")
 	assert(stage2.get("mission_id") == SGCNetworkManager.MISSION_MOTHERSHIP_OBJECTIVE)
+	assert("BRIDGE" in str(stage2.get("hud_deployment_brief", "")) and "HYPERDRIVE" in str(stage2.get("hud_deployment_brief", "")))
 
 	var stage_oob: Dictionary = campaign.get_stage(99)
 	assert(stage_oob.is_empty(), "Out-of-bounds stage returns empty Dictionary")

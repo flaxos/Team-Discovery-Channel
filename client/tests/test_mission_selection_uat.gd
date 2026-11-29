@@ -62,6 +62,34 @@ func run() -> void:
 			lobby.difficulty_description_label.get_global_rect().end.y <= lobby.roster_list.get_global_rect().position.y,
 			"Difficulty description must not overlap roster for " + String(ow2_check["mission_id"])
 		)
+	# Sprint 41: Fresh campaign lobby description names Stage 1 target, intel wanted, and deployment point
+	# without overflowing 1280x720, while standalone Goa'uld Infiltration keeps its own standalone fiction.
+	var campaign_idx: int = -1
+	var infil_idx: int = -1
+	var mod_uat_idx: int = -1
+	for idx: int in range(lobby.mission_option_button.item_count):
+		var mid: String = str(lobby.mission_option_button.get_item_metadata(idx))
+		if mid == SGCNetworkManager.MISSION_CAMPAIGN_OPERATION:
+			campaign_idx = idx
+		elif mid == SGCNetworkManager.MISSION_GOAULD_INFILTRATION:
+			infil_idx = idx
+		elif mid == SGCNetworkManager.MISSION_MODULAR_EXTRACTION:
+			mod_uat_idx = idx
+	assert(campaign_idx >= 0 and infil_idx >= 0 and mod_uat_idx >= 0, "Campaign, standalone infiltration, and Modular Extraction UAT must remain selectable")
+	lobby._on_mission_selected(campaign_idx)
+	await frames(1)
+	var camp_desc: String = lobby.mission_description_label.text
+	assert("Goa'uld outpost" in camp_desc and "ring access codes" in camp_desc and "Control Room" in camp_desc,
+		"Fresh campaign lobby briefing must name target, intel wanted, and deployment point: %s" % camp_desc)
+	assert(root.get_visible_rect().encloses(lobby.mission_description_label.get_global_rect()), "Campaign description must fit viewport")
+	assert(
+		lobby.difficulty_description_label.get_global_rect().end.y <= lobby.roster_list.get_global_rect().position.y,
+		"Campaign lobby description must not push difficulty text into roster"
+	)
+	lobby._on_mission_selected(infil_idx)
+	await frames(1)
+	assert(not ("Ha'tak" in lobby.mission_description_label.text), "Standalone infiltration must stay accurate to its own fiction")
+
 	lobby._on_mission_selected(1)
 	await frames(1)
 	assert(net.selected_mission_id == SGCNetworkManager.MISSION_SGC_UAT)

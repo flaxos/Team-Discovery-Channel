@@ -22,6 +22,7 @@ extends Control
 
 
 var _network_manager: SGCNetworkManager = null
+var _campaign_manager: Node = null
 var _asset_credits: AssetCreditsDialog = null
 
 
@@ -131,9 +132,27 @@ func _connect_network_signals() -> void:
 	_network_manager.connection_failed.connect(_on_connection_failed)
 	_network_manager.server_disconnected.connect(_on_server_disconnected)
 	_network_manager.player_list_updated.connect(_refresh_roster)
+	_campaign_manager = get_node_or_null("/root/CampaignManager")
+	if _campaign_manager != null:
+		if _campaign_manager.has_signal(&"campaign_state_synced") and not _campaign_manager.is_connected(&"campaign_state_synced", _on_campaign_state_changed):
+			_campaign_manager.connect(&"campaign_state_synced", _on_campaign_state_changed)
+		if _campaign_manager.has_signal(&"campaign_reset_event") and not _campaign_manager.is_connected(&"campaign_reset_event", _on_campaign_state_changed):
+			_campaign_manager.connect(&"campaign_reset_event", _on_campaign_state_changed)
+
+
+func _on_campaign_state_changed() -> void:
+	if not is_inside_tree():
+		return
+	_update_ui_state()
 
 
 func _exit_tree() -> void:
+	if is_instance_valid(_campaign_manager):
+		if _campaign_manager.has_signal(&"campaign_state_synced") and _campaign_manager.is_connected(&"campaign_state_synced", _on_campaign_state_changed):
+			_campaign_manager.disconnect(&"campaign_state_synced", _on_campaign_state_changed)
+		if _campaign_manager.has_signal(&"campaign_reset_event") and _campaign_manager.is_connected(&"campaign_reset_event", _on_campaign_state_changed):
+			_campaign_manager.disconnect(&"campaign_reset_event", _on_campaign_state_changed)
+	_campaign_manager = null
 	if not is_instance_valid(_network_manager):
 		return
 	var connections: Array[Dictionary] = [
