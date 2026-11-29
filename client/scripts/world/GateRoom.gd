@@ -932,6 +932,11 @@ func _stop_world_combat() -> void:
 
 func _on_combatant_entered(actor: Node) -> void:
 	if mission_result >= 0:
+		# Freeze health immediately so same-frame post-result late-join checks see frozen=true
+		# even when sync_mission_result arrives ahead of the pawn under two-phase readiness.
+		var health := actor.get_node_or_null("HealthComponent") as HealthComponent
+		if health != null:
+			health.frozen = true
 		# The spawner can deliver the actor after the result snapshot. Its child health
 		# and visuals are initialized before the deferred stop runs.
 		_stop_combatant.call_deferred(actor)
