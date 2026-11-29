@@ -37,6 +37,10 @@ func _ready() -> void:
 
 		# Dedicated server mode bypasses lobby UI and initializes GateRoom arena immediately
 		if net.is_dedicated_server:
+			if net.selected_mission_id == SGCNetworkManager.MISSION_CAMPAIGN_OPERATION:
+				var campaign_mgr: Node = get_node_or_null("/root/CampaignManager")
+				if campaign_mgr != null and (not bool(campaign_mgr.get("is_campaign_active")) or bool(campaign_mgr.get("campaign_completed"))):
+					campaign_mgr.call(&"start_campaign", null, net.mission_difficulty, net.run_seed, net.selected_modifiers)
 			net.mission_started = true
 			print("MainGameCoordinator: Dedicated server active. Initializing GateRoom directly...")
 			_load_gate_room()
@@ -63,6 +67,27 @@ func _load_lobby() -> void:
 		ui_container.add_child(current_lobby)
 
 
+func _resolve_launch_spec(mission_id: String) -> Dictionary:
+	var entry: Dictionary = SGCNetworkManager.MISSIONS.get(mission_id, SGCNetworkManager.MISSIONS[SGCNetworkManager.MISSION_SGC_DEFENSE]) as Dictionary
+	var home_path: String = str(entry.get("scene", GATE_ROOM_SCENE_PATH))
+	var site_path: String = str(entry.get("site", ""))
+	var site_mission_id: String = mission_id
+	var campaign_mgr: Node = get_node_or_null("/root/CampaignManager")
+	if mission_id == SGCNetworkManager.MISSION_CAMPAIGN_OPERATION and campaign_mgr != null and bool(campaign_mgr.get("is_campaign_active")):
+		var stage_mission: String = str(campaign_mgr.call(&"get_current_mission_id"))
+		if SGCNetworkManager.MISSIONS.has(stage_mission):
+			var stage_entry: Dictionary = SGCNetworkManager.MISSIONS[stage_mission] as Dictionary
+			home_path = str(stage_entry.get("scene", home_path))
+			if stage_entry.has("site"):
+				site_path = str(stage_entry["site"])
+			site_mission_id = stage_mission
+	return {
+		"home_scene": home_path,
+		"site_scene": site_path,
+		"site_mission_id": site_mission_id
+	}
+
+
 func _load_gate_room() -> void:
 	_clear_gate_room()
 	if current_lobby != null:
@@ -71,22 +96,17 @@ func _load_gate_room() -> void:
 
 	var mission_net := get_node_or_null("/root/NetworkManager") as SGCNetworkManager
 	var mission_id := mission_net.selected_mission_id if mission_net != null else SGCNetworkManager.MISSION_SGC_DEFENSE
-	var entry: Dictionary = SGCNetworkManager.MISSIONS[mission_id]
-	var gate_scene := load(entry["scene"]) as PackedScene
+	var spec: Dictionary = _resolve_launch_spec(mission_id)
+	var gate_scene := load(str(spec["home_scene"])) as PackedScene
 	if gate_scene != null:
 		current_gate_room = gate_scene.instantiate() as Node3D
-		var site_path: String = entry.get("site", "")
-		var campaign_mgr: Node = get_node_or_null("/root/CampaignManager")
-		if mission_id == SGCNetworkManager.MISSION_CAMPAIGN_OPERATION and campaign_mgr != null and campaign_mgr.get("is_campaign_active"):
-			var stage_mission: String = campaign_mgr.call(&"get_current_mission_id")
-			if SGCNetworkManager.MISSIONS.has(stage_mission) and SGCNetworkManager.MISSIONS[stage_mission].has("site"):
-				site_path = SGCNetworkManager.MISSIONS[stage_mission]["site"]
+		var site_path: String = str(spec["site_scene"])
 		var site_scene := load(site_path) as PackedScene if not site_path.is_empty() else null
 		if site_scene == null:
 			current_gate_room.set("mission_id", mission_id)
 			world_container.add_child(current_gate_room)
 		else:
-			_add_two_worlds(site_scene)
+			_add_two_worlds(site_scene, str(spec["site_mission_id"]))
 		var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
 		if net != null and net.is_in_active_session() and not net.is_server:
 			net.report_mission_ready.rpc_id(1)
@@ -95,14 +115,13 @@ func _load_gate_room() -> void:
 ## Home keeps the path a single world has; the site goes in a holder beside it, far away.
 ## Each scene keeps its own mission id, which is what selects its rules. Every peer loads
 ## both worlds, so one readiness report covers them.
-func _add_two_worlds(site_scene: PackedScene) -> void:
+func _add_two_worlds(site_scene: PackedScene, site_mission_id: String = "") -> void:
 	session = MissionSession.new()
 	session.name = "MissionSession"
 	add_child(session)
 	current_site = site_scene.instantiate() as Node3D
-	var campaign_mgr: Node = get_node_or_null("/root/CampaignManager")
-	if campaign_mgr != null and campaign_mgr.get("is_campaign_active"):
-		current_site.set("mission_id", campaign_mgr.call(&"get_current_mission_id"))
+	if not site_mission_id.is_empty():
+		current_site.set("mission_id", site_mission_id)
 	session.add_world(current_gate_room)
 	session.add_world(current_site)
 	var holder := Node3D.new()

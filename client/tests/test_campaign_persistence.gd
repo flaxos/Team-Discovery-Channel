@@ -168,7 +168,98 @@ func run() -> void:
 	assert(reloaded_career.get("last_honors") == retry_honors)
 	assert((reloaded_career.get("recent_runs", []) as Array).size() == 2, "Previous career history preserved alongside new completion")
 
-	# 7. Reset campaign
+	# 7. Sprint 36: Fresh-process disk peek/resume, stable guest identity carryover across changed
+	# transient peer IDs, and Lobby Start-New-Campaign reset while retaining career records.
+	var net := root.get_node("NetworkManager") as SGCNetworkManager
+	var autoload_cm := root.get_node("CampaignManager") as SGCCampaignManager
+	autoload_cm.reset_campaign()
+	autoload_cm.career_records = reloaded_career.duplicate(true)
+	autoload_cm.save_records()
+
+	autoload_cm.start_campaign(null, SGCNetworkManager.DIFFICULTY_MEDIUM, 424242, ["rapid_response"])
+	var squad_with_guest := {
+		1: {
+			"peer_id": 1,
+			"player_identity": "prof_host:oneill",
+			"player_callsign": "O'Neill",
+			"class_id": SGCNetworkManager.CLASS_ONEILL_RECON,
+			"health": 88.0,
+			"max_health": 120.0,
+			"c4_charges_remaining": 1,
+			"claymore_charges": 2
+		},
+		22222: {
+			"peer_id": 22222,
+			"player_identity": "prof_guest:carter",
+			"player_callsign": "Carter",
+			"class_id": SGCNetworkManager.CLASS_CARTER_TECH,
+			"health": 74.0,
+			"max_health": 100.0,
+			"medkit_charges": 1,
+			"claymore_charges": 1
+		}
+	}
+	autoload_cm.record_stage_completion({"kill_count": 6, "duration_seconds": 90, "stealth": "UNDETECTED", "lost_count": 0}, true, squad_with_guest)
+	assert(autoload_cm.advance_to_next_stage())
+	# Simulate fresh process startup: clear in-memory campaign while leaving DEFAULT_SAVE_PATH on disk
+	autoload_cm.deactivate_without_deleting_save()
+	assert(not autoload_cm.is_campaign_active, "Fresh process starts without in-memory campaign active")
+	assert(autoload_cm.has_saved_campaign(), "Disk save must be discoverable without activating campaign")
+	var peek := autoload_cm.peek_saved_campaign()
+	assert(int(peek.get("current_stage_index", -1)) == 1 and int(peek.get("run_seed", 0)) == 424242)
+	assert(not autoload_cm.is_campaign_active, "peek_saved_campaign must not mutate is_campaign_active")
+
+	# Verify Lobby offers Resume AND Start New Campaign cleanly inside 1280x720
+	assert(net.host_game(0) == OK)
+	assert(net.set_mission(SGCNetworkManager.MISSION_CAMPAIGN_OPERATION))
+	var lobby := (preload("res://scenes/main/Lobby.tscn") as PackedScene).instantiate() as LobbyUI
+	root.add_child(lobby)
+	await physics_frame
+	await physics_frame
+	assert(lobby.start_game_button.text == "RESUME CAMPAIGN (STAGE 2/3)", "Lobby must offer Resume for saved Stage 2: %s" % lobby.start_game_button.text)
+	assert(lobby.start_fresh_campaign_button != null and lobby.start_fresh_campaign_button.visible, "Lobby must show Start New Campaign button when save exists")
+	assert(lobby.difficulty_option_button.disabled, "Difficulty selector stays locked while resuming saved campaign")
+	var vp := root.get_visible_rect()
+	assert(vp.encloses(lobby.start_game_button.get_global_rect()) and vp.encloses(lobby.start_fresh_campaign_button.get_global_rect()),
+		"Resume and Start New Campaign buttons must fit inside viewport %s (start=%s fresh=%s)" % [str(vp), str(lobby.start_game_button.get_global_rect()), str(lobby.start_fresh_campaign_button.get_global_rect())])
+
+	# Resume from disk and test returning guest carryover with a DIFFERENT transient ENet peer_id (99999 vs 22222)
+	assert(autoload_cm.resume_saved_campaign())
+	assert(autoload_cm.is_campaign_active and autoload_cm.current_stage_index == 1 and autoload_cm.run_seed == 424242)
+	var player_scene := preload("res://scenes/entities/Player.tscn") as PackedScene
+	var returning_guest := player_scene.instantiate() as PlayerController3D
+	returning_guest.name = "99999"
+	returning_guest.class_id = SGCNetworkManager.CLASS_CARTER_TECH
+	net.peers[99999] = {"name": "Carter", "class_id": SGCNetworkManager.CLASS_CARTER_TECH, "identity": "prof_guest:carter", "node": null}
+	root.add_child(returning_guest)
+	returning_guest.set_physics_process(false)
+	assert(autoload_cm.has_carryover_for_player(returning_guest), "Returning guest must match saved carryover despite new transient peer_id")
+	assert(autoload_cm.apply_carryover(returning_guest))
+	assert(is_equal_approx(returning_guest.health_component.current_health, 74.0) and returning_guest.medkit_charges == 1 and returning_guest.claymore_charges == 1,
+		"Returning guest must restore spent supplies via stable identity")
+	returning_guest.free()
+
+	# A different guest who happens to collide with old peer_id 22222 must NOT inherit Carter's supplies
+	var other_guest := player_scene.instantiate() as PlayerController3D
+	other_guest.name = "22222"
+	other_guest.class_id = SGCNetworkManager.CLASS_TEALC_JAFFA
+	net.peers[22222] = {"name": "Teal'c", "class_id": SGCNetworkManager.CLASS_TEALC_JAFFA, "identity": "prof_other:tealc", "node": null}
+	root.add_child(other_guest)
+	other_guest.set_physics_process(false)
+	assert(not autoload_cm.has_carryover_for_player(other_guest), "Different guest identity must not steal prior guest carryover on reused peer_id")
+	other_guest.free()
+
+	# Start New Campaign from Lobby clears active save while retaining career records
+	lobby._on_start_fresh_campaign_pressed()
+	await physics_frame
+	assert(not autoload_cm.is_campaign_active and not autoload_cm.has_saved_campaign(), "Start New Campaign resets active save on disk")
+	assert(int(autoload_cm.get_career_records().get("total_completions", 0)) == 3, "Start New Campaign retains career records")
+	assert(lobby.start_game_button.text == "LAUNCH CAMPAIGN OPERATION" and not lobby.difficulty_option_button.disabled)
+	lobby.free()
+	net.disconnect_game(true)
+	autoload_cm.clear_records()
+
+	# 8. Reset campaign
 	mgr2.reset_campaign()
 	assert(not mgr2.is_campaign_active)
 	assert(mgr2.stage_history.is_empty())

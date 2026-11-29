@@ -13,6 +13,7 @@ extends Control
 @onready var join_button: Button = %JoinButton
 @onready var ip_address_edit: LineEdit = %IpAddressEdit
 @onready var start_game_button: Button = %StartGameButton
+@onready var start_fresh_campaign_button: Button = %StartFreshCampaignButton if has_node("%StartFreshCampaignButton") else null
 @onready var status_label: Label = %StatusLabel
 @onready var roster_list: ItemList = %RosterList
 @onready var difficulty_option_button: OptionButton = %DifficultyOptionButton
@@ -38,6 +39,8 @@ func _ready() -> void:
 	host_button.pressed.connect(_on_host_pressed)
 	join_button.pressed.connect(_on_join_pressed)
 	start_game_button.pressed.connect(_on_start_game_pressed)
+	if start_fresh_campaign_button != null:
+		start_fresh_campaign_button.pressed.connect(_on_start_fresh_campaign_pressed)
 	class_option_button.item_selected.connect(_on_class_selected)
 	mission_option_button.item_selected.connect(_on_mission_selected)
 	difficulty_option_button.item_selected.connect(_on_difficulty_selected)
@@ -234,11 +237,29 @@ func _on_name_changed(new_name: String) -> void:
 func _on_start_game_pressed() -> void:
 	var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
 	if net != null and net.is_server:
+		var campaign_mgr: Node = get_node_or_null("/root/CampaignManager")
 		if net.selected_mission_id == SGCNetworkManager.MISSION_CAMPAIGN_OPERATION:
-			var campaign_mgr: Node = get_node_or_null("/root/CampaignManager")
-			if campaign_mgr != null and (not campaign_mgr.get("is_campaign_active") or campaign_mgr.get("campaign_completed")):
-				campaign_mgr.call(&"start_campaign", null, net.mission_difficulty, net.run_seed, net.selected_modifiers)
+			if campaign_mgr != null:
+				var active_unfinished: bool = bool(campaign_mgr.get("is_campaign_active")) and not bool(campaign_mgr.get("campaign_completed"))
+				if not active_unfinished:
+					if campaign_mgr.has_method(&"has_saved_campaign") and bool(campaign_mgr.call(&"has_saved_campaign")):
+						campaign_mgr.call(&"resume_saved_campaign")
+					else:
+						campaign_mgr.call(&"start_campaign", null, net.mission_difficulty, net.run_seed, net.selected_modifiers)
+		elif campaign_mgr != null and bool(campaign_mgr.get("is_campaign_active")) and campaign_mgr.has_method(&"deactivate_without_deleting_save"):
+			campaign_mgr.call(&"deactivate_without_deleting_save")
 		net.request_start_game()
+
+
+func _on_start_fresh_campaign_pressed() -> void:
+	var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
+	if net != null and net.is_in_active_session() and not net.is_server:
+		return
+	var campaign_mgr: Node = get_node_or_null("/root/CampaignManager")
+	if campaign_mgr != null and campaign_mgr.has_method(&"reset_campaign"):
+		campaign_mgr.call(&"reset_campaign")
+	status_label.text = "Saved campaign cleared (career records kept). Choose difficulty and launch."
+	_update_ui_state()
 
 
 func open_keybindings() -> void:
@@ -275,16 +296,31 @@ func _update_ui_state() -> void:
 	var campaign_mgr: Node = get_node_or_null("/root/CampaignManager")
 	var mission_id: String = net.selected_mission_id if net != null else SGCNetworkManager.MISSION_SGC_DEFENSE
 	var supports_diff: bool = net == null or MissionDifficulty.supports_difficulty_selection(mission_id)
+	var has_disk_save: bool = (
+		mission_id == SGCNetworkManager.MISSION_CAMPAIGN_OPERATION
+		and (not is_connected or is_server)
+		and campaign_mgr != null
+		and campaign_mgr.has_method(&"has_saved_campaign")
+		and bool(campaign_mgr.call(&"has_saved_campaign"))
+	)
 	var resuming_campaign: bool = (
 		mission_id == SGCNetworkManager.MISSION_CAMPAIGN_OPERATION
 		and campaign_mgr != null
-		and bool(campaign_mgr.get("is_campaign_active"))
-		and not bool(campaign_mgr.get("campaign_completed"))
+		and (
+			(bool(campaign_mgr.get("is_campaign_active")) and not bool(campaign_mgr.get("campaign_completed")))
+			or has_disk_save
+		)
 	)
 	host_button.disabled = is_connected
 	join_button.disabled = is_connected
+	var launch_row: Control = start_game_button.get_parent() as Control
+	if launch_row != null and launch_row.name == "LaunchHBox":
+		launch_row.visible = is_server
 	start_game_button.visible = is_server
 	start_game_button.disabled = not is_server
+	if start_fresh_campaign_button != null:
+		start_fresh_campaign_button.visible = is_server and resuming_campaign
+		start_fresh_campaign_button.disabled = not is_server or (net != null and net.mission_started)
 	mission_option_button.disabled = (is_connected and not is_server) or (net != null and net.mission_started)
 	difficulty_option_button.disabled = (
 		(is_connected and not is_server)
@@ -330,14 +366,33 @@ func _sync_mission_selection() -> void:
 	}.get(mission_id, "LAUNCH SGC DEFENSE")
 
 	var campaign_mgr: Node = get_node_or_null("/root/CampaignManager")
-	if mission_id == SGCNetworkManager.MISSION_CAMPAIGN_OPERATION and campaign_mgr != null and campaign_mgr.get("is_campaign_active"):
+	var saved_preview: Dictionary = {}
+	var can_peek_disk: bool = (net == null or not net.is_in_active_session() or net.is_server)
+	if mission_id == SGCNetworkManager.MISSION_CAMPAIGN_OPERATION and campaign_mgr != null and not bool(campaign_mgr.get("is_campaign_active")) and can_peek_disk and campaign_mgr.has_method(&"peek_saved_campaign"):
+		saved_preview = campaign_mgr.call(&"peek_saved_campaign") as Dictionary
+	if mission_id == SGCNetworkManager.MISSION_CAMPAIGN_OPERATION and campaign_mgr != null and bool(campaign_mgr.get("is_campaign_active")) and not bool(campaign_mgr.get("campaign_completed")):
 		var stage_idx: int = int(campaign_mgr.get("current_stage_index"))
 		var stage_data: Dictionary = campaign_mgr.call(&"get_current_stage")
 		var total: int = int(campaign_mgr.get("active_campaign").stage_count()) if campaign_mgr.get("active_campaign") != null else 3
 		var tier_label: String = MissionDifficulty.tier_name(int(campaign_mgr.get("campaign_difficulty")))
 		var seed_val: int = int(campaign_mgr.get("run_seed"))
-		mission_description_label.text = "[ACTIVE CAMPAIGN: Stage %d/%d — %s | %s · Seed #%d]\n%s" % [
-			stage_idx + 1, total, stage_data.get("stage_title", ""), tier_label, seed_val, stage_data.get("briefing", "")
+		var stage_summary: String = str(stage_data.get("hud_deployment_brief", ""))
+		if stage_summary.is_empty():
+			stage_summary = str(stage_data.get("briefing", ""))
+		mission_description_label.text = "[ACTIVE: Stage %d/%d — %s | %s · #%d]\n%s" % [
+			stage_idx + 1, total, stage_data.get("stage_title", ""), tier_label, seed_val, stage_summary
+		]
+		start_game_button.text = "RESUME CAMPAIGN (STAGE %d/%d)" % [stage_idx + 1, total]
+	elif not saved_preview.is_empty():
+		var stage_idx: int = int(saved_preview.get("current_stage_index", 0))
+		var total: int = int(saved_preview.get("stage_count", 3))
+		var tier_label: String = MissionDifficulty.tier_name(int(saved_preview.get("difficulty", 0)))
+		var seed_val: int = int(saved_preview.get("run_seed", 0))
+		var stage_summary: String = str(saved_preview.get("hud_deployment_brief", ""))
+		if stage_summary.is_empty():
+			stage_summary = str(saved_preview.get("briefing", ""))
+		mission_description_label.text = "[SAVED: Stage %d/%d — %s | %s · #%d]\n%s" % [
+			stage_idx + 1, total, str(saved_preview.get("stage_title", "")), tier_label, seed_val, stage_summary
 		]
 		start_game_button.text = "RESUME CAMPAIGN (STAGE %d/%d)" % [stage_idx + 1, total]
 	elif mission_id == SGCNetworkManager.MISSION_CAMPAIGN_OPERATION and campaign_mgr != null and campaign_mgr.has_method(&"get_career_records"):
