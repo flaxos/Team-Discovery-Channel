@@ -19,6 +19,9 @@ var returned_home: Dictionary = {}
 var disconnected_offworld: Dictionary = {}
 var mission_start_msec: int = 0
 var last_debrief: Dictionary = {}
+var last_withdrawal_home_text: String = ""
+var last_withdrawal_site_text: String = ""
+var _last_withdrawal_urgent: bool = false
 var result: int = -1
 var presented: Node = null
 const SHADOW_SETTLE_S := 1.5
@@ -134,6 +137,94 @@ func evaluate_outcome() -> void:
 		var site_squad: Vector2i = site.call(&"squad_state")
 		if objectives_done and site_squad.y == 0 and not returned_home.is_empty():
 			finish(true)
+			return
+		publish_withdrawal_status()
+
+
+## Server: broadcast clear shared withdrawal / rescue status to both home and offworld HUDs
+## so squads distinguish "rally at site", "gate open for home", contested recovery vs loss,
+## and standing-at-home rescue opportunities without changing D-017 or adding compulsory consoles.
+func publish_withdrawal_status(force: bool = false) -> void:
+	if result >= 0 or not multiplayer.is_server() or worlds.size() < 2:
+		return
+	var home_world: Node = home()
+	var site_world: Node = worlds[1]
+	var home_squad: Vector2i = home_world.call(&"squad_state")
+	var site_squad: Vector2i = site_world.call(&"squad_state")
+	var site_objectives: Variant = site_world.get(&"objectives")
+	var objectives_done: bool = site_objectives != null and bool(site_objectives.call(&"is_complete"))
+	var home_standing: int = home_squad.y
+	var site_total: int = site_squad.x
+	var site_standing: int = site_squad.y
+	var site_downed: int = maxi(0, site_total - site_standing)
+	var returned_count: int = returned_home.size()
+
+	var home_text: String = ""
+	var site_text: String = ""
+	var urgent: bool = false
+
+	if objectives_done:
+		if site_downed > 0 and site_standing > 0:
+			site_text = "STARGATE OPEN FOR HOME — %d DOWNED OFFWORLD: REVIVE OR CROSS TO RETURN WITH LOSSES" % site_downed
+			home_text = "STARGATE OPEN FOR HOME — %d RETURNED | %d STANDING, %d DOWNED OFFWORLD (REVIVE OR CROSS WITH LOSSES)" % [
+				returned_count, site_standing, site_downed
+			]
+			urgent = true
+		elif site_downed > 0 and site_standing == 0 and home_standing > 0:
+			site_text = "AWAY TEAM DOWN — %d STANDING AT SGC CAN DIAL STARGATE TO DEPLOY RESCUE" % home_standing
+			home_text = "AWAY TEAM DOWN (%d OFFWORLD) — DIAL STARGATE TO DEPLOY RESCUE OR ABORT" % site_downed
+			urgent = true
+		elif returned_count > 0 and site_standing > 0:
+			site_text = "STARGATE OPEN FOR HOME — %d RETURNED, %d STANDING OFFWORLD: STEP THROUGH HORIZON" % [
+				returned_count, site_standing
+			]
+			home_text = "STARGATE OPEN FOR HOME — %d RETURNED, WAITING FOR %d STANDING OFFWORLD" % [
+				returned_count, site_standing
+			]
+			urgent = false
+		else:
+			site_text = "STARGATE OPEN FOR HOME — ALL CLEAR: STEP THROUGH EVENT HORIZON"
+			home_text = "RETURN GATE OPEN — AWAY TEAM WITHDRAWING TO SGC"
+			urgent = false
+	elif site_total > 0 and site_standing == 0 and home_standing > 0:
+		site_text = "AWAY TEAM DOWN — %d STANDING AT SGC CAN DIAL STARGATE TO DEPLOY RESCUE" % home_standing
+		home_text = "AWAY TEAM DOWN (%d OFFWORLD) — DIAL STARGATE TO DEPLOY RESCUE OR ABORT" % site_downed
+		urgent = true
+	else:
+		return
+
+	if not force and home_text == last_withdrawal_home_text and site_text == last_withdrawal_site_text and urgent == _last_withdrawal_urgent:
+		return
+	SGCNetworkManager.mission_rpc(self, &"sync_withdrawal_status", [home_text, site_text, urgent])
+	sync_withdrawal_status(home_text, site_text, urgent)
+
+
+func sync_withdrawal_to_peer(peer_id: int) -> void:
+	if result >= 0 or not multiplayer.is_server():
+		return
+	if last_withdrawal_home_text.is_empty() and last_withdrawal_site_text.is_empty():
+		return
+	if multiplayer.has_multiplayer_peer() and multiplayer.get_peers().has(peer_id):
+		sync_withdrawal_status.rpc_id(peer_id, last_withdrawal_home_text, last_withdrawal_site_text, _last_withdrawal_urgent)
+
+
+@rpc("authority", "call_remote", "reliable")
+func sync_withdrawal_status(home_text: String, site_text: String, urgent: bool) -> void:
+	if result >= 0:
+		return
+	last_withdrawal_home_text = home_text
+	last_withdrawal_site_text = site_text
+	_last_withdrawal_urgent = urgent
+	var colour := Color(1.0, 0.72, 0.2) if urgent else Color(0.3, 1.0, 0.5)
+	var home_world: Node = home()
+	if home_world != null and not home_text.is_empty():
+		var home_hud: Variant = home_world.get(&"hud")
+		if home_hud != null and not bool(home_hud.get(&"is_mission_ended")):
+			home_hud.call(&"update_objective", home_text, colour)
+	if worlds.size() >= 2 and not site_text.is_empty():
+		var site_hud: Variant = worlds[1].get(&"hud")
+		if site_hud != null and not bool(site_hud.get(&"is_mission_ended")):
+			site_hud.call(&"update_objective", site_text, colour)
 
 
 ## One result for the whole mission, shown in every world.

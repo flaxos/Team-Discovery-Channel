@@ -169,6 +169,10 @@ func travel_between(id: int, source: GateRoom, destination: GateRoom) -> void:
 		await frames(1)
 	require(not source.players_container.has_node(str(id)), "Gate travel removes the source operative")
 	require(destination.players_container.has_node(str(id)), "Gate travel spawns the destination operative")
+	var arrived := destination.players_container.get_node_or_null(str(id)) as PlayerController3D
+	var emerge_deadline := Time.get_ticks_msec() + 5000
+	while arrived != null and arrived.is_emerging_from_wormhole and Time.get_ticks_msec() < emerge_deadline:
+		await frames(1)
 
 
 func snapshot(label: String, active_slots: Array[int], expected_count: int = 4) -> void:

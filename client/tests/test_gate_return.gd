@@ -164,6 +164,8 @@ func run() -> void:
 	op1_site.global_position = console_spot(&"cmd_command")
 	await use_console(&"cmd_command", op1_site)
 	assert(site.objectives.index == 2)
+	assert("RALLY AT SITE STARGATE" in site.hud.objective_label.text,
+		"Two-world travel extract phase must clearly say rally at site to open return gate: %s" % site.hud.objective_label.text)
 
 	var entry := site.level.marker(&"gate", &"entry")
 	op1_site.global_position = entry + Vector3(-0.5, 0.05, 0.0)
@@ -175,6 +177,20 @@ func run() -> void:
 	assert(site.objectives.is_complete(), "All 3 compound objectives completed")
 	assert(session.result == -1 and site.mission_result == -1, "Split-world mission stays active until away team returns")
 	assert("STARGATE OPEN FOR HOME" in site.hud.objective_label.text)
+	assert("RETURN GATE OPEN" in home.hud.objective_label.text,
+		"Home HUD must show return gate open state: %s" % home.hud.objective_label.text)
+
+	# Sprint 44: Contested exit with one operative downed offworld shows explicit revive-or-cross-with-losses choice
+	op42_site.health_component.current_health = 10.0
+	op42_site.health_component.take_damage(500.0, null, "bullet")
+	await frames(3)
+	assert(op42_site.health_component.is_downed and session.result == -1)
+	assert("REVIVE OR CROSS TO RETURN WITH LOSSES" in site.hud.objective_label.text,
+		"Contested exit must clarify revive vs return-with-losses choice: %s" % site.hud.objective_label.text)
+	# Revive op42 back up before host returns so we also verify partial-return status cleanly
+	op42_site.health_component.revive(op1_site)
+	await frames(3)
+	assert(not op42_site.health_component.is_downed)
 
 	for _i in range(60):
 		await frames(1)
@@ -213,6 +229,10 @@ func run() -> void:
 		"Returning spawn stays outside SGC ExtractionArea")
 	assert(session.presented == home and home.is_presented and not site.is_presented)
 	assert(session.result == -1, "Mission waits while standing operative (op42) remains offworld")
+	assert("1 RETURNED" in home.hud.objective_label.text and "1 STANDING OFFWORLD" in home.hud.objective_label.text,
+		"Home HUD must show partial withdrawal progress: %s" % home.hud.objective_label.text)
+	assert("1 RETURNED" in site.hud.objective_label.text and "1 STANDING OFFWORLD" in site.hud.objective_label.text,
+		"Site HUD must show partial withdrawal progress: %s" % site.hud.objective_label.text)
 
 	# --- 6. Second operative is downed offworld -> zero standing offworld & >=1 came home -> Victory!
 	op42_site.health_component.current_health = 10.0
@@ -251,6 +271,31 @@ func run() -> void:
 	assert(home.stargate_mesh.current_state == StargateRing.GateState.INACTIVE)
 	assert(site.stargate_mesh.current_state == StargateRing.GateState.INACTIVE)
 	assert(site.enemies.get_child_count() == 6)
+
+	# --- 9. Sprint 44: One standing at home while away team is down offworld -> D-017 stays alive
+	# with explicit rescue prompt; downing the last standing operative at home ends in SQUAD LOST.
+	home._spawn_player(43, SGCNetworkManager.CLASS_CARTER_TECH, Vector3(44.0, 0.1, 34.0))
+	var op43_home := home.players_container.get_node("43") as PlayerController3D
+	op43_home.set_multiplayer_authority(1)
+	home.stargate_mesh.kawoosh_duration_s = 0.05
+	home.stargate_mesh.reserve_connection(false)
+	home.stargate_mesh.current_state = StargateRing.GateState.ACTIVE
+	home.stargate_mesh.authorize_extraction()
+	home.stargate_mesh._on_extraction_entered(op43_home)
+	await frames(5)
+	var op43_site := site.players_container.get_node_or_null("43") as PlayerController3D
+	assert(op43_site != null)
+	op43_site.health_component.current_health = 10.0
+	op43_site.health_component.take_damage(500.0, null, "bullet")
+	await frames(4)
+	assert(session.result == -1, "Standing operative at SGC keeps D-017 mission alive for rescue")
+	assert("AWAY TEAM DOWN" in home.hud.objective_label.text and "DEPLOY RESCUE" in home.hud.objective_label.text,
+		"Home operative must see rescue deployment cue when away team is down: %s" % home.hud.objective_label.text)
+	restarted_op1.health_component.current_health = 10.0
+	restarted_op1.health_component.take_damage(500.0, null, "bullet")
+	await frames(4)
+	assert(session.result == 0, "All operatives down across both worlds concludes in failure")
+	assert("SQUAD LOST" in home.hud.stat_status.text, home.hud.stat_status.text)
 
 	net.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	main.queue_free()

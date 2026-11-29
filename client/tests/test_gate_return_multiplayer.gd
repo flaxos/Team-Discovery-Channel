@@ -301,12 +301,16 @@ func run_client() -> void:
 		await frames(1)
 	assert(site.stargate_mesh.current_state == StargateRing.GateState.ACTIVE)
 	assert(site.stargate_mesh.event_horizon_mesh.visible)
+	assert("STARGATE OPEN FOR HOME" in site.hud.objective_label.text,
+		"Client offworld HUD must show STARGATE OPEN FOR HOME: %s" % site.hud.objective_label.text)
 	mark("client_saw_site_gate")
 
 	assert(await marked("host_returned"))
 	await frames(15)
 	assert(session.presented == site, "Client remains presented offworld while standing there")
 	assert(site.mission_result == -1)
+	assert("1 RETURNED" in site.hud.objective_label.text and "1 STANDING OFFWORLD" in site.hud.objective_label.text,
+		"Client offworld HUD must show shared partial withdrawal status: %s" % site.hud.objective_label.text)
 	var returned := home.players_container.get_node("1") as PlayerController3D
 	assert(returned.current_weapon is WeaponMP5 and returned.current_weapon.has_node("WeaponModel/ImportedGLB/MP5SD_Obj"), "Client sees returned MP5SD")
 	mark("client_saw_host_return")

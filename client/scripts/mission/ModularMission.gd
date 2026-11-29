@@ -488,8 +488,14 @@ func _show_objective(_index: int) -> void:
 	else:
 		var total := maxi(1, objectives.enabled_count())
 		var current_num := mini(total, objectives.completed_count() + 1)
+		var text: String = objective.text
+		if objective.kind == "extract":
+			if session != null:
+				text = "RALLY AT SITE STARGATE TO OPEN RETURN GATE (ALL STANDING OFFWORLD)"
+			else:
+				text = "%s (STANDALONE — RALLY ENDS MISSION)" % objective.text
 		hud.update_objective(
-			"OBJECTIVE %d/%d: %s" % [current_num, total, objective.text],
+			"OBJECTIVE %d/%d: %s" % [current_num, total, text],
 			Color(0.3, 1.0, 0.5) if objective.kind == "extract" else Color(0.4, 0.9, 1.0)
 		)
 
@@ -505,6 +511,8 @@ func _on_objectives_completed() -> void:
 			)
 		if multiplayer.is_server():
 			_open_return_gate()
+			if session.has_method(&"publish_withdrawal_status"):
+				session.call(&"publish_withdrawal_status")
 		return
 	if multiplayer.is_server():
 		conclude(true)
@@ -517,10 +525,10 @@ func _open_return_gate() -> void:
 		stargate_mesh.close_wormhole()
 	if stargate_mesh.current_state == StargateRing.GateState.INACTIVE:
 		stargate_mesh.reserve_connection(false)
+	stargate_mesh.authorize_extraction()
 	if stargate_mesh.current_state == StargateRing.GateState.DIALING:
 		for i in range(stargate_mesh.locked_chevrons_count + 1, stargate_mesh.max_chevrons + 1):
 			stargate_mesh.lock_chevron(i)
-	stargate_mesh.authorize_extraction()
 
 
 func hostiles_eliminated_count() -> int:
