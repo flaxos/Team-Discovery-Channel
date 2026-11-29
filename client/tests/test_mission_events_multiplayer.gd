@@ -39,11 +39,13 @@ func mark(name: String) -> void:
 	FileAccess.open(output_dir.path_join(name), FileAccess.WRITE).store_string("ok")
 
 
-func marked(name: String) -> bool:
-	for i in range(3600):
+func marked(name: String, timeout_ms: int = 25000) -> bool:
+	var deadline: int = Time.get_ticks_msec() + timeout_ms
+	while Time.get_ticks_msec() < deadline:
 		if FileAccess.file_exists(output_dir.path_join(name)):
 			return true
-		await frames(1)
+		OS.delay_msec(5)
+		await process_frame
 	if not child():
 		for log_name: String in ["client.log", "observer.log"]:
 			if FileAccess.file_exists(output_dir.path_join(log_name)):

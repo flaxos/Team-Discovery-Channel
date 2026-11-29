@@ -168,7 +168,7 @@ func _evaluate(dt: float) -> void:
 		if jaffa.perception.level == JaffaPerception.Level.ALERTED:
 			hot.append(jaffa)
 			busy = true
-			if is_instance_valid(jaffa.perception.target):
+			if is_instance_valid(jaffa.perception.target) and jaffa.perception.target.is_inside_tree():
 				last_known = jaffa.perception.target.global_position
 			elif last_known == Vector3.INF and jaffa.perception.stimulus != Vector3.INF:
 				last_known = jaffa.perception.stimulus

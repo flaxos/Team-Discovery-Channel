@@ -84,8 +84,9 @@ func run() -> void:
 
 	# Jaffa patrols five rooms: wide junction, wide corner, both width transitions, X junction.
 	await until(func() -> bool: return jaffa.patrol_laps >= 1 and jaffa.patrol_index == 1, 120, "jaffa completes a lap and loops")
-	# Waypoint 0 is the spawn marker, already passed before this listener connected.
-	assert(reached.slice(0, 5) == [1, 2, 3, 4, 0], "Ordered waypoints: " + str(reached))
+	# Waypoint 0 is the spawn marker, which may or may not have ticked before this listener connected.
+	var start_idx: int = 1 if (not reached.is_empty() and reached[0] == 0) else 0
+	assert(reached.slice(start_idx, start_idx + 5) == [1, 2, 3, 4, 0], "Ordered waypoints: " + str(reached))
 	assert(hub_door.is_open and wide_door.is_open, "Jaffa opened both adapter doors")
 	assert(grounded(jaffa) > 0.95, "Jaffa grounded: %.2f" % grounded(jaffa))
 	assert(tracked[jaffa].moved > 30.0, "Jaffa walked: %.1f m" % tracked[jaffa].moved)

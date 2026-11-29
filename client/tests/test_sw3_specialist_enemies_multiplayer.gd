@@ -41,6 +41,16 @@ func frames(count: int) -> void:
 		await physics_frame
 
 
+func wait_until(condition: Callable, timeout_ms: int = 25000) -> bool:
+	var deadline: int = Time.get_ticks_msec() + timeout_ms
+	while Time.get_ticks_msec() < deadline:
+		if condition.call():
+			return true
+		OS.delay_msec(5)
+		await physics_frame
+	return condition.call()
+
+
 func role() -> String:
 	var args := OS.get_cmdline_user_args()
 	var idx := args.find("--role")
@@ -57,11 +67,9 @@ func mark(label: String, text: String = "ok") -> void:
 	assert(DirAccess.rename_absolute(staged, destination) == OK)
 
 
-func marked(label: String, limit: int = 3000) -> bool:
-	for _i: int in range(limit):
-		if FileAccess.file_exists(output_dir.path_join(label)):
-			return true
-		await frames(1)
+func marked(label: String, timeout_ms: int = 25000) -> bool:
+	if await wait_until(func() -> bool: return FileAccess.file_exists(output_dir.path_join(label)), timeout_ms):
+		return true
 	if role() == "host":
 		for log_name: String in ["client.log", "observer.log"]:
 			if FileAccess.file_exists(output_dir.path_join(log_name)):
@@ -71,15 +79,14 @@ func marked(label: String, limit: int = 3000) -> bool:
 
 
 func mission(expected_players: int = -1, previous: int = 0) -> ModularMission:
-	for _i: int in range(3000):
+	var ok := await wait_until(func() -> bool:
 		var room := main.current_gate_room as ModularMission
 		var has_local := dedicated_host or (room != null and room.players_container.has_node(str(net.local_peer_id)))
 		var count_ok := expected_players < 0 or (room != null and room.players_container.get_child_count() == expected_players)
-		if room != null and room.get_instance_id() != previous and room.is_started and has_local and count_ok:
-			return room
-		await frames(1)
-	assert(false, "ModularMission did not start")
-	return null
+		return room != null and room.get_instance_id() != previous and room.is_started and has_local and count_ok
+	, 30000)
+	assert(ok, "ModularMission did not start")
+	return main.current_gate_room as ModularMission
 
 
 func _on_floor(level: LevelAssembly, spot: Vector3) -> bool:
@@ -216,6 +223,11 @@ func run_host() -> void:
 	assert(remote_player != null, "Server found remote client operative")
 	remote_player.health_component.max_health = 1000000.0
 	remote_player.health_component.current_health = 1000000.0
+	await wait_until(func() -> bool:
+		return is_instance_valid(remote_player) and remote_player.global_position.distance_to(spot.front as Vector3) < 1.5
+	, 15000)
+	assert(remote_player.global_position.distance_to(spot.front as Vector3) < 1.5,
+		"Server received client position at SW-3 encounter front")
 
 	# 1. Server Grenadier throws Goa'uld Shock Grenade at client -> replicates under FieldKitDeployments
 	grenadier._shock_grenade_cooldown = 0.0
@@ -251,12 +263,11 @@ func run_host() -> void:
 	boss._kara_kesh_phase_timer = 15.0
 	mark("beam_channeling")
 
-	for _i: int in range(1800):
-		await frames(1)
+	await wait_until(func() -> bool:
 		if is_instance_valid(remote_player) and remote_player.health_component != null:
 			remote_player.health_component.current_health = 1000000.0
-		if boss.personal_shield.is_overloaded:
-			break
+		return boss.personal_shield.is_overloaded
+	, 25000)
 	assert(boss.personal_shield.is_overloaded, "Client Zat shot overloaded System Lord shield")
 	assert(boss.kara_kesh_state == JaffaAI.KaraKeshState.IDLE and beam_end_reason[0] == "shield_overloaded",
 		"Shield overload interrupted Kara Kesh Beam (reason=%s)" % beam_end_reason[0])
@@ -295,26 +306,24 @@ func run_client() -> void:
 	var front := Vector3(spots.front[0], spots.front[1], spots.front[2])
 
 	# Wait for all 4 SW-3 units to replicate with accurate combat_role
-	for _i: int in range(1800):
-		await frames(1)
-		if (
+	await wait_until(func() -> bool:
+		return (
 			room.enemies.has_node("SW3Boss")
 			and room.enemies.has_node("SW3Officer")
 			and room.enemies.has_node("SW3Heavy")
 			and room.enemies.has_node("SW3Grenadier")
-		):
-			break
+		)
+	, 25000)
 	var boss := room.enemies.get_node("SW3Boss") as JaffaAI
 	var officer := room.enemies.get_node("SW3Officer") as JaffaAI
 	var heavy := room.enemies.get_node("SW3Heavy") as JaffaAI
 	var grenadier := room.enemies.get_node("SW3Grenadier") as JaffaAI
-	for _i: int in range(600):
-		if (
+	await wait_until(func() -> bool:
+		return (
 			boss.is_boss() and boss.personal_shield.is_active()
 			and officer.is_officer() and heavy.is_heavy() and grenadier.is_grenadier()
-		):
-			break
-		await frames(1)
+		)
+	, 25000)
 	assert(boss.is_boss() and boss.boss_display_name == "SYSTEM LORD ANUBIS", "Boss role & custom name replicated")
 	assert(boss.personal_shield.is_active() and boss.personal_shield.aura_mesh.visible, "Boss Personal Shield active on client")
 	assert(officer.is_officer() and heavy.is_heavy() and grenadier.is_grenadier(), "Specialist combat_roles replicated to client")
@@ -326,10 +335,9 @@ func run_client() -> void:
 	mark("client_positioned")
 
 	# Wait for Shock Grenade disorientation & HUD flash on client
-	for _i: int in range(900):
-		await frames(1)
-		if me.disorientation_timer > 0.0 and room.hud.shock_flash_alpha > 0.0:
-			break
+	await wait_until(func() -> bool:
+		return me.disorientation_timer > 0.0 and room.hud.shock_flash_alpha > 0.0
+	, 25000)
 	assert(me.disorientation_timer > 0.0 and is_equal_approx(me.disorientation_speed_scale, 0.55),
 		"Client received Shock Grenade disorientation slow")
 	assert(room.hud.shock_flash_alpha > 0.0, "Client HUD displayed shock flash overlay")
@@ -339,10 +347,9 @@ func run_client() -> void:
 	me.global_position = front + Vector3(0.0, 0.05, 0.0)
 	me.velocity = Vector3.ZERO
 	me.last_external_impulse = Vector3.ZERO
-	for _i: int in range(900):
-		await frames(1)
-		if me.last_external_impulse.length() > 8.0 and room.hud.boss_panel.visible:
-			break
+	await wait_until(func() -> bool:
+		return me.last_external_impulse.length() > 8.0 and room.hud.boss_panel.visible
+	, 25000)
 	assert(me.last_external_impulse.length() > 8.0, "Client received Kara Kesh Push impulse RPC")
 	assert(room.hud.boss_panel.visible and room.hud.boss_name_label.text == "SYSTEM LORD ANUBIS",
 		"Client HUD shows Boss Health & Shield Bar")
@@ -401,12 +408,12 @@ func run_observer() -> void:
 	net.selected_class_id = SGCNetworkManager.CLASS_ONEILL_RECON
 	assert(net.join_game("127.0.0.1", port_number()) == OK)
 	var room := await mission()
-	for _i: int in range(1800):
-		await frames(1)
+	await wait_until(func() -> bool:
 		if room.enemies.has_node("SW3Boss") and room.enemies.has_node("SW3Heavy") and room.enemies.has_node("SW3Officer") and room.enemies.has_node("SW3Grenadier"):
 			var b := room.enemies.get_node("SW3Boss") as JaffaAI
-			if b.is_boss() and b.personal_shield.is_overloaded:
-				break
+			return b.is_boss() and b.personal_shield.is_overloaded
+		return false
+	, 25000)
 	var boss := room.enemies.get_node("SW3Boss") as JaffaAI
 	var heavy := room.enemies.get_node("SW3Heavy") as JaffaAI
 	var officer := room.enemies.get_node("SW3Officer") as JaffaAI

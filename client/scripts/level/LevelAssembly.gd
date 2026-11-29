@@ -246,6 +246,7 @@ func validate_and_bake() -> void:
 	navigation.navigation_mesh = LevelNavigation.bake(self)
 	if not navigation_map.is_valid():
 		navigation_map = NavigationServer3D.map_create()
+	NavigationServer3D.map_set_use_async_iterations(navigation_map, false)
 	NavigationServer3D.map_set_active(navigation_map, true)
 	NavigationServer3D.map_set_cell_size(navigation_map, 0.15)
 	NavigationServer3D.map_set_cell_height(navigation_map, 0.1)

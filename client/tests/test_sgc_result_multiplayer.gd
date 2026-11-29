@@ -56,9 +56,17 @@ func verify_result(room: GateRoom) -> void:
 func result_ready(room: GateRoom) -> bool:
 	var pawn := room.players_container.get_node_or_null(str(net.local_peer_id)) as PlayerController3D
 	var guard := room.get_node_or_null("Enemies/ResultGuard") as JaffaAI
-	return room.mission_result == 0 and guard != null and guard.health_component.frozen and (
-		(slot == 0 and is_dedicated) or (pawn != null and pawn.health_component.frozen)
-	) and room.has_node("TurretDeployments/ResultTripod")
+	return (
+		room.mission_result == 0
+		and guard != null
+		and guard.health_component.frozen
+		and not guard.is_physics_processing()
+		and (
+			(slot == 0 and is_dedicated)
+			or (pawn != null and pawn.health_component.frozen and not pawn.is_physics_processing())
+		)
+		and room.has_node("TurretDeployments/ResultTripod")
+	)
 
 
 func run() -> void:

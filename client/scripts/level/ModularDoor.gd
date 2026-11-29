@@ -44,7 +44,11 @@ func _ready() -> void:
 	add_child(prompt)
 	_apply_open(false)
 	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
-		request_snapshot.rpc_id(1)
+		# In full NetworkManager sessions, GateRoom pushes door snapshots from the server once
+		# both sides have finished baking (avoiding premature RPCs before ExteriorDoor_* exist).
+		var net: Node = get_node_or_null("/root/NetworkManager")
+		if net == null or not bool(net.call(&"is_in_active_session")):
+			request_snapshot.rpc_id(1)
 
 
 func _physics_process(delta: float) -> void:

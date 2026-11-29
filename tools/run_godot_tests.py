@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import datetime as dt
 import json
 import os
@@ -12,6 +13,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import xml.etree.ElementTree as ET
 
@@ -31,8 +33,6 @@ MULTIPLAYER = (
     'test_ev2_triggers_and_acoustics_multiplayer',
     'test_ev2_triggers_and_acoustics_dedicated',
     'test_four_player_join_dedicated',
-    'test_field_kit_join_dedicated',
-    'test_sgc_iris_join_dedicated',
     'test_session_lifecycle_dedicated',
     'test_mission_countdown_dedicated',
     'test_alarm_escape_dedicated',
@@ -85,6 +85,12 @@ def inventory(project: Path) -> list[str]:
     return sorted(path.stem for path in (project / 'tests').glob('test_*.gd'))
 
 
+def is_multiplayer(name: str) -> bool:
+    return name in MULTIPLAYER or any(
+        tag in name for tag in ('multiplayer', 'dedicated', 'combat_authority', 'state_replication', 'mission_replication')
+    )
+
+
 def select_suites(project: Path, profile: str, explicit: list[str]) -> list[str]:
     all_suites = inventory(project)
     if explicit:
@@ -97,14 +103,64 @@ def select_suites(project: Path, profile: str, explicit: list[str]) -> list[str]
         return all_suites
     if profile == 'fast':
         return [name for name in FAST if name in all_suites]
-    return sorted(name for name in all_suites if name in MULTIPLAYER or
-                  any(tag in name for tag in ('multiplayer', 'combat_authority', 'state_replication', 'mission_replication')))
+    if profile == 'single':
+        return sorted(name for name in all_suites if not is_multiplayer(name))
+    return sorted(name for name in all_suites if is_multiplayer(name))
+
+
+def parse_shard(spec: str) -> tuple[int, int]:
+    parts = spec.split('/')
+    if len(parts) != 2 or not parts[0].isdigit() or not parts[1].isdigit():
+        raise ValueError(f'Invalid --shard {spec!r}; expected INDEX/TOTAL (e.g. 1/3)')
+    index, total = int(parts[0]), int(parts[1])
+    if total < 1 or index < 1 or index > total:
+        raise ValueError(f'Invalid --shard {spec!r}; require 1 <= INDEX <= TOTAL')
+    return index, total
+
+
+def shard_suites(suites: list[str], index: int, total: int) -> list[str]:
+    if total < 1 or index < 1 or index > total:
+        raise ValueError(f'Invalid shard {index}/{total}')
+    # Strided round-robin keeps alphabetically adjacent _dedicated/_multiplayer pairs on separate shards.
+    return suites[index - 1 :: total]
+
+
+def parse_jobs(spec: str) -> int:
+    if spec == 'auto':
+        return max(1, min(4, os.cpu_count() or 1))
+    if not spec.isdigit() or int(spec) < 1:
+        raise ValueError(f'Invalid --jobs {spec!r}; expected positive integer or "auto"')
+    return int(spec)
+
+
+def run_suite(name: str, args: argparse.Namespace, base_env: dict[str, str], print_lock: threading.Lock) -> list[dict]:
+    phases = ['--write', '--read'] if name == 'test_keybinding_restart' else ['']
+    suite_records: list[dict] = []
+    with tempfile.TemporaryDirectory(prefix=f'tdc-test-{name}-') as suite_data:
+        suite_env = dict(base_env, XDG_DATA_HOME=suite_data, XDG_CONFIG_HOME=suite_data, XDG_CACHE_HOME=suite_data)
+        for phase in phases:
+            label = name + phase
+            command = [args.godot, '--headless', '--fixed-fps', '60', '--path', str(args.project),
+                       '--log-file', str(args.output / (label + '.engine.log')),
+                       '--script', 'res://tests/' + name + '.gd']
+            if phase:
+                command += ['--', phase]
+            result = execute(command, args.timeout, suite_env, args.output / (label + '.log'))
+            result['name'] = label
+            suite_records.append(result)
+            with print_lock:
+                print(('PASS ' if result['passed'] else 'FAIL ') + label, flush=True)
+                if not result['passed']:
+                    print(result['output'][-3000:], flush=True)
+            if not result['passed']:
+                break
+    return suite_records
 
 
 def write_reports(output: Path, records: list[dict], args: argparse.Namespace, version: str, excluded: list[str]):
     report = {'started_utc': args.started_utc, 'engine_version': version, 'required_engine': ENGINE_VERSION,
-              'project': str(args.project), 'profile': args.profile, 'skip_import': args.skip_import,
-              'graphical_uat': False, 'excluded_from_this_run': excluded,
+              'project': str(args.project), 'profile': args.profile, 'shard': args.shard, 'jobs': args.jobs_count,
+              'skip_import': args.skip_import, 'graphical_uat': False, 'excluded_from_this_run': excluded,
               'passed': bool(records) and all(item['passed'] for item in records),
               'results': [{key: value for key, value in item.items() if key != 'output'} for item in records]}
     (output / 'summary.json').write_text(json.dumps(report, indent=2) + '\n')
@@ -122,7 +178,9 @@ def write_reports(output: Path, records: list[dict], args: argparse.Namespace, v
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('suites', nargs='*', help='Explicit test names; default profile is full discovery')
-    parser.add_argument('--profile', choices=['fast', 'full', 'multiplayer'], default='full')
+    parser.add_argument('--profile', choices=['fast', 'full', 'multiplayer', 'single'], default='full')
+    parser.add_argument('--shard', default=None, help='Deterministic shard slice INDEX/TOTAL (1-based, e.g. 1/3)')
+    parser.add_argument('--jobs', default='1', help='Concurrent suite workers (positive integer or "auto", default 1)')
     parser.add_argument('--godot', default=os.environ.get('GODOT', 'godot'))
     parser.add_argument('--project', type=Path, default=ROOT / 'client')
     parser.add_argument('--timeout', type=float, default=180, help='Per test process timeout in seconds')
@@ -139,7 +197,11 @@ def main(argv: list[str] | None = None) -> int:
     if not (args.project / 'project.godot').is_file():
         parser.error('Project must contain project.godot')
     try:
+        args.jobs_count = parse_jobs(args.jobs)
         selected = select_suites(args.project, args.profile, args.suites)
+        if args.shard is not None:
+            shard_index, shard_total = parse_shard(args.shard)
+            selected = shard_suites(selected, shard_index, shard_total)
     except ValueError as exc:
         parser.error(str(exc))
     if not selected:
@@ -150,11 +212,12 @@ def main(argv: list[str] | None = None) -> int:
     args.output.mkdir(parents=True, exist_ok=True)
     records = []
     excluded = [name for name in inventory(args.project) if name not in selected]
+    print_lock = threading.Lock()
     with tempfile.TemporaryDirectory(prefix='tdc-tests-') as data:
         # Suites that shell out to repository tools must find the same engine this runner was given.
-        env = dict(os.environ, XDG_DATA_HOME=data, XDG_CONFIG_HOME=data, XDG_CACHE_HOME=data,
-                   GODOT=shutil.which(args.godot) or args.godot)
-        version_result = execute([args.godot, '--version'], 15, env, args.output / 'version.log')
+        base_env = dict(os.environ, XDG_DATA_HOME=data, XDG_CONFIG_HOME=data, XDG_CACHE_HOME=data,
+                        GODOT=shutil.which(args.godot) or args.godot)
+        version_result = execute([args.godot, '--version'], 15, base_env, args.output / 'version.log')
         version = version_result['output'].strip()
         if not version_result['passed'] or not re.match(r'^4\.4\.1(?:[.\s-]|$)', version):
             version_result.update(name='engine-version', passed=False)
@@ -166,27 +229,19 @@ def main(argv: list[str] | None = None) -> int:
                 # could exit first, leaving imports missing on a slow runner.
                 imported = execute([args.godot, '--headless', '--editor', '--import', '--path', str(args.project),
                                     '--log-file', str(args.output / 'import.engine.log')],
-                                   args.import_timeout, env, args.output / 'import.log')
+                                   args.import_timeout, base_env, args.output / 'import.log')
                 imported['name'] = 'project-import'
                 records.append(imported)
                 print(('PASS ' if imported['passed'] else 'FAIL ') + 'project-import', flush=True)
             if all(item['passed'] for item in records):
-                for name in selected:
-                    phases = ['--write', '--read'] if name == 'test_keybinding_restart' else ['']
-                    for phase in phases:
-                        label = name + phase
-                        command = [args.godot, '--headless', '--fixed-fps', '60', '--path', str(args.project),
-                                   '--log-file', str(args.output / (label + '.engine.log')),
-                                   '--script', 'res://tests/' + name + '.gd']
-                        if phase:
-                            command += ['--', phase]
-                        result = execute(command, args.timeout, env, args.output / (label + '.log'))
-                        result['name'] = label
-                        records.append(result)
-                        print(('PASS ' if result['passed'] else 'FAIL ') + label, flush=True)
-                        if not result['passed']:
-                            print(result['output'][-3000:], flush=True)
-                            break
+                if args.jobs_count == 1:
+                    for name in selected:
+                        records.extend(run_suite(name, args, base_env, print_lock))
+                else:
+                    with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs_count) as pool:
+                        futures = [pool.submit(run_suite, name, args, base_env, print_lock) for name in selected]
+                        for future in futures:
+                            records.extend(future.result())
     write_reports(args.output, records, args, version, excluded)
     return 0 if records and all(item['passed'] for item in records) else 1
 

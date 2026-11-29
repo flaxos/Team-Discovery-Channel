@@ -538,7 +538,7 @@ func dismount_turret() -> void:
 
 
 func _process_revive(delta: float) -> void:
-	if target_player_to_revive == null or not is_instance_valid(target_player_to_revive):
+	if target_player_to_revive == null or not is_instance_valid(target_player_to_revive) or not target_player_to_revive.is_inside_tree():
 		target_player_to_revive = null
 		current_state = State.COMBAT
 		return
@@ -1146,7 +1146,7 @@ func _pick_modular_anchor(target_sec: String, require_walk_min: float, max_strai
 	if level == null or not level.ready_for_navigation:
 		return {}
 	var room_id: StringName = StringName(target_sec.to_lower()) if not target_sec.is_empty() else &""
-	var threat := current_target_jaffa.global_position if is_instance_valid(current_target_jaffa) else Vector3.INF
+	var threat := current_target_jaffa.global_position if (is_instance_valid(current_target_jaffa) and current_target_jaffa.is_inside_tree()) else Vector3.INF
 	var candidates := LevelNavigator.room_tactical_anchors(level, room_id, threat)
 	var best := {}
 	var best_priority := 999

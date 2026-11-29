@@ -118,6 +118,7 @@ func _ready() -> void:
 	objectives.objective_changed.connect(_show_objective)
 	objectives.completed.connect(_on_objectives_completed)
 	_show_objective(objectives.index)
+	_show_hostiles()
 	alert.setup(definition, level, enemies)
 	alert.configure_difficulty(active_difficulty, active_modifiers)
 	alert.level_changed.connect(_on_alert_changed)
@@ -240,6 +241,7 @@ func _on_hostile_entered(node: Node) -> void:
 	var health := node.get_node_or_null("HealthComponent") as HealthComponent
 	if health != null:
 		health.died.connect(_show_hostiles)
+	_show_hostiles()
 	_show_hostiles.call_deferred()
 
 
