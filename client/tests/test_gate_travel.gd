@@ -110,12 +110,20 @@ func run() -> void:
 
 	# Trigger extraction through gate event horizon
 	sgc_gate._on_extraction_entered(op1)
-	await frames(5)
+	await frames(2)
 
-	# Verify op1 has moved from home to site
+	# Verify op1 has moved from home to site, wormhole transit animation plays, and gates stay properly active
 	assert(home.players_container.get_node_or_null("1") == null, "Operative despawned from SGC")
 	var op1_site := site.players_container.get_node_or_null("1") as PlayerController3D
 	assert(op1_site != null, "Operative spawned in offworld compound")
+	assert(site.hud.is_wormhole_transit_active and site.hud.wormhole_transit_alpha > 0.0,
+		"Wormhole transit animation must play on destination HUD")
+	assert(sgc_gate.current_state == StargateRing.GateState.ACTIVE and sgc_gate.direction == StargateRing.GateDirection.OUTBOUND,
+		"Outgoing SGC wormhole remains active for short linger after transit")
+	assert(site.stargate_mesh.current_state == StargateRing.GateState.ACTIVE and site.stargate_mesh.direction == StargateRing.GateDirection.INBOUND,
+		"Destination Stargate displays receiving inbound event horizon")
+	while op1_site.is_emerging_from_wormhole:
+		await frames(1)
 	assert(session.world_of(1) == site, "Session placement updated to site")
 	assert(site.hosts_peer(1) and not home.hosts_peer(1))
 

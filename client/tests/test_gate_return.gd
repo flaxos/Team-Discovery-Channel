@@ -122,19 +122,24 @@ func run() -> void:
 	await frames(5)
 	var op42_site := site.players_container.get_node_or_null("42") as PlayerController3D
 	assert(op42_site != null and site.squad_state() == Vector2i(2, 2))
+	for _wait_emerge: int in range(60):
+		if not op1_site.is_emerging_from_wormhole and not op42_site.is_emerging_from_wormhole:
+			break
+		await frames(1)
 
 	# --- 3. Verify site Stargate and DHD wiring; dialing home is denied before objectives complete (D-017)
 	assert(site.stargate_mesh != null, "Site StargateRing discovered inside Level")
 	assert(site.dialing_console != null, "Site DHD discovered inside Level")
 	assert(site.dialing_console.target_stargate == site.stargate_mesh, "Site DHD targets site Stargate")
-	assert(site.stargate_mesh.current_state == StargateRing.GateState.INACTIVE)
+	assert(site.stargate_mesh.current_state == StargateRing.GateState.ACTIVE and site.stargate_mesh.direction == StargateRing.GateDirection.INBOUND,
+		"Site Stargate holds receiving inbound horizon briefly after squad arrives")
 	site.stargate_mesh.kawoosh_duration_s = 0.08
 
 	op1_site.global_position = site.dialing_console.global_position + Vector3(0, 0, 1.0)
 	site.dialing_console.start_dialing(op1_site)
 	assert(site.dialing_console.current_phase == DHDDialer.DialPhase.INACTIVE, "Cannot dial home before objectives complete")
 	assert(site.dialing_console.denial_reason == "COMPLETE OBJECTIVES BEFORE DIALING HOME")
-	assert(site.stargate_mesh.current_state == StargateRing.GateState.INACTIVE)
+	assert(site.stargate_mesh.direction == StargateRing.GateDirection.INBOUND)
 
 	# Direct travel attempt back to home before objectives complete must also be ignored
 	session.travel_player(op1_site, site)
@@ -187,10 +192,21 @@ func run() -> void:
 
 	# --- 5. First operative returns home to SGC ramp; second remains offworld -> mission continues
 	site.stargate_mesh._on_extraction_entered(op1_site)
-	await frames(5)
+	await frames(2)
 	assert(site.players_container.get_node_or_null("1") == null, "Host despawned from site")
 	var op1_home := home.players_container.get_node_or_null("1") as PlayerController3D
 	assert(op1_home != null, "Host respawned in SGC")
+	assert(home.hud.is_wormhole_transit_active, "Return transit triggers SGC wormhole transit animation")
+	assert(op1_home.is_emerging_from_wormhole, "Returning operative emerges through SGC event horizon")
+	assert(site.stargate_mesh.current_state == StargateRing.GateState.ACTIVE,
+		"Outgoing offworld wormhole lingers active briefly after transit")
+	assert(home.stargate_mesh.current_state == StargateRing.GateState.ACTIVE and home.stargate_mesh.direction == StargateRing.GateDirection.INBOUND,
+		"SGC gate displays receiving one-way inbound event horizon on return")
+	for _emerge_wait: int in range(60):
+		if not op1_home.is_emerging_from_wormhole:
+			break
+		await frames(1)
+	assert(not op1_home.is_emerging_from_wormhole, "Operative completed emergence onto SGC ramp")
 	assert(op1_home.global_position.y > 1.8 and absf(op1_home.global_position.z - (-9.5)) < 0.5,
 		"Returning operative arrives on SGC Stargate platform, not Armory: " + str(op1_home.global_position))
 	assert(op1_home.global_position.distance_to(sgc_gate.global_position) > 4.0,

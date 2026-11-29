@@ -401,6 +401,9 @@ func apply_state(player: PlayerController3D, state: Dictionary) -> void:
 	player.is_carrying_patch_rom = state.get("is_carrying_patch_rom", false)
 
 
+const TRANSIT_EMERGE_DURATION_S: float = 0.42
+const TRANSIT_ANIMATION_DURATION_S: float = 0.95
+
 ## Moves one operative from its current world to the destination world.
 func travel_player(player: PlayerController3D, from_world: Node = null) -> void:
 	if result >= 0 or not multiplayer.is_server() or player == null or worlds.size() < 2:
@@ -415,6 +418,12 @@ func travel_player(player: PlayerController3D, from_world: Node = null) -> void:
 		var site_objectives: Variant = from_world.get(&"objectives")
 		if site_objectives != null and not bool(site_objectives.call(&"is_complete")):
 			return
+	var to_gate: StargateRing = to_world.get(&"stargate_mesh") as StargateRing
+	if to_gate != null and to_gate.is_iris_closed:
+		var from_gate_check: StargateRing = from_world.get(&"stargate_mesh") as StargateRing
+		if from_gate_check != null:
+			from_gate_check.travel_blocked.emit(player, "DESTINATION IRIS CLOSED — TRANSIT BLOCKED")
+		return
 	if _traveling.has(peer_id):
 		return
 	var net: Node = get_node_or_null("/root/NetworkManager")
@@ -439,6 +448,13 @@ func travel_player(player: PlayerController3D, from_world: Node = null) -> void:
 	players_container.remove_child(player)
 	player.queue_free()
 
+	# Keep outgoing wormhole active for a short linger after transit and open destination receiving horizon.
+	var from_gate: StargateRing = from_world.get(&"stargate_mesh") as StargateRing
+	if from_gate != null and from_gate.current_state == StargateRing.GateState.ACTIVE:
+		from_gate.schedule_post_transit_close()
+	if to_gate != null:
+		to_gate.open_inbound_transit_horizon()
+
 	# Record new world placement and travel history
 	place(peer_id, to_world)
 	if to_world != home():
@@ -446,30 +462,37 @@ func travel_player(player: PlayerController3D, from_world: Node = null) -> void:
 	elif from_world != home():
 		returned_home[peer_id] = true
 
-	# Spawn in to_world at its arrival point
-	var spawn_pos: Vector3
+	# Compute destination landing spot and event-horizon emergence point
+	var landing_pos: Vector3
 	if to_world == home() and to_world.has_method(&"return_spawn_position"):
-		spawn_pos = to_world.call(&"return_spawn_position", peer_id)
+		landing_pos = to_world.call(&"return_spawn_position", peer_id)
 	else:
 		var spawns_container: Node3D = to_world.get("spawns_container") as Node3D
 		var spawn_points: Array[Node] = spawns_container.get_children() if spawns_container != null else []
-		spawn_pos = (spawn_points[0] as Node3D).global_position if not spawn_points.is_empty() else (to_world as Node3D).global_position
-	to_world.call(&"_spawn_player", peer_id, state.get("class_id", SGCNetworkManager.CLASS_SG3_HEAVY), spawn_pos)
+		landing_pos = (spawn_points[0] as Node3D).global_position if not spawn_points.is_empty() else (to_world as Node3D).global_position
+	var horizon_pos: Vector3 = to_gate.horizon_exit_position(peer_id, landing_pos.y) if to_gate != null else landing_pos
+	to_world.call(&"_spawn_player", peer_id, state.get("class_id", SGCNetworkManager.CLASS_SG3_HEAVY), horizon_pos)
 
 	var target_players: Node3D = to_world.get("players_container") as Node3D
 	if target_players != null:
 		var new_player := target_players.get_node_or_null(str(peer_id)) as PlayerController3D
 		if new_player != null:
 			apply_state(new_player, state)
-			if to_world == home():
+			if to_gate != null:
+				new_player.rotation.y = to_gate.horizon_exit_yaw()
+			elif to_world == home():
 				new_player.rotation.y = PI
+			if horizon_pos.distance_to(landing_pos) > 0.15:
+				new_player.begin_wormhole_emerge(horizon_pos, landing_pos, TRANSIT_EMERGE_DURATION_S)
 
-	# Synchronize presentation switch to the travelling client
+	# Synchronize presentation switch & wormhole transit animation + emerge to the travelling client
 	if multiplayer.has_multiplayer_peer() and multiplayer.get_peers().has(peer_id):
 		sync_presentation_change.rpc_id(peer_id, worlds.find(to_world))
+		sync_wormhole_transit.rpc_id(peer_id, worlds.find(to_world), TRANSIT_ANIMATION_DURATION_S, peer_id, horizon_pos, landing_pos, TRANSIT_EMERGE_DURATION_S)
 	var local_id: int = multiplayer.get_unique_id() if multiplayer.has_multiplayer_peer() else 1
 	if peer_id == local_id:
 		present(to_world)
+		_play_transit_hud(to_world, TRANSIT_ANIMATION_DURATION_S)
 
 	player_traveled.emit(peer_id, from_world, to_world)
 	evaluate_outcome()
@@ -479,6 +502,26 @@ func travel_player(player: PlayerController3D, from_world: Node = null) -> void:
 func sync_presentation_change(world_index: int) -> void:
 	if world_index >= 0 and world_index < worlds.size():
 		present(worlds[world_index])
+
+
+@rpc("authority", "call_remote", "reliable")
+func sync_wormhole_transit(world_index: int, duration_s: float, peer_id: int = 0, horizon_pos: Vector3 = Vector3.ZERO, landing_pos: Vector3 = Vector3.ZERO, emerge_duration_s: float = 0.0) -> void:
+	if world_index >= 0 and world_index < worlds.size():
+		var target_world: Node = worlds[world_index]
+		present(target_world)
+		_play_transit_hud(target_world, duration_s)
+		if peer_id > 0 and emerge_duration_s > 0.0 and horizon_pos.distance_to(landing_pos) > 0.15:
+			var pc_container: Node = target_world.get("players_container") as Node
+			if pc_container != null:
+				var pc := pc_container.get_node_or_null(str(peer_id)) as PlayerController3D
+				if pc != null:
+					pc.begin_wormhole_emerge(horizon_pos, landing_pos, emerge_duration_s)
+
+
+func _play_transit_hud(world: Node, duration_s: float) -> void:
+	var world_hud: Variant = world.get(&"hud") if world != null else null
+	if world_hud != null and world_hud.has_method(&"play_wormhole_transit"):
+		world_hud.call(&"play_wormhole_transit", duration_s)
 
 
 func abort_mission() -> void:

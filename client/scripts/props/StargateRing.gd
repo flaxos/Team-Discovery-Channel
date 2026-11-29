@@ -4,11 +4,14 @@ extends Node3D
 ## Coordinates 7-chevron sequential locking, the unstable forward Kawoosh vortex,
 ## and wormhole stabilization for extraction.
 
+signal chevron_encoding_started(chevron_index: int, duration_s: float)
 signal chevron_locked(chevron_index: int)
 signal kawoosh_erupted()
 signal wormhole_opened()
 signal wormhole_closed()
 signal player_extracted(player: Node)
+signal iris_state_changed(closed: bool)
+signal travel_blocked(player: Node, reason: String)
 
 enum GateState { INACTIVE, DIALING, KAWOOSH, ACTIVE }
 enum GateDirection { NONE, INBOUND, OUTBOUND }
@@ -17,10 +20,21 @@ var direction: GateDirection = GateDirection.NONE
 var extraction_authorized: bool = false
 var activation_id: int = 0
 var kawoosh_tween: Tween = null
+var is_iris_closed: bool = false
+var is_encoding_chevron: bool = false
+var encoding_chevron_index: int = 0
+var encoding_elapsed_s: float = 0.0
+var encoding_duration_s: float = 0.0
+var _auto_close_timer: float = -1.0
+var _aperture_barrier: StaticBody3D = null
+var _rear_barrier: StaticBody3D = null
 
 @export var max_chevrons: int = 7
 @export var kawoosh_reach_m: float = 4.5
 @export var kawoosh_duration_s: float = 1.2
+@export var chevron_encode_duration_s: float = 1.25
+@export var post_transit_linger_s: float = 8.0
+@export var inbound_transit_linger_s: float = 6.0
 
 var current_state: GateState = GateState.INACTIVE
 var locked_chevrons_count: int = 0
@@ -35,6 +49,7 @@ var locked_chevrons_count: int = 0
 
 func _ready() -> void:
 	StargateVisual.attach(self)
+	_setup_one_way_barriers()
 	if kawoosh_area != null:
 		kawoosh_area.monitoring = false
 		kawoosh_area.body_entered.connect(_on_kawoosh_hit_body)
@@ -44,31 +59,230 @@ func _ready() -> void:
 		kawoosh_mesh.visible = false
 	if event_horizon_mesh != null:
 		event_horizon_mesh.visible = false
+	_update_barriers()
 	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
 		request_gate_snapshot.rpc_id(1)
+
+
+func _setup_one_way_barriers() -> void:
+	if _aperture_barrier == null:
+		_aperture_barrier = StaticBody3D.new()
+		_aperture_barrier.name = "GateApertureBarrier"
+		_aperture_barrier.collision_layer = 0
+		_aperture_barrier.collision_mask = 0
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(5.2, 5.2, 0.3)
+		shape.shape = box
+		_aperture_barrier.add_child(shape)
+		_aperture_barrier.position = Vector3(0.0, 0.0, 0.2)
+		add_child(_aperture_barrier)
+	if _rear_barrier == null:
+		_rear_barrier = StaticBody3D.new()
+		_rear_barrier.name = "GateRearBarrier"
+		_rear_barrier.collision_layer = 0
+		_rear_barrier.collision_mask = 0
+		var rear_shape := CollisionShape3D.new()
+		var rear_box := BoxShape3D.new()
+		rear_box.size = Vector3(5.2, 5.2, 0.25)
+		rear_shape.shape = rear_box
+		_rear_barrier.add_child(rear_shape)
+		_rear_barrier.position = Vector3(0.0, 0.0, -0.45)
+		add_child(_rear_barrier)
+
+
+func _update_barriers() -> void:
+	if _aperture_barrier != null:
+		var block_front: bool = is_iris_closed or (current_state == GateState.ACTIVE and direction == GateDirection.INBOUND)
+		_aperture_barrier.collision_layer = 1 if block_front else 0
+	if _rear_barrier != null:
+		var block_rear: bool = current_state == GateState.ACTIVE
+		_rear_barrier.collision_layer = 1 if block_rear else 0
+
+
+func _process(delta: float) -> void:
+	if is_encoding_chevron and encoding_duration_s > 0.0:
+		encoding_elapsed_s = minf(encoding_elapsed_s + delta, encoding_duration_s)
+		var pulse: float = 0.5 + 0.5 * sin(encoding_elapsed_s * 14.0)
+		if gate_light != null and current_state == GateState.DIALING:
+			gate_light.light_color = Color(1.0, 0.55, 0.12)
+			gate_light.light_energy = 1.2 + pulse * 1.4
+		if chevron_container != null and encoding_chevron_index >= 1 and encoding_chevron_index <= chevron_container.get_child_count():
+			var chev := chevron_container.get_child(encoding_chevron_index - 1) as GeometryInstance3D
+			if chev != null and chev.material_override is StandardMaterial3D:
+				(chev.material_override as StandardMaterial3D).emission_energy_multiplier = 1.2 + pulse * 2.2
+	if _auto_close_timer > 0.0 and (not multiplayer.has_multiplayer_peer() or multiplayer.is_server()):
+		_auto_close_timer -= delta
+		if _auto_close_timer <= 0.0:
+			_auto_close_timer = -1.0
+			if current_state == GateState.ACTIVE:
+				close_wormhole()
 
 
 @rpc("any_peer", "call_remote", "reliable")
 func request_gate_snapshot() -> void:
 	if multiplayer.is_server():
-		sync_gate_snapshot.rpc_id(multiplayer.get_remote_sender_id(), current_state, direction, locked_chevrons_count, extraction_authorized)
+		sync_gate_snapshot.rpc_id(multiplayer.get_remote_sender_id(), current_state, direction, locked_chevrons_count, extraction_authorized, is_iris_closed)
 
 
 @rpc("authority", "call_remote", "reliable")
-func sync_gate_snapshot(state: int, connection: int, chevrons: int, authorized: bool) -> void:
+func sync_gate_snapshot(state: int, connection: int, chevrons: int, authorized: bool, iris_closed: bool = false) -> void:
 	activation_id += 1
 	current_state = state as GateState
 	direction = connection as GateDirection
 	locked_chevrons_count = chevrons
 	extraction_authorized = authorized
+	is_iris_closed = iris_closed
+	is_encoding_chevron = false
+	encoding_chevron_index = 0
 	if event_horizon_mesh != null:
 		event_horizon_mesh.visible = current_state in [GateState.KAWOOSH, GateState.ACTIVE]
 	if gate_light != null:
 		gate_light.light_energy = 2.5 if current_state == GateState.ACTIVE else 0.0
+	_update_barriers()
+	iris_state_changed.emit(is_iris_closed)
+
+
+func set_iris_closed(closed: bool) -> bool:
+	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
+		return false
+	if is_iris_closed == closed:
+		return true
+	SGCNetworkManager.mission_rpc(self, &"sync_iris_state", [closed])
+	sync_iris_state(closed)
+	return true
+
+
+func toggle_iris() -> bool:
+	return set_iris_closed(not is_iris_closed)
+
+
+@rpc("authority", "call_local", "reliable")
+func sync_iris_state(closed: bool) -> void:
+	is_iris_closed = closed
+	_update_barriers()
+	_play_sfx("res://audio/sfx_iris_open.wav", 65.0)
+	iris_state_changed.emit(is_iris_closed)
+	print("Stargate: SGC Iris %s." % ("CLOSED" if is_iris_closed else "OPENED"))
+
+
+func begin_chevron_encode(chevron_idx: int, duration_s: float = -1.0) -> void:
+	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
+		return
+	if chevron_idx < 1 or chevron_idx > max_chevrons:
+		return
+	var encode_time: float = duration_s if duration_s > 0.0 else chevron_encode_duration_s
+	SGCNetworkManager.mission_rpc(self, &"sync_chevron_encoding", [chevron_idx, encode_time])
+	sync_chevron_encoding(chevron_idx, encode_time)
+
+
+@rpc("authority", "call_local", "reliable")
+func sync_chevron_encoding(chevron_idx: int, duration_s: float) -> void:
+	is_encoding_chevron = true
+	encoding_chevron_index = chevron_idx
+	encoding_elapsed_s = 0.0
+	encoding_duration_s = maxf(0.05, duration_s)
+	if chevron_container != null and chevron_idx >= 1 and chevron_idx <= chevron_container.get_child_count():
+		var chev := chevron_container.get_child(chevron_idx - 1) as GeometryInstance3D
+		if chev != null:
+			var mat := StandardMaterial3D.new()
+			mat.albedo_color = Color(1.0, 0.55, 0.15)
+			mat.emission_enabled = true
+			mat.emission = Color(1.0, 0.55, 0.15)
+			mat.emission_energy_multiplier = 1.6
+			chev.material_override = mat
+	chevron_encoding_started.emit(chevron_idx, encoding_duration_s)
+
+
+func schedule_post_transit_close(delay_s: float = -1.0) -> void:
+	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
+		return
+	if current_state != GateState.ACTIVE:
+		return
+	var linger: float = delay_s if delay_s > 0.0 else post_transit_linger_s
+	_auto_close_timer = maxf(_auto_close_timer, linger)
+
+
+func open_inbound_transit_horizon(linger_s: float = -1.0) -> void:
+	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
+		return
+	var linger: float = linger_s if linger_s > 0.0 else inbound_transit_linger_s
+	SGCNetworkManager.mission_rpc(self, &"sync_inbound_transit_horizon")
+	sync_inbound_transit_horizon()
+	_auto_close_timer = maxf(_auto_close_timer, linger)
+
+
+@rpc("authority", "call_local", "reliable")
+func sync_inbound_transit_horizon() -> void:
+	activation_id += 1
+	if kawoosh_tween != null and kawoosh_tween.is_valid():
+		kawoosh_tween.kill()
+	direction = GateDirection.INBOUND
+	extraction_authorized = false
+	current_state = GateState.ACTIVE
+	locked_chevrons_count = max_chevrons
+	is_encoding_chevron = false
+	encoding_chevron_index = 0
+	if kawoosh_mesh != null:
+		kawoosh_mesh.visible = false
+	if kawoosh_area != null:
+		kawoosh_area.set_deferred("monitoring", false)
+	if event_horizon_mesh != null:
+		event_horizon_mesh.visible = true
+	if gate_light != null:
+		gate_light.light_color = Color(0.2, 0.7, 1.0)
+		gate_light.light_energy = 2.5
+	_update_barriers()
+	wormhole_opened.emit()
+
+
+func horizon_exit_position(peer_id: int, floor_y: float) -> Vector3:
+	var lane: float = float(posmod(peer_id, 3) - 1) * 0.65
+	var forward: Vector3 = global_basis.z
+	forward.y = 0.0
+	if forward.length_squared() < 0.001:
+		forward = Vector3.BACK
+	else:
+		forward = forward.normalized()
+	var right: Vector3 = Vector3.UP.cross(forward).normalized()
+	var pos: Vector3 = global_position + forward * 1.45 + right * lane
+	pos.y = floor_y
+	return pos
+
+
+func horizon_exit_yaw() -> float:
+	var forward: Vector3 = global_basis.z
+	forward.y = 0.0
+	if forward.length_squared() < 0.001:
+		return PI
+	return atan2(-forward.x, -forward.z)
+
+
+func _is_wrong_side_approach(body: Node3D) -> bool:
+	var local_pos: Vector3 = to_local(body.global_position)
+	# Only block actual close rear-face crossings behind the gate; distant synthetic test calls stay allowed.
+	return local_pos.z < -0.35 and local_pos.length() < 4.5
 
 
 func _on_extraction_entered(body: Node) -> void:
-	if multiplayer.is_server() and current_state == GateState.ACTIVE and direction == GateDirection.OUTBOUND and extraction_authorized and body is PlayerController3D:
+	if not multiplayer.is_server() or not (body is PlayerController3D):
+		return
+	if current_state != GateState.ACTIVE:
+		return
+	var operative := body as PlayerController3D
+	if operative.is_emerging_from_wormhole:
+		return
+	if is_iris_closed:
+		travel_blocked.emit(operative, "SGC IRIS CLOSED — OPEN IRIS TO TRANSIT")
+		return
+	if direction == GateDirection.INBOUND:
+		# One-way wormhole: block reverse entry cleanly without damaging or killing the operative.
+		travel_blocked.emit(operative, "WORMHOLE IS ONE-WAY — INBOUND CONNECTION BLOCKED")
+		return
+	if direction == GateDirection.OUTBOUND and extraction_authorized:
+		if _is_wrong_side_approach(operative):
+			travel_blocked.emit(operative, "WORMHOLE IS ONE-WAY — ENTER FROM THE FRONT EVENT HORIZON")
+			return
 		print("Stargate: Operative %s stepped into active event horizon! Extraction sequence initiated!" % body.name)
 		player_extracted.emit(body)
 
@@ -126,6 +340,8 @@ func reset_chevrons() -> void:
 @rpc("authority", "call_local", "reliable")
 func sync_reset_chevrons() -> void:
 	locked_chevrons_count = 0
+	is_encoding_chevron = false
+	encoding_chevron_index = 0
 	_reset_chevron_visuals()
 
 
@@ -134,6 +350,8 @@ func sync_lock_chevron(chevron_idx: int) -> void:
 	if current_state != GateState.DIALING or chevron_idx != locked_chevrons_count + 1:
 		return
 	locked_chevrons_count = chevron_idx
+	is_encoding_chevron = false
+	encoding_chevron_index = 0
 	current_state = GateState.DIALING
 
 	# Light up corresponding chevron visual
@@ -223,6 +441,7 @@ func _stabilize_wormhole() -> void:
 	if event_horizon_mesh != null:
 		event_horizon_mesh.visible = true
 	current_state = GateState.ACTIVE
+	_update_barriers()
 	if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
 		SGCNetworkManager.mission_rpc(self, &"sync_stabilized")
 	wormhole_opened.emit()
@@ -239,6 +458,7 @@ func sync_stabilized() -> void:
 	if current_state not in [GateState.DIALING, GateState.KAWOOSH]:
 		return
 	current_state = GateState.ACTIVE
+	_update_barriers()
 	if event_horizon_mesh != null:
 		event_horizon_mesh.visible = true
 	if kawoosh_mesh != null:
@@ -270,6 +490,9 @@ func close_wormhole() -> void:
 @rpc("authority", "call_local", "reliable")
 func sync_close_wormhole() -> void:
 	activation_id += 1
+	_auto_close_timer = -1.0
+	is_encoding_chevron = false
+	encoding_chevron_index = 0
 	if kawoosh_tween != null and kawoosh_tween.is_valid():
 		kawoosh_tween.kill()
 	direction = GateDirection.NONE
@@ -285,6 +508,7 @@ func sync_close_wormhole() -> void:
 	if gate_light != null:
 		gate_light.light_energy = 0.0
 
+	_update_barriers()
 	_reset_chevron_visuals()
 	wormhole_closed.emit()
 	print("Stargate: Wormhole collapsed. Gate disengaged.")

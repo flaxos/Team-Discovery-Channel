@@ -40,10 +40,21 @@ func _ready() -> void:
 		target_stargate = get_node(stargate_path) as StargateRing
 	if target_stargate == null:
 		target_stargate = MissionWorld.find(self, "Stargate") as StargateRing
+	if target_stargate != null and not target_stargate.wormhole_closed.is_connected(_on_stargate_closed):
+		target_stargate.wormhole_closed.connect(_on_stargate_closed)
 
 	if interact_area != null:
 		interact_area.body_entered.connect(_on_body_entered)
 		interact_area.body_exited.connect(_on_body_exited)
+
+
+func _on_stargate_closed() -> void:
+	if current_phase == DialPhase.COMPLETE:
+		current_phase = DialPhase.INACTIVE
+		current_chevron_index = 0
+		gdo_index = 0
+		active_dialer = null
+		phase_changed.emit(current_phase)
 
 
 func _physics_process(_delta: float) -> void:

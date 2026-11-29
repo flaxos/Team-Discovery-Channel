@@ -428,6 +428,8 @@ func _on_objectives_completed() -> void:
 func _open_return_gate() -> void:
 	if stargate_mesh == null or not multiplayer.is_server():
 		return
+	if stargate_mesh.current_state == StargateRing.GateState.ACTIVE and stargate_mesh.direction == StargateRing.GateDirection.INBOUND:
+		stargate_mesh.close_wormhole()
 	if stargate_mesh.current_state == StargateRing.GateState.INACTIVE:
 		stargate_mesh.reserve_connection(false)
 	if stargate_mesh.current_state == StargateRing.GateState.DIALING:

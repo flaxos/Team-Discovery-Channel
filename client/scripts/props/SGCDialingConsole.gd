@@ -9,13 +9,19 @@ signal buffer_lockout_triggered()
 signal buffer_restored()
 signal patch_upload_progress(progress: float)
 signal patch_upload_completed()
+signal chevron_encoding_changed(encoding: bool, chevron_index: int, progress: float)
 
 @export var is_buffer_corrupted: bool = false
 @export var upload_time_required: float = 10.0
+## Slower per-chevron engagement cadence as the SGC dialing computer sequences and locks each glyph.
+@export var chevron_encode_duration_s: float = 1.25
 
 var current_upload_time: float = 0.0
 var is_uploading_patch: bool = false
 var uploader_player: PlayerController3D = null
+var is_encoding_chevron: bool = false
+var encoding_chevron_index: int = 0
+var encoding_elapsed_s: float = 0.0
 
 @onready var status_readout := get_node_or_null("CRTScreenCenter/StatusReadout") as Label3D
 @onready var status_light: OmniLight3D = get_node_or_null("StatusLight")
@@ -139,6 +145,15 @@ func complete_patch_upload() -> void:
 
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
+	if is_encoding_chevron:
+		encoding_elapsed_s = minf(encoding_elapsed_s + delta, maxf(0.01, chevron_encode_duration_s))
+		var encode_prog: float = clampf(encoding_elapsed_s / maxf(0.01, chevron_encode_duration_s), 0.0, 1.0)
+		chevron_encoding_changed.emit(true, encoding_chevron_index, encode_prog)
+		if multiplayer.is_server():
+			if current_phase != DialPhase.CHEVRONS or not is_instance_valid(active_dialer):
+				_clear_chevron_encoding()
+			elif encoding_elapsed_s >= chevron_encode_duration_s:
+				_complete_encoded_chevron()
 	if not multiplayer.is_server() or not is_uploading_patch:
 		return
 	if not is_instance_valid(uploader_player):
@@ -154,6 +169,137 @@ func _physics_process(delta: float) -> void:
 	# Host controller drives its own channel; remote channels advance on the server.
 	if not uploader_player.is_local_authority:
 		update_upload(delta)
+
+
+## Paced SGC dialing input used by live player controls: each chevron takes chevron_encode_duration_s
+## to sequence and lock before accepting the next glyph.
+func input_glyph_paced(direction: String) -> bool:
+	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
+		request_input_glyph_paced.rpc_id(1, direction)
+		return false
+	var accepted: bool = _apply_glyph_paced(direction)
+	_broadcast_state()
+	return accepted
+
+
+@rpc("any_peer", "call_local", "reliable")
+func request_input_glyph_paced(direction: String) -> void:
+	if not multiplayer.is_server() or not is_instance_valid(active_dialer):
+		return
+	var sender: int = multiplayer.get_remote_sender_id()
+	if sender != 0 and active_dialer.get_multiplayer_authority() != sender:
+		return
+	_apply_glyph_paced(direction)
+	_broadcast_state()
+
+
+func _apply_glyph_paced(direction: String) -> bool:
+	if current_phase == DialPhase.CHEVRONS:
+		if is_encoding_chevron:
+			return false
+		if current_chevron_index >= chevron_sequence.size():
+			return false
+		var expected := chevron_sequence[current_chevron_index]
+		if direction == expected:
+			if chevron_encode_duration_s <= 0.0:
+				return _apply_glyph(direction)
+			is_encoding_chevron = true
+			encoding_chevron_index = current_chevron_index + 1
+			encoding_elapsed_s = 0.0
+			if target_stargate != null:
+				target_stargate.begin_chevron_encode(encoding_chevron_index, chevron_encode_duration_s)
+			_broadcast_chevron_encoding(true, encoding_chevron_index, 0.0)
+			_update_screen_visuals()
+			chevron_encoding_changed.emit(true, encoding_chevron_index, 0.0)
+			print("SGCDialingConsole: Encoding Chevron %d/%d (%.2fs)..." % [encoding_chevron_index, TOTAL_CHEVRONS, chevron_encode_duration_s])
+			return true
+		_clear_chevron_encoding()
+		return _apply_glyph(direction)
+	return _apply_glyph(direction)
+
+
+func _complete_encoded_chevron() -> void:
+	var target_idx: int = encoding_chevron_index
+	is_encoding_chevron = false
+	encoding_chevron_index = 0
+	encoding_elapsed_s = 0.0
+	_broadcast_chevron_encoding(false, 0, 1.0)
+	chevron_encoding_changed.emit(false, target_idx, 1.0)
+	if current_phase != DialPhase.CHEVRONS or current_chevron_index >= chevron_sequence.size():
+		_update_screen_visuals()
+		return
+	_apply_glyph(chevron_sequence[current_chevron_index])
+	_broadcast_state()
+	_update_screen_visuals()
+
+
+func _clear_chevron_encoding() -> void:
+	if not is_encoding_chevron:
+		return
+	is_encoding_chevron = false
+	encoding_chevron_index = 0
+	encoding_elapsed_s = 0.0
+	_broadcast_chevron_encoding(false, 0, 0.0)
+	chevron_encoding_changed.emit(false, 0, 0.0)
+	_update_screen_visuals()
+
+
+func _broadcast_chevron_encoding(encoding: bool, chevron_idx: int, elapsed: float) -> void:
+	if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
+		sync_chevron_encode_state.rpc(encoding, chevron_idx, elapsed, chevron_encode_duration_s)
+
+
+@rpc("authority", "call_remote", "reliable")
+func sync_chevron_encode_state(encoding: bool, chevron_idx: int, elapsed: float, duration_s: float) -> void:
+	is_encoding_chevron = encoding
+	encoding_chevron_index = chevron_idx
+	encoding_elapsed_s = elapsed
+	if duration_s > 0.0:
+		chevron_encode_duration_s = duration_s
+	var prog: float = clampf(elapsed / maxf(0.01, chevron_encode_duration_s), 0.0, 1.0) if encoding else 0.0
+	chevron_encoding_changed.emit(encoding, chevron_idx, prog)
+	_update_screen_visuals()
+
+
+func cancel_dialing() -> void:
+	_clear_chevron_encoding()
+	super.cancel_dialing()
+
+
+## Non-defense SGC iris manual control (UAT, travel, campaign).
+func can_toggle_manual_iris() -> bool:
+	if target_stargate == null:
+		return false
+	var manager: Node = _wave_manager()
+	return manager == null or not bool(manager.get(&"hostile_gate_activation_enabled"))
+
+
+func request_toggle_iris(player: PlayerController3D) -> bool:
+	if player == null or not can_toggle_manual_iris():
+		return false
+	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
+		server_toggle_iris.rpc_id(1, _player_path(player))
+		return true
+	return _execute_toggle_iris(player)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func server_toggle_iris(player_path: NodePath) -> void:
+	if not multiplayer.is_server():
+		return
+	var player: PlayerController3D = _request_player(player_path)
+	if player != null:
+		_execute_toggle_iris(player)
+
+
+func _execute_toggle_iris(player: PlayerController3D) -> bool:
+	if not can_toggle_manual_iris() or target_stargate == null:
+		return false
+	if player.global_position.distance_to(global_position) > 6.5:
+		return false
+	var ok: bool = target_stargate.toggle_iris()
+	_update_screen_visuals()
+	return ok
 
 
 func _broadcast_upload() -> void:
@@ -190,9 +336,14 @@ func _update_screen_visuals() -> void:
 		status_light.light_color = Color(0.2, 0.6, 1.0)
 		status_light.light_energy = 4.0
 	elif current_phase == DialPhase.CHEVRONS:
-		message = "CHEVRONS %d/%d" % [current_chevron_index, TOTAL_CHEVRONS]
-		status_light.light_color = Color(1.0, 0.6, 0.1)
-		status_light.light_energy = 3.0
+		if is_encoding_chevron:
+			message = "ENCODING %d/%d" % [encoding_chevron_index, TOTAL_CHEVRONS]
+			status_light.light_color = Color(1.0, 0.72, 0.15)
+			status_light.light_energy = 3.6
+		else:
+			message = "CHEVRONS %d/%d" % [current_chevron_index, TOTAL_CHEVRONS]
+			status_light.light_color = Color(1.0, 0.6, 0.1)
+			status_light.light_energy = 3.0
 	elif current_phase == DialPhase.GDO_AUTH:
 		message = "GDO %d/%d" % [gdo_index, GDO_CODE_LENGTH]
 		status_light.light_color = Color(0.2, 0.65, 1.0)

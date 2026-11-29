@@ -9,6 +9,12 @@ extends Node3D
 func _ready() -> void:
 	# The gate attaches AP-1g in its own _ready, after this child enters.
 	_update_rim.call_deferred()
+	if gate != null and not gate.iris_state_changed.is_connected(_on_iris_state_changed):
+		gate.iris_state_changed.connect(_on_iris_state_changed)
+	_update_iris()
+
+
+func _on_iris_state_changed(_closed: bool) -> void:
 	_update_iris()
 
 
@@ -27,7 +33,11 @@ func _process(_delta: float) -> void:
 func _update_iris() -> void:
 	if iris == null:
 		return
-	iris.visible = servo != null and gate != null \
-		and servo.is_repaired \
-		and gate.direction == StargateRing.GateDirection.INBOUND \
+	var defense_secured: bool = (
+		servo != null
+		and gate != null
+		and servo.is_repaired
+		and gate.direction == StargateRing.GateDirection.INBOUND
 		and gate.current_state == StargateRing.GateState.ACTIVE
+	)
+	iris.visible = gate != null and (gate.is_iris_closed or defense_secured)

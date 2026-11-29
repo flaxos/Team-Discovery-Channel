@@ -597,6 +597,9 @@ func _run_client_travel() -> void:
 	var me := site.players_container.get_node(str(net.local_peer_id)) as PlayerController3D
 	me.health_component.current_health = 1000000.0
 	var arrival: Vector3 = site.outdoor.marker_position(&"gate_arrival")
+	var emerge_deadline: int = Time.get_ticks_msec() + 5000
+	while (me.is_emerging_from_wormhole or me.global_position.distance_to(arrival) >= 3.0) and Time.get_ticks_msec() < emerge_deadline:
+		await frames(1)
 	assert(me.global_position.distance_to(arrival) < 3.0)
 	mark("travel_client_offworld")
 

@@ -142,6 +142,73 @@ func run_test() -> void:
 	waves.end_mission()
 	await frames(180)
 	assert(not gate.event_horizon_mesh.visible and world.get_node("Enemies").get_child_count() == before, "Mission end cancels pending sequence and all future spawning")
+
+	# Phase 2 polish: slower SGC chevron encoding, non-defense SGC iris control, and one-way non-lethal blocking.
+	world.mission_result = -1
+	waves.mission_ended = false
+	waves.outbound_reserved = false
+	waves.is_wave_active = false
+	waves.hostile_gate_activation_enabled = false
+	var iris_console := world.get_node("Level28Complex/ControlRoomMezzanine/DialingConsole3") as SGCIrisConsole
+	assert(iris_console != null and iris_console.can_operate_iris(), "Non-defense modes expose SGC Control Room iris control")
+	player.global_position = iris_console.global_position + Vector3(0.0, 0.0, 1.0)
+	assert(iris_console.interact(player), "Operative can close SGC iris in non-defense mode")
+	await process_frame
+	assert(gate.is_iris_closed and iris.visible, "Manual SGC iris close renders IrisFace")
+	assert(gate._aperture_barrier.collision_layer == 1, "Closed SGC iris physically blocks aperture")
+	assert(iris_console.interact(player), "Operative can reopen SGC iris in non-defense mode")
+	await process_frame
+	assert(not gate.is_iris_closed and not iris.visible, "Manual SGC iris open clears IrisFace")
+
+	# Slower SGC chevron encoding via input_glyph_paced()
+	waves.hostile_gate_activation_enabled = true
+	assert(dialer.chevron_encode_duration_s >= 1.0, "Default SGC chevron encode cadence must be deliberately slow")
+	dialer.chevron_encode_duration_s = 0.12
+	player.global_position = dialer.global_position + Vector3(0.0, 0.0, 1.0)
+	dialer.start_dialing(player)
+	assert(dialer.input_glyph_paced(dialer.chevron_sequence[0]), "First paced glyph starts encoding")
+	assert(dialer.is_encoding_chevron and dialer.current_chevron_index == 0, "Chevron waits for encode duration before locking")
+	assert(readout.text == "ENCODING 1/7", "CRT readout reflects active chevron encoding: " + readout.text)
+	assert(not dialer.input_glyph_paced(dialer.chevron_sequence[1]), "Second glyph ignored while first chevron is still encoding")
+	await frames(12)
+	assert(not dialer.is_encoding_chevron and dialer.current_chevron_index == 1 and gate.locked_chevrons_count == 1,
+		"Chevron locks cleanly after encode duration elapses")
+	dialer.cancel_dialing()
+
+	# One-way wormhole & closed-iris non-lethal blocking (zero damage/death)
+	var blocked_reasons: Array[String] = []
+	gate.travel_blocked.connect(func(_p: Node, reason: String) -> void: blocked_reasons.append(reason))
+	var hp_before: float = player.health_component.current_health
+	extracted[0] = false
+	gate.open_inbound_transit_horizon(5.0)
+	assert(gate.current_state == StargateRing.GateState.ACTIVE and gate.direction == StargateRing.GateDirection.INBOUND)
+	assert(gate._aperture_barrier.collision_layer == 1, "Active inbound wormhole physically blocks reverse entry")
+	gate._on_extraction_entered(player)
+	assert(not extracted[0] and not blocked_reasons.is_empty(), "Inbound one-way wormhole blocks travel")
+	assert(is_equal_approx(player.health_component.current_health, hp_before) and not player.health_component.is_dead,
+		"One-way wormhole block must not damage or kill operative")
+	gate.close_wormhole()
+
+	# Active outbound gate blocks rear approach and closed iris without damage, allows front entry
+	gate.reserve_connection(false)
+	gate.sync_trigger_kawoosh()
+	gate._finish_kawoosh(gate.activation_id)
+	gate.authorize_extraction()
+	assert(gate._rear_barrier.collision_layer == 1, "Active outbound wormhole blocks rear entry")
+	player.global_position = gate.to_global(Vector3(0.0, -2.0, -1.2))
+	gate._on_extraction_entered(player)
+	assert(not extracted[0] and is_equal_approx(player.health_component.current_health, hp_before),
+		"Rear approach on active outbound wormhole blocked without damage")
+	gate.set_iris_closed(true)
+	player.global_position = gate.to_global(Vector3(0.0, -2.0, 1.2))
+	gate._on_extraction_entered(player)
+	assert(not extracted[0] and is_equal_approx(player.health_component.current_health, hp_before),
+		"Closed iris blocks outbound transit without damage")
+	gate.set_iris_closed(false)
+	gate._on_extraction_entered(player)
+	assert(extracted[0], "Open front outbound event horizon permits transit")
+	gate.close_wormhole()
+
 	# Retire the operative's area overlaps before freeing the release scene.
 	player.collision_layer = 0
 	await frames(3)
