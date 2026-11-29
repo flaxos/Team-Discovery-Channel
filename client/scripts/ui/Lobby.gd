@@ -131,9 +131,25 @@ func _connect_network_signals() -> void:
 	_network_manager.connection_failed.connect(_on_connection_failed)
 	_network_manager.server_disconnected.connect(_on_server_disconnected)
 	_network_manager.player_list_updated.connect(_refresh_roster)
+	var campaign_mgr: Node = get_node_or_null("/root/CampaignManager")
+	if campaign_mgr != null:
+		if campaign_mgr.has_signal(&"campaign_state_synced") and not campaign_mgr.is_connected(&"campaign_state_synced", _on_campaign_state_changed):
+			campaign_mgr.connect(&"campaign_state_synced", _on_campaign_state_changed)
+		if campaign_mgr.has_signal(&"campaign_reset_event") and not campaign_mgr.is_connected(&"campaign_reset_event", _on_campaign_state_changed):
+			campaign_mgr.connect(&"campaign_reset_event", _on_campaign_state_changed)
+
+
+func _on_campaign_state_changed() -> void:
+	_update_ui_state()
 
 
 func _exit_tree() -> void:
+	var campaign_mgr: Node = get_node_or_null("/root/CampaignManager")
+	if campaign_mgr != null:
+		if campaign_mgr.has_signal(&"campaign_state_synced") and campaign_mgr.is_connected(&"campaign_state_synced", _on_campaign_state_changed):
+			campaign_mgr.disconnect(&"campaign_state_synced", _on_campaign_state_changed)
+		if campaign_mgr.has_signal(&"campaign_reset_event") and campaign_mgr.is_connected(&"campaign_reset_event", _on_campaign_state_changed):
+			campaign_mgr.disconnect(&"campaign_reset_event", _on_campaign_state_changed)
 	if not is_instance_valid(_network_manager):
 		return
 	var connections: Array[Dictionary] = [

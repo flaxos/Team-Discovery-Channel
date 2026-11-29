@@ -136,7 +136,7 @@ func _update_display() -> void:
 	var stage_var: Dictionary = campaign_mgr.call(&"get_stage_variant", stage_idx) if campaign_mgr.has_method(&"get_stage_variant") else {}
 	var var_label: String = str(stage_var.get("objective_variant_label", "STANDARD DIRECTIVE"))
 
-	screen_label.text = "%s — STAGE %d\n=================================\n%s\nTIER: %s | SEED: #%d | VARIANT: %s%s\n\nOBJECTIVES:\n%s\n\nGATE ADDRESS:\n[ %s ]" % [
+	screen_label.text = "%s — STAGE %d\n=================================\n%s\nTIER: %s | SEED: #%d | VARIANT: %s%s\n\nOBJECTIVES:\n%s\n\nDEPLOY: LVL 28 CONTROL ROOM DIALING CONSOLE\nGATE ADDRESS:\n[ %s ]" % [
 		campaign_title.to_upper(),
 		stage_idx + 1,
 		stage_title,
