@@ -156,6 +156,9 @@ print('PASS fixture GODOT=' + os.environ.get('GODOT', ''))
         self.assertEqual(set(single) & set(multiplayer), set())
         self.assertEqual(sorted(single + multiplayer), full)
         self.assertEqual([name for name in single if 'dedicated' in name], [], 'Dedicated suites must run in multiplayer profile')
+        mp_smoke = runner.select_suites(client, 'mp-smoke', [])
+        self.assertEqual(mp_smoke, list(runner.MP_SMOKE), 'All MP_SMOKE suites must exist in client/tests')
+        self.assertTrue(set(mp_smoke).issubset(set(multiplayer)), 'mp-smoke suites must belong to multiplayer profile')
 
         single_shards = [runner.shard_suites(single, idx, 2) for idx in range(1, 3)]
         mp_shards = [runner.shard_suites(multiplayer, idx, 5) for idx in range(1, 6)]

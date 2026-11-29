@@ -32,7 +32,7 @@ jobs:
   godot:
     name: Godot ${{ matrix.label }} (4.4.1)
     runs-on: ubuntu-22.04
-    timeout-minutes: 30
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -47,6 +47,44 @@ jobs:
             profile: single
             shard: "2/2"
             jobs: "4"
+          - label: mp-smoke
+            slug: mp-smoke
+            profile: mp-smoke
+            shard: "1/1"
+            jobs: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install pinned official engine
+        run: python3 tools/install_godot_ci.py --destination "$RUNNER_TEMP/godot"
+      - name: Strict import and headless validation
+        run: >-
+          python3 tools/run_godot_tests.py
+          --godot "$RUNNER_TEMP/godot/godot"
+          --profile "${{ matrix.profile }}"
+          --shard "${{ matrix.shard }}"
+          --jobs "${{ matrix.jobs }}"
+          --output "build/test-results/${{ matrix.slug }}"
+      - name: Retain logs and machine-readable reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-${{ matrix.slug }}-${{ github.run_attempt }}
+          path: build/test-results/
+          if-no-files-found: warn
+          retention-days: 14
+
+  godot-mp-full:
+    name: Godot ${{ matrix.label }} (4.4.1)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
           - label: mp-1/5
             slug: mp-1-of-5
             profile: multiplayer
