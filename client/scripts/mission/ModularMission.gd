@@ -22,6 +22,7 @@ var active_variant: Dictionary = {}
 var active_patrol_plans: Array[Dictionary] = []
 var _patrols_spawned: int = 0
 var _exiting: bool = false
+var wayfinding_signs: Dictionary = {}
 @onready var level: LevelAssembly = $Level
 @onready var outdoor: OutdoorBoundary = get_node_or_null("Exterior") as OutdoorBoundary
 @onready var objectives: MissionObjectives = $Objectives
@@ -129,10 +130,12 @@ func _ready() -> void:
 		events.setup(definition, level, objectives, alert)
 		events.configure_difficulty(active_difficulty, active_modifiers)
 		events.notice_shown.connect(_on_event_notice)
+		events.trigger_fired.connect(_on_event_trigger_fired)
 		events.countdown_changed.connect(_on_countdown_changed)
 		events.timer_expired.connect(_on_timer_expired)
 		objectives.advancement_allowed = events.allow_progress
 	super._ready()
+	_build_junction_wayfinding()
 	if definition.airman_support:
 		_setup_airman_spawner()
 	for rings: TransportRings in level.find_children("*", "TransportRings", true, false):
@@ -221,6 +224,67 @@ func apply_airman_order(issuer: PlayerController3D, command: int, point: Vector3
 func _on_event_notice(text: String) -> void:
 	if hud != null and not hud.is_mission_ended and not text.is_empty():
 		hud.show_squad_order_toast(text, 5.0)
+
+
+func _on_event_trigger_fired(id: StringName) -> void:
+	if id == &"generator_releases_command" and wayfinding_signs.has("inner->ramp"):
+		var sign_label := wayfinding_signs["inner->ramp"] as Label3D
+		if is_instance_valid(sign_label):
+			sign_label.text = "▲ RAMP TO UPPER COMMAND\n(SECURITY RELEASED)"
+			sign_label.modulate = Color(0.3, 1.0, 0.45)
+
+
+func _build_junction_wayfinding() -> void:
+	wayfinding_signs.clear()
+	if level == null or level.layout == null:
+		return
+	var specs: Dictionary = {
+		"gate->approach": {"text": "CHECKPOINT ROUTE\n(GUARDED)", "color": Color(1.0, 0.72, 0.25)},
+		"gate->service": {"text": "SERVICE ROUTE\n(QUIET)", "color": Color(0.35, 0.92, 1.0)},
+		"stores->maint": {"text": "MAINTENANCE ->\nGENERATOR", "color": Color(0.35, 0.92, 1.0)},
+		"stores->ring_lower": {"text": "LOWER RINGS\n(SIDE CHAMBER)", "color": Color(0.85, 0.82, 0.65)},
+		"generator->inner": {"text": "INNER JUNCTION ->\nUPPER DECK RAMP", "color": Color(1.0, 0.88, 0.35)},
+		"generator->maint": {"text": "MAINTENANCE ->\nSERVICE EXIT", "color": Color(0.35, 0.92, 1.0)},
+		"inner->ramp": {"text": "▲ RAMP TO UPPER COMMAND\n(SECURITY LOCKED)", "color": Color(1.0, 0.62, 0.22)}
+	}
+	var container := Node3D.new()
+	container.name = "WayfindingSignage"
+	add_child(container)
+	for edge in level.layout.connections:
+		for pair: Array in [
+			[edge.from_instance, edge.from_socket, edge.to_instance],
+			[edge.to_instance, edge.to_socket, edge.from_instance]
+		]:
+			var from_id: StringName = pair[0] as StringName
+			var sock_id: StringName = pair[1] as StringName
+			var to_id: StringName = pair[2] as StringName
+			var key := "%s->%s" % [str(from_id), str(to_id)]
+			if not specs.has(key) or wayfinding_signs.has(key):
+				continue
+			var mod := level.get_node_or_null(str(from_id)) as Node3D
+			var item := level.layout.instance(from_id)
+			if mod == null or item == null or item.module == null:
+				continue
+			var sock := item.module.socket(sock_id)
+			if sock == null:
+				continue
+			var spec: Dictionary = specs[key] as Dictionary
+			var label := Label3D.new()
+			label.name = "Sign_%s_%s" % [str(from_id), str(to_id)]
+			label.text = str(spec["text"])
+			label.modulate = spec["color"] as Color
+			label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			label.font_size = 24
+			label.outline_size = 5
+			label.pixel_size = 0.0065
+			container.add_child(label)
+			var approach_world := mod.to_global(sock.approach)
+			var sock_world := mod.to_global(sock.local_transform.origin)
+			var place_world := approach_world.lerp(sock_world, 0.45)
+			label.global_position = Vector3(place_world.x, place_world.y + 2.45, place_world.z)
+			wayfinding_signs[key] = label
+	if wayfinding_signs.is_empty():
+		container.queue_free()
 
 
 func _on_timer_expired(_id: StringName) -> void:
@@ -520,7 +584,31 @@ func get_current_sector(pos: Vector3) -> String:
 	return SECTOR_UNKNOWN
 
 
+const SECTOR_DISPLAY_NAMES: Dictionary = {
+	"GATE": "STARGATE ARRIVAL CHAMBER",
+	"APPROACH": "CHECKPOINT APPROACH (GUARDED)",
+	"APPROACH2": "CHECKPOINT APPROACH (GUARDED)",
+	"CHECKPOINT": "SECURITY CHECKPOINT",
+	"SERVICE": "SERVICE CORRIDOR (QUIET)",
+	"SERVICE2": "SERVICE CORRIDOR (QUIET)",
+	"SVC_ADAPTER": "SERVICE PASSAGE (QUIET)",
+	"STORES": "STORES JUNCTION",
+	"MAINT": "MAINTENANCE -> GENERATOR",
+	"GENERATOR": "NAQUADAH GENERATOR ROOM",
+	"INNER": "INNER JUNCTION (RAMP TO UPPER DECK)",
+	"RAMP": "ASCENT RAMP -> UPPER COMMAND",
+	"UP_HALL": "UPPER COMMAND HALL",
+	"CMD_ANTECHAMBER": "COMMAND ANTECHAMBER",
+	"CMD_COMMAND": "UPPER COMMAND ROOM",
+	"CMD_OBSERVATION": "UPPER OBSERVATION DECK",
+	"RING_LOWER": "LOWER RING CHAMBER",
+	"RING_UPPER": "UPPER RING CHAMBER"
+}
+
+
 func get_sector_display_name(sector_id: String) -> String:
+	if SECTOR_DISPLAY_NAMES.has(sector_id):
+		return str(SECTOR_DISPLAY_NAMES[sector_id])
 	return sector_id.replace("_", " ")
 
 

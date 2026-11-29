@@ -120,6 +120,15 @@ func run() -> void:
 	await frames(5)
 	assert(room.hud.wave_label.text == definition.title, room.hud.wave_label.text)
 	assert(room.hud.objective_label.text.begins_with("OBJECTIVE 1/3"))
+	assert("CHECKPOINT" in room.hud.objective_label.text and "SERVICE" in room.hud.objective_label.text,
+		"Objective 1 must expose checkpoint vs service approaches: %s" % room.hud.objective_label.text)
+	assert(room.objectives.beacon.visible and "SABOTAGE GENERATOR" in room.objectives.beacon_label.text,
+		"Interact objective must display the objective beacon")
+	for expected_key: String in ["gate->approach", "gate->service", "stores->maint", "generator->inner", "inner->ramp"]:
+		assert(room.wayfinding_signs.has(expected_key), "Compound wayfinding sign present: %s" % expected_key)
+	var ramp_sign := room.wayfinding_signs["inner->ramp"] as Label3D
+	assert("SECURITY LOCKED" in ramp_sign.text, "Ramp sign reflects locked command security before sabotage")
+	assert("RAMP" in room.get_sector_display_name("INNER") and "QUIET" in room.get_sector_display_name("SERVICE"))
 	assert(sentries().size() == 6)
 	for jaffa in sentries():
 		assert(jaffa.profile == JaffaAI.Profile.SENTRY and jaffa.current_state == JaffaAI.State.PATROL)
@@ -181,6 +190,13 @@ func run() -> void:
 	assert(not room.objectives.inside(player, definition.objectives[2]))
 	await use_console(&"generator")
 	assert(room.objectives.index == 1 and room.hud.objective_label.text.begins_with("OBJECTIVE 2/3"))
+	assert("RAMP" in room.hud.objective_label.text and "INNER JUNCTION" in room.hud.objective_label.text,
+		"Objective 2 must direct squad to ramp via inner junction: %s" % room.hud.objective_label.text)
+	assert(room.objectives.beacon.visible and "DOWNLOAD RECORDS" in room.objectives.beacon_label.text,
+		"Upper command interact objective must display beacon")
+	var ramp_sign_after := room.wayfinding_signs["inner->ramp"] as Label3D
+	assert("SECURITY RELEASED" in ramp_sign_after.text,
+		"Ramp sign must update to SECURITY RELEASED after generator sabotage: %s" % ramp_sign_after.text)
 	assert(highest_awareness() < JaffaPerception.Level.ALERTED)
 
 	# --- The rest of the mission in order: command records upstairs, then the gate.
