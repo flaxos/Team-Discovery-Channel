@@ -1,0 +1,96 @@
+[gd_resource type="Resource" script_class="MissionDefinition" load_steps=18 format=3]
+
+[ext_resource type="Script" path="res://scripts/mission/MissionDefinition.gd" id="1_definition"]
+[ext_resource type="Script" path="res://scripts/mission/MissionObjective.gd" id="2_objective"]
+[ext_resource type="Script" path="res://scripts/mission/MissionPatrol.gd" id="3_patrol"]
+[ext_resource type="Resource" path="res://resources/levels/offworld_village.tres" id="4_layout"]
+[ext_resource type="Script" path="res://scripts/mission/MissionAlarm.gd" id="5_alarm"]
+[ext_resource type="Script" path="res://scripts/mission/MissionReinforcement.gd" id="6_reinforcement"]
+
+[sub_resource type="Resource" id="obj_reach_plaza"]
+script = ExtResource("2_objective")
+id = &"reach_plaza"
+kind = "reach"
+room = &"exterior"
+marker = &"village_plaza"
+radius = 4.5
+text = "CROSS THE GATE CLEARING AND SECURE THE VILLAGE PLAZA"
+
+[sub_resource type="Resource" id="obj_sabotage_generator"]
+script = ExtResource("2_objective")
+id = &"sabotage_generator"
+kind = "interact"
+room = &"storehouse_generator"
+attachment = &"console"
+text = "DISABLE THE GOA'ULD POWER RELAY IN THE EAST ANNEX"
+prompt = "DISABLE POWER RELAY"
+
+[sub_resource type="Resource" id="obj_download_intel"]
+script = ExtResource("2_objective")
+id = &"download_outpost_intel"
+kind = "interact"
+room = &"outpost_command"
+attachment = &"main_console"
+text = "DOWNLOAD GARRISON DISPATCHES FROM NORTH OUTPOST COMMAND"
+prompt = "DOWNLOAD DISPATCHES"
+
+[sub_resource type="Resource" id="obj_extract_gate"]
+script = ExtResource("2_objective")
+id = &"extract_gate"
+kind = "extract"
+room = &"exterior"
+marker = &"gate_arrival"
+radius = 4.5
+text = "RETURN TO THE EXTERIOR STARGATE — ALL STANDING OPERATIVES"
+
+[sub_resource type="Resource" id="patrol_plaza"]
+script = ExtResource("3_patrol")
+rooms = PackedStringArray("exterior:clearing_west", "exterior:village_plaza", "exterior:plaza_north", "exterior:clearing_east")
+size = 2
+
+[sub_resource type="Resource" id="patrol_guardhouse"]
+script = ExtResource("3_patrol")
+rooms = PackedStringArray("exterior:guardhouse_east_threshold", "guardhouse_post", "guardhouse_barracks", "guardhouse_post", "exterior:guardhouse_south_threshold")
+size = 2
+
+[sub_resource type="Resource" id="patrol_storehouse"]
+script = ExtResource("3_patrol")
+rooms = PackedStringArray("exterior:storehouse_threshold", "storehouse_cargo", "storehouse_generator")
+size = 2
+combat_role = "grenadier"
+
+[sub_resource type="Resource" id="patrol_outpost"]
+script = ExtResource("3_patrol")
+rooms = PackedStringArray("outpost_command", "outpost_armoury", "outpost_command", "exterior:outpost_west_threshold", "exterior:outpost_east_threshold")
+size = 2
+lead_role = "officer"
+
+[sub_resource type="Resource" id="alarm_guardhouse"]
+script = ExtResource("5_alarm")
+room = &"guardhouse_post"
+attachment = &"console"
+
+[sub_resource type="Resource" id="alarm_outpost"]
+script = ExtResource("5_alarm")
+room = &"outpost_command"
+attachment = &"secondary_console"
+
+[sub_resource type="Resource" id="reinforce_barracks"]
+script = ExtResource("6_reinforcement")
+room = &"guardhouse_barracks"
+attachment = &"squad_01"
+count = 2
+delay = 8.0
+lead_role = "heavy"
+
+[resource]
+script = ExtResource("1_definition")
+title = "OFFWORLD VILLAGE — GOA'ULD OUTPOST"
+layout = ExtResource("4_layout")
+airman_support = true
+exterior_markers = PackedStringArray("gate_arrival", "clearing_west", "clearing_east", "village_plaza", "plaza_north", "guardhouse_east_threshold", "guardhouse_south_threshold", "storehouse_threshold", "outpost_west_threshold", "outpost_east_threshold")
+exterior_portals = PackedStringArray("guardhouse_post/east", "guardhouse_post/south", "storehouse_cargo/west", "outpost_command/south_00", "outpost_command/south_01")
+objectives = Array[ExtResource("2_objective")]([SubResource("obj_reach_plaza"), SubResource("obj_sabotage_generator"), SubResource("obj_download_intel"), SubResource("obj_extract_gate")])
+patrols = Array[ExtResource("3_patrol")]([SubResource("patrol_plaza"), SubResource("patrol_guardhouse"), SubResource("patrol_storehouse"), SubResource("patrol_outpost")])
+alarms = Array[ExtResource("5_alarm")]([SubResource("alarm_guardhouse"), SubResource("alarm_outpost")])
+reinforcements = Array[ExtResource("6_reinforcement")]([SubResource("reinforce_barracks")])

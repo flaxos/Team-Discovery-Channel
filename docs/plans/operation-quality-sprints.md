@@ -1,0 +1,98 @@
+# Operation quality and campaign sprints for Antigravity Neon
+
+Delivery order updated 29 November 2026 against local main at `35aa57e` and the active OW-2 working tree. Sprints 36–40 address the code review. Sprints 41–47 carry forward the earlier briefing, wayfinding, contact, extraction, campaign narrative and conditional rescue work. The former finale brief moves to 39. Sprint numbers describe order, with no calendar commitment. Findings are from source inspection. Record the first runtime reproduction, measurement or human verdict in the sprint that owns it. [Roadmap](../../ROADMAP.md) · [Game design](../../GDD.md)
+
+## 36 · Campaign progression on listen and dedicated servers
+
+**First Neon assignment.** Launch Operation Ha’tak Strike from the lobby with a guest. Finish stage one and press *Proceed to next stage*. Record the selected mission, instantiated scene path, mission definition and first playable objective on both peers. The existing progression fixture advances the manager directly and checks carryover and the briefing terminal. A correct stage label can accompany the wrong map. [Progression fixture](../../client/tests/test_campaign_progression.gd) · [Campaign manager](../../client/scripts/campaign/CampaignManager.gd) · [World selection](../../client/scripts/world/MainGameCoordinator.gd)
+
+| P1 finding | Delivery scope | Proof through the player entry point |
+|---|---|---|
+| Stage advance changes the campaign index while the active-session mission selector rejects the new stage ID. Restart can reload the compound. | Resolve the site and definition from the active campaign stage through launch, advance and retry. Keep ordinary mission selection working. | The squad physically reaches the cargo bay and uses its manifest console, then reaches engineering and the bridge and uses the helm. Assert scene and definition on host and guest at each transition. Retry stays on the current stage. |
+| A fresh process loads career records but the lobby never calls the active-run disk loader. Starting again can overwrite the saved run. | Let the host resume an existing operation or explicitly start fresh. Preserve existing save formats and distinguish guest identity from a transient connection ID when restoring supplies. | Quit the host after reaching stage two. Relaunch, rejoin and resume through the lobby. Verify stage, seed, variation and one spent supply for each returning player. Starting fresh resets the active run and retains career records. |
+| Dedicated launch bypasses the lobby campaign initializer. Remote players pressing *Proceed* wait for a local host. | Initialise campaign state on the dedicated launch path and resolve a connected player’s advance request on the server after a victorious stage. | Boot a dedicated server into `campaign_operation` with two clients. Finish stage one. Both clients pressing *Proceed* produces one transition to the cargo bay. A failed stage can be retried. A late join sees the current assignment. |
+
+Extend `test_campaign_progression`, `test_campaign_persistence` and the multiplayer fixtures with normal launch and debrief paths. Use `test_campaign_variation_dedicated` as a dedicated fixture reference. Recheck standalone travel and SGC Defense after changing scene selection. [Lobby](../../client/scripts/ui/Lobby.gd) · [Debrief action](../../client/scripts/ui/HUD.gd) · [Mission selection](../../client/scripts/net/NetworkManager.gd)
+
+## 37 · Make village readiness depend on a successful bake
+
+**P2, follow-up on OW-2.** The client can skip waiting when a bake already has errors, or wake on completion with errors, and still report itself ready. Run these failed-bake and retry cases against the merged OW-2 revision and close any remaining gap. It can proceed alongside 36 wherever the edits are independent. [World readiness](../../client/scripts/world/GateRoom.gd) · [Exterior completion](../../client/scripts/level/OutdoorBoundary.gd)
+
+**Acceptance.** Exercise a failure already present when the client enters the readiness check and a failure delivered by the completion signal. In each case the host must keep the peer out of the ready set and the client must see which world failed and how to retry. Retry with valid geometry and confirm admission once for the new mission, a usable gate and objectives, and consistent state on late join. Cover standalone and SGC-to-village launch using the OW-2 listen and dedicated fixtures. If OW-2 lands first, run the cases against its merged revision and address only the remaining gap.
+
+## 38 · Make rescue priority and cover pay off in play
+
+**Airman triage, P2.** The casualty lookup takes the first downed operative in scene order. Choose the nearest reachable casualty and use a stable tie-break. Preserve the existing division between reviver and covering partner. Down two operatives with a third standing, swap their spawn order and repeat. Include a nearer casualty behind a locked route. Verify the choice, the partner’s behaviour and revive completion. Extend `test_ta2_squad_tactics` and its multiplayer coverage. [Airman rescue logic](../../client/scripts/entities/SGCAirmanAI.gd)
+
+**Cover balance, playtest first.** Open-ground crouch currently takes 0.35× ordinary incoming damage. Crouched ADS uses 0.01× base spread. On a fixed Easy encounter, repeat standing in the open, crouching in the open and crouching behind cover. Fix the class, weapon, range and seed. Record damage received per comparable hit, shot dispersion and whether the second operative had a reason to move or cover. Test the defensive bonus against the actual cover state first if open crouching dominates. Evaluate spread separately and preserve the mounted-turret rule and damage types that bypass mitigation. Use `test_co2_roles_and_cover` for regression. Deliver the measurements and rationale even if the current values play well. [Damage](../../client/scripts/entities/HealthComponent.gd) · [Stance and spread](../../client/scripts/entities/PlayerController3D.gd)
+
+## 39 · Make the finale, grades and honors agree
+
+**P2 result defect.** The displayed summary is built before the final stage enters campaign history. Complete the record once, then derive the host display, guest display and persisted career result from the same completed operation. Test a clean first two stages followed by an alarm or casualty on the bridge. Check that the finale can change both grade and honors. Retry finalisation and read an existing career record. [Debrief construction](../../client/scripts/world/MissionSession.gd) · [Career persistence](../../client/scripts/campaign/CampaignManager.gd)
+
+**Reward design.** Four modifiers currently offset one loss in the score. A Hard undetected clear with one loss and two modifiers earns S. Compare that case with the same route and squad outcome at zero modifiers and with everyone returned. Planning default: display challenge conditions separately from squad performance and reserve the top squad grade for a complete return. Keep a loud victory legible as a success. Name the Hard-completion honor for completing Hard. Retain a literal boss-kill honor only if the owners later choose to track the encounter outcome. Show representative grades to the owners before treating the scoring curve as accepted. [Scoring rules](../../client/scripts/mission/MissionDifficulty.gd) · [Bridge encounter](../../client/resources/missions/goauld_mothership_objective.tres)
+
+**Acceptance.** Hard wins with and without defeating the boss earn the appropriately named difficulty honor. A loss remains visible at every modifier count. Host, guest and reloaded career history agree on the same final result. Repeat with seeded retry and fresh replay. Exercise `test_campaign_variation_and_tiers`, `test_campaign_variation_multiplayer` and `test_campaign_persistence`.
+
+## 40 · Measure server AI cost during waves and reinforcements
+
+Capture the baseline during earlier combat sessions when practical. Record revision, machine, host mode, mission, seed where applicable, player count and moving NPC count. Use the same encounter window before and after each individual change and compare p95 server physics-frame time. Both candidates are source observations awaiting profiling.
+
+| Candidate | Measure and try | Acceptance |
+|---|---|---|
+| Jaffa test smoke and line of sight before discarding distant candidates. | Count candidates and physics rays in the same SGC wave. Reject pairs outside maximum acquisition range before visibility work. | Record the ray-count and timing change. Preserve the chosen target for visible, obscured, downed and out-of-range cases, including the existing assault rules. |
+| Each moving modular NPC scans enemy and ally containers for nearby actors. | Profile a seeded compound patrol and its reinforcements. Count movement calls and candidate checks as population increases. Try a shared, world-scoped neighbourhood lookup only if the scan materially contributes to measured cost. | Compare physics time at equal population. Recheck doorway passing, locked-door rerouting and split-world isolation. If the cost is negligible, close with the profile and retain the simpler implementation. |
+
+Use `test_jaffa_perception`, `test_modular_navigation_ta3` and `test_world_coexistence` as regression starting points. Record sample counts and variability before claiming a gain. [Jaffa target selection](../../client/scripts/entities/JaffaAI.gd) · [Modular neighbour search](../../client/scripts/level/LevelNavigator.gd)
+
+## 41 · Brief two players for their first expedition
+
+**Deliverable.** A first-time host and guest can select Operation Ha’tak Strike, find the first assignment and agree on the intelligence they need. Use the campaign entry, existing Level 27 terminal and stage-one text. Record whether players actually encounter the terminal before expecting it to teach anything. Give the lobby description or existing objective surface the minimum missing information. Keep standalone infiltration accurate to its own fiction. [Lobby](../../client/scripts/ui/Lobby.gd) · [Briefing terminal](../../client/scripts/props/SGCBriefingTerminal.gd) · [Campaign definition](../../client/resources/campaigns/operation_hatak_strike.tres)
+
+**First pass.** Run the normal lobby → campaign → gate path on a fixed seed. Capture the host and guest views at launch and before departure. Compare a fresh run with a resumed stage. If the existing surfaces meet the criterion, the deliverable is the evidence and the remaining observed friction. Limit changes to the first briefing and its discovery.
+
+**Acceptance.** Each player independently names the target, the information wanted and where to deploy. A guest joining at home sees the current stage. Resuming boarding names the ship assignment. A standalone host can still choose SGC Defense and the two UAT missions. Exercise `test_mission_selection_uat`, `test_campaign_definition` and `test_campaign_multiplayer` for related changes. Record time to departure and requests for help as observations.
+
+## 42 · Make the compound readable from both approaches
+
+**Deliverable.** From gate arrival, a pair can identify the checkpoint and service options. After generator sabotage, they can find upper command. Watch the stores junction, generator exit and first visible ascent. Reuse the authored generator release, upper-command objective, existing beacon and physical landmarks. First record the choice at each junction. Change the weakest cue and repeat from that position. [Compound resource](../../client/resources/missions/goauld_infiltration.tres) · [Infiltration guide](../maps/goauld-infiltration-mission.md) · [Earlier observation](../reviews/2026-11-14-owner-solo-uat.md)
+
+**Acceptance.** On the same baseline seed, try the service route quietly and the checkpoint route openly. Record first detection, first wrong turn, any coach intervention and whether both players understood the security release. A pass requires a deliberate route choice and an uncoached ascent after sabotage. Preserve both paths and the authored command lock. Check `test_goauld_infiltration_mission`, `test_goauld_infiltration_loud` and `test_mission_events`. For physical layout changes use the existing CLI and topology contract. Sprints 41 and 42 form milestone **First expedition**.
+
+## 43 · Make detection a decision the partner can act on
+
+**Deliverable.** Stage one encounter in the existing compound where one player can spot a guard attempting to raise the alarm while the other is occupied. Establish the present cues first. Prioritise readability of the runner, working console and triggered response in that encounter. Keep the existing finite reinforcement budget. The pair may interrupt the alarm, disable the console early, or let the alarm sound and recover. [Alert contract](../maps/mission-alert.md) · [Alarm escape brief](../maps/briefs/alarm-escape.md)
+
+**Acceptance.** One run interrupts the runner and one allows the alarm. Each player identifies which happened and how it changed their next move. Compare quiet, spotted-without-alarm and alarmed debrief states. Repeat the critical cue with sound muted. Confirm ordinary infiltration stays untimed and Alarm Escape starts its clock only on a raised alarm. Use `test_mission_alert_multiplayer`, `test_alarm_escape` and the dedicated fixture. Limit tuning to the chosen encounter unless the same defect is demonstrated elsewhere.
+
+## 44 · Give the squad an intelligible withdrawal
+
+**Deliverable.** Use the existing objective, gate and squad displays to distinguish “rally at the site”, “gate open for home” and the shared outcome. At a contested exit, partners should be able to choose to recover a downed operative or return with a loss. Include the case where the player still at home can deploy to help. Preserve D-017 and the separate standalone rules. This package adds no compulsory home-console operator. [Session rules](../../client/scripts/world/MissionSession.gd) · [Site completion](../../client/scripts/mission/ModularMission.gd) · [Owner decisions](../DECISIONS.md)
+
+**Acceptance.** Exercise a full return, a return with losses, all operatives down, one standing at home with the away team down, and a late join at home. Both peers see the same terminal result and the debrief names the right people. Compare against a standalone extraction where rallying ends the run. With two humans, record the last meaningful decision before crossing and whether the predicted outcome matched. Check `test_gate_return_multiplayer`, `test_modular_extraction_multiplayer`, `test_four_player_join_dedicated` and the relevant retry fixture. Sprints 43 and 44 form milestone **Recoverable contact and extraction**.
+
+## 45 · Connect the outpost, cargo bay and bridge
+
+**Deliverable.** A returning team can use its debrief to explain the next stage, recognise an item of carried state and decide how to prepare. Trace stage-one ring codes into cargo-bay access, the manifest into reactor and bridge access, and sabotage into withdrawal. Tighten existing briefing, objective or debrief text wherever the link is lost. Keep the current three-stage structure and host save. [Authored campaign](../../client/resources/campaigns/operation_hatak_strike.tres) · [Campaign manager](../../client/scripts/campaign/CampaignManager.gd)
+
+**Acceptance.** Play the normal host advance path to stage two, close and resume a saved operation, then complete the finale. Check stage, seed, chosen variation and one spent supply before and after the transition. Compare a failure/retry with a victory/advance. Ask the guest why the ring platform matters and why the reactor comes before the bridge. Exercise `test_campaign_progression`, `test_campaign_persistence` and `test_campaign_multiplayer`.
+
+## 46 · Prototype one new mission verb
+
+**Candidate, owner choice.** Recover one stranded Tau’ri operative at the Alpha Site. A casualty gives a pair a reason to divide attention on the way out. The Alpha Site and friendly personnel already exist. Current objectives support reach, interact and extract. A protected subject with independent arrival and loss state is the proposed addition. Start in the hidden Alpha Site or an isolated development entry using its existing location. OW-2 is unnecessary for this prototype. [Alpha Site](../../client/resources/missions/tauri_alpha_site.tres) · [Objective schema](../../client/scripts/mission/MissionObjective.gd) · [Grounding pact](../../TEAM_CONTRACT.md)
+
+**Prototype rules.** Locate one survivor, make contact to start following, and bring them to the extraction rally. If the leader is downed, the survivor waits and another standing operative can take over. The return succeeds only with the survivor present and the normal squad rally satisfied. Proposed first-pass loss rule: incapacitating the survivor ends this mission once with an explicit reason. Reuse friendly navigation and existing interaction authority. Keep civilian crowds, campaign branches and new art outside this experiment. Solo play must allow one operative to both lead and finish.
+
+**Exit decision.** Use the founding greybox timebox. Try a quiet departure and a rescue under pressure. Record leader down, disconnect, late join, blocked doorway, retry and survivor loss. The player must be able to tell who is following and where they stopped. If a player spends the return fighting pathfinding, record that finding and defer expansion. If the owners prefer reconnaissance, substitute a brief for one observable field clue that informs a route choice and evaluate it at the same scale.
+
+## 47 · Decide whether the rescue deserves a mission slot
+
+**Depends on 46.** If the prototype earns a second play, author one standalone Alpha Site rescue briefing, a recognisable contact point, an extraction with two defensible approaches where supported by topology, and explicit debrief outcomes. An approved prototype is the only package here that expands objective vocabulary. If it fails, spend this slot on the most significant unresolved issue from the reference expedition. [Authoring workflow](../maps/ai-level-authoring.md) · [Alpha Site coverage](../../client/tests/test_alpha_site_outpost.gd)
+
+**Acceptance.** Two people complete a recovery and deliberately exercise a failed one. Host, guest and late join agree about the survivor, leader and result. Check both listen and dedicated sessions, solo completion and retry cleanup. Play the existing Alpha Site recon and compound travel entries as regressions. Record whether a player would choose this mission again and the decision they would change. Sprints 46 and 47 form milestone **Second mission style** only if the owners choose rescue.
+
+## Evidence for each handoff
+
+Give Antigravity Neon the sprint number, reviewed revision, selected entry, fixture names and the GDD section it implements. Check the current checkout first. Run targeted checks for changed behavior and the repository’s established regression profile for implementation work. Keep evidence alongside the existing reviews. If a feature is already implemented, verify the normal player path and address the demonstrated gap. [Testing guide](../TESTING.md) · [Repository instructions](../../AGENTS.md)
+
+A human session record needs the build, mission, tier, seed or variant, roles, host type and player count. At each uncertain beat write down what each player expected, what happened and whether someone coached them. Finish with the most consequential decision, one point of confusion and whether they would take the other approach. Mark the technical result and human verdict independently. Pending human sessions leave tuning provisional while independent work can proceed.

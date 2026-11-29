@@ -112,15 +112,35 @@ var sector_adjacency: Dictionary = {
 	SECTOR_UPPER_ELEVATOR_LOBBY: [SECTOR_UPPER_CORRIDOR, SECTOR_ELEVATOR_LOBBY]
 }
 
+var _poll_waiters: int = 0
+var _gate_exiting: bool = false
+
 signal blast_doors_toggled(closed: bool)
 signal observation_shutters_toggled(closed: bool)
 signal control_window_toggled(closed: bool)
 signal sector_changed(player_id: int, old_sector: String, new_sector: String)
+signal _poll_tick
 
 
 func _init() -> void:
 	# Actors find their own world through this group (MissionWorld.of).
 	add_to_group(MissionWorld.GROUP)
+
+
+func _enter_tree() -> void:
+	_gate_exiting = false
+	_poll_waiters = 0
+	set_physics_process(false)
+
+
+func _physics_process(_delta: float) -> void:
+	_poll_tick.emit()
+
+
+func _exit_tree() -> void:
+	_gate_exiting = true
+	set_physics_process(false)
+	_poll_tick.emit()
 
 
 func _find_dialing_console() -> DHDDialer:
@@ -253,8 +273,7 @@ func _ready() -> void:
 			sector_adjacency[str(c.to_region)].append(str(c.from_region))
 	_setup_sector_shrouds()
 	if mission_id == SGCNetworkManager.MISSION_SGC_UAT and hud != null:
-		var net_chk: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
-		if net_chk != null and (net_chk.selected_mission_id == SGCNetworkManager.MISSION_TRAVEL_INFILTRATION or net_chk.selected_mission_id == SGCNetworkManager.MISSION_TRAVEL_MOTHERSHIP or net_chk.selected_mission_id == SGCNetworkManager.MISSION_MOTHERSHIP_OBJECTIVE):
+		if _is_travel_mission_selected():
 			hud.update_objective("TRAVEL MISSION: DIAL STARGATE TO DEPLOY AWAY TEAM", Color(0.4, 0.9, 1.0))
 		else:
 			hud.update_objective("UAT BASE: EXPLORE SUBLEVELS 28 / 27 / 26 — NO HOSTILE ACTIVATION", Color(0.4, 0.9, 1.0))
@@ -262,6 +281,9 @@ func _ready() -> void:
 		request_room_snapshot.rpc_id(1)
 
 	var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
+	if net != null and net.is_in_active_session() and not net.is_server:
+		if session == null or session.home() == self:
+			_await_worlds_baked_and_report.call_deferred(net.get_mission_epoch())
 	# If host / server in an active game session, spawn all registered players and start waves
 	if net != null and net.is_server:
 		multiplayer.peer_disconnected.connect(_on_peer_disconnected, CONNECT_DEFERRED)
@@ -271,6 +293,91 @@ func _ready() -> void:
 		# If dedicated server without clients yet, wait for first client before starting foothold defense
 		if not net.is_dedicated_server:
 			_start_foothold_defense()
+
+
+func _await_worlds_baked_and_report(epoch: int) -> void:
+	if not is_inside_tree() or is_queued_for_deletion():
+		return
+	var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
+	if (
+		net == null
+		or not net.is_in_active_session()
+		or net.is_server
+		or net.get_mission_epoch() != epoch
+		or multiplayer == null
+		or not multiplayer.has_multiplayer_peer()
+		or multiplayer.is_server()
+	):
+		return
+	var world_list: Array[Node] = []
+	if session != null:
+		for w: Node in session.worlds:
+			world_list.append(w)
+	else:
+		world_list.append(self)
+	_poll_waiters += 1
+	set_physics_process(true)
+	for world: Node in world_list:
+		if not is_instance_valid(world) or not world.is_inside_tree() or world.is_queued_for_deletion():
+			world_list.clear()
+			_poll_waiters = maxi(0, _poll_waiters - 1)
+			if _poll_waiters == 0:
+				set_physics_process(false)
+			return
+		for sub_name: String in ["Level", "Exterior"]:
+			var sub: Node = world.get_node_or_null(sub_name)
+			if sub == null:
+				continue
+			while not bool(sub.get(&"ready_for_navigation")):
+				var errs: Variant = sub.get(&"last_errors")
+				var has_errs: bool = errs is PackedStringArray and not (errs as PackedStringArray).is_empty()
+				if has_errs or not sub.has_signal(&"navigation_ready"):
+					break
+				await _poll_tick
+				if (
+					_gate_exiting
+					or not is_inside_tree()
+					or is_queued_for_deletion()
+					or not is_instance_valid(net)
+					or not net.is_in_active_session()
+					or net.is_server
+					or net.get_mission_epoch() != epoch
+					or multiplayer == null
+					or not multiplayer.has_multiplayer_peer()
+					or multiplayer.is_server()
+					or not is_instance_valid(world)
+					or not world.is_inside_tree()
+					or world.is_queued_for_deletion()
+					or not is_instance_valid(sub)
+					or not sub.is_inside_tree()
+					or sub.is_queued_for_deletion()
+				):
+					world_list.clear()
+					_poll_waiters = maxi(0, _poll_waiters - 1)
+					if _poll_waiters == 0:
+						set_physics_process(false)
+					return
+	_poll_waiters = maxi(0, _poll_waiters - 1)
+	if _poll_waiters == 0:
+		set_physics_process(false)
+	for world: Node in world_list:
+		if not is_instance_valid(world) or not world.is_inside_tree():
+			continue
+		var level_node: Node = world.get_node_or_null("Level")
+		if level_node != null:
+			var door_stack: Array[Node] = level_node.get_children()
+			while not door_stack.is_empty():
+				var cur: Node = door_stack.pop_back()
+				if cur.is_in_group(&"modular_door") and cur.has_method(&"request_snapshot"):
+					cur.rpc_id(1, &"request_snapshot")
+				for child: Node in cur.get_children():
+					door_stack.append(child)
+		for sync_name: String in ["Objectives", "Alert", "Events"]:
+			var sync_node: Node = world.get_node_or_null(sync_name)
+			if sync_node != null and sync_node.has_method(&"request_snapshot"):
+				sync_node.rpc_id(1, &"request_snapshot")
+	world_list.clear()
+	net.report_world_baked.rpc_id(1)
 
 
 func _process(delta: float) -> void:
@@ -956,13 +1063,20 @@ func sync_observation_shutters(force_closed: bool) -> void:
 	)
 
 
+func _is_travel_mission_selected() -> bool:
+	var net_chk: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
+	if net_chk == null or net_chk.selected_mission_id == SGCNetworkManager.MISSION_TWO_WORLDS_DEV:
+		return false
+	var entry: Dictionary = SGCNetworkManager.MISSIONS.get(net_chk.selected_mission_id, {}) as Dictionary
+	return entry.has("site")
+
+
 func _start_foothold_defense() -> void:
 	if mission_result >= 0 or _defense_staging_started:
 		return
 	if mission_id == SGCNetworkManager.MISSION_SGC_UAT:
 		if hud != null:
-			var net_chk: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
-			if net_chk != null and (net_chk.selected_mission_id == SGCNetworkManager.MISSION_TRAVEL_INFILTRATION or net_chk.selected_mission_id == SGCNetworkManager.MISSION_TRAVEL_MOTHERSHIP or net_chk.selected_mission_id == SGCNetworkManager.MISSION_MOTHERSHIP_OBJECTIVE):
+			if _is_travel_mission_selected():
 				hud.update_objective("TRAVEL MISSION: DIAL STARGATE TO DEPLOY AWAY TEAM", Color(0.4, 0.9, 1.0))
 			else:
 				hud.update_objective("UAT BASE: EXPLORE SUBLEVELS 28 / 27 / 26 — NO HOSTILE ACTIVATION", Color(0.4, 0.9, 1.0))
@@ -1065,6 +1179,106 @@ func _on_peer_connected_during_mission(peer_id: int) -> void:
 	if net == null or not net.peers.has(peer_id):
 		# Registration and scene-ready messages may cross on the first connection.
 		return
+	# Let existing operatives across all session worlds replicate and drain their snapshot
+	# requests before spawning the new operative (whose arrival signals client readiness).
+	var worlds_to_check: Array[Node] = []
+	if session != null:
+		for w: Node in session.worlds:
+			worlds_to_check.append(w)
+	else:
+		worlds_to_check.append(self)
+	var had_existing_players: bool = false
+	_poll_waiters += 1
+	set_physics_process(true)
+	for _frame: int in range(30):
+		var waiting_replica: bool = false
+		for world: Node in worlds_to_check:
+			if not is_instance_valid(world) or not world.is_inside_tree():
+				continue
+			var world_players: Node = world.get(&"players_container") as Node
+			if world_players == null:
+				world_players = world.get_node_or_null("Players")
+			if world_players == null:
+				continue
+			for child: Node in world_players.get_children():
+				if not is_instance_valid(child) or child.is_queued_for_deletion():
+					continue
+				var hc: Node = child.get_node_or_null("HealthComponent")
+				if hc == null:
+					continue
+				had_existing_players = true
+				var replicas: Variant = hc.get(&"replica_peers")
+				if replicas is Dictionary and not (replicas as Dictionary).has(peer_id):
+					waiting_replica = true
+					break
+			if waiting_replica:
+				break
+		if not waiting_replica:
+			break
+		await _poll_tick
+		if (
+			_gate_exiting
+			or not is_inside_tree()
+			or is_queued_for_deletion()
+			or multiplayer == null
+			or not multiplayer.has_multiplayer_peer()
+			or not multiplayer.is_server()
+		):
+			worlds_to_check.clear()
+			_poll_waiters = maxi(0, _poll_waiters - 1)
+			if _poll_waiters == 0:
+				set_physics_process(false)
+			return
+		if (
+			not is_instance_valid(net)
+			or not net.is_in_active_session()
+			or not net.mission_started
+			or net.restart_pending
+			or not net.mission_ready_peers.has(peer_id)
+			or not net.peers.has(peer_id)
+			or not multiplayer.get_peers().has(peer_id)
+			or players_container.has_node(str(peer_id))
+			or not hosts_peer(peer_id)
+		):
+			worlds_to_check.clear()
+			_poll_waiters = maxi(0, _poll_waiters - 1)
+			if _poll_waiters == 0:
+				set_physics_process(false)
+			return
+	worlds_to_check.clear()
+	if had_existing_players:
+		for _extra: int in range(2):
+			await _poll_tick
+			if (
+				_gate_exiting
+				or not is_inside_tree()
+				or is_queued_for_deletion()
+				or multiplayer == null
+				or not multiplayer.has_multiplayer_peer()
+				or not multiplayer.is_server()
+			):
+				_poll_waiters = maxi(0, _poll_waiters - 1)
+				if _poll_waiters == 0:
+					set_physics_process(false)
+				return
+			if (
+				not is_instance_valid(net)
+				or not net.is_in_active_session()
+				or not net.mission_started
+				or net.restart_pending
+				or not net.mission_ready_peers.has(peer_id)
+				or not net.peers.has(peer_id)
+				or not multiplayer.get_peers().has(peer_id)
+				or players_container.has_node(str(peer_id))
+				or not hosts_peer(peer_id)
+			):
+				_poll_waiters = maxi(0, _poll_waiters - 1)
+				if _poll_waiters == 0:
+					set_physics_process(false)
+				return
+	_poll_waiters = maxi(0, _poll_waiters - 1)
+	if _poll_waiters == 0:
+		set_physics_process(false)
 	var points: Array[Node] = spawns_container.get_children()
 	var profile: String = net.peers[peer_id].get("class_id", SGCNetworkManager.CLASS_SG3_HEAVY)
 	_spawn_player(peer_id, profile, (points[peer_id % points.size()] as Node3D).global_position)

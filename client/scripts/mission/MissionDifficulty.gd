@@ -52,7 +52,9 @@ static func supports_difficulty_selection(mission_id: String) -> bool:
 		"campaign_operation",
 		"travel_infiltration",
 		"travel_mothership",
-		"mothership_objective"
+		"mothership_objective",
+		"offworld_village",
+		"travel_offworld_village"
 	]
 
 

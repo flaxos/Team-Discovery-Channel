@@ -54,6 +54,8 @@ const MISSION_MOTHERSHIP_OBJECTIVE: String = "mothership_objective"
 const MISSION_CAMPAIGN_OPERATION: String = "campaign_operation"
 const MISSION_OUTDOOR_GATE_SITE: String = "outdoor_gate_site"
 const MISSION_TRAVEL_OUTDOOR_SITE: String = "travel_outdoor_site"
+const MISSION_OFFWORLD_VILLAGE: String = "offworld_village"
+const MISSION_TRAVEL_OFFWORLD_VILLAGE: String = "travel_offworld_village"
 ## "scene" is the mission's world. "site" adds a second world beside it (see
 ## MainGameCoordinator). "hidden" keeps an entry out of the lobby.
 const MISSIONS: Dictionary = {
@@ -70,7 +72,9 @@ const MISSIONS: Dictionary = {
 	MISSION_MOTHERSHIP_OBJECTIVE: {"name": "Operation Mothership — Bridge & Engineering", "description": "Travel mission: Infiltrate upper decks, sabotage hyperdrive reactor core, override bridge navigation helm, and extract under shipboard alarm.", "scene": "res://scenes/main/SGCUATBase.tscn", "site": "res://scenes/mission/GoauldMothershipObjectiveMission.tscn", "hidden": true},
 	MISSION_CAMPAIGN_OPERATION: {"name": "Campaign: Operation Ha'tak Strike", "description": "Linked three-stage expeditionary operation. Infiltrate a planetary compound to recover telemetry, breach a Ha'tak cargo bay via transport rings, and sabotage its hyperdrive core with carried squad inventory and debrief persistence.", "scene": "res://scenes/main/SGCUATBase.tscn", "site": "res://scenes/mission/GoauldInfiltrationMission.tscn"},
 	MISSION_OUTDOOR_GATE_SITE: {"name": "Offworld Gate Site — Bunker Recon", "description": "Arrive at an active exterior Stargate and DHD clearing surrounded by natural rock cover, cross past outdoor Jaffa patrols into a modular Goa'uld outpost bunker, recover telemetry from Command, and extract back at the exterior Stargate.", "scene": "res://scenes/mission/OutdoorGateSiteMission.tscn", "hidden": true},
-	MISSION_TRAVEL_OUTDOOR_SITE: {"name": "Operation Gatehead — SGC to Exterior Site", "description": "Travel mission: Dial from SGC to an exterior offworld Stargate clearing, breach the outpost bunker, recover telemetry, and return through the exterior Stargate.", "scene": "res://scenes/main/SGCUATBase.tscn", "site": "res://scenes/mission/OutdoorGateSiteMission.tscn", "hidden": true}
+	MISSION_TRAVEL_OUTDOOR_SITE: {"name": "Operation Gatehead — SGC to Exterior Site", "description": "Travel mission: Dial from SGC to an exterior offworld Stargate clearing, breach the outpost bunker, recover telemetry, and return through the exterior Stargate.", "scene": "res://scenes/main/SGCUATBase.tscn", "site": "res://scenes/mission/OutdoorGateSiteMission.tscn", "hidden": true},
+	MISSION_OFFWORLD_VILLAGE: {"name": "Offworld Village — Goa'uld Outpost", "description": "Arrive at an active exterior Stargate clearing, cross the village plaza to disable the generator relay, download outpost dispatches, and extract at the Stargate.", "scene": "res://scenes/mission/OffworldVillageMission.tscn"},
+	MISSION_TRAVEL_OFFWORLD_VILLAGE: {"name": "Operation Village — SGC to Offworld", "description": "Travel mission: Gear up in SGC Sublevel 28, dial the Stargate to the offworld village outpost, complete objectives across the settlement, and return through the gate.", "scene": "res://scenes/main/SGCUATBase.tscn", "site": "res://scenes/mission/OffworldVillageMission.tscn"}
 }
 
 const CLASS_SG3_HEAVY: String = "sg3_heavy"
@@ -154,6 +158,9 @@ func _sanitize_modifiers(raw: Array) -> Array[String]:
 var peers: Dictionary = {}
 
 var mission_ready_peers: Dictionary = {}
+var _scene_ready_peers: Dictionary = {}
+var _world_baked_peers: Dictionary = {}
+var _mission_epoch: int = 0
 var _restart_acks: Dictionary = {}
 var _player_pauses: Dictionary = {}
 var _paused_actors: Dictionary = {}
@@ -165,6 +172,10 @@ var _peer: ENetMultiplayerPeer
 
 func is_in_active_session() -> bool:
 	return _peer != null
+
+
+func get_mission_epoch() -> int:
+	return _mission_epoch
 
 
 func _ready() -> void:
@@ -366,6 +377,9 @@ func disconnect_game(reset_settings: bool = true) -> void:
 		previous.close()
 	peers.clear()
 	mission_ready_peers.clear()
+	_scene_ready_peers.clear()
+	_world_baked_peers.clear()
+	_mission_epoch += 1
 	_player_pauses.clear()
 	_paused_actors.clear()
 	_restart_acks.clear()
@@ -445,6 +459,9 @@ func start_game(tier: int = -1, mission_id: String = "") -> void:
 			return
 		mission_difficulty = tier
 	if mission_id != "": selected_mission_id = mission_id
+	_scene_ready_peers.clear()
+	_world_baked_peers.clear()
+	_mission_epoch += 1
 	mission_started = true
 	mission_selection_changed.emit(selected_mission_id)
 	mission_settings_changed.emit(mission_difficulty)
@@ -509,6 +526,9 @@ func request_dedicated_restart() -> void:
 @rpc("authority", "call_local", "reliable")
 func prepare_mission_restart() -> void:
 	mission_ready_peers.clear()
+	_scene_ready_peers.clear()
+	_world_baked_peers.clear()
+	_mission_epoch += 1
 	mission_restart_preparing.emit()
 	if is_in_active_session() and not is_server:
 		acknowledge_mission_restart.rpc_id(1)
@@ -531,6 +551,9 @@ func restart_game(tier: int, mission_id: String = "") -> void:
 		start_game(tier, mission_id)
 		return
 	if mission_id != "": selected_mission_id = mission_id
+	_scene_ready_peers.clear()
+	_world_baked_peers.clear()
+	_mission_epoch += 1
 	mission_selection_changed.emit(selected_mission_id)
 	mission_difficulty = tier
 	mission_settings_changed.emit(tier)
@@ -590,6 +613,8 @@ func _on_peer_disconnected(id: int) -> void:
 	print("NetworkManager: Peer disconnected with ID: %d" % id)
 	peers.erase(id)
 	mission_ready_peers.erase(id)
+	_scene_ready_peers.erase(id)
+	_world_baked_peers.erase(id)
 	_restart_acks.erase(id)
 	player_list_updated.emit()
 	peer_disconnected_event.emit(id)
@@ -665,9 +690,28 @@ func report_mission_ready() -> void:
 		return
 	var sender: int = multiplayer.get_remote_sender_id()
 	if sender in multiplayer.get_peers() and peers.has(sender) and not mission_ready_peers.has(sender):
-		mission_ready_peers[sender] = true
-		sync_mission_readiness.rpc(mission_ready_peers.keys())
-		mission_peer_ready.emit(sender)
+		_scene_ready_peers[sender] = true
+		_promote_mission_ready(sender)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func report_world_baked() -> void:
+	if not is_server or not mission_started or restart_pending:
+		return
+	var sender: int = multiplayer.get_remote_sender_id()
+	if sender in multiplayer.get_peers() and peers.has(sender) and not mission_ready_peers.has(sender):
+		_world_baked_peers[sender] = true
+		_promote_mission_ready(sender)
+
+
+func _promote_mission_ready(sender: int) -> void:
+	if not _scene_ready_peers.has(sender) or not _world_baked_peers.has(sender):
+		return
+	if mission_ready_peers.has(sender):
+		return
+	mission_ready_peers[sender] = true
+	sync_mission_readiness.rpc(mission_ready_peers.keys())
+	mission_peer_ready.emit(sender)
 
 
 @rpc("authority", "call_remote", "reliable")

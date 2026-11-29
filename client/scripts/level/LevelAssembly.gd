@@ -2,6 +2,7 @@
 class_name LevelAssembly
 extends Node3D
 signal navigation_ready
+signal _step_tick
 @export var layout: LevelLayout
 @export var moving_instance: StringName
 @export var moving_socket: StringName
@@ -24,6 +25,27 @@ var last_errors := PackedStringArray()
 ## Optional exterior marker resolver registered by a sibling OutdoorBoundary (`marker_id -> Vector3`).
 var exterior_marker_resolver: Callable
 var _exterior_portal_doors: Dictionary = {}
+var _exiting: bool = false
+
+
+func _enter_tree() -> void:
+	_exiting = false
+	set_physics_process(false)
+
+
+func _physics_process(_delta: float) -> void:
+	_step_tick.emit()
+
+
+func _is_tearing_down() -> bool:
+	if _exiting or not is_inside_tree():
+		return true
+	var cur: Node = self
+	while cur != null:
+		if cur.is_queued_for_deletion():
+			return true
+		cur = cur.get_parent()
+	return false
 
 
 func register_exterior_portal(
@@ -33,6 +55,26 @@ func register_exterior_portal(
 	if not exterior_portals.has(key):
 		exterior_portals.append(key)
 	_exterior_portal_doors[key] = mount_door
+
+
+func has_exterior_portals() -> bool:
+	return not exterior_portals.is_empty()
+
+
+func exterior_door(instance_id: StringName, socket_id: StringName) -> ModularDoor:
+	return get_node_or_null("ExteriorDoor_%s_%s" % [instance_id, socket_id]) as ModularDoor
+
+
+func exterior_door_nodes() -> Array[ModularDoor]:
+	var doors: Array[ModularDoor] = []
+	for raw_key: String in exterior_portals:
+		var parts := raw_key.split("/")
+		if parts.size() != 2 or parts[0].is_empty() or parts[1].is_empty():
+			continue
+		var door := exterior_door(StringName(parts[0]), StringName(parts[1]))
+		if door != null:
+			doors.append(door)
+	return doors
 
 
 func _ready() -> void:
@@ -51,7 +93,7 @@ func _ready() -> void:
 			if b != null:
 				b.set_portal(connection.to_socket, true)
 	if not Engine.is_editor_hint() and layout != null:
-		await validate_and_bake()
+		validate_and_bake()
 
 
 func report(errors: PackedStringArray) -> void:
@@ -154,9 +196,12 @@ func snap_selected() -> void:
 
 func validate_and_bake() -> void:
 	ready_for_navigation = false
-	var errors := LevelLayoutValidator.validate(layout)
+	if _is_tearing_down():
+		return
+	var errors := LevelLayoutValidator.validate(layout, true, exterior_portals)
 	if not errors.is_empty():
 		report(errors)
+		navigation_ready.emit()
 		return
 	if get_child_count() == 0:
 		LevelAssembler.assemble(layout, self)
@@ -165,19 +210,34 @@ func validate_and_bake() -> void:
 	errors = LevelRoomComposer.populate(layout, self)
 	if not errors.is_empty():
 		report(errors)
+		navigation_ready.emit()
 		return
-	await get_tree().physics_frame
-	await get_tree().physics_frame
+	set_physics_process(true)
+	await _step_tick
+	if _is_tearing_down():
+		set_physics_process(false)
+		return
+	await _step_tick
+	if _is_tearing_down():
+		set_physics_process(false)
+		return
 	errors = LevelEnclosureValidator.validate(self)
 	if not errors.is_empty():
+		set_physics_process(false)
 		report(errors)
+		navigation_ready.emit()
 		return
 	if not exterior_portals.is_empty():
 		errors = _open_exterior_portals()
 		if not errors.is_empty():
+			set_physics_process(false)
 			report(errors)
+			navigation_ready.emit()
 			return
-		await get_tree().physics_frame
+		await _step_tick
+		if _is_tearing_down():
+			set_physics_process(false)
+			return
 	navigation = get_node_or_null("Navigation") as NavigationRegion3D
 	if navigation != null:
 		navigation.free()
@@ -192,15 +252,32 @@ func validate_and_bake() -> void:
 	NavigationServer3D.map_set_merge_rasterizer_cell_scale(navigation_map, 0.01)
 	navigation.set_navigation_map(navigation_map)
 	add_child(navigation)
-	await get_tree().physics_frame
-	await get_tree().physics_frame
-	await get_tree().physics_frame
-	while NavigationServer3D.map_get_iteration_id(navigation_map) == 0:
-		await get_tree().physics_frame
-	errors = LevelNavigation.validate_regions(self)
-	errors.append_array(LevelRoomComposer.validate_world(self))
+	await _step_tick
+	if _is_tearing_down():
+		set_physics_process(false)
+		return
+	await _step_tick
+	if _is_tearing_down():
+		set_physics_process(false)
+		return
+	await _step_tick
+	if _is_tearing_down():
+		set_physics_process(false)
+		return
+	while navigation_map.is_valid() and NavigationServer3D.map_get_iteration_id(navigation_map) == 0:
+		await _step_tick
+		if _is_tearing_down():
+			set_physics_process(false)
+			return
+	set_physics_process(false)
+	if _is_tearing_down() or not navigation_map.is_valid():
+		return
+	var check_cross_component := exterior_portals.is_empty()
+	errors = LevelNavigation.validate_regions(self, check_cross_component)
+	errors.append_array(LevelRoomComposer.validate_world(self, check_cross_component))
 	if not errors.is_empty():
 		report(errors)
+		navigation_ready.emit()
 		return
 	ready_for_navigation = true
 	report(PackedStringArray())
@@ -244,7 +321,7 @@ func _open_exterior_portals() -> PackedStringArray:
 			errors.append("Unknown exterior portal instance: " + raw_key)
 			continue
 		var socket := item.module.socket(sock_id)
-		if socket == null:
+		if socket == null or not item.allows(sock_id):
 			errors.append("Unknown exterior portal socket: " + raw_key)
 			continue
 		mod.set_portal(sock_id, true)
@@ -267,5 +344,11 @@ func _open_exterior_portals() -> PackedStringArray:
 
 
 func _exit_tree() -> void:
+	_exiting = true
+	set_physics_process(false)
+	_step_tick.emit()
 	if navigation_map.is_valid():
 		NavigationServer3D.free_rid(navigation_map)
+		navigation_map = RID()
+	if not ready_for_navigation:
+		navigation_ready.emit()

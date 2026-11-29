@@ -173,7 +173,9 @@ The separate [modular kit guide](maps/modular-levels.md) documents the Phase 1 b
 
 ## Human acceptance still outstanding
 
-No mission has a signed human run. The written checklists are: the route above for the SGC, the eleven steps in the [extraction mission guide](maps/modular-extraction-mission.md#human-uat-checklist-pending-sign-off), the six steps in the [NPC navigation guide](maps/modular-npc-navigation.md), and the editor checklists in the modular guides. Record completed runs under `docs/reviews/` with commit, roles and results. The [roadmap](../ROADMAP.md#near-term-acceptance-gates) lists the gates that depend on them.
+An owner accepted the early extraction and infiltration gates after a solo run on 14 November 2026. The two-person checks were deferred. [Dated solo record](reviews/2026-11-14-owner-solo-uat.md)
+
+For subsequent sessions use the route above for the SGC, the eleven steps in the [extraction mission guide](maps/modular-extraction-mission.md#human-uat-checklist-pending-sign-off), the six steps in the [NPC navigation guide](maps/modular-npc-navigation.md), and the editor checklists in the modular guides. Record completed runs under `docs/reviews/` with commit, roles and results. The [roadmap](../ROADMAP.md#near-term-acceptance-gates) lists the gates that depend on them.
 
 ## Community gate preview (AP-1g)
 

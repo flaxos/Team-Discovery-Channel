@@ -3,7 +3,11 @@ class_name LevelLayoutValidator
 extends RefCounted
 
 
-static func validate(layout: LevelLayout, require_route: bool = true) -> PackedStringArray:
+static func validate(
+	layout: LevelLayout,
+	require_route: bool = true,
+	exterior_portals: PackedStringArray = PackedStringArray()
+) -> PackedStringArray:
 	var errors := PackedStringArray()
 	if layout == null:
 		return PackedStringArray(["Missing layout"])
@@ -162,8 +166,28 @@ static func validate(layout: LevelLayout, require_route: bool = true) -> PackedS
 		graph[a.id].append(b.id)
 		graph[b.id].append(a.id)
 	if require_route:
+		var portal_instances: Array[StringName] = []
+		if not exterior_portals.is_empty():
+			for raw_key: String in exterior_portals:
+				var parts := raw_key.split("/")
+				if parts.size() != 2 or parts[0].is_empty() or parts[1].is_empty():
+					continue
+				var inst_id := StringName(parts[0])
+				var sock_id := StringName(parts[1])
+				var portal_item := layout.instance(inst_id)
+				if (
+					portal_item == null
+					or portal_item.module == null
+					or portal_item.module.socket(sock_id) == null
+					or not portal_item.allows(sock_id)
+					or used.has("%s/%s" % [inst_id, sock_id])
+				):
+					continue
+				if not portal_instances.has(inst_id):
+					portal_instances.append(inst_id)
 		var visited := {}
 		var queue: Array[StringName] = [layout.entry_instance]
+		var exterior_expanded := false
 		while not queue.is_empty():
 			var id: StringName = queue.pop_front()
 			if visited.has(id):
@@ -171,6 +195,11 @@ static func validate(layout: LevelLayout, require_route: bool = true) -> PackedS
 			visited[id] = true
 			for other: StringName in graph.get(id, []):
 				queue.append(other)
+			if not exterior_expanded and id in portal_instances:
+				exterior_expanded = true
+				for portal_inst: StringName in portal_instances:
+					if not visited.has(portal_inst):
+						queue.append(portal_inst)
 		for item in layout.instances:
 			if not visited.has(item.id):
 				errors.append("Disconnected instance: " + str(item.id))

@@ -322,8 +322,12 @@ static func apply_theme(
 				(prop.get_node("Visuals/Mesh") as MeshInstance3D).material_override = material
 
 
-static func validate_world(root: LevelAssembly) -> PackedStringArray:
+static func validate_world(
+	root: LevelAssembly, check_cross_component: bool = true
+) -> PackedStringArray:
 	var errors := PackedStringArray()
+	var default_start := root.marker(root.layout.entry_instance, root.layout.entry_marker)
+	var anchors := {} if check_cross_component else LevelNavigation.component_anchors(root)
 	for item in root.layout.instances:
 		var module := root.get_node(str(item.id)) as LevelModule
 		for attachment in resolved(item):
@@ -385,9 +389,12 @@ static func validate_world(root: LevelAssembly) -> PackedStringArray:
 				query.collision_mask = 129
 				if not root.get_world_3d().direct_space_state.intersect_shape(query).is_empty():
 					errors.append("Attachment approach blocked: " + label)
-				var path := root.local_path(
-					root.marker(root.layout.entry_instance, root.layout.entry_marker), goal
+				var start: Vector3 = (
+					default_start
+					if check_cross_component
+					else anchors.get(item.id, root.marker(item.id, &"entry"))
 				)
+				var path := root.local_path(start, goal)
 				if path.is_empty() or path[-1].distance_to(goal) > .45:
 					errors.append("Unreachable attachment marker: " + label)
 	return errors

@@ -1,0 +1,35 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Material" path="res://resources/materials/offworld/gate_stone.tres" id="1_stone"]
+[ext_resource type="Material" path="res://resources/materials/sgc/briefing_wood.tres" id="2_wood"]
+
+[sub_resource type="BoxShape3D" id="ShapeBench"]
+size = Vector3(1.8, 0.55, 0.65)
+
+[sub_resource type="BoxMesh" id="MeshLeg"]
+material = ExtResource("1_stone")
+size = Vector3(0.22, 0.42, 0.56)
+
+[sub_resource type="BoxMesh" id="MeshSeat"]
+material = ExtResource("2_wood")
+size = Vector3(1.8, 0.1, 0.62)
+
+[node name="VillageBench" type="StaticBody3D"]
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
+shape = SubResource("ShapeBench")
+
+[node name="LegLeft" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.68, 0.21, 0)
+mesh = SubResource("MeshLeg")
+
+[node name="LegRight" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.68, 0.21, 0)
+mesh = SubResource("MeshLeg")
+
+[node name="Seat" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.47, 0)
+mesh = SubResource("MeshSeat")

@@ -24,8 +24,46 @@ func run() -> void:
 	root.add_child(main)
 	await frames(3)
 	var lobby := main.current_lobby as LobbyUI
-	assert(lobby.mission_option_button.item_count == 8)
+	assert(lobby.mission_option_button.item_count == 10)
+	assert(lobby.mission_option_button.get_item_metadata(8) == SGCNetworkManager.MISSION_OFFWORLD_VILLAGE)
+	assert(lobby.mission_option_button.get_item_metadata(9) == SGCNetworkManager.MISSION_TRAVEL_OFFWORLD_VILLAGE)
+	for ow2_check: Dictionary in [
+		{
+			"index": 8,
+			"mission_id": SGCNetworkManager.MISSION_OFFWORLD_VILLAGE,
+			"button": "LAUNCH OFFWORLD VILLAGE",
+		},
+		{
+			"index": 9,
+			"mission_id": SGCNetworkManager.MISSION_TRAVEL_OFFWORLD_VILLAGE,
+			"button": "LAUNCH VILLAGE TRAVEL MISSION",
+		},
+	]:
+		lobby._on_mission_selected(int(ow2_check["index"]))
+		await frames(1)
+		assert(net.selected_mission_id == String(ow2_check["mission_id"]))
+		assert(lobby.start_game_button.text == String(ow2_check["button"]))
+		assert(not lobby.difficulty_option_button.disabled)
+		for ctrl: Control in [
+			lobby.mission_option_button,
+			lobby.mission_description_label,
+			lobby.difficulty_option_button,
+			lobby.difficulty_description_label,
+			lobby.start_game_button,
+			lobby.host_button,
+			lobby.roster_list,
+			lobby.keybindings_button
+		]:
+			assert(
+				root.get_visible_rect().encloses(ctrl.get_global_rect()),
+				"OW-2 Lobby controls must fit viewport: " + str(ctrl.name)
+			)
+		assert(
+			lobby.difficulty_description_label.get_global_rect().end.y <= lobby.roster_list.get_global_rect().position.y,
+			"Difficulty description must not overlap roster for " + String(ow2_check["mission_id"])
+		)
 	lobby._on_mission_selected(1)
+	await frames(1)
 	assert(net.selected_mission_id == SGCNetworkManager.MISSION_SGC_UAT)
 	assert(lobby.difficulty_option_button.disabled)
 	assert("No automatic hostile" in lobby.mission_description_label.text)
