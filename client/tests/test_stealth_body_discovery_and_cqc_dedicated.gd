@@ -5,7 +5,7 @@ extends SceneTree
 ## the fallen comrade on the server and replicates SEARCHING alert + discovery toast to the client.
 
 const MISSION := SGCNetworkManager.MISSION_GOAULD_INFILTRATION
-const PORT := 19944
+const PORT := 19984
 const JAFFA_SCENE := "res://scenes/entities/JaffaGuard.tscn"
 
 var child_pid: int = -1

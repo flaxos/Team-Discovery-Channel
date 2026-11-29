@@ -29,11 +29,19 @@ func mark(label: String, text: String = "ok") -> void:
 	FileAccess.open(output_dir.path_join(label), FileAccess.WRITE).store_string(text)
 
 
-func marked(label: String, limit: int = 2400) -> bool:
-	for _i: int in range(limit):
-		if FileAccess.file_exists(output_dir.path_join(label)):
+func wait_until(condition: Callable, timeout_ms: int = 25000) -> bool:
+	var deadline: int = Time.get_ticks_msec() + timeout_ms
+	while Time.get_ticks_msec() < deadline:
+		if condition.call():
 			return true
-		await frames(1)
+		OS.delay_msec(5)
+		await process_frame
+	return condition.call()
+
+
+func marked(label: String, timeout_ms: int = 25000) -> bool:
+	if await wait_until(func() -> bool: return FileAccess.file_exists(output_dir.path_join(label)), timeout_ms):
+		return true
 	if not is_child():
 		print(FileAccess.get_file_as_string(output_dir.path_join("client.log")))
 	return false
@@ -70,17 +78,11 @@ func run_child() -> void:
 	assert(net.join_game("127.0.0.1", PORT) == OK)
 
 	# Wait for connection to host
-	for _i in range(1200):
-		if net.is_in_active_session():
-			break
-		await frames(1)
+	await wait_until(func() -> bool: return net.is_in_active_session(), 25000)
 	assert(net.is_in_active_session(), "Client failed to connect to host")
 
 	# Wait for campaign state to sync from host
-	for _i in range(1200):
-		if campaign_mgr.is_campaign_active:
-			break
-		await frames(1)
+	await wait_until(func() -> bool: return campaign_mgr.is_campaign_active, 25000)
 	assert(campaign_mgr.is_campaign_active, "Client received active campaign state")
 	assert(campaign_mgr.active_campaign != null)
 	assert(campaign_mgr.active_campaign.campaign_id == "operation_hatak_strike")
@@ -90,17 +92,14 @@ func run_child() -> void:
 	mark("client_stage0_synced")
 
 	# Wait for host to advance stage to 1
-	for _i in range(1200):
-		if campaign_mgr.current_stage_index == 1:
-			break
-		await frames(1)
+	await wait_until(func() -> bool: return campaign_mgr.current_stage_index == 1, 25000)
 	assert(campaign_mgr.current_stage_index == 1, "Client synchronized stage 1 advancement")
 	assert(campaign_mgr.get_current_mission_id() == SGCNetworkManager.MISSION_TRAVEL_MOTHERSHIP)
 
 	mark("client_stage1_synced")
 
 	# Wait for test completion signal
-	assert(await marked("test_complete", 600))
+	assert(await marked("test_complete", 25000))
 	net.disconnect_game()
 	print("PASS: test_campaign_multiplayer [Client] completed successfully.")
 	quit(0)
@@ -132,14 +131,14 @@ func run_parent() -> void:
 	assert(child_pid > 0, "Child client process spawned")
 
 	# Wait for client to connect and sync stage 0
-	assert(await marked("client_stage0_synced", 1800), "Client synced stage 0")
+	assert(await marked("client_stage0_synced"), "Client synced stage 0")
 
 	# Advance host to stage 1
 	assert(campaign_mgr.advance_to_next_stage())
 	assert(campaign_mgr.current_stage_index == 1)
 
 	# Wait for client to sync stage 1
-	assert(await marked("client_stage1_synced", 1800), "Client synced stage 1")
+	assert(await marked("client_stage1_synced"), "Client synced stage 1")
 
 	mark("test_complete")
 	await frames(15)

@@ -5,13 +5,14 @@ Run from the repository root with Godot **4.4.1**. The runner checks the engine 
 ## Automated validation
 
 ```sh
-python3 tools/run_godot_tests.py --profile full --timeout 240
+python3 tools/run_godot_tests.py --profile full --jobs auto --timeout 240
+python3 tools/run_godot_tests.py --profile single --shard 1/2 --jobs 4
+python3 tools/run_godot_tests.py --profile multiplayer --shard 1/3 --jobs 2
 python3 tools/run_godot_tests.py --profile fast
-python3 tools/run_godot_tests.py --profile multiplayer
 python3 tools/run_godot_tests.py --profile full --list
 ```
 
-The full profile discovers every `client/tests/test_*.gd`; helpers belong under `client/tests/support/` without that naming pattern. Fast and multiplayer profiles report their unselected suites and do not substitute for full acceptance. The default timeout is 180 seconds per process; 240 seconds is the documented full-run allowance. Avoid the old 12/20/30-second diagnostic limits: continuous route coverage takes about 100 seconds on the development machine.
+The full profile discovers every `client/tests/test_*.gd`; helpers belong under `client/tests/support/` without that naming pattern. `--profile single` and `--profile multiplayer` partition the full inventory with zero overlap, and `--shard INDEX/TOTAL` splits a profile deterministically across CI jobs while `--jobs N` runs suites in parallel with per-suite isolated `XDG_*` user data directories. Fast, single, and multiplayer profiles report their unselected suites and do not substitute for full acceptance individually. The default timeout is 180 seconds per process; 240 seconds is the documented full-run allowance. Avoid the old 12/20/30-second diagnostic limits: continuous route coverage takes about 100 seconds on the development machine.
 
 To target map and UI fixes:
 
@@ -33,13 +34,13 @@ Historical baseline: at gameplay commit **`a720594`**, the full profile passed *
 
 ## Coverage contracts
 
-Sprint 14 extends `test_gate_lifecycle_and_modes` with SGC rim measurements, the physical aperture contract and the secured inbound iris. `test_sgc_iris_join_multiplayer` and `test_sgc_iris_join_dedicated` exercise the replacement peer’s repair snapshot and a clean retry with four operatives. [Sprint 14 review](reviews/2026-11-24-sprint14-sgc-control-gate-iris.md).
+Sprint 14 extends `test_gate_lifecycle_and_modes` with SGC rim measurements, the physical aperture contract and the secured inbound iris. The consolidated four-operative `test_four_player_join_multiplayer` and `test_four_player_join_dedicated` suites exercise the replacement peer’s secured inbound iris snapshot and clean retry alongside four-player travel, remote field-kit deployments, and remote M2 deployment/mounting. [Sprint 14 review](reviews/2026-11-24-sprint14-sgc-control-gate-iris.md).
 
 Sprint 13’s `test_sgc_embarkation_materials` checks the three shared PBR sets, texture channels and mipmaps, legacy fallback, player camera fade and collision along the route to the gate. It also runs from the Linux release pack. [Sprint 13 review and GPU captures](reviews/2026-11-24-sprint13-sgc-embarkation.md).
 
-Sprint 12’s `test_field_kit_visuals` verifies the four exterior fits, C4 and smoke effect origins, arming cues and shield removal. Use `-- --expect-fallback` in an export with both community prop GLBs excluded. The four-operative `test_field_kit_join_multiplayer` and `test_field_kit_join_dedicated` verify remote deployment, readiness-gated delivery during gate travel, spent stock at destination and a clean retry. [Sprint 12 review](reviews/2026-11-23-sprint12-field-kit.md).
+Sprint 12’s `test_field_kit_visuals` verifies the four exterior fits, C4 and smoke effect origins, arming cues and shield removal. Use `-- --expect-fallback` in an export with both community prop GLBs excluded. The consolidated four-operative `test_four_player_join_multiplayer` and `test_four_player_join_dedicated` suites verify remote deployment, readiness-gated delivery during gate travel, spent stock at destination and a clean retry (opt-in graphical capture lives at `client/tests/support/field_kit_join_capture.gd -- --capture-field-kit`). [Sprint 12 review](reviews/2026-11-23-sprint12-field-kit.md).
 
-Sprint 11 adds `test_imported_m2_visual` for the fitted gun and fixed tripod, original muzzle and interaction volume, shared mipmapped resources and fallback. The four-operative `test_m2_join_multiplayer` and `test_m2_join_dedicated` cases cover remote SG‑3 deployment and mounting, a server shot, a replacement joining during gate travel and a clean retry. Sprint 25 checks the same rear position on all peers and adds a full local yaw sweep. `test_sgc_airman_visual` also tests both slots per role, moving palm contact, muzzle alignment, magazine and heat behavior, crawl, drag, revive, stun and death. [Sprint 25 review](reviews/2026-11-26-sprint25-sg3-heavy.md) · [Sprint 15 positioning fix](reviews/2026-11-24-sprint15-sgc-armoury.md#m2-operator-positioning-follow-up).
+Sprint 11 adds `test_imported_m2_visual` for the fitted gun and fixed tripod, original muzzle and interaction volume, shared mipmapped resources and fallback. The consolidated four-operative `test_four_player_join_multiplayer` and `test_four_player_join_dedicated` suites cover remote SG‑3 deployment and mounting, a server shot, a turn past 90 degrees, a replacement joining during gate travel and a clean retry. Sprint 25 checks the same rear position on all peers and adds a full local yaw sweep. `test_sgc_airman_visual` also tests both slots per role, moving palm contact, muzzle alignment, magazine and heat behavior, crawl, drag, revive, stun and death. [Sprint 25 review](reviews/2026-11-26-sprint25-sg3-heavy.md) · [Sprint 15 positioning fix](reviews/2026-11-24-sprint15-sgc-armoury.md#m2-operator-positioning-follow-up).
 
 Sprint 26 adds `test_sgc_civilians` for the three SGC stations, shared head cache, independent skeletons, visible role props, hand placement and floor contact during a full work cycle. The four-player roster fixtures compare civilian station transforms at late join, outbound gate travel, return to SGC and retry. Pass `-- --expect-civilian-fallback` when the Linux pack excludes both character GLBs or `-- --expect-head-fallback` when it excludes only the civilian head. [Sprint 26 review](reviews/2026-11-26-sprint26-sgc-civilians.md).
 

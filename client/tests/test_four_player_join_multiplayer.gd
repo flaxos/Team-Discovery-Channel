@@ -5,6 +5,17 @@ extends SceneTree
 const DelayedCoordinator = preload("res://tests/support/delayed_mission_coordinator.gd")
 const MISSION := SGCNetworkManager.MISSION_TRAVEL_INFILTRATION
 const CLASSES: Array[String] = ["carter_tech", "oneill_recon", "tealc_jaffa", "sg3_heavy"]
+const RECON_SLOT := 2
+const M2_SLOT := 3
+const KIT_DEPLOY_AT := Vector3(0.0, 0.05, 4.5)
+const KIT_SHIELD_AT := Vector3(-1.15, 0.05, 4.4)
+const KIT_CLAYMORE_AT := Vector3(0.04, 0.05, 3.95)
+const KIT_SATCHEL_AT := Vector3(0.10, 0.12, 4.85)
+const KIT_SMOKE_AT := Vector3(4.3, 0.12, 0.8)
+const KIT_SPENT := [1, 1, 1, 0]
+const KIT_FULL := [2, 2, 2, 1]
+const M2_DEPLOY_AT := Vector3(2.2, 0.05, 4.5)
+const M2_TURRET_AT := Vector3(2.2, 0.05, 2.9)
 var net: SGCNetworkManager
 var main: MainGameCoordinator
 var output_dir: String
@@ -13,6 +24,8 @@ var generation := 0
 var children: Array[int] = []
 var ids: Array[int] = []
 var is_dedicated := false
+var m2_deployed_path: NodePath
+var m2_shot_origins: Array[Vector3] = []
 
 
 func _init() -> void:
@@ -314,6 +327,8 @@ func run() -> void:
 
 func run_host() -> void:
 	net.is_dedicated_server = is_dedicated
+	if not is_dedicated:
+		net.selected_class_id = SGCNetworkManager.CLASS_TEALC_JAFFA
 	require(net.host_game(port()) == OK)
 	require(net.set_mission(MISSION))
 	net.request_start_game()
@@ -339,7 +354,8 @@ func run_host() -> void:
 			actor.health_component.take_damage(13.0)
 			actor.health_component.frozen = true
 		active.append(index)
-	await travel(ids[2]) # Prove Teal'c builds the same staff visual at the destination.
+	var tealc_id: int = ids[3] if is_dedicated else 1
+	await travel(tealc_id) # Prove Teal'c builds the same staff visual at the destination.
 	await frames(30)
 	await snapshot("split", active)
 	# Client-owned movement must still replicate to the server and every other client.
@@ -354,7 +370,7 @@ func run_host() -> void:
 		await frames(1)
 	require(moving.is_crouching and moving.position.distance_to(Vector3(target[0], target[1], target[2])) < 0.05)
 	moving.switch_slot(2)
-	var tealc := (main.current_site as GateRoom).players_container.get_node(str(ids[2])) as PlayerController3D
+	var tealc := (main.current_site as GateRoom).players_container.get_node(str(tealc_id)) as PlayerController3D
 	tealc.switch_slot(2)
 	await snapshot("motion", active)
 	# Stage completed objectives for the placement check. The gate-return fixture plays the objectives.
@@ -377,27 +393,43 @@ func run_host() -> void:
 	var carter := (main.current_gate_room as GateRoom).players_container.get_node(str(ids[0])) as PlayerController3D
 	require(carter.active_slot == 1 and carter.current_weapon is WeaponMP5, "Retry rebuilds the primary loadout")
 	await snapshot("retry", active)
-	# Free one operative slot, then late join after retry while an existing player travels.
-	mark("leave_%d" % count)
-	require(await marked("exit_%d" % count))
-	for i in range(1800):
-		if not net.peers.has(ids[-1]):
-			break
+	await _host_prepare_field_kit()
+	await _host_prepare_m2()
+	# Free one operative slot, then late join after retry while existing operatives travel and iris secures.
+	var leaver := leaver_slot()
+	var leaver_id := ids[leaver - 1]
+	mark("leave_%d" % leaver)
+	require(await marked("exit_%d" % leaver))
+	var leave_deadline := Time.get_ticks_msec() + 20000
+	while net.peers.has(leaver_id) and Time.get_ticks_msec() < leave_deadline:
 		await frames(1)
-	require(not net.peers.has(ids[-1]))
-	active.erase(count)
-	var replacement := count + 1
+	require(not net.peers.has(leaver_id))
+	active.erase(leaver)
+	var replacement := replacement_slot()
 	spawn_child(replacement)
 	require(await marked("loading_%d_1" % replacement))
-	carter.switch_slot(2)
-	await travel(ids[0])
-	var traveled := (main.current_site as GateRoom).players_container.get_node(str(ids[0])) as PlayerController3D
+	var zat_traveler_id: int = ids[0] if is_dedicated else 1
+	var zat_traveler := (main.current_gate_room as GateRoom).players_container.get_node(str(zat_traveler_id)) as PlayerController3D
+	zat_traveler.switch_slot(2)
+	await travel(zat_traveler_id)
+	var traveled := (main.current_site as GateRoom).players_container.get_node(str(zat_traveler_id)) as PlayerController3D
 	require(traveled.active_slot == 2 and traveled.current_weapon is WeaponZat, "Travel carries the Zat secondary")
+	await travel(ids[RECON_SLOT - 1])
+	var recon_traveled := (main.current_site as GateRoom).players_container.get_node(str(ids[RECON_SLOT - 1])) as PlayerController3D
+	require(_kit_inventory(recon_traveled) == KIT_SPENT, "Server carries all four stocks through the gate")
+	require(_matches_kit(), "Server retains all four deployments in the original world")
+	require(_kit_deployments(main.current_site as GateRoom).get_child_count() == 0, "Deployments stay behind")
+	await _host_secure_inbound_iris()
 	mark("load_%d_1" % replacement)
 	require(await marked("ready_%d_1" % replacement))
 	active.append(replacement)
 	await frames(30)
 	await snapshot("rejoined", active)
+	var turret := main.current_gate_room.get_node_or_null(m2_deployed_path) as DeployableTurret
+	require(_check_m2(turret, ids[M2_SLOT - 1]), "Server retains mounted M2 and aim across late join")
+	require(_iris_matches(true), "Host iris matches the current checkpoint")
+	for index in active:
+		require(await marked("consolidated_rejoined_%d" % index))
 	previous = main.current_gate_room.get_instance_id()
 	require(net.request_restart_game())
 	for index in active:
@@ -409,7 +441,12 @@ func run_host() -> void:
 		require(await marked("ready_%d_%d" % [index, epoch]))
 	await worlds(previous)
 	await frames(30)
+	require(_kit_cleared(), "Retry clears the old field kit in both worlds")
+	require(main.current_gate_room.get_node("TurretDeployments").get_child_count() == 0, "Retry clears deployed M2s")
+	require(_iris_matches(false), "Host iris matches the current checkpoint")
 	await snapshot("second_retry", active)
+	for index in active:
+		require(await marked("consolidated_second_retry_%d" % index))
 	for index in active:
 		mark("leave_%d" % index)
 		require(await marked("exit_%d" % index))
@@ -426,8 +463,292 @@ func run_host() -> void:
 			require(not log.contains("ERROR:") and not log.contains("ObjectDB"), log)
 
 
+func replacement_slot() -> int:
+	return 5 if is_dedicated else 4
+
+
+func leaver_slot() -> int:
+	return 4 if is_dedicated else 1
+
+
 func class_for_slot(index: int) -> String:
+	match index:
+		1:
+			return SGCNetworkManager.CLASS_CARTER_TECH
+		2:
+			return SGCNetworkManager.CLASS_ONEILL_RECON
+		3:
+			return SGCNetworkManager.CLASS_SG3_HEAVY
+		4:
+			return SGCNetworkManager.CLASS_TEALC_JAFFA if is_dedicated else SGCNetworkManager.CLASS_CARTER_TECH
+		5:
+			return SGCNetworkManager.CLASS_TEALC_JAFFA
 	return CLASSES[(index - 1) % CLASSES.size()]
+
+
+func _kit_deployments(world: GateRoom) -> Node3D:
+	return world.get_node("FieldKitDeployments") as Node3D
+
+
+func _kit_inventory(actor: PlayerController3D) -> Array:
+	return [actor.claymore_charges, actor.c4_charges_remaining, actor.smoke_grenades_count, actor.deployable_shields_count]
+
+
+func _kit_map() -> Dictionary:
+	var props := {}
+	for child: Node3D in _kit_deployments(main.current_gate_room as GateRoom).get_children():
+		if child is ClaymoreMine:
+			props["claymore"] = child
+		elif child is C4Satchel:
+			props["satchel"] = child
+		elif child is SmokeGrenade:
+			props["smoke"] = child
+		elif child is DeployableShield:
+			props["shield"] = child
+	return props
+
+
+func _matches_kit() -> bool:
+	var kit := _kit_map()
+	if kit.size() != 4 or _kit_deployments(main.current_gate_room as GateRoom).get_child_count() != 4:
+		return false
+	var shield := kit.shield as DeployableShield
+	var claymore := kit.claymore as ClaymoreMine
+	var satchel := kit.satchel as C4Satchel
+	var smoke := kit.smoke as SmokeGrenade
+	return shield.position.distance_to(KIT_SHIELD_AT) < 0.02 and shield.health_component.current_health == 475.0 \
+		and shield.is_in_group("cover") and shield.has_node("Visuals/ShieldMesh") \
+		and claymore.position.distance_to(KIT_CLAYMORE_AT) < 0.02 and claymore.is_armed \
+		and (claymore.get_node("BodyMesh/ArmedLens") as MeshInstance3D).visible \
+		and satchel.position.distance_to(KIT_SATCHEL_AT) < 0.02 and satchel.is_armed \
+		and satchel.led_light.visible and satchel.mode == C4Satchel.C4Mode.REMOTE \
+		and smoke.position.distance_to(KIT_SMOKE_AT) < 0.02 and smoke.is_detonated \
+		and smoke.cloud_remaining > 0.0 and smoke.cloud_area.is_in_group("smoke_cloud") \
+		and not (smoke.get_node("CanisterMesh") as MeshInstance3D).visible
+
+
+func _kit_cleared() -> bool:
+	return _kit_deployments(main.current_gate_room as GateRoom).get_child_count() == 0 \
+		and _kit_deployments(main.current_site as GateRoom).get_child_count() == 0
+
+
+func _host_prepare_field_kit() -> void:
+	require(await marked("kit_positioned"))
+	var home := main.current_gate_room as GateRoom
+	var actor := home.players_container.get_node(str(ids[RECON_SLOT - 1])) as PlayerController3D
+	var deadline := Time.get_ticks_msec() + 15000
+	while actor.global_position.distance_to(KIT_DEPLOY_AT) > 0.01 and Time.get_ticks_msec() < deadline:
+		await frames(1)
+	require(actor.global_position.distance_to(KIT_DEPLOY_AT) < 0.01, "Host sees remote deployer's pose")
+	mark("kit_deploy")
+	deadline = Time.get_ticks_msec() + 15000
+	while _kit_map().size() < 4 and Time.get_ticks_msec() < deadline:
+		await frames(1)
+	var kit := _kit_map()
+	if kit.size() != 4:
+		require(false, "Host receives all four remote placement requests")
+		return
+	require(_kit_inventory(actor) == KIT_SPENT, "Exactly one use of each item consumed")
+	var shield := kit.shield as DeployableShield
+	var claymore := kit.claymore as ClaymoreMine
+	require(shield.position.distance_to(KIT_DEPLOY_AT + Vector3(0, 0, -1.3)) < 0.03, "Original shield placement")
+	require(claymore.position.distance_to(KIT_DEPLOY_AT + Vector3(0, 0.05, -1.2)) < 0.03, "Original claymore placement")
+	shield.health_component.take_damage(125.0)
+	var satchel := kit.satchel as C4Satchel
+	var smoke := kit.smoke as SmokeGrenade
+	shield.position = KIT_SHIELD_AT
+	claymore.position = KIT_CLAYMORE_AT
+	satchel.freeze = true
+	satchel.position = KIT_SATCHEL_AT
+	smoke.freeze = true
+	smoke.position = KIT_SMOKE_AT
+	smoke.cloud_duration_s = 90.0
+	require(await marked("kit_stock_seen"))
+	deadline = Time.get_ticks_msec() + 15000
+	while not _matches_kit() and Time.get_ticks_msec() < deadline:
+		await frames(1)
+	require(_matches_kit(), "Server has armed props, active smoke and damaged shield")
+
+
+func _client_deploy_field_kit() -> void:
+	var home := main.current_gate_room as GateRoom
+	var actor := home.players_container.get_node(str(net.local_peer_id)) as PlayerController3D
+	actor.global_position = KIT_DEPLOY_AT
+	actor.rotation.y = 0.0
+	mark("kit_positioned")
+	require(await marked("kit_deploy"))
+	actor._plant_claymore()
+	actor._deploy_tactical_gadget()
+	actor.throw_smoke_grenade()
+	actor.deploy_shield()
+	actor.deploy_shield() # No extra cover appears with an empty slot.
+	var deadline := Time.get_ticks_msec() + 15000
+	while _kit_inventory(actor) != KIT_SPENT and Time.get_ticks_msec() < deadline:
+		await frames(1)
+	require(_kit_inventory(actor) == KIT_SPENT, "Remote inventory reflects server-confirmed uses")
+	mark("kit_stock_seen")
+
+
+func _check_m2(turret: DeployableTurret, id: int) -> bool:
+	if turret == null or not turret.has_node("TurretHead/M2Gun") or not turret.has_node("M2Tripod"):
+		return false
+	if not is_instance_valid(turret.mounted_player) or turret.mounted_player.name != str(id):
+		return false
+	if absf(turret.turret_head.rotation.y) <= 1.57 or not _operator_behind_gun(turret):
+		return false
+	var rig := turret.mounted_player.get_node(^"Visuals/SquadRig") as Node3D
+	if rig.pose != &"aim_crouch_idle":
+		return false
+	var right: Vector3 = rig.to_global(rig.hand_center(rig.grip_bones[0], rig.grip_bones[1]))
+	var left: Vector3 = rig.to_global(rig.hand_center(rig.grip_bones[2], rig.grip_bones[3]))
+	return right.distance_to(turret.right_grip.global_position) < 0.04 \
+		and left.distance_to(turret.left_grip.global_position) < 0.04
+
+
+func _operator_behind_gun(turret: DeployableTurret) -> bool:
+	var actor := turret.mounted_player as PlayerController3D
+	var rear := turret.turret_head.global_basis.z
+	return actor != null and not actor.weapon_holder.visible \
+		and (actor.global_position - turret.global_position).distance_to(rear * DeployableTurret.GUNNER_REAR_OFFSET) < 0.01 \
+		and actor.visuals.global_basis.z.dot(rear) > 0.99
+
+
+func _host_prepare_m2() -> void:
+	if not await marked("m2_positioned"):
+		return
+	var home := main.current_gate_room as GateRoom
+	var id := ids[M2_SLOT - 1]
+	var actor := home.players_container.get_node(str(id)) as PlayerController3D
+	var deadline := Time.get_ticks_msec() + 15000
+	while actor.global_position.distance_to(M2_DEPLOY_AT) > 0.01 and Time.get_ticks_msec() < deadline:
+		await frames(1)
+	require(actor.global_position.distance_to(M2_DEPLOY_AT) <= 0.01, "Server sees remote deployer's position")
+	m2_deployed_path = NodePath("TurretDeployments/DeployedM2_" + str(id))
+	mark("m2_deploy", String(m2_deployed_path))
+	if not await marked("m2_mounted"):
+		return
+	var turret := home.get_node(m2_deployed_path) as DeployableTurret
+	require(turret.mounted_player == actor and actor.mounted_turret == turret, "Mount admitted on the server")
+	require(turret.global_position.is_equal_approx(M2_TURRET_AT), "Existing deployment offset")
+	require(_operator_behind_gun(turret), "Server places the remote operative behind the gun as soon as they mount")
+	m2_shot_origins.clear()
+	turret.turret_fired.connect(func(origin: Vector3, _direction: Vector3) -> void: m2_shot_origins.append(origin))
+	mark("m2_fire")
+	deadline = Time.get_ticks_msec() + 15000
+	while m2_shot_origins.is_empty() and Time.get_ticks_msec() < deadline:
+		await frames(1)
+	require(m2_shot_origins.size() == 1 and m2_shot_origins[0].is_equal_approx(turret.muzzle_point.global_position),
+		"Remote input produces one authoritative shot from the existing marker")
+	if not await marked("m2_turned"):
+		return
+	deadline = Time.get_ticks_msec() + 15000
+	while not _check_m2(turret, id) and Time.get_ticks_msec() < deadline:
+		await frames(1)
+	require(_check_m2(turret, id), "The remote operative follows a turn past 90 degrees on the server")
+
+
+func _client_deploy_and_mount_m2() -> void:
+	var home := main.current_gate_room as GateRoom
+	var actor := home.players_container.get_node(str(net.local_peer_id)) as PlayerController3D
+	actor.global_position = M2_DEPLOY_AT
+	actor.rotation.y = 0.0
+	mark("m2_positioned")
+	if not await marked("m2_deploy"):
+		return
+	actor._deploy_tactical_gadget()
+	var path := NodePath(str(read_mark("m2_deploy")))
+	var turret: DeployableTurret
+	var deadline := Time.get_ticks_msec() + 15000
+	while turret == null and Time.get_ticks_msec() < deadline:
+		await frames(1)
+		turret = home.get_node_or_null(path) as DeployableTurret
+	if turret == null:
+		require(false, "Deployment appears on the owning client")
+		return
+	actor._try_interact()
+	deadline = Time.get_ticks_msec() + 15000
+	while actor.mounted_turret != turret and Time.get_ticks_msec() < deadline:
+		await frames(1)
+	require(actor.mounted_turret == turret, "Owner receives mount confirmation")
+	mark("m2_mounted", net.local_peer_id)
+	if await marked("m2_fire"):
+		turret.receive_player_input(turret.global_position + Vector3(10, 0.75, 5), true)
+		deadline = Time.get_ticks_msec() + 15000
+		while not _check_m2(turret, net.local_peer_id) and Time.get_ticks_msec() < deadline:
+			await frames(1)
+		require(_check_m2(turret, net.local_peer_id), "The owner stays behind and faces the gun after the turn")
+		mark("m2_turned")
+
+
+func _host_secure_inbound_iris() -> void:
+	var home := main.current_gate_room as GateRoom
+	var gate := home.stargate_mesh
+	gate.close_wormhole()
+	require(gate.reserve_connection(true))
+	for i in range(1, 8):
+		gate.lock_chevron(i)
+	var deadline := Time.get_ticks_msec() + 15000
+	while gate.current_state != StargateRing.GateState.ACTIVE and Time.get_ticks_msec() < deadline:
+		await frames(1)
+	require(gate.current_state == StargateRing.GateState.ACTIVE)
+	var servo := home.get_node("IrisServoHousing") as IrisServoHousing
+	var actor := home.players_container.get_node(str(ids[M2_SLOT - 1])) as PlayerController3D
+	servo.start_repair(actor)
+	for i in range(3):
+		servo.update_repair(2.6)
+	await frames(2)
+	require(_iris_matches(true), "Host presents secured iris before replacement loads")
+
+
+func _iris_matches(secured: bool) -> bool:
+	var home := main.current_gate_room as GateRoom
+	var gate := home.stargate_mesh
+	var iris := gate.get_node("SGCGateTrim/IrisFace") as MeshInstance3D
+	var servo := home.get_node("IrisServoHousing") as IrisServoHousing
+	if not secured:
+		return not iris.visible and not servo.is_repaired
+	return iris.visible and servo.is_repaired and servo.completed_stages == 3 \
+		and servo.prompt_label.text.begins_with("IRIS SECURED") \
+		and gate.direction == StargateRing.GateDirection.INBOUND and gate.event_horizon_mesh.visible
+
+
+func _on_consolidated_client_verified(_label: String) -> void:
+	pass
+
+
+func _client_verify_consolidated(label: String) -> void:
+	var deadline := Time.get_ticks_msec() + 15000
+	if label == "rejoined":
+		while not _matches_kit() and Time.get_ticks_msec() < deadline:
+			await frames(1)
+		require(_matches_kit(), "Peer receives four field-kit replicas and current state")
+		if slot == RECON_SLOT:
+			var recon_actor := (main.current_site as GateRoom).players_container.get_node(str(net.local_peer_id)) as PlayerController3D
+			while _kit_inventory(recon_actor) != KIT_SPENT and Time.get_ticks_msec() < deadline:
+				await frames(1)
+			require(_kit_inventory(recon_actor) == KIT_SPENT, "Remote Recon sees spent stock after travel")
+		var path := NodePath(str(read_mark("m2_deploy")))
+		var m2_id := int(read_mark("m2_mounted"))
+		var m2_ok := false
+		while Time.get_ticks_msec() < deadline:
+			var turret := main.current_gate_room.get_node_or_null(path) as DeployableTurret
+			if _check_m2(turret, m2_id):
+				m2_ok = true
+				break
+			await frames(1)
+		require(m2_ok, "Every observer must see the deployed M2 visual, occupant and aim")
+		while not _iris_matches(true) and Time.get_ticks_msec() < deadline:
+			await frames(1)
+		require(_iris_matches(true), "Iris or repair readout missing at rejoined")
+	elif label == "second_retry":
+		var actor := (main.current_gate_room as GateRoom).players_container.get_node(str(net.local_peer_id)) as PlayerController3D
+		require(_kit_cleared() and _kit_inventory(actor) == KIT_FULL, "Peer sees clear worlds and restocked kit after retry")
+		require(main.current_gate_room.get_node("TurretDeployments").get_child_count() == 0, "Every client sees an empty M2 deployment list after retry")
+		while not _iris_matches(false) and Time.get_ticks_msec() < deadline:
+			await frames(1)
+		require(_iris_matches(false), "Iris or repair readout not reset at second_retry")
+	await _on_consolidated_client_verified(label)
+	mark("consolidated_%s_%d" % [label, slot])
 
 
 func run_client() -> void:
@@ -436,7 +757,7 @@ func run_client() -> void:
 	require(net.join_game("127.0.0.1", port()) == OK)
 	await worlds()
 	mark("ready_%d_1" % slot)
-	var replacement := slot > (4 if is_dedicated else 3)
+	var replacement := slot == replacement_slot()
 	if not replacement:
 		await see_snapshot("split")
 		if slot == 1:
@@ -451,12 +772,18 @@ func run_client() -> void:
 		await worlds(previous)
 		mark("ready_%d_2" % slot)
 		await see_snapshot("retry")
-		if slot == (4 if is_dedicated else 3):
+		if slot == RECON_SLOT:
+			await _client_deploy_field_kit()
+		elif slot == M2_SLOT:
+			await _client_deploy_and_mount_m2()
+		if slot == leaver_slot():
 			require(await marked("leave_%d" % slot))
 			return
 	await see_snapshot("rejoined")
+	await _client_verify_consolidated("rejoined")
 	var previous := main.current_gate_room.get_instance_id()
 	await worlds(previous)
 	mark("ready_%d_%d" % [slot, generation])
 	await see_snapshot("second_retry")
+	await _client_verify_consolidated("second_retry")
 	require(await marked("leave_%d" % slot))

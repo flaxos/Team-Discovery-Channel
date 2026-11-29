@@ -7,7 +7,7 @@ extends SceneTree
 ##    MissionAlert SEARCHING, and "FALLEN JAFFA DISCOVERED" HUD toast to the remote client.
 
 const MISSION := SGCNetworkManager.MISSION_GOAULD_INFILTRATION
-const PORT := 19943
+const PORT := 19983
 const JAFFA_SCENE := "res://scenes/entities/JaffaGuard.tscn"
 
 var child_pid: int = -1

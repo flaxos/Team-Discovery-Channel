@@ -8,7 +8,7 @@ extends SceneTree
 ##    synchronized victory debrief on host and client!
 
 const MISSION := SGCNetworkManager.MISSION_OUTDOOR_GATE_SITE
-const PORT := 19941
+const PORT := 19981
 var child_pid: int = -1
 var output_dir: String
 var net: SGCNetworkManager
@@ -139,9 +139,19 @@ func run_host() -> void:
 				break
 		await frames(1)
 	assert(guest != null, "Server spawned late client operative")
+	guest.health_component.max_health = 1000000.0
 	guest.health_component.current_health = 1000000.0
 	assert(guest.global_position.distance_to(arrival) < 3.0, "Late client spawns outdoors at gate_arrival")
 	mark("host_ready_for_download")
+
+	assert(await marked("client_at_console"), "Client moved to bunker command console")
+	var console_target := room.objectives.position_of(room.objectives.current())
+	deadline = Time.get_ticks_msec() + 15000
+	while guest.global_position.distance_to(console_target) > 3.0 and Time.get_ticks_msec() < deadline:
+		guest.health_component.current_health = 1000000.0
+		await frames(1)
+	assert(guest.global_position.distance_to(console_target) <= 3.0, "Server synced client position at bunker command console")
+	mark("host_saw_client_at_console")
 
 	assert(await marked("client_requested_download"), "Client triggered bunker command console")
 	deadline = Time.get_ticks_msec() + 15000
@@ -189,7 +199,8 @@ func run_client() -> void:
 	# Client enters bunker and interacts with bunker_command main_console.
 	var console_pos := room.objectives.position_of(room.objectives.current())
 	place(me, console_pos + Vector3(0.0, 0.0, -1.2))
-	await frames(25)
+	mark("client_at_console")
+	assert(await marked("host_saw_client_at_console"), "Server confirmed client arrival at console")
 	var station := room.level.find_child("MissionInteract", true, false) as MissionInteractable
 	assert(station != null, "Client sees bunker command MissionInteractable")
 	station.interact(me)

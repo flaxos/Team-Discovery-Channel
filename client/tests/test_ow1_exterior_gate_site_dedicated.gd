@@ -5,7 +5,7 @@ extends SceneTree
 ## extraction, and client-requested retry cleanup.
 
 const MISSION := SGCNetworkManager.MISSION_OUTDOOR_GATE_SITE
-const PORT := 19942
+const PORT := 19982
 var child_pid: int = -1
 var output_dir: String
 var net: SGCNetworkManager

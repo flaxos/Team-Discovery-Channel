@@ -3,9 +3,11 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 import xml.etree.ElementTree as ET
 
@@ -21,7 +23,8 @@ class RunnerContract(unittest.TestCase):
         self.root = Path(self.temp.name)
         (self.root / 'tests').mkdir()
         (self.root / 'project.godot').write_text('config_version=5\n')
-        for name in ['test_pass', 'test_failure', 'test_crash', 'test_timeout', 'test_keybinding_restart']:
+        for name in ['test_pass', 'test_failure', 'test_crash', 'test_timeout', 'test_keybinding_restart',
+                     'test_par_1', 'test_par_2', 'test_par_3', 'test_par_4']:
             (self.root / 'tests' / (name + '.gd')).write_text('fixture\n')
         self.fake = self.root / 'godot'
         self.fake.write_text('''#!/usr/bin/env python3
@@ -39,6 +42,11 @@ if script.endswith('test_keybinding_restart.gd'):
     marker = pathlib.Path(os.environ['XDG_DATA_HOME']) / 'persisted'
     if '--write' in sys.argv: marker.write_text('saved')
     else: assert marker.read_text() == 'saved'
+if '/test_par_' in script:
+    marker = pathlib.Path(os.environ['XDG_DATA_HOME']) / 'isolated'
+    assert not marker.exists(), 'Parallel suite must have isolated XDG_DATA_HOME'
+    marker.write_text(script)
+    time.sleep(0.2)
 print('PASS fixture GODOT=' + os.environ.get('GODOT', ''))
 ''')
         self.fake.chmod(0o755)
@@ -104,6 +112,76 @@ print('PASS fixture GODOT=' + os.environ.get('GODOT', ''))
 
     def test_ansi_engine_error_is_not_hidden(self):
         self.assertTrue(runner.failed_output('\x1b[31mERROR: bad\x1b[0m'))
+
+    def test_parallel_jobs_runs_concurrently_with_isolation_and_deterministic_order(self):
+        output = self.root / 'results_par'
+        suites = ['test_par_1', 'test_par_2', 'test_par_3', 'test_par_4', 'test_keybinding_restart']
+        command = [sys.executable, str(RUNNER), '--project', str(self.root), '--godot', str(self.fake),
+                   '--output', str(output), '--timeout', '5', '--jobs', '4', *suites]
+        start = time.monotonic()
+        result = subprocess.run(command, capture_output=True, text=True, timeout=15)
+        elapsed = time.monotonic() - start
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        report = json.loads((output / 'summary.json').read_text())
+        self.assertTrue(report['passed'])
+        self.assertEqual(report['jobs'], 4)
+        self.assertEqual(
+            [entry['name'] for entry in report['results']],
+            ['project-import', 'test_par_1', 'test_par_2', 'test_par_3', 'test_par_4',
+             'test_keybinding_restart--write', 'test_keybinding_restart--read'],
+        )
+        # 4 suites sleeping 0.2s each run in ~0.2-0.4s under --jobs 4 instead of >= 0.8s serial.
+        self.assertLess(elapsed, 0.75, f'Expected concurrent execution under --jobs 4, took {elapsed:.3f}s')
+
+    def test_parallel_jobs_reports_failures_crashes_and_timeouts(self):
+        output = self.root / 'results_par_fail'
+        suites = ['test_pass', 'test_failure', 'test_crash', 'test_timeout']
+        command = [sys.executable, str(RUNNER), '--project', str(self.root), '--godot', str(self.fake),
+                   '--output', str(output), '--timeout', '0.2', '--jobs', '4', *suites]
+        result = subprocess.run(command, capture_output=True, text=True, timeout=15)
+        self.assertEqual(result.returncode, 1)
+        report = json.loads((output / 'summary.json').read_text())
+        self.assertFalse(report['passed'])
+        by_name = {entry['name']: entry for entry in report['results']}
+        self.assertTrue(by_name['test_pass']['passed'])
+        self.assertFalse(by_name['test_failure']['passed'])
+        self.assertEqual(by_name['test_crash']['returncode'], 139)
+        self.assertTrue(by_name['test_timeout']['timed_out'])
+
+    def test_single_and_multiplayer_shards_cover_real_inventory_exactly(self):
+        client = Path(__file__).resolve().parents[2] / 'client'
+        full = runner.select_suites(client, 'full', [])
+        single = runner.select_suites(client, 'single', [])
+        multiplayer = runner.select_suites(client, 'multiplayer', [])
+        self.assertEqual(set(single) & set(multiplayer), set())
+        self.assertEqual(sorted(single + multiplayer), full)
+
+        single_shards = [runner.shard_suites(single, idx, 2) for idx in range(1, 3)]
+        mp_shards = [runner.shard_suites(multiplayer, idx, 3) for idx in range(1, 4)]
+        all_sharded = [name for shard in (*single_shards, *mp_shards) for name in shard]
+        self.assertEqual(len(all_sharded), len(set(all_sharded)), 'Shards must not overlap')
+        self.assertEqual(sorted(all_sharded), full, 'CI shards must cover full inventory with zero omissions')
+        for bad in ('0/2', '3/2', '1/0', 'abc'):
+            with self.assertRaises(ValueError):
+                runner.parse_shard(bad)
+
+    def test_zero_duplicate_network_ports_across_test_suites(self):
+        tests_dir = Path(__file__).resolve().parents[2] / 'client' / 'tests'
+        ports: dict[int, list[str]] = {}
+        for path in sorted(tests_dir.glob('test_*.gd')):
+            text = path.read_text()
+            code_lines = [line.split('#', 1)[0] for line in text.splitlines()]
+            code = '\n'.join(code_lines)
+            found: set[int] = set()
+            for match in re.finditer(r'\b(19\d{3})\b', code):
+                port = int(match.group(1))
+                found.add(port)
+                if 'port() + 10' in code:
+                    found.add(port + 10)
+            for port in sorted(found):
+                ports.setdefault(port, []).append(path.name)
+        collisions = {port: owners for port, owners in ports.items() if len(owners) > 1}
+        self.assertEqual(collisions, {}, f'Duplicate 19xxx test ports would collide under --jobs: {collisions}')
 
 
 if __name__ == '__main__':
