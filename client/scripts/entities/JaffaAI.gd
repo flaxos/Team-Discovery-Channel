@@ -1558,13 +1558,36 @@ func _find_nearest_target() -> void:
 		current_target = _nearest_of(downed)
 
 
+static var perf_profile_enabled: bool = false
+static var perf_nearest_candidates: int = 0
+static var perf_nearest_los_calls: int = 0
+static var perf_smoke_checks: int = 0
+static var perf_los_rays_cast: int = 0
+static var perf_nearest_usec_total: int = 0
+
+
+static func reset_perf_counters() -> void:
+	perf_nearest_candidates = 0
+	perf_nearest_los_calls = 0
+	perf_smoke_checks = 0
+	perf_los_rays_cast = 0
+	perf_nearest_usec_total = 0
+
+
 func _nearest_of(candidates: Array[Node3D]) -> Node3D:
+	var t0: int = Time.get_ticks_usec() if perf_profile_enabled else 0
 	var closest_los_target: Node3D = null
 	var closest_los_dist: float = combat_range * 1.5  # ~33m visual awareness
 	var closest_any_target: Node3D = null
 	var min_any_dist: float = combat_range
 	for c in candidates:
+		if perf_profile_enabled:
+			perf_nearest_candidates += 1
 		var d := global_position.distance_to(c.global_position)
+		if d >= closest_los_dist and (closest_los_target != null or d >= min_any_dist):
+			continue
+		if perf_profile_enabled:
+			perf_nearest_los_calls += 1
 		if _has_line_of_sight(c):
 			if d < closest_los_dist:
 				closest_los_dist = d
@@ -1574,6 +1597,8 @@ func _nearest_of(candidates: Array[Node3D]) -> Node3D:
 				min_any_dist = d
 				closest_any_target = c
 
+	if perf_profile_enabled:
+		perf_nearest_usec_total += Time.get_ticks_usec() - t0
 	if closest_los_target != null:
 		return closest_los_target
 	if closest_any_target != null and min_any_dist <= combat_range:
@@ -1582,6 +1607,8 @@ func _nearest_of(candidates: Array[Node3D]) -> Node3D:
 
 
 func _is_target_obscured_by_smoke(target_pos: Vector3) -> bool:
+	if perf_profile_enabled:
+		perf_smoke_checks += 1
 	if not is_inside_tree():
 		return false
 	var seg_start := global_position + Vector3(0, 1.4, 0)
@@ -1657,6 +1684,8 @@ func _has_line_of_sight(target: Node3D, from_eye: bool = false) -> bool:
 
 func _cast_los_ray(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3, exclude_list: Array[RID]) -> bool:
 	for iter in range(3):
+		if perf_profile_enabled:
+			perf_los_rays_cast += 1
 		var query := PhysicsRayQueryParameters3D.create(from, to)
 		query.collision_mask = 1  # Blocked only by World walls/barricades
 		query.exclude = exclude_list

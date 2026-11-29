@@ -969,12 +969,53 @@ func _connection_approach_points(conn_index: int, from_room: StringName) -> Arra
 	return result
 
 
-func _nearby_npcs(here: Vector3) -> Array[CharacterBody3D]:
-	var result: Array[CharacterBody3D] = []
-	if actor == null or not is_instance_valid(actor) or not actor.is_inside_tree():
-		return result
+static var perf_profile_enabled: bool = false
+static var perf_nearby_calls: int = 0
+static var perf_nearby_candidates_checked: int = 0
+static var perf_nearby_usec_total: int = 0
+
+const NEARBY_RADIUS := 3.2
+const NEARBY_RADIUS_SQ := NEARBY_RADIUS * NEARBY_RADIUS
+const NEARBY_CELL_SIZE := 4.0
+
+## Shared per-physics-frame, world-scoped spatial grid for _nearby_npcs().
+## Rebuilt at most once per physics frame per MissionWorld (or container fallback) so N moving
+## NPCs perform O(N) container collection instead of O(N^2) container scans, while preserving
+## strict split-world isolation.
+static var _nearby_cache_frame: int = -1
+static var _nearby_cache_by_scope: Dictionary = {}
+
+
+static func reset_perf_counters() -> void:
+	perf_nearby_calls = 0
+	perf_nearby_candidates_checked = 0
+	perf_nearby_usec_total = 0
+
+
+static func invalidate_nearby_cache() -> void:
+	_nearby_cache_frame = -1
+	_nearby_cache_by_scope.clear()
+
+
+static func _nearby_grid_for_actor(subject: CharacterBody3D) -> Dictionary:
+	var frame: int = Engine.get_physics_frames()
+	if frame != _nearby_cache_frame:
+		_nearby_cache_frame = frame
+		_nearby_cache_by_scope.clear()
+
+	var world := MissionWorld.of(subject)
+	var parent := subject.get_parent()
+	var world_id: int = world.get_instance_id() if world != null else 0
+	var parent_id: int = (
+		parent.get_instance_id()
+		if (parent != null and parent.name != "Enemies" and parent.name != "Allies")
+		else 0
+	)
+	var scope_key := Vector2i(world_id, parent_id)
+	if _nearby_cache_by_scope.has(scope_key):
+		return _nearby_cache_by_scope[scope_key] as Dictionary
+
 	var containers: Array[Node] = []
-	var world := MissionWorld.of(actor)
 	if world != null and world.is_in_group(MissionWorld.GROUP):
 		for group_name: String in ["Enemies", "Allies"]:
 			var found := world.get_node_or_null(group_name)
@@ -982,28 +1023,81 @@ func _nearby_npcs(here: Vector3) -> Array[CharacterBody3D]:
 				containers.append(found)
 	else:
 		for group_name: String in ["Enemies", "Allies"]:
-			var found := MissionWorld.find(actor, group_name)
+			var found := MissionWorld.find(subject, group_name)
 			if found != null and not containers.has(found):
 				containers.append(found)
-	var parent := actor.get_parent()
 	if parent != null and not containers.has(parent):
 		containers.append(parent)
+
+	var grid: Dictionary = {}
+	var seen_ids: Dictionary = {}
 	for container in containers:
 		for child in container.get_children():
 			var other := child as CharacterBody3D
 			if (
 				other == null
-				or other == actor
 				or not is_instance_valid(other)
 				or not other.is_inside_tree()
 				or other.collision_layer == 0
 			):
 				continue
-			if absf(other.global_position.y - here.y) > 1.0:
+			var oid: int = other.get_instance_id()
+			if seen_ids.has(oid):
 				continue
-			var flat := Vector2(other.global_position.x - here.x, other.global_position.z - here.z).length()
-			if flat <= 3.2 and not result.has(other):
-				result.append(other)
+			seen_ids[oid] = true
+			var pos := other.global_position
+			var cell := Vector2i(int(floor(pos.x / NEARBY_CELL_SIZE)), int(floor(pos.z / NEARBY_CELL_SIZE)))
+			var bucket: Array
+			if grid.has(cell):
+				bucket = grid[cell] as Array
+			else:
+				bucket = []
+				grid[cell] = bucket
+			bucket.append(other)
+
+	_nearby_cache_by_scope[scope_key] = grid
+	return grid
+
+
+func _nearby_npcs(here: Vector3) -> Array[CharacterBody3D]:
+	var t0: int = Time.get_ticks_usec() if perf_profile_enabled else 0
+	if perf_profile_enabled:
+		perf_nearby_calls += 1
+	var result: Array[CharacterBody3D] = []
+	if actor == null or not is_instance_valid(actor) or not actor.is_inside_tree():
+		if perf_profile_enabled:
+			perf_nearby_usec_total += Time.get_ticks_usec() - t0
+		return result
+	var grid := _nearby_grid_for_actor(actor)
+	var cx: int = int(floor(here.x / NEARBY_CELL_SIZE))
+	var cz: int = int(floor(here.z / NEARBY_CELL_SIZE))
+	for dx: int in range(-1, 2):
+		for dz: int in range(-1, 2):
+			var cell := Vector2i(cx + dx, cz + dz)
+			if not grid.has(cell):
+				continue
+			var bucket: Array = grid[cell] as Array
+			for item: Variant in bucket:
+				if perf_profile_enabled:
+					perf_nearby_candidates_checked += 1
+				var other := item as CharacterBody3D
+				if (
+					other == null
+					or other == actor
+					or not is_instance_valid(other)
+					or not other.is_inside_tree()
+					or other.collision_layer == 0
+				):
+					continue
+				var opos := other.global_position
+				if absf(opos.y - here.y) > 1.0:
+					continue
+				var ddx: float = opos.x - here.x
+				var ddz: float = opos.z - here.z
+				if ddx * ddx + ddz * ddz <= NEARBY_RADIUS_SQ:
+					result.append(other)
+	if perf_profile_enabled:
+		perf_nearby_usec_total += Time.get_ticks_usec() - t0
 	return result
 
 
