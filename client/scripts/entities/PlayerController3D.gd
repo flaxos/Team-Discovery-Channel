@@ -626,6 +626,7 @@ func _equip_weapon_by_id(weapon_id: String) -> void:
 
 
 func stand_down() -> void:
+	is_emerging_from_wormhole = false
 	velocity = Vector3.ZERO
 	stop_dragging_body()
 	close_squad_command_wheel()
@@ -648,16 +649,11 @@ func begin_wormhole_emerge(start_world: Vector3, end_world: Vector3, duration_s:
 		forward.y = 0.0
 		if forward.length_squared() > 0.001:
 			rotation.y = atan2(-forward.x, -forward.z)
-	set_process(true)
 
 
-func _process(delta: float) -> void:
-	if not is_emerging_from_wormhole:
-		set_process(false)
-		return
+func _step_wormhole_emerge(delta: float) -> void:
 	if not is_inside_tree():
 		is_emerging_from_wormhole = false
-		set_process(false)
 		return
 	_emerge_elapsed += delta
 	var t: float = clampf(_emerge_elapsed / maxf(0.05, _emerge_duration), 0.0, 1.0)
@@ -667,7 +663,6 @@ func _process(delta: float) -> void:
 	if t >= 1.0:
 		global_position = _emerge_end
 		is_emerging_from_wormhole = false
-		set_process(false)
 		wormhole_emerge_finished.emit()
 
 
@@ -675,6 +670,11 @@ func _physics_process(delta: float) -> void:
 	if multiplayer.is_server():
 		_server_revive_tick(delta)
 		_server_melee_cooldown = maxf(0.0, _server_melee_cooldown - delta)
+	if is_emerging_from_wormhole:
+		_step_wormhole_emerge(delta)
+		if is_local_authority:
+			_update_camera_and_occlusion(delta)
+		return
 	# Non-authorities rely on MultiplayerSynchronizer replication for position/rotation
 	if not is_local_authority:
 		if multiplayer.is_server() and disorientation_timer > 0.0:
@@ -738,11 +738,6 @@ func _physics_process(delta: float) -> void:
 		if not is_on_floor():
 			velocity.y -= gravity * delta
 		move_and_slide()
-		return
-
-	if is_emerging_from_wormhole:
-		velocity = Vector3.ZERO
-		_update_camera_and_occlusion(delta)
 		return
 
 	# Check Right-Click Aim Down Sights (ADS)
