@@ -155,6 +155,7 @@ print('PASS fixture GODOT=' + os.environ.get('GODOT', ''))
         multiplayer = runner.select_suites(client, 'multiplayer', [])
         self.assertEqual(set(single) & set(multiplayer), set())
         self.assertEqual(sorted(single + multiplayer), full)
+        self.assertEqual([name for name in single if 'dedicated' in name], [], 'Dedicated suites must run in multiplayer profile')
 
         single_shards = [runner.shard_suites(single, idx, 2) for idx in range(1, 3)]
         mp_shards = [runner.shard_suites(multiplayer, idx, 3) for idx in range(1, 4)]

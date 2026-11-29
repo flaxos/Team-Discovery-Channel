@@ -305,6 +305,7 @@ func attach_to_level() -> PackedStringArray:
 	navigation = NavigationRegion3D.new()
 	navigation.name = "ExteriorNavigation"
 	navigation.navigation_mesh = LevelNavigation.bake(self)
+	NavigationServer3D.map_set_use_async_iterations(level.navigation_map, false)
 	navigation.set_navigation_map(level.navigation_map)
 	var iter_before := NavigationServer3D.map_get_iteration_id(level.navigation_map)
 	add_child(navigation)

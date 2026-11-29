@@ -87,7 +87,7 @@ def inventory(project: Path) -> list[str]:
 
 def is_multiplayer(name: str) -> bool:
     return name in MULTIPLAYER or any(
-        tag in name for tag in ('multiplayer', 'combat_authority', 'state_replication', 'mission_replication')
+        tag in name for tag in ('multiplayer', 'dedicated', 'combat_authority', 'state_replication', 'mission_replication')
     )
 
 
