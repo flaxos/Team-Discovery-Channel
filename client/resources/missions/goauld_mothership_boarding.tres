@@ -19,7 +19,7 @@ script = ExtResource("2_objective")
 id = &"reach_rings"
 kind = "reach"
 room = &"ring_lower"
-text = "REACH LOWER TRANSPORT RING PLATFORM"
+text = "USE OUTPOST RING CODES AT LOWER TRANSPORT RING PLATFORM TO BREACH DECK 1"
 
 [sub_resource type="Resource" id="reach_checkpoint"]
 script = ExtResource("2_objective")
@@ -34,7 +34,7 @@ id = &"download_manifest"
 kind = "interact"
 room = &"interior_checkpoint"
 attachment = &"console"
-text = "ACCESS SHIPBOARD LOGISTICS CONSOLE"
+text = "DOWNLOAD SHIPBOARD MANIFEST (MAPS HYPERDRIVE REACTOR & BRIDGE ACCESS)"
 prompt = "DOWNLOAD SHIP MANIFEST"
 
 [sub_resource type="Resource" id="extract_gate"]
@@ -98,7 +98,7 @@ id = &"ring_chamber_entry_notice"
 condition = "room_entered"
 room = &"ring_lower"
 action = "show_notice"
-notice = "RING CHAMBER REACHED — STEP ONTO PLATFORM TO BREACH DECK 1"
+notice = "OUTPOST RING CODES ACCEPTED — STEP ONTO PLATFORM TO BREACH DECK 1"
 
 [resource]
 script = ExtResource("1_definition")

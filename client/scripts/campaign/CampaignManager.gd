@@ -368,6 +368,47 @@ func get_carryover(peer_id: int) -> Dictionary:
 	return {}
 
 
+func get_previous_stage_intel() -> String:
+	if not is_campaign_active or active_campaign == null or current_stage_index <= 0:
+		return ""
+	var prev: Dictionary = active_campaign.get_stage(current_stage_index - 1)
+	return str(prev.get("intel_unlocked_description", ""))
+
+
+func format_carryover_summary(peer_id: int = -1) -> String:
+	var entries: Array[Dictionary] = []
+	if peer_id >= 0:
+		var single := get_carryover(peer_id)
+		if not single.is_empty():
+			entries.append(single)
+	else:
+		var keys: Array = squad_carryover.keys()
+		keys.sort_custom(func(a: Variant, b: Variant) -> bool: return str(a) < str(b))
+		for k: Variant in keys:
+			if squad_carryover[k] is Dictionary:
+				entries.append(squad_carryover[k] as Dictionary)
+	if entries.is_empty():
+		return "STANDARD SGC LOADOUT"
+	var parts: Array[String] = []
+	for state: Dictionary in entries:
+		var callsign: String = str(state.get("player_callsign", "OP %s" % str(state.get("peer_id", "")))).strip_edges()
+		if callsign.is_empty():
+			callsign = "OPERATIVE"
+		var hp: int = int(round(float(state.get("health", 100.0))))
+		var max_hp: int = int(round(float(state.get("max_health", 100.0))))
+		var supply_bits: Array[String] = ["HP %d/%d" % [hp, max_hp]]
+		if state.has("c4_charges_remaining"):
+			supply_bits.append("C4 %d" % int(state.get("c4_charges_remaining", 0)))
+		if state.has("claymore_charges"):
+			supply_bits.append("CLAYMORE %d" % int(state.get("claymore_charges", 0)))
+		if state.has("smoke_grenades_count"):
+			supply_bits.append("SMOKE %d" % int(state.get("smoke_grenades_count", 0)))
+		if state.has("medkit_charges") and int(state.get("medkit_charges", 0)) > 0:
+			supply_bits.append("MEDKIT %d" % int(state.get("medkit_charges", 0)))
+		parts.append("%s (%s)" % [callsign, ", ".join(supply_bits)])
+	return " | ".join(parts)
+
+
 func apply_carryover(player: PlayerController3D) -> bool:
 	if not is_instance_valid(player):
 		return false

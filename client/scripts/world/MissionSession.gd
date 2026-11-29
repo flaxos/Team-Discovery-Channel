@@ -359,18 +359,30 @@ func _build_debrief(victory: bool) -> Dictionary:
 	)
 	var leave_text: String = "RETURN TO SGC BRIEFING"
 
+	var next_stage_title: String = ""
+	var carried_summary: String = ""
 	var campaign_mgr: Node = get_node_or_null("/root/CampaignManager")
 	if campaign_mgr != null and campaign_mgr.get("is_campaign_active"):
 		var stage_idx: int = int(campaign_mgr.get("current_stage_index"))
-		var stage_total: int = int(campaign_mgr.get("active_campaign").stage_count()) if campaign_mgr.get("active_campaign") != null else 3
+		var camp_res: Variant = campaign_mgr.get("active_campaign")
+		var stage_total: int = int(camp_res.stage_count()) if camp_res != null else 3
 		var stage_data: Dictionary = campaign_mgr.call(&"get_current_stage")
 		var stage_title: String = str(stage_data.get("stage_title", "Stage %d" % (stage_idx + 1)))
 		if run_seed <= 0:
 			run_seed = int(campaign_mgr.get("run_seed"))
 		if victory:
 			if stage_idx + 1 < stage_total:
+				var next_data: Dictionary = camp_res.get_stage(stage_idx + 1) if camp_res != null else {}
+				next_stage_title = str(next_data.get("stage_title", "Stage %d" % (stage_idx + 2)))
+				carried_summary = _format_live_carryover_preview()
+				if carried_summary.is_empty() and campaign_mgr.has_method(&"format_carryover_summary"):
+					carried_summary = str(campaign_mgr.call(&"format_carryover_summary"))
 				title_text = "STAGE %d SECURED: %s" % [stage_idx + 1, stage_title.to_upper()]
-				subtitle_text = "INTEL SECURED: %s" % str(stage_data.get("intel_unlocked_description", "GATE TELEMETRY ACQUIRED"))
+				subtitle_text = "INTEL SECURED: %s | NEXT: %s | CARRIED: %s (RESUPPLY IN SGC ARMOURY)" % [
+					str(stage_data.get("intel_unlocked_description", "GATE TELEMETRY ACQUIRED")),
+					next_stage_title,
+					carried_summary
+				]
 				leave_text = "PROCEED TO NEXT STAGE (STAGE %d/%d)" % [stage_idx + 2, stage_total]
 			else:
 				# Final campaign summary fields are populated immediately after record_stage_completion()
@@ -382,7 +394,9 @@ func _build_debrief(victory: bool) -> Dictionary:
 				leave_text = "FINALIZE CAMPAIGN"
 		else:
 			title_text = "STAGE %d COMPROMISED: %s" % [stage_idx + 1, stage_title.to_upper()]
-			subtitle_text = "TACTICAL WITHDRAWAL REQUIRED — SGC DEBRIEF"
+			subtitle_text = "RETRY REPLAYS STAGE %d (SEED #%d) WITH PRIOR CARRYOVER PRESERVED — TACTICAL WITHDRAWAL" % [
+				stage_idx + 1, run_seed
+			]
 			leave_text = "RETURN TO SGC BRIEFING"
 
 	return {
@@ -402,8 +416,29 @@ func _build_debrief(victory: bool) -> Dictionary:
 		"challenge_summary": challenge_summary,
 		"rating": stage_rating,
 		"run_seed": run_seed,
-		"variant_label": variant_label
+		"variant_label": variant_label,
+		"next_stage_title": next_stage_title,
+		"carried_summary": carried_summary
 	}
+
+
+func _format_live_carryover_preview() -> String:
+	var parts: Array[String] = []
+	var seen: Dictionary = {}
+	for world in worlds:
+		var p_container: Node = world.get(&"players_container") as Node
+		if p_container == null:
+			continue
+		for child in p_container.get_children():
+			var p := child as PlayerController3D
+			if p == null or seen.has(p.peer_id):
+				continue
+			seen[p.peer_id] = true
+			var hp: int = int(round(p.health_component.current_health)) if p.health_component != null else 100
+			var max_hp: int = int(round(p.health_component.max_health)) if p.health_component != null else 100
+			var label: String = str(participants.get(p.peer_id, {}).get("callsign", p.player_callsign))
+			parts.append("%s (HP %d/%d, C4 %d, CLAYMORE %d)" % [label, hp, max_hp, p.c4_charges_remaining, p.claymore_charges])
+	return " | ".join(parts)
 
 
 @rpc("authority", "call_local", "reliable")

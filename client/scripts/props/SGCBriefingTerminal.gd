@@ -137,8 +137,13 @@ func _update_display() -> void:
 	var targets: String = str(stage_data.get("target_objectives_summary", ""))
 	var stage_var: Dictionary = campaign_mgr.call(&"get_stage_variant", stage_idx) if campaign_mgr.has_method(&"get_stage_variant") else {}
 	var var_label: String = str(stage_var.get("objective_variant_label", "STANDARD DIRECTIVE"))
+	var prior_intel: String = str(campaign_mgr.call(&"get_previous_stage_intel")) if campaign_mgr.has_method(&"get_previous_stage_intel") else ""
+	var prior_block: String = "" if prior_intel.is_empty() else "\nPRIOR INTEL: %s" % prior_intel
+	var carry_block: String = ""
+	if stage_idx > 0 and campaign_mgr.has_method(&"format_carryover_summary"):
+		carry_block = "\nCARRIED STATE: %s (RESUPPLY IN ARMOURY)" % str(campaign_mgr.call(&"format_carryover_summary"))
 
-	screen_label.text = "%s — STAGE %d\n=================================\n%s\nTIER: %s | SEED: #%d | VARIANT: %s%s\n\nOBJECTIVES:\n%s\n\nDEPLOY: LVL 28 CONTROL ROOM DIALING CONSOLE\nGATE ADDRESS:\n[ %s ]" % [
+	screen_label.text = "%s — STAGE %d\n=================================\n%s\nTIER: %s | SEED: #%d | VARIANT: %s%s%s%s\n\nOBJECTIVES:\n%s\n\nDEPLOY: LVL 28 CONTROL ROOM DIALING CONSOLE\nGATE ADDRESS:\n[ %s ]" % [
 		campaign_title.to_upper(),
 		stage_idx + 1,
 		stage_title,
@@ -146,6 +151,8 @@ func _update_display() -> void:
 		seed_val,
 		var_label,
 		mod_line,
+		prior_block,
+		carry_block,
 		targets,
 		glyph_str
 	]
