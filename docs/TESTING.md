@@ -7,12 +7,13 @@ Run from the repository root with Godot **4.4.1**. The runner checks the engine 
 ```sh
 python3 tools/run_godot_tests.py --profile full --jobs auto --timeout 240
 python3 tools/run_godot_tests.py --profile single --shard 1/2 --jobs 4
+python3 tools/run_godot_tests.py --profile mp-smoke
 python3 tools/run_godot_tests.py --profile multiplayer --shard 1/5 --jobs 1
 python3 tools/run_godot_tests.py --profile fast
 python3 tools/run_godot_tests.py --profile full --list
 ```
 
-The full profile discovers every `client/tests/test_*.gd`; helpers belong under `client/tests/support/` without that naming pattern. `--profile single` and `--profile multiplayer` partition the full inventory with zero overlap, and `--shard INDEX/TOTAL` splits a profile deterministically across CI jobs while `--jobs N` runs suites in parallel with per-suite isolated `XDG_*` user data directories. Fast, single, and multiplayer profiles report their unselected suites and do not substitute for full acceptance individually. The default timeout is 180 seconds per process; 240 seconds is the documented full-run allowance. Avoid the old 12/20/30-second diagnostic limits: continuous route coverage takes about 100 seconds on the development machine.
+The full profile discovers every `client/tests/test_*.gd`; helpers belong under `client/tests/support/` without that naming pattern. `--profile single` and `--profile multiplayer` partition the full inventory with zero overlap, and `--shard INDEX/TOTAL` splits a profile deterministically across CI jobs while `--jobs N` runs suites in parallel with per-suite isolated `XDG_*` user data directories. Pull-request and `main` push validation runs `single-1/2`, `single-2/2` (`--jobs 4`), and the 6-suite `mp-smoke` gate (`--profile mp-smoke`); nightly schedules and manual `workflow_dispatch` runs execute the full 5-shard listen + dedicated multiplayer matrix (`mp-1/5`–`mp-5/5`). Fast, single, `mp-smoke`, and multiplayer profiles report their unselected suites and do not substitute for full acceptance individually. The default timeout is 180 seconds per process; 240 seconds is the documented full-run allowance. Avoid the old 12/20/30-second diagnostic limits: continuous route coverage takes about 100 seconds on the development machine.
 
 To target map and UI fixes:
 

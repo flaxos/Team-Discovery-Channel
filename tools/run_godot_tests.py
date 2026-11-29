@@ -25,6 +25,14 @@ FAST = (
     'test_gate_lifecycle_and_modes', 'test_difficulty_menu_and_sync',
     'test_mission_restart_cleanup',
 )
+MP_SMOKE = (
+    'test_four_player_join_multiplayer',
+    'test_gate_travel_multiplayer',
+    'test_gate_return_multiplayer',
+    'test_ow2_village_outpost_multiplayer',
+    'test_campaign_multiplayer',
+    'test_campaign_variation_multiplayer',
+)
 MULTIPLAYER = (
     'test_gate_client_authority', 'test_difficulty_menu_and_sync',
     'test_elevator_replication', 'test_netcode_smoke', 'test_sprint5_dedicated_smoke',
@@ -103,6 +111,8 @@ def select_suites(project: Path, profile: str, explicit: list[str]) -> list[str]
         return all_suites
     if profile == 'fast':
         return [name for name in FAST if name in all_suites]
+    if profile == 'mp-smoke':
+        return [name for name in MP_SMOKE if name in all_suites]
     if profile == 'single':
         return sorted(name for name in all_suites if not is_multiplayer(name))
     return sorted(name for name in all_suites if is_multiplayer(name))
@@ -178,7 +188,7 @@ def write_reports(output: Path, records: list[dict], args: argparse.Namespace, v
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('suites', nargs='*', help='Explicit test names; default profile is full discovery')
-    parser.add_argument('--profile', choices=['fast', 'full', 'multiplayer', 'single'], default='full')
+    parser.add_argument('--profile', choices=['fast', 'full', 'mp-smoke', 'multiplayer', 'single'], default='full')
     parser.add_argument('--shard', default=None, help='Deterministic shard slice INDEX/TOTAL (1-based, e.g. 1/3)')
     parser.add_argument('--jobs', default='1', help='Concurrent suite workers (positive integer or "auto", default 1)')
     parser.add_argument('--godot', default=os.environ.get('GODOT', 'godot'))
