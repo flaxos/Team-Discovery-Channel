@@ -12,6 +12,9 @@ func frames(count: int) -> void:
 
 func run() -> void:
 	var net := root.get_node("NetworkManager") as SGCNetworkManager
+	var cm := root.get_node_or_null("CampaignManager")
+	if cm != null and cm.has_method(&"reset_campaign"):
+		cm.call(&"reset_campaign")
 	assert(
 		(
 			net.parse_cli_arguments(PackedStringArray(["--mission", "sgc_uat"])).get("mission")

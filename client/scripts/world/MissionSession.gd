@@ -461,8 +461,17 @@ signal player_traveled(peer_id: int, from_world: Node, to_world: Node)
 
 ## Gathers an operative's carried state before removing them from a world.
 func capture_state(player: PlayerController3D) -> Dictionary:
+	var net: SGCNetworkManager = null
+	if is_inside_tree():
+		net = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
+	elif is_instance_valid(player) and player.is_inside_tree():
+		net = player.get_node_or_null("/root/NetworkManager") as SGCNetworkManager
+	var identity: String = ""
+	if net != null and net.peers.has(player.peer_id):
+		identity = str((net.peers[player.peer_id] as Dictionary).get("identity", ""))
 	var state: Dictionary = {
 		"peer_id": player.peer_id,
+		"player_identity": identity,
 		"class_id": player.class_id,
 		"player_callsign": player.player_callsign,
 		"active_slot": player.active_slot,

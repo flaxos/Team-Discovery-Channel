@@ -135,7 +135,8 @@ func run_host() -> void:
 	assert(net.set_mission(CAMPAIGN_MISSION))
 	assert(net.set_mission_difficulty(SGCNetworkManager.DIFFICULTY_HARD))
 	assert(net.set_run_variation(TEST_SEED, TEST_MODIFIERS))
-	campaign_mgr.start_campaign(null, SGCNetworkManager.DIFFICULTY_HARD, TEST_SEED, TEST_MODIFIERS)
+	if not dedicated_host:
+		campaign_mgr.start_campaign(null, SGCNetworkManager.DIFFICULTY_HARD, TEST_SEED, TEST_MODIFIERS)
 	assert(net.host_game(port_number()) == OK)
 
 	main = (load("res://scenes/main/Main.tscn") as PackedScene).instantiate() as MainGameCoordinator
@@ -147,6 +148,10 @@ func run_host() -> void:
 	var stage0_worlds := await wait_worlds(0 if dedicated_host else 1)
 	var home: GateRoom = stage0_worlds[0] as GateRoom
 	var site: ModularMission = stage0_worlds[1] as ModularMission
+	assert(campaign_mgr.is_campaign_active, "CampaignManager must initialize automatically on dedicated launch too")
+	assert(net.selected_mission_id == CAMPAIGN_MISSION, "Campaign session keeps MISSION_CAMPAIGN_OPERATION selected")
+	assert(site.scene_file_path == "res://scenes/mission/GoauldInfiltrationMission.tscn",
+		"Stage 0 must load GoauldInfiltrationMission, got %s" % site.scene_file_path)
 	assert(site.active_difficulty == SGCNetworkManager.DIFFICULTY_HARD)
 	assert(site.active_run_seed == TEST_SEED)
 	var expected_obj_count: int = site.definition.objectives.size()
@@ -159,36 +164,54 @@ func run_host() -> void:
 	observer_pid = _spawn_peer("observer", "observer.log")
 	assert(observer_pid > 0)
 	assert(await marked("observer_verified"), "Late-join observer synced CA-2 tier/seed/modifiers")
-	mark("observer_can_leave")
+	if not dedicated_host:
+		mark("observer_can_leave")
 
 	var old_home_id: int = home.get_instance_id()
 	assert(await marked("client_ready_retry"))
 	if not dedicated_host:
 		assert(net.request_restart_game())
-	var retry_worlds := await wait_worlds(1 if dedicated_host else 2, old_home_id)
+	var retry_worlds := await wait_worlds(2 if dedicated_host else 2, old_home_id)
 	var retry_home: GateRoom = retry_worlds[0] as GateRoom
 	var retry_site: ModularMission = retry_worlds[1] as ModularMission
+	assert(retry_site.scene_file_path == "res://scenes/mission/GoauldInfiltrationMission.tscn",
+		"Stage 0 retry must stay on GoauldInfiltrationMission, got %s" % retry_site.scene_file_path)
 	assert(retry_site.active_run_seed == TEST_SEED)
 	assert(retry_site.definition.objectives.size() == expected_obj_count)
 	mark("host_retry_ok")
 	assert(await marked("client_retry_ok"), "Client verified Stage 0 retry before Stage 1 advance")
 
-	# Advance campaign to Stage 1 (Mothership Boarding) and verify across retry transition
+	# Sprint 36: Advance campaign to Stage 1 (Mothership Cargo Bay) through the real MissionSession victory +
+	# HUD Proceed path! On dedicated server, BOTH clients press Proceed concurrently and produce ONE transition.
 	old_home_id = retry_home.get_instance_id()
-	campaign_mgr.record_stage_completion({"kill_count": 9, "duration_seconds": 95, "stealth": "UNDETECTED", "lost_count": 0}, true, {})
-	assert(campaign_mgr.advance_to_next_stage())
+	# First prove a failed stage cannot be advanced via request_advance_campaign_stage
+	campaign_mgr.record_stage_completion({"kill_count": 2, "duration_seconds": 30, "stealth": "ALARM RAISED", "lost_count": 1}, false, {})
+	assert(not campaign_mgr.can_advance_current_stage(), "Failed stage must not unlock campaign advance")
+	assert(not net.request_advance_campaign_stage(), "Server must reject advance before stage victory")
+
+	main.session.finish(true)
+	await frames(6)
+	assert(campaign_mgr.can_advance_current_stage(), "Victorious stage 0 unlocks advance")
 	if dedicated_host:
 		mark("host_advance_ready")
 	else:
-		assert(net.request_restart_game())
+		assert(retry_home.hud != null and retry_home.hud.return_btn.text == "PROCEED TO NEXT STAGE (STAGE 2/3)")
+		retry_home.hud._on_return_pressed()
 
-	var stage1_worlds := await wait_worlds(1 if dedicated_host else 2, old_home_id)
+	var stage1_worlds := await wait_worlds(2, old_home_id)
 	var stage1_site: ModularMission = stage1_worlds[1] as ModularMission
+	assert(campaign_mgr.current_stage_index == 1, "Two simultaneous dedicated Proceed requests must produce exactly ONE advance (got stage %d)" % campaign_mgr.current_stage_index)
+	assert(stage1_site.scene_file_path == "res://scenes/mission/GoauldMothershipBoardingMission.tscn",
+		"Stage 1 MUST load GoauldMothershipBoardingMission on server, got %s" % stage1_site.scene_file_path)
+	assert("BOARDING" in stage1_site.definition.title, "Stage 1 definition must be Mothership Boarding: %s" % stage1_site.definition.title)
 	assert(stage1_site.active_difficulty == SGCNetworkManager.DIFFICULTY_HARD)
 	assert(stage1_site.active_run_seed == TEST_SEED)
 	mark("host_stage1_ok", str(stage1_site.definition.objectives.size()))
 
 	assert(await marked("client_stage1_ok"))
+	if dedicated_host:
+		assert(await marked("observer_stage1_ok"), "Second dedicated client also transitioned cleanly to Stage 2 Cargo Bay")
+		mark("observer_can_leave")
 
 	# Sprint 39: Complete Stage 1 cleanly, advance to Stage 2 finale, trigger bridge alarm
 	# (with boss untouched / zero kills on stage 2) and finish via MissionSession so host,
@@ -286,13 +309,20 @@ func run_client() -> void:
 	old_home_id = retry_home.get_instance_id()
 	if dedicated():
 		assert(await marked("host_advance_ready"))
-		assert(net.request_restart_game())
+		var proceed_deadline := Time.get_ticks_msec() + 15000
+		while retry_home.hud.return_btn.text != "PROCEED TO NEXT STAGE (STAGE 2/3)" and Time.get_ticks_msec() < proceed_deadline:
+			await frames(1)
+		assert(retry_home.hud.return_btn.text == "PROCEED TO NEXT STAGE (STAGE 2/3)")
+		retry_home.hud._on_return_pressed()
 	assert(await marked("host_stage1_ok"))
 	var stage1_objs: int = FileAccess.get_file_as_string(output_dir.path_join("host_stage1_ok")).to_int()
 	var stage1_worlds := await wait_worlds(-1, old_home_id)
 	var stage1_home: GateRoom = stage1_worlds[0] as GateRoom
 	var stage1_site: ModularMission = stage1_worlds[1] as ModularMission
 	assert(campaign_mgr.current_stage_index == 1)
+	assert(stage1_site.scene_file_path == "res://scenes/mission/GoauldMothershipBoardingMission.tscn",
+		"Client Stage 1 MUST load GoauldMothershipBoardingMission, got %s" % stage1_site.scene_file_path)
+	assert("BOARDING" in stage1_site.definition.title)
 	assert(stage1_site.active_difficulty == SGCNetworkManager.DIFFICULTY_HARD)
 	assert(stage1_site.definition.objectives.size() == stage1_objs)
 	mark("client_stage1_ok")
@@ -328,8 +358,10 @@ func run_observer() -> void:
 
 	var expected_obj_count: int = FileAccess.get_file_as_string(output_dir.path_join("host_stage0_ready")).to_int()
 	var obs_worlds := await wait_worlds()
+	var obs_home: GateRoom = obs_worlds[0] as GateRoom
 	var obs_site: ModularMission = obs_worlds[1] as ModularMission
 	assert(campaign_mgr.is_campaign_active)
+	assert(obs_site.scene_file_path == "res://scenes/mission/GoauldInfiltrationMission.tscn")
 	assert(campaign_mgr.campaign_difficulty == SGCNetworkManager.DIFFICULTY_HARD)
 	assert(campaign_mgr.run_seed == TEST_SEED)
 	assert(campaign_mgr.active_modifiers == TEST_MODIFIERS)
@@ -337,4 +369,18 @@ func run_observer() -> void:
 	assert(obs_site.definition.objectives.size() == expected_obj_count)
 
 	mark("observer_verified")
+	if dedicated():
+		# Wait through Stage 0 retry, then also press Proceed concurrently with client 1 on dedicated server
+		var obs_retry_worlds := await wait_worlds(-1, obs_home.get_instance_id())
+		var obs_retry_home: GateRoom = obs_retry_worlds[0] as GateRoom
+		assert(await marked("host_advance_ready"))
+		var obs_proceed_deadline := Time.get_ticks_msec() + 15000
+		while obs_retry_home.hud.return_btn.text != "PROCEED TO NEXT STAGE (STAGE 2/3)" and Time.get_ticks_msec() < obs_proceed_deadline:
+			await frames(1)
+		obs_retry_home.hud._on_return_pressed()
+		var obs_stage1_worlds := await wait_worlds(-1, obs_retry_home.get_instance_id())
+		var obs_stage1_site: ModularMission = obs_stage1_worlds[1] as ModularMission
+		assert(campaign_mgr.current_stage_index == 1, "Second client sees single advance to Stage 1")
+		assert(obs_stage1_site.scene_file_path == "res://scenes/mission/GoauldMothershipBoardingMission.tscn")
+		mark("observer_stage1_ok")
 	assert(await marked("observer_can_leave"))

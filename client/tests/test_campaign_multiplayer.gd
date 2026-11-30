@@ -51,6 +51,10 @@ func is_child() -> bool:
 	return OS.get_cmdline_user_args().has("--campaign-child")
 
 
+func is_resume_child() -> bool:
+	return OS.get_cmdline_user_args().has("--campaign-resume-child")
+
+
 func _finalize() -> void:
 	if child_pid > 0 and OS.is_process_running(child_pid):
 		OS.kill(child_pid)
@@ -62,13 +66,51 @@ func run_test() -> void:
 	assert(net != null and campaign_mgr != null)
 
 	var user_args := OS.get_cmdline_user_args()
-	if is_child():
+	if is_resume_child():
+		output_dir = user_args[user_args.find("--dir") + 1]
+		await run_resume_child()
+	elif is_child():
 		output_dir = user_args[user_args.find("--dir") + 1]
 		await run_child()
 	else:
 		output_dir = "build/test-results/campaign-multiplayer-%d" % OS.get_process_id()
 		DirAccess.make_dir_recursive_absolute(output_dir)
 		await run_parent()
+
+
+func run_resume_child() -> void:
+	print("--- Running test_campaign_multiplayer [Resume Client] ---")
+	net.player_name = "ClientCarter"
+	net.selected_class_id = SGCNetworkManager.CLASS_CARTER_TECH
+	var main := (load("res://scenes/main/Main.tscn") as PackedScene).instantiate() as MainGameCoordinator
+	root.add_child(main)
+	await frames(3)
+	assert(net.join_game("127.0.0.1", PORT + 1) == OK)
+	assert(await wait_until(func() -> bool: return net.is_in_active_session(), 25000))
+	mark("resume_client_connected")
+
+	assert(await wait_until(func() -> bool:
+		var h := main.current_gate_room as GateRoom
+		var s := main.current_site as ModularMission
+		return h != null and s != null and s.is_started and h.players_container.has_node(str(net.local_peer_id))
+	, 30000), "Resumed two-world campaign failed to load on returning guest")
+	var site := main.current_site as ModularMission
+	var home := main.current_gate_room as GateRoom
+	assert(campaign_mgr.is_campaign_active and campaign_mgr.current_stage_index == 1)
+	assert(campaign_mgr.run_seed == 616161)
+	assert(campaign_mgr.active_modifiers == ["rapid_response"])
+	assert(site.scene_file_path == "res://scenes/mission/GoauldMothershipBoardingMission.tscn",
+		"Returning guest must load Stage 2 Cargo Bay scene, got %s" % site.scene_file_path)
+	var guest_pawn := home.players_container.get_node(str(net.local_peer_id)) as PlayerController3D
+	assert(guest_pawn != null)
+	mark("resume_client_verified", str(net.local_peer_id))
+	assert(await marked("resume_complete", 25000))
+	net.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	main.queue_free()
+	await frames(3)
+	net.disconnect_game(true)
+	print("PASS: test_campaign_multiplayer [Resume Client] completed successfully.")
+	quit(0)
 
 
 func run_child() -> void:
@@ -171,10 +213,86 @@ func run_parent() -> void:
 	await frames(15)
 
 	_finalize()
+	child_pid = -1
 	host_home.queue_free()
 	await frames(3)
+
+	# Sprint 36: Fresh-process host restart + Lobby Resume with a returning guest (new transient peer_id)
 	campaign_mgr.reset_campaign()
-	net.disconnect_game()
+	net.disconnect_game(true)
+	await frames(3)
+
+	campaign_mgr.start_campaign(null, SGCNetworkManager.DIFFICULTY_MEDIUM, 616161, ["rapid_response"])
+	var saved_squad := {
+		1: {
+			"peer_id": 1,
+			"player_identity": net.get_local_player_identity(),
+			"player_callsign": "HostONeill",
+			"class_id": SGCNetworkManager.CLASS_ONEILL_RECON,
+			"health": 86.0,
+			"max_health": 120.0,
+			"c4_charges_remaining": 1,
+			"claymore_charges": 2
+		},
+		44444: {
+			"peer_id": 44444,
+			"player_identity": "",
+			"player_callsign": "ClientCarter",
+			"class_id": SGCNetworkManager.CLASS_CARTER_TECH,
+			"health": 72.0,
+			"max_health": 100.0,
+			"medkit_charges": 1,
+			"claymore_charges": 1
+		}
+	}
+	campaign_mgr.record_stage_completion({"kill_count": 7, "duration_seconds": 105, "stealth": "UNDETECTED", "lost_count": 0}, true, saved_squad)
+	assert(campaign_mgr.advance_to_next_stage())
+	# Simulate quitting and relaunching host process: drop in-memory state, keep campaign_save.json on disk
+	campaign_mgr.deactivate_without_deleting_save()
+	assert(not campaign_mgr.is_campaign_active and campaign_mgr.has_saved_campaign())
+
+	net.player_name = "HostONeill"
+	net.selected_class_id = SGCNetworkManager.CLASS_ONEILL_RECON
+	assert(net.set_mission(SGCNetworkManager.MISSION_CAMPAIGN_OPERATION))
+	assert(net.host_game(PORT + 1) == OK)
+	var resume_main := (load("res://scenes/main/Main.tscn") as PackedScene).instantiate() as MainGameCoordinator
+	root.add_child(resume_main)
+	await frames(3)
+	var resume_lobby := resume_main.current_lobby as LobbyUI
+	assert(resume_lobby != null and resume_lobby.start_game_button.text == "RESUME CAMPAIGN (STAGE 2/3)")
+
+	child_pid = OS.create_process(engine_path, [
+		"--headless", "--path", ProjectSettings.globalize_path("res://"),
+		"--log-file", output_dir.path_join("resume_client.log"),
+		"--script", "res://tests/test_campaign_multiplayer.gd",
+		"--", "--campaign-resume-child", "--dir", output_dir
+	])
+	assert(child_pid > 0)
+	assert(await marked("resume_client_connected"), "Returning guest connected to relaunched host lobby")
+	await frames(5)
+	resume_lobby._on_start_game_pressed()
+
+	assert(await marked("resume_client_verified"), "Returning guest verified Stage 2 resume")
+	var guest_new_pid: int = FileAccess.get_file_as_string(output_dir.path_join("resume_client_verified")).to_int()
+	assert(guest_new_pid != 44444, "Returning guest received a fresh transient ENet peer_id")
+	var resumed_home := resume_main.current_gate_room as GateRoom
+	var resumed_site := resume_main.current_site as ModularMission
+	assert(resumed_site != null and resumed_site.scene_file_path == "res://scenes/mission/GoauldMothershipBoardingMission.tscn")
+	var host_pawn := resumed_home.players_container.get_node("1") as PlayerController3D
+	var guest_pawn := resumed_home.players_container.get_node(str(guest_new_pid)) as PlayerController3D
+	assert(host_pawn != null and host_pawn.c4_charges_remaining == 1 and is_equal_approx(host_pawn.health_component.current_health, 86.0),
+		"Resumed host restored spent C4 & HP")
+	assert(guest_pawn != null and guest_pawn.medkit_charges == 1 and guest_pawn.claymore_charges == 1 and is_equal_approx(guest_pawn.health_component.current_health, 72.0),
+		"Resumed guest restored spent medkit, claymore & HP despite new peer_id")
+
+	mark("resume_complete")
+	await frames(15)
+	_finalize()
+	net.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	resume_main.queue_free()
+	await frames(3)
+	campaign_mgr.reset_campaign()
+	net.disconnect_game(true)
 
 	print("PASS: test_campaign_multiplayer [Host] completed successfully.")
 	await preload("res://tests/support/finish.gd").success(self)

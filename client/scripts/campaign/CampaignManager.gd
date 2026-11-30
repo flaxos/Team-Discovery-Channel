@@ -122,11 +122,10 @@ func start_campaign(
 	_rebuild_stage_variants()
 
 	var current_mission_id := get_current_mission_id()
-	if net != null and not current_mission_id.is_empty():
-		if not net.mission_started:
-			net.set_mission(current_mission_id)
-			net.set_mission_difficulty(campaign_difficulty)
-			net.set_run_variation(run_seed, active_modifiers)
+	if net != null and not net.mission_started:
+		net.set_mission(SGCNetworkManager.MISSION_CAMPAIGN_OPERATION)
+		net.set_mission_difficulty(campaign_difficulty)
+		net.set_run_variation(run_seed, active_modifiers)
 
 	if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
 		sync_campaign_state.rpc(get_state_snapshot())
@@ -302,6 +301,14 @@ func record_stage_completion(debrief: Dictionary, victory: bool, captured_states
 	return summary if not summary.is_empty() else get_campaign_summary()
 
 
+func can_advance_current_stage() -> bool:
+	if not is_campaign_active or active_campaign == null or campaign_completed:
+		return false
+	if current_stage_index + 1 >= active_campaign.stage_count():
+		return false
+	return _has_winning_stage_record(current_stage_index)
+
+
 func advance_to_next_stage() -> bool:
 	if _is_client_blocked():
 		push_warning("CampaignManager: Only server can advance campaign stage.")
@@ -317,8 +324,8 @@ func advance_to_next_stage() -> bool:
 	var next_mission_id := str(next_stage.get("mission_id", ""))
 
 	var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
-	if net != null and not next_mission_id.is_empty():
-		net.set_mission(next_mission_id)
+	if net != null and not net.mission_started:
+		net.set_mission(SGCNetworkManager.MISSION_CAMPAIGN_OPERATION)
 
 	if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
 		sync_campaign_state.rpc(get_state_snapshot())
@@ -329,6 +336,26 @@ func advance_to_next_stage() -> bool:
 		current_stage_index, next_stage.get("stage_title", ""), next_mission_id
 	])
 	return true
+
+
+func deactivate_without_deleting_save() -> void:
+	if _is_client_blocked():
+		return
+	if not is_campaign_active:
+		return
+	is_campaign_active = false
+	current_stage_index = 0
+	stage_history.clear()
+	squad_carryover.clear()
+	campaign_completed = false
+	active_campaign = null
+	campaign_difficulty = SGCNetworkManager.DIFFICULTY_EASY
+	run_seed = 0
+	active_modifiers.clear()
+	stage_variants.clear()
+	if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
+		sync_campaign_state.rpc(get_state_snapshot())
+	campaign_reset_event.emit()
 
 
 func reset_campaign() -> void:
@@ -366,6 +393,74 @@ func get_carryover(peer_id: int) -> Dictionary:
 	if squad_carryover.has(str(peer_id)):
 		return squad_carryover[str(peer_id)]
 	return {}
+
+
+func _resolve_player_identity(player: PlayerController3D) -> String:
+	if not is_instance_valid(player):
+		return ""
+	var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
+	if net != null and net.peers.has(player.peer_id):
+		var p_info: Dictionary = net.peers[player.peer_id] as Dictionary
+		var stored: String = str(p_info.get("identity", "")).strip_edges()
+		if not stored.is_empty():
+			return stored
+	return ""
+
+
+func get_carryover_for_player(player: PlayerController3D) -> Dictionary:
+	if not is_instance_valid(player) or squad_carryover.is_empty():
+		return {}
+	var identity: String = _resolve_player_identity(player)
+	var callsign_norm: String = player.player_callsign.strip_edges().to_lower()
+	var class_norm: String = player.class_id.strip_edges().to_lower()
+
+	# 1. Exact stable player_identity match (survives transient ENet peer_id changes across restarts)
+	if not identity.is_empty():
+		for k: Variant in squad_carryover:
+			if squad_carryover[k] is Dictionary:
+				var st: Dictionary = squad_carryover[k] as Dictionary
+				var saved_id: String = str(st.get("player_identity", "")).strip_edges()
+				if not saved_id.is_empty() and saved_id == identity:
+					return st
+
+	# 2. Direct peer_id lookup (host peer 1, in-session advance, or legacy v1/v2 save without identity)
+	var by_peer: Dictionary = get_carryover(player.peer_id)
+	if not by_peer.is_empty():
+		var saved_id: String = str(by_peer.get("player_identity", "")).strip_edges()
+		var saved_cs: String = str(by_peer.get("player_callsign", "")).strip_edges().to_lower()
+		var id_mismatch: bool = not identity.is_empty() and not saved_id.is_empty() and saved_id != identity
+		var cs_mismatch: bool = (
+			player.peer_id != 1
+			and not callsign_norm.is_empty()
+			and callsign_norm != "operative"
+			and not saved_cs.is_empty()
+			and saved_cs != "operative"
+			and saved_cs != callsign_norm
+		)
+		if not id_mismatch and not cs_mismatch:
+			return by_peer
+
+	# 3. Returning guest fallback by callsign (preferring matching class_id if callsigns collide)
+	if not callsign_norm.is_empty() and callsign_norm != "operative":
+		var callsign_match: Dictionary = {}
+		for k: Variant in squad_carryover:
+			if squad_carryover[k] is Dictionary:
+				var st: Dictionary = squad_carryover[k] as Dictionary
+				var saved_cs: String = str(st.get("player_callsign", "")).strip_edges().to_lower()
+				if saved_cs == callsign_norm:
+					var saved_class: String = str(st.get("class_id", "")).strip_edges().to_lower()
+					if not class_norm.is_empty() and saved_class == class_norm:
+						return st
+					if callsign_match.is_empty():
+						callsign_match = st
+		if not callsign_match.is_empty():
+			return callsign_match
+
+	return {}
+
+
+func has_carryover_for_player(player: PlayerController3D) -> bool:
+	return not get_carryover_for_player(player).is_empty()
 
 
 func get_previous_stage_intel() -> String:
@@ -412,7 +507,7 @@ func format_carryover_summary(peer_id: int = -1) -> String:
 func apply_carryover(player: PlayerController3D) -> bool:
 	if not is_instance_valid(player):
 		return false
-	var state := get_carryover(player.peer_id)
+	var state := get_carryover_for_player(player)
 	if state.is_empty():
 		return false
 
@@ -621,9 +716,8 @@ func load_from_disk(path: String = DEFAULT_SAVE_PATH) -> bool:
 
 	if is_campaign_active and active_campaign != null:
 		var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
-		var cur_mission := get_current_mission_id()
-		if net != null and not cur_mission.is_empty() and not net.mission_started:
-			net.set_mission(cur_mission)
+		if net != null and not net.mission_started:
+			net.set_mission(SGCNetworkManager.MISSION_CAMPAIGN_OPERATION)
 			net.set_mission_difficulty(campaign_difficulty)
 			net.set_run_variation(run_seed, active_modifiers)
 
@@ -631,6 +725,60 @@ func load_from_disk(path: String = DEFAULT_SAVE_PATH) -> bool:
 	print("CampaignManager: Loaded campaign save from %s (stage %d, tier %s)." % [
 		path, current_stage_index, MissionDifficulty.tier_name(campaign_difficulty)
 	])
+	return true
+
+
+func peek_saved_campaign(path: String = DEFAULT_SAVE_PATH) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {}
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return {}
+	var json_str := file.get_as_text()
+	file.close()
+	var json := JSON.new()
+	if json.parse(json_str) != OK or not (json.data is Dictionary):
+		return {}
+	var data: Dictionary = json.data as Dictionary
+	if not bool(data.get("is_campaign_active", false)) or bool(data.get("campaign_completed", false)):
+		return {}
+	var cid: String = str(data.get("campaign_id", ""))
+	if cid != "operation_hatak_strike":
+		return {}
+	var def := load(CANONICAL_CAMPAIGN_PATH) as CampaignDefinition
+	if def == null:
+		return {}
+	var stage_idx: int = clampi(int(data.get("current_stage_index", 0)), 0, maxi(0, def.stage_count() - 1))
+	var stage_data: Dictionary = def.get_stage(stage_idx)
+	return {
+		"valid": true,
+		"campaign_id": cid,
+		"current_stage_index": stage_idx,
+		"stage_count": def.stage_count(),
+		"stage_title": str(stage_data.get("stage_title", "Stage %d" % (stage_idx + 1))),
+		"briefing": str(stage_data.get("briefing", "")),
+		"hud_deployment_brief": str(stage_data.get("hud_deployment_brief", "")),
+		"difficulty": MissionDifficulty.clamp_tier(int(data.get("campaign_difficulty", SGCNetworkManager.DIFFICULTY_EASY))),
+		"run_seed": int(data.get("run_seed", 0)),
+		"active_modifiers": MissionDifficulty.sanitize_modifiers(data.get("active_modifiers", []))
+	}
+
+
+func has_saved_campaign(path: String = DEFAULT_SAVE_PATH) -> bool:
+	return not peek_saved_campaign(path).is_empty()
+
+
+func resume_saved_campaign(path: String = DEFAULT_SAVE_PATH) -> bool:
+	if _is_client_blocked():
+		return false
+	if not has_saved_campaign(path):
+		return false
+	if not load_from_disk(path):
+		return false
+	if not is_campaign_active or active_campaign == null or campaign_completed:
+		return false
+	if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
+		sync_campaign_state.rpc(get_state_snapshot())
 	return true
 
 

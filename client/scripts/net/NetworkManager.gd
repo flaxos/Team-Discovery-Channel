@@ -130,6 +130,8 @@ const MAX_RECONNECT_ATTEMPTS: int = 5
 var local_peer_id: int = 1
 var selected_class_id: String = CLASS_SG3_HEAVY
 var player_name: String = "O'Neill"
+var player_identity: String = ""
+const PROFILE_CONFIG_PATH: String = "user://operative_profile.cfg"
 const VALID_MODIFIER_IDS: PackedStringArray = [
 	"shielded_vanguard",
 	"rapid_response",
@@ -251,6 +253,11 @@ func parse_cli_arguments(custom_args: PackedStringArray = PackedStringArray()) -
 					i += 1
 					player_name = args[i]
 					result["name"] = player_name
+			"--profile-id", "--identity":
+				if i + 1 < args.size() and not args[i + 1].begins_with("--"):
+					i += 1
+					player_identity = args[i].strip_edges()
+					result["profile_id"] = player_identity
 			"--class":
 				if i + 1 < args.size() and not args[i + 1].begins_with("--"):
 					i += 1
@@ -329,12 +336,14 @@ func host_game(port: int = DEFAULT_PORT) -> Error:
 		peers[1] = {
 			"name": "SGC COMMAND (DEDICATED)",
 			"class_id": "dedicated_server",
+			"identity": "dedicated_server",
 			"node": null
 		}
 	else:
 		peers[1] = {
 			"name": player_name,
 			"class_id": selected_class_id,
+			"identity": get_local_player_identity(),
 			"node": null
 		}
 
@@ -523,6 +532,78 @@ func request_dedicated_restart() -> void:
 		request_restart_game()
 
 
+## Advances an active campaign to the next stage after a stage victory and reloads both worlds.
+## On a dedicated server, any ready connected operative can request advance; the server enforces
+## victory and stage-index idempotency so simultaneous client clicks cause exactly one transition.
+func request_advance_campaign_stage() -> bool:
+	var campaign_mgr: Node = get_node_or_null("/root/CampaignManager")
+	if campaign_mgr == null or not bool(campaign_mgr.get("is_campaign_active")):
+		return false
+	var expected_stage: int = int(campaign_mgr.get("current_stage_index"))
+	if is_in_active_session() and not is_server:
+		if not mission_started or peers.get(1, {}).get("class_id", "") != "dedicated_server":
+			return false
+		request_dedicated_campaign_advance.rpc_id(1, expected_stage)
+		return true
+	if not is_server or not mission_started or restart_pending:
+		return false
+	return _execute_server_campaign_advance(expected_stage)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func request_dedicated_campaign_advance(expected_stage_index: int) -> void:
+	if not is_dedicated_server or not mission_started or restart_pending:
+		return
+	var sender: int = multiplayer.get_remote_sender_id()
+	if not mission_ready_peers.has(sender):
+		return
+	_execute_server_campaign_advance(expected_stage_index)
+
+
+func _execute_server_campaign_advance(expected_stage_index: int) -> bool:
+	if not is_server or not mission_started or restart_pending:
+		return false
+	var campaign_mgr: Node = get_node_or_null("/root/CampaignManager")
+	if campaign_mgr == null or not bool(campaign_mgr.get("is_campaign_active")):
+		return false
+	if int(campaign_mgr.get("current_stage_index")) != expected_stage_index:
+		return false
+	if campaign_mgr.has_method(&"can_advance_current_stage") and not bool(campaign_mgr.call(&"can_advance_current_stage")):
+		return false
+	if not bool(campaign_mgr.call(&"advance_to_next_stage")):
+		return false
+	return request_restart_game()
+
+
+## Returns a stable operative identity that survives reconnects and host restarts (independent of
+## transient ENet peer IDs). Uses explicit `--profile-id` when supplied, otherwise combines a
+## persisted per-profile token with the normalized callsign so separate PCs and headless co-located
+## test peers remain distinct yet repeatable across relaunches.
+func get_local_player_identity() -> String:
+	var explicit := player_identity.strip_edges()
+	if not explicit.is_empty():
+		return explicit
+	var callsign_key := player_name.strip_edges().to_lower()
+	if callsign_key.is_empty():
+		callsign_key = "operative"
+	var token := _load_or_create_profile_token()
+	return "%s:%s" % [token, callsign_key]
+
+
+func _load_or_create_profile_token() -> String:
+	var cfg := ConfigFile.new()
+	if cfg.load(PROFILE_CONFIG_PATH) == OK:
+		var existing := str(cfg.get_value("profile", "token", "")).strip_edges()
+		if not existing.is_empty():
+			return existing
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var token := "op_%08x%08x" % [rng.randi(), rng.randi()]
+	cfg.set_value("profile", "token", token)
+	cfg.save(PROFILE_CONFIG_PATH)
+	return token
+
+
 @rpc("authority", "call_local", "reliable")
 func prepare_mission_restart() -> void:
 	mission_ready_peers.clear()
@@ -561,15 +642,19 @@ func restart_game(tier: int, mission_id: String = "") -> void:
 
 
 @rpc("any_peer", "call_local", "reliable")
-func register_player(p_name: String, p_class_id: String) -> void:
+func register_player(p_name: String, p_class_id: String, p_identity: String = "") -> void:
 	if not CLASS_PROFILES.has(p_class_id):
 		return
 	var sender_id := multiplayer.get_remote_sender_id()
 	if sender_id == 0:
 		sender_id = local_peer_id
+	var resolved_identity := p_identity.strip_edges()
+	if resolved_identity.is_empty():
+		resolved_identity = "name:" + p_name.strip_edges().to_lower()
 	peers[sender_id] = {
 		"name": p_name,
 		"class_id": p_class_id,
+		"identity": resolved_identity,
 		"node": null
 	}
 	print("NetworkManager: Registered player '%s' (%s) with Peer ID %d" % [p_name, p_class_id, sender_id])
@@ -657,7 +742,7 @@ func _on_connected_to_server() -> void:
 	print("NetworkManager: Successfully connected to server. Local Peer ID: %d" % local_peer_id)
 	connection_succeeded.emit()
 	# Register self with server
-	register_player.rpc(player_name, selected_class_id)
+	register_player.rpc(player_name, selected_class_id, get_local_player_identity())
 
 
 func _on_connection_failed() -> void:
