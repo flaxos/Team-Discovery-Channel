@@ -188,6 +188,39 @@ static func validate(item: LevelModuleInstance) -> PackedStringArray:
 	return errors
 
 
+static func is_low_cover_attachment(attachment: LevelRoomAttachment) -> bool:
+	if attachment == null:
+		return false
+	if attachment.placeholder_size == Vector3.ZERO and attachment.scene == null:
+		return false
+	var size := attachment.bounds.size
+	var low := size.y >= 0.9 and size.y <= 1.3
+	var broad := minf(size.x, size.z) >= 0.9
+	return attachment.component == &"cover" or (
+		attachment.component in [&"prop", &"equipment"] and low and broad
+	)
+
+
+static func tag_runtime_cover(layout: LevelLayout, root: Node3D) -> void:
+	if layout == null or root == null or Engine.is_editor_hint():
+		return
+	for item in layout.instances:
+		var module := root.get_node_or_null(str(item.id))
+		if module == null:
+			continue
+		for attachment in resolved(item):
+			if not is_low_cover_attachment(attachment):
+				continue
+			var node := module.get_node_or_null(node_path(attachment)) as Node3D
+			if node == null:
+				continue
+			node.add_to_group(&"cover")
+			var body_path := "Structure/Body" if node is LevelPlaceholderProp else "RoomCollision"
+			var body := node.get_node_or_null(body_path)
+			if body != null:
+				body.add_to_group(&"cover")
+
+
 static func populate(layout: LevelLayout, root: Node3D) -> PackedStringArray:
 	var errors := PackedStringArray()
 	for item in layout.instances:
@@ -306,6 +339,8 @@ static func populate(layout: LevelLayout, root: Node3D) -> PackedStringArray:
 				has_pairs = true
 	if has_pairs:
 		errors.append_array(LevelTransportBindings.bind_rings(layout, root))
+	if errors.is_empty():
+		tag_runtime_cover(layout, root)
 	return errors
 
 

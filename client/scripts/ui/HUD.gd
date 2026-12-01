@@ -1040,23 +1040,15 @@ func get_stance_multiplier() -> float:
 	if local_player.mounted_turret != null and is_instance_valid(local_player.mounted_turret):
 		return 0.01
 
-	var mult: float = 1.0
-
-	# ADS precision zoom
+	if local_player.is_aiming_down_sights and local_player.is_crouching:
+		return PlayerController3D.SPREAD_MULT_CROUCH_ADS
 	if local_player.is_aiming_down_sights:
-		mult *= 0.5
-
-	# Crouched stance vs moving stance
+		return 0.35
 	if local_player.is_crouching:
-		mult *= 0.5
-	elif local_player.velocity.length() > 2.0:
-		# Moving / running penalty
-		mult *= 1.8
-	else:
-		# Standing still: crisp close cluster
-		mult *= 0.75
-
-	return mult
+		return 0.40
+	if local_player.velocity.length() > 2.0:
+		return 1.8
+	return 0.75
 
 
 func get_current_weapon_spread() -> float:

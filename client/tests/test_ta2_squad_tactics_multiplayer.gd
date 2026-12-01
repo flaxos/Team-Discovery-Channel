@@ -184,13 +184,23 @@ func run_host() -> void:
 	mark("shield_cover_ok")
 	assert(await marked("client_saw_cover_%d" % expected_clients))
 
-	# 2. Coordinated rescue cover fire: down remote operative while both Airmen are in gate
+	# 2. Coordinated rescue cover fire & Sprint 38 triage: nearest casualty chosen over child order, partner covers
 	var holder := _airmen(room)[0]
 	var partner := _airmen(room)[1]
 	holder.global_position = gate_entry + Vector3(-1.0, 0.05, 0.0)
 	partner.global_position = gate_entry + Vector3(2.2, 0.05, 0.0)
+	room._spawn_player(999, SGCNetworkManager.CLASS_ONEILL_RECON, gate_entry + Vector3(0.0, 0.05, -0.5))
+	var standby_op := room.players_container.get_node("999") as PlayerController3D
+	standby_op.health_component.current_health = 10000.0
+	host_op.global_position = NavigationServer3D.map_get_closest_point(room.level.navigation_map, room.level.marker(&"approach2", &"entry")) + Vector3(0.0, 0.05, 0.0)
+	room.players_container.move_child(host_op, 0)
+	room.players_container.move_child(actor, room.players_container.get_child_count() - 1)
+	host_op.health_component.take_damage(99999.0, null, "bullet")
 	actor.health_component.take_damage(99999.0, null, "bullet")
-	assert(actor.health_component.is_downed)
+	assert(actor.health_component.is_downed and host_op.health_component.is_downed)
+	await frames(5)
+	var first_reviver := holder if holder.current_state == SGCAirmanAI.State.REVIVE_PLAYER else partner
+	assert(first_reviver.target_player_to_revive == actor, "Multiplayer triage picks closer remote operative over child-0 far operative")
 	deadline = Time.get_ticks_msec() + 30000
 	var saw_cover_fire := false
 	while actor.health_component.is_downed and Time.get_ticks_msec() < deadline:
@@ -200,6 +210,9 @@ func run_host() -> void:
 		await frames(1)
 	assert(not actor.health_component.is_downed, "Airman completes remote rescue")
 	assert(saw_cover_fire, "Fireteam partner provides replicated covering fire during rescue")
+	if host_op.health_component.is_downed:
+		host_op.health_component.revive(standby_op)
+	await frames(4)
 
 	# 3. Retry restores Airmen cleanly to STAGING and clears shield
 	var prev_id := room.get_instance_id()

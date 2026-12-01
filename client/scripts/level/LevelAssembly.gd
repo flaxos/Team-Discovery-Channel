@@ -289,6 +289,8 @@ func validate_and_bake() -> void:
 	var check_cross_component := exterior_portals.is_empty()
 	errors = LevelNavigation.validate_regions(self, check_cross_component)
 	errors.append_array(LevelRoomComposer.validate_world(self, check_cross_component))
+	if not Engine.is_editor_hint():
+		LevelRoomComposer.tag_runtime_cover(layout, self)
 	if not errors.is_empty():
 		report(errors)
 		bake_finished = true

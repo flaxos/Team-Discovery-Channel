@@ -70,23 +70,33 @@ func _process(delta: float) -> bool:
 	ticks += 1
 	elapsed_time += delta
 
-	# Step 1: Validate Crouch Cover & Damage Mitigation
+	# Step 1: Validate Open Crouch (1.0x) vs Real Cover Crouch Damage Mitigation (0.35x)
 	if step == 0 and ticks == 5:
 		print("[TEST 1/5] Testing Cover Physics & Damage Mitigation...")
-		# Standing damage test
+		# Move to clear open floor in Fallback Hallway away from SGC sandbags
+		player.global_position = Vector3(0.0, 0.05, 31.0)
 		player.is_crouching = false
+		player.is_in_cover = false
+		assert(not player._check_near_cover(), "Open hallway position must not be near cover")
 		player.health_component.current_health = 100.0
 		player.health_component.take_damage(40.0)
 		assert(is_equal_approx(player.health_component.current_health, 60.0), "Standing operative must take full damage")
 
-		# Crouched damage test (65% mitigation)
+		# Open-ground crouch takes 1.0x ordinary damage
 		player.is_crouching = true
+		player.is_in_cover = false
+		player.health_component.current_health = 100.0
+		player.health_component.take_damage(40.0)
+		assert(is_equal_approx(player.health_component.current_health, 60.0), "Open-ground crouch without cover must take full ordinary damage")
+
+		# Crouched behind real cover (65% mitigation -> 0.35x)
+		player.is_in_cover = true
 		player.health_component.current_health = 100.0
 		player.health_component.take_damage(40.0)
 		var expected_health := 100.0 - (40.0 * 0.35) # 86.0
 		assert(is_equal_approx(player.health_component.current_health, expected_health),
 			"Crouched operative behind cover must mitigate 65%% of incoming damage (Expected: %f, Got: %f)" % [expected_health, player.health_component.current_health])
-		print("[TEST 1/5] PASS: Crouch cover physics verified! 65% damage mitigation confirmed.")
+		print("[TEST 1/5] PASS: Cover physics verified! Open crouch 1.0x, cover crouch 65% mitigation confirmed.")
 		step = 1
 
 	# Step 2: Validate Mounted Browning .50 Cal Tripod

@@ -94,14 +94,14 @@ func take_damage(amount: float, source: Node = null, damage_type: String = "bull
 		var pc := parent_node as PlayerController3D
 		if pc.mounted_turret != null:
 			final_dmg *= 0.35  # 65% damage mitigation from .50 cal heavy armor gun shield
-		elif pc.is_crouching:
-			final_dmg *= 0.35  # 65% damage mitigation while crouched behind cover
+		elif pc.is_protected_by_cover():
+			final_dmg *= 0.35  # 65% damage mitigation only when crouched behind real cover
 	elif parent_node is SGCAirmanAI:
 		var airman := parent_node as SGCAirmanAI
 		if airman.mounted_turret != null:
 			final_dmg *= 0.35  # 65% damage mitigation from .50 cal heavy armor gun shield
-		elif airman.is_crouching or airman.is_in_cover:
-			final_dmg *= 0.35  # 65% damage mitigation while crouched behind cover
+		elif airman.is_in_cover:
+			final_dmg *= 0.35  # 65% damage mitigation only when behind real cover
 
 	if damage_type in ["zat_kill", "zat_vaporize", "kawoosh_vortex", "stealth_takedown", "melee_slow", "melee_slow_flank"]:
 		final_dmg = amount
