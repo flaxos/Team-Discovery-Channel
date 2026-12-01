@@ -1,0 +1,97 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/entities/MissionSurvivor.gd" id="1_survivor"]
+[ext_resource type="Script" path="res://scripts/entities/HealthComponent.gd" id="2_health"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_Body"]
+radius = 0.42
+height = 1.8
+
+[sub_resource type="StandardMaterial3D" id="Mat_SurvivorSuit"]
+albedo_color = Color(0.22, 0.36, 0.42, 1)
+roughness = 0.75
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_Torso"]
+material = SubResource("Mat_SurvivorSuit")
+radius = 0.38
+height = 1.72
+
+[sub_resource type="StandardMaterial3D" id="Mat_Cap"]
+albedo_color = Color(0.75, 0.56, 0.22, 1)
+roughness = 0.65
+
+[sub_resource type="SphereMesh" id="SphereMesh_Head"]
+material = SubResource("Mat_Cap")
+radius = 0.34
+height = 0.48
+
+[sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_survivor"]
+properties/0/path = NodePath(".:position")
+properties/0/spawn = true
+properties/0/replication_mode = 1
+properties/1/path = NodePath(".:rotation")
+properties/1/spawn = true
+properties/1/replication_mode = 1
+properties/2/path = NodePath(".:current_state")
+properties/2/spawn = true
+properties/2/replication_mode = 2
+properties/3/path = NodePath(".:is_contacted")
+properties/3/spawn = true
+properties/3/replication_mode = 2
+properties/4/path = NodePath(".:is_incapacitated")
+properties/4/spawn = true
+properties/4/replication_mode = 2
+properties/5/path = NodePath(".:leader_peer_id")
+properties/5/spawn = true
+properties/5/replication_mode = 2
+properties/6/path = NodePath(".:leader_callsign")
+properties/6/spawn = true
+properties/6/replication_mode = 2
+properties/7/path = NodePath(".:stopped_sector")
+properties/7/spawn = true
+properties/7/replication_mode = 2
+properties/8/path = NodePath(".:status_reason")
+properties/8/spawn = true
+properties/8/replication_mode = 2
+properties/9/path = NodePath(".:collision_layer")
+properties/9/spawn = true
+properties/9/replication_mode = 2
+properties/10/path = NodePath(".:survivor_callsign")
+properties/10/spawn = true
+properties/10/replication_mode = 2
+
+[node name="MissionSurvivor" type="CharacterBody3D"]
+collision_layer = 2
+collision_mask = 1
+script = ExtResource("1_survivor")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("CapsuleShape3D_Body")
+
+[node name="HealthComponent" type="Node" parent="."]
+script = ExtResource("2_health")
+max_health = 120.0
+can_be_downed = false
+
+[node name="Visuals" type="Node3D" parent="."]
+
+[node name="BodyMesh" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+mesh = SubResource("CapsuleMesh_Torso")
+
+[node name="HelmetMesh" type="MeshInstance3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.62, -0.02)
+mesh = SubResource("SphereMesh_Head")
+
+[node name="Nameplate" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.15, 0)
+billboard = 1
+no_depth_test = true
+text = "[E] LT. VANCE\nAWAITING CONTACT"
+font_size = 18
+outline_size = 5
+modulate = Color(1, 0.85, 0.3, 1)
+
+[node name="MultiplayerSynchronizer" type="MultiplayerSynchronizer" parent="."]
+replication_config = SubResource("SceneReplicationConfig_survivor")

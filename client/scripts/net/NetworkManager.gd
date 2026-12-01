@@ -57,6 +57,7 @@ const MISSION_OUTDOOR_GATE_SITE: String = "outdoor_gate_site"
 const MISSION_TRAVEL_OUTDOOR_SITE: String = "travel_outdoor_site"
 const MISSION_OFFWORLD_VILLAGE: String = "offworld_village"
 const MISSION_TRAVEL_OFFWORLD_VILLAGE: String = "travel_offworld_village"
+const MISSION_ALPHA_SITE_RESCUE: String = "alpha_site_rescue"
 ## "scene" is the mission's world. "site" adds a second world beside it (see
 ## MainGameCoordinator). "hidden" keeps an entry out of the lobby.
 const MISSIONS: Dictionary = {
@@ -75,7 +76,8 @@ const MISSIONS: Dictionary = {
 	MISSION_OUTDOOR_GATE_SITE: {"name": "Offworld Gate Site — Bunker Recon", "description": "Arrive at an active exterior Stargate and DHD clearing surrounded by natural rock cover, cross past outdoor Jaffa patrols into a modular Goa'uld outpost bunker, recover telemetry from Command, and extract back at the exterior Stargate.", "scene": "res://scenes/mission/OutdoorGateSiteMission.tscn", "hidden": true},
 	MISSION_TRAVEL_OUTDOOR_SITE: {"name": "Operation Gatehead — SGC to Exterior Site", "description": "Travel mission: Dial from SGC to an exterior offworld Stargate clearing, breach the outpost bunker, recover telemetry, and return through the exterior Stargate.", "scene": "res://scenes/main/SGCUATBase.tscn", "site": "res://scenes/mission/OutdoorGateSiteMission.tscn", "hidden": true},
 	MISSION_OFFWORLD_VILLAGE: {"name": "Offworld Village — Goa'uld Outpost", "description": "Arrive at an active exterior Stargate clearing, cross the village plaza to disable the generator relay, download outpost dispatches, and extract at the Stargate.", "scene": "res://scenes/mission/OffworldVillageMission.tscn"},
-	MISSION_TRAVEL_OFFWORLD_VILLAGE: {"name": "Operation Village — SGC to Offworld", "description": "Travel mission: Gear up in SGC Sublevel 28, dial the Stargate to the offworld village outpost, complete objectives across the settlement, and return through the gate.", "scene": "res://scenes/main/SGCUATBase.tscn", "site": "res://scenes/mission/OffworldVillageMission.tscn"}
+	MISSION_TRAVEL_OFFWORLD_VILLAGE: {"name": "Operation Village — SGC to Offworld", "description": "Travel mission: Gear up in SGC Sublevel 28, dial the Stargate to the offworld village outpost, complete objectives across the settlement, and return through the gate.", "scene": "res://scenes/main/SGCUATBase.tscn", "site": "res://scenes/mission/OffworldVillageMission.tscn"},
+	MISSION_ALPHA_SITE_RESCUE: {"name": "Alpha Site — Operative Rescue", "description": "Rescue mission: Locate stranded Lt. Vance on the Alpha Site observation deck ([E] to make contact & transfer lead if downed), choose the guarded checkpoint or storage flank back to insertion, and extract together alive.", "scene": "res://scenes/mission/AlphaSiteRescueMission.tscn"}
 }
 
 const CLASS_SG3_HEAVY: String = "sg3_heavy"

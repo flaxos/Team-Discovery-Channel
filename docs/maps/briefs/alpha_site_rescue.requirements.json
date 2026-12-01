@@ -1,0 +1,40 @@
+{
+  "brief": "Standalone Alpha Site Operative Rescue with a guarded checkpoint route, a storage-barracks alternate route between extract_hub and inner_hub, and a defensible command/observation rescue wing.",
+  "layout": "res://resources/levels/alpha_site_rescue.tres",
+  "requirements": [
+    {
+      "check": "connected"
+    },
+    {
+      "check": "distinct_routes",
+      "from": "extract_hub",
+      "to": "inner_hub",
+      "min": 2,
+      "label": "two defensible approaches between extract_hub and inner_hub"
+    },
+    {
+      "check": "alternate_route",
+      "from": "entry",
+      "to": "cmd_observation",
+      "around": "checkpoint",
+      "unlocked_only": true,
+      "label": "alternate flank route avoids checkpoint"
+    },
+    {
+      "check": "only_via",
+      "room": "cmd_observation",
+      "via": "cmd_command",
+      "label": "observation rescue deck reached only via command"
+    },
+    {
+      "check": "roles",
+      "required": {
+        "security_checkpoint": 2,
+        "cargo": 1,
+        "jaffa_barracks": 1,
+        "command": 1,
+        "observation_communications": 1
+      }
+    }
+  ]
+}

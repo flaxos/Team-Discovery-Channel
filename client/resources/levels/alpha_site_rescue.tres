@@ -1,0 +1,309 @@
+[gd_resource type="Resource" script_class="LevelLayout" load_steps=37 format=3]
+
+[ext_resource type="Script" path="res://scripts/level/LevelModuleConnection.gd" id="1_bemod"]
+[ext_resource type="Script" path="res://scripts/level/LevelModuleInstance.gd" id="2_4cf26"]
+[ext_resource type="Script" path="res://scripts/level/LevelRoomOverride.gd" id="3_reo8g"]
+[ext_resource type="Resource" path="res://resources/level_modules/Room01Straight.tres" id="4_0qgor"]
+[ext_resource type="Script" path="res://scripts/level/LevelTransportEndpoint.gd" id="5_61q0i"]
+[ext_resource type="Resource" path="res://resources/level_modules/Room03TJunction.tres" id="6_w0q0f"]
+[ext_resource type="Resource" path="res://resources/level_modules/Room04Chamber.tres" id="7_qccu4"]
+[ext_resource type="Resource" path="res://resources/room_presets/security_checkpoint.tres" id="8_riy6s"]
+[ext_resource type="Resource" path="res://resources/room_presets/jaffa_barracks.tres" id="9_wbt66"]
+[ext_resource type="Resource" path="res://resources/room_presets/cargo.tres" id="10_5squf"]
+[ext_resource type="Resource" path="res://resources/level_modules/Room02Corner.tres" id="11_66qs6"]
+[ext_resource type="Resource" path="res://resources/level_modules/Room11LargeChamber.tres" id="12_a5aft"]
+[ext_resource type="Resource" path="res://resources/room_presets/command.tres" id="13_p3tgj"]
+[ext_resource type="Resource" path="res://resources/room_presets/observation_communications.tres" id="14_yj2pg"]
+[ext_resource type="Script" path="res://scripts/level/LevelLayout.gd" id="15_p0p4n"]
+[ext_resource type="Script" path="res://scripts/level/LevelThemeZone.gd" id="16_wcgkc"]
+
+[sub_resource type="Resource" id="Resource_trnhx"]
+script = ExtResource("1_bemod")
+from_instance = &"entry"
+from_socket = &"north"
+to_instance = &"extract_hub"
+to_socket = &"north"
+security_id = &""
+initially_locked = false
+state = "open"
+
+[sub_resource type="Resource" id="Resource_4dgl5"]
+script = ExtResource("1_bemod")
+from_instance = &"extract_hub"
+from_socket = &"east"
+to_instance = &"checkpoint"
+to_socket = &"north"
+security_id = &"checkpoint_gate"
+initially_locked = false
+state = "security_door"
+
+[sub_resource type="Resource" id="Resource_xehmk"]
+script = ExtResource("1_bemod")
+from_instance = &"checkpoint"
+from_socket = &"west"
+to_instance = &"inner_hub"
+to_socket = &"north"
+security_id = &""
+initially_locked = false
+state = "door"
+
+[sub_resource type="Resource" id="Resource_tiqb2"]
+script = ExtResource("1_bemod")
+from_instance = &"inner_hub"
+from_socket = &"west"
+to_instance = &"barracks"
+to_socket = &"north"
+security_id = &""
+initially_locked = false
+state = "door"
+
+[sub_resource type="Resource" id="Resource_ipse3"]
+script = ExtResource("1_bemod")
+from_instance = &"barracks"
+from_socket = &"south"
+to_instance = &"cargo_bay"
+to_socket = &"north"
+security_id = &""
+initially_locked = false
+state = "door"
+
+[sub_resource type="Resource" id="Resource_bsmdc"]
+script = ExtResource("1_bemod")
+from_instance = &"extract_hub"
+from_socket = &"west"
+to_instance = &"west_hall"
+to_socket = &"north"
+security_id = &""
+initially_locked = false
+state = "open"
+
+[sub_resource type="Resource" id="Resource_fqv6i"]
+script = ExtResource("1_bemod")
+from_instance = &"cargo_bay"
+from_socket = &"west"
+to_instance = &"west_hall"
+to_socket = &"east"
+security_id = &""
+initially_locked = false
+state = "door"
+
+[sub_resource type="Resource" id="Resource_eha16"]
+script = ExtResource("1_bemod")
+from_instance = &"inner_hub"
+from_socket = &"east"
+to_instance = &"cmd_antechamber"
+to_socket = &"north"
+security_id = &""
+initially_locked = false
+state = "door"
+
+[sub_resource type="Resource" id="Resource_fhfny"]
+script = ExtResource("1_bemod")
+from_instance = &"cmd_antechamber"
+from_socket = &"south"
+to_instance = &"cmd_command"
+to_socket = &"north_00"
+security_id = &"cmd_lock"
+initially_locked = false
+state = "security_door"
+
+[sub_resource type="Resource" id="Resource_d85or"]
+script = ExtResource("1_bemod")
+from_instance = &"cmd_command"
+from_socket = &"north_01"
+to_instance = &"cmd_observation"
+to_socket = &"north"
+security_id = &""
+initially_locked = false
+state = "door"
+
+[sub_resource type="Resource" id="Resource_b5i7x"]
+script = ExtResource("2_4cf26")
+id = &"entry"
+module = ExtResource("4_0qgor")
+deck = &"deck0"
+transport_endpoints = Array[ExtResource("5_61q0i")]([])
+socket_decks = {}
+position = Vector2(0, 0)
+quarter_turn = 0
+available_sockets = PackedStringArray()
+tags = PackedStringArray()
+style = &"neutral"
+attachment_overrides = Array[ExtResource("3_reo8g")]([])
+theme_id = &""
+theme_zone = &""
+role = &""
+
+[sub_resource type="Resource" id="Resource_a75pu"]
+script = ExtResource("2_4cf26")
+id = &"extract_hub"
+module = ExtResource("6_w0q0f")
+deck = &"deck0"
+transport_endpoints = Array[ExtResource("5_61q0i")]([])
+socket_decks = {}
+position = Vector2(-3.49691e-07, -8)
+quarter_turn = 2
+available_sockets = PackedStringArray()
+tags = PackedStringArray()
+style = &"neutral"
+attachment_overrides = Array[ExtResource("3_reo8g")]([])
+theme_id = &""
+theme_zone = &""
+role = &""
+
+[sub_resource type="Resource" id="Resource_0o3dc"]
+script = ExtResource("2_4cf26")
+id = &"checkpoint"
+module = ExtResource("7_qccu4")
+deck = &"deck0"
+transport_endpoints = Array[ExtResource("5_61q0i")]([])
+socket_decks = {}
+position = Vector2(-8, -8)
+quarter_turn = 3
+available_sockets = PackedStringArray()
+tags = PackedStringArray()
+style = &"neutral"
+room_preset = ExtResource("8_riy6s")
+attachment_overrides = Array[ExtResource("3_reo8g")]([])
+theme_id = &""
+theme_zone = &""
+role = &"security_checkpoint"
+
+[sub_resource type="Resource" id="Resource_vlo63"]
+script = ExtResource("2_4cf26")
+id = &"inner_hub"
+module = ExtResource("6_w0q0f")
+deck = &"deck0"
+transport_endpoints = Array[ExtResource("5_61q0i")]([])
+socket_decks = {}
+position = Vector2(-8, -16)
+quarter_turn = 2
+available_sockets = PackedStringArray()
+tags = PackedStringArray()
+style = &"neutral"
+attachment_overrides = Array[ExtResource("3_reo8g")]([])
+theme_id = &""
+theme_zone = &""
+role = &""
+
+[sub_resource type="Resource" id="Resource_nal6s"]
+script = ExtResource("2_4cf26")
+id = &"barracks"
+module = ExtResource("7_qccu4")
+deck = &"deck0"
+transport_endpoints = Array[ExtResource("5_61q0i")]([])
+socket_decks = {}
+position = Vector2(0, -16)
+quarter_turn = 1
+available_sockets = PackedStringArray()
+tags = PackedStringArray()
+style = &"neutral"
+room_preset = ExtResource("9_wbt66")
+attachment_overrides = Array[ExtResource("3_reo8g")]([])
+theme_id = &""
+theme_zone = &""
+role = &"jaffa_barracks"
+
+[sub_resource type="Resource" id="Resource_3jx1h"]
+script = ExtResource("2_4cf26")
+id = &"cargo_bay"
+module = ExtResource("7_qccu4")
+deck = &"deck0"
+transport_endpoints = Array[ExtResource("5_61q0i")]([])
+socket_decks = {}
+position = Vector2(8, -16)
+quarter_turn = 1
+available_sockets = PackedStringArray()
+tags = PackedStringArray()
+style = &"neutral"
+room_preset = ExtResource("10_5squf")
+attachment_overrides = Array[ExtResource("3_reo8g")]([])
+theme_id = &""
+theme_zone = &""
+role = &"cargo"
+
+[sub_resource type="Resource" id="Resource_ktvot"]
+script = ExtResource("2_4cf26")
+id = &"west_hall"
+module = ExtResource("11_66qs6")
+deck = &"deck0"
+transport_endpoints = Array[ExtResource("5_61q0i")]([])
+socket_decks = {}
+position = Vector2(8, -8)
+quarter_turn = 1
+available_sockets = PackedStringArray()
+tags = PackedStringArray()
+style = &"neutral"
+attachment_overrides = Array[ExtResource("3_reo8g")]([])
+theme_id = &""
+theme_zone = &""
+role = &""
+
+[sub_resource type="Resource" id="Resource_gmssr"]
+script = ExtResource("2_4cf26")
+id = &"cmd_antechamber"
+module = ExtResource("7_qccu4")
+deck = &"deck0"
+transport_endpoints = Array[ExtResource("5_61q0i")]([])
+socket_decks = {}
+position = Vector2(-16, -16)
+quarter_turn = 3
+available_sockets = PackedStringArray()
+tags = PackedStringArray()
+style = &"neutral"
+room_preset = ExtResource("8_riy6s")
+attachment_overrides = Array[ExtResource("3_reo8g")]([])
+theme_id = &""
+theme_zone = &""
+role = &"security_checkpoint"
+
+[sub_resource type="Resource" id="Resource_6s4bk"]
+script = ExtResource("2_4cf26")
+id = &"cmd_command"
+module = ExtResource("12_a5aft")
+deck = &"deck0"
+transport_endpoints = Array[ExtResource("5_61q0i")]([])
+socket_decks = {}
+position = Vector2(-24, -16)
+quarter_turn = 3
+available_sockets = PackedStringArray()
+tags = PackedStringArray()
+style = &"neutral"
+room_preset = ExtResource("13_p3tgj")
+attachment_overrides = Array[ExtResource("3_reo8g")]([])
+theme_id = &""
+theme_zone = &""
+role = &"command"
+
+[sub_resource type="Resource" id="Resource_l7hww"]
+script = ExtResource("2_4cf26")
+id = &"cmd_observation"
+module = ExtResource("7_qccu4")
+deck = &"deck0"
+transport_endpoints = Array[ExtResource("5_61q0i")]([])
+socket_decks = {}
+position = Vector2(-16, -8)
+quarter_turn = 1
+available_sockets = PackedStringArray()
+tags = PackedStringArray()
+style = &"neutral"
+room_preset = ExtResource("14_yj2pg")
+attachment_overrides = Array[ExtResource("3_reo8g")]([])
+theme_id = &""
+theme_zone = &""
+role = &"observation_communications"
+
+[resource]
+script = ExtResource("15_p0p4n")
+schema_version = 1
+decks = {
+"deck0": 0.0
+}
+default_theme = &"tauri_sgc"
+theme_zones = Array[ExtResource("16_wcgkc")]([])
+instances = Array[ExtResource("2_4cf26")]([SubResource("Resource_b5i7x"), SubResource("Resource_a75pu"), SubResource("Resource_0o3dc"), SubResource("Resource_vlo63"), SubResource("Resource_nal6s"), SubResource("Resource_3jx1h"), SubResource("Resource_ktvot"), SubResource("Resource_gmssr"), SubResource("Resource_6s4bk"), SubResource("Resource_l7hww")])
+connections = Array[ExtResource("1_bemod")]([SubResource("Resource_trnhx"), SubResource("Resource_4dgl5"), SubResource("Resource_xehmk"), SubResource("Resource_tiqb2"), SubResource("Resource_ipse3"), SubResource("Resource_bsmdc"), SubResource("Resource_fqv6i"), SubResource("Resource_eha16"), SubResource("Resource_fhfny"), SubResource("Resource_d85or")])
+entry_instance = &"entry"
+entry_marker = &"entry"
+destination_instance = &"cmd_observation"
+destination_marker = &"destination"

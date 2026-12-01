@@ -27,9 +27,10 @@ func run() -> void:
 	root.add_child(main)
 	await frames(3)
 	var lobby := main.current_lobby as LobbyUI
-	assert(lobby.mission_option_button.item_count == 10)
+	assert(lobby.mission_option_button.item_count == 11)
 	assert(lobby.mission_option_button.get_item_metadata(8) == SGCNetworkManager.MISSION_OFFWORLD_VILLAGE)
 	assert(lobby.mission_option_button.get_item_metadata(9) == SGCNetworkManager.MISSION_TRAVEL_OFFWORLD_VILLAGE)
+	assert(lobby.mission_option_button.get_item_metadata(10) == SGCNetworkManager.MISSION_ALPHA_SITE_RESCUE)
 	for ow2_check: Dictionary in [
 		{
 			"index": 8,
@@ -40,6 +41,11 @@ func run() -> void:
 			"index": 9,
 			"mission_id": SGCNetworkManager.MISSION_TRAVEL_OFFWORLD_VILLAGE,
 			"button": "LAUNCH VILLAGE TRAVEL MISSION",
+		},
+		{
+			"index": 10,
+			"mission_id": SGCNetworkManager.MISSION_ALPHA_SITE_RESCUE,
+			"button": "LAUNCH ALPHA SITE RESCUE",
 		},
 	]:
 		lobby._on_mission_selected(int(ow2_check["index"]))
