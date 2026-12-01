@@ -16,6 +16,8 @@ var beacon: MeshInstance3D
 var beacon_label: Label3D
 ## Optional mission-owned admission check, evaluated before accepting a completion.
 var advancement_allowed: Callable
+## Optional mission-owned gate for extract completion (e.g. protected survivor arrival).
+var extraction_allowed: Callable
 
 
 func setup(mission: MissionDefinition, assembly: LevelAssembly, players_container: Node) -> void:
@@ -159,12 +161,23 @@ func _physics_process(_delta: float) -> void:
 	if objective.kind == "reach" and present > 0:
 		_advance(index)
 	elif objective.kind == "extract" and present > 0 and present == squad.size():
-		_advance(index)
+		if not extraction_allowed.is_valid() or bool(extraction_allowed.call(objective)):
+			_advance(index)
 
 
 ## Called by the objective's station after the server validated the operative.
 func complete_interaction(objective: MissionObjective) -> bool:
 	return objective != null and objective == current() and _advance(index)
+
+
+## Called on server when an operative establishes contact with a rescue target.
+func complete_rescue_contact(objective_id: StringName = &"") -> bool:
+	var objective := current()
+	if objective == null or objective.kind != "rescue_contact":
+		return false
+	if objective_id != &"" and objective.id != objective_id:
+		return false
+	return _advance(index)
 
 
 func _advance(expected: int) -> bool:
@@ -261,6 +274,7 @@ func _show() -> void:
 		return
 	var extraction := objective.kind == "extract"
 	var interaction := objective.kind == "interact"
+	var rescue := objective.kind == "rescue_contact"
 	var mesh := beacon.mesh as CylinderMesh
 	var radius: float = 1.35 if interaction else objective.radius
 	mesh.top_radius = radius
@@ -268,11 +282,17 @@ func _show() -> void:
 	var colour := (
 		Color(0.2, 1.0, 0.4)
 		if extraction
-		else (Color(1.0, 0.85, 0.25) if interaction else Color(0.3, 0.8, 1.0))
+		else (
+			Color(1.0, 0.78, 0.25)
+			if (interaction or rescue)
+			else Color(0.3, 0.8, 1.0)
+		)
 	)
 	(beacon.material_override as StandardMaterial3D).albedo_color = Color(colour, 0.3)
 	if extraction:
 		beacon_label.text = "EXTRACTION"
+	elif rescue:
+		beacon_label.text = "RESCUE CONTACT"
 	elif interaction:
 		beacon_label.text = objective.prompt.to_upper() if not objective.prompt.is_empty() else "OBJECTIVE"
 	else:

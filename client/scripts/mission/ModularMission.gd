@@ -10,6 +10,7 @@ const SHOCK_JAFFA := "res://scenes/entities/JaffaShockGuard.tscn"
 const GOAULD_LORD := "res://scenes/entities/GoauldSystemLord.tscn"
 const NEAR_MISS_RADIUS := 1.15
 const AIRMAN := "res://scenes/entities/SGCAirman.tscn"
+const SURVIVOR := "res://scenes/entities/MissionSurvivor.tscn"
 const SquadOrders := preload("res://scripts/mission/ModularSquadOrders.gd")
 @export var definition: MissionDefinition
 var base_definition: MissionDefinition
@@ -23,6 +24,8 @@ var active_patrol_plans: Array[Dictionary] = []
 var _patrols_spawned: int = 0
 var _exiting: bool = false
 var _had_active_runner: bool = false
+var failure_reason: String = ""
+var _waiting_survivor_toast_key: String = ""
 var wayfinding_signs: Dictionary = {}
 @onready var level: LevelAssembly = $Level
 @onready var outdoor: OutdoorBoundary = get_node_or_null("Exterior") as OutdoorBoundary
@@ -121,6 +124,7 @@ func _ready() -> void:
 	enemies.child_entered_tree.connect(_on_hostile_entered)
 	enemies.child_exiting_tree.connect(func(_node: Node) -> void: _show_hostiles.call_deferred())
 	objectives.setup(definition, level, players_container)
+	objectives.extraction_allowed = _can_extract_objective
 	objectives.objective_changed.connect(_show_objective)
 	objectives.completed.connect(_on_objectives_completed)
 	_show_objective(objectives.index)
@@ -141,7 +145,7 @@ func _ready() -> void:
 		objectives.advancement_allowed = events.allow_progress
 	super._ready()
 	_build_junction_wayfinding()
-	if definition.airman_support:
+	if definition.airman_support or definition.has_rescue_survivor():
 		_setup_airman_spawner()
 	for rings: TransportRings in level.find_children("*", "TransportRings", true, false):
 		rings.enable_player_transport()
@@ -178,6 +182,8 @@ func _await_navigation_and_start(entry: Node3D) -> void:
 					setup_errors.append("Spawn point off the walkable floor: " + str(point.name))
 		if setup_errors.is_empty() and definition.airman_support and mission_result < 0 and level.navigation_map.is_valid():
 			_spawn_airman_support(entry)
+		if setup_errors.is_empty() and definition.has_rescue_survivor() and mission_result < 0 and level.navigation_map.is_valid():
+			_spawn_rescue_survivor()
 		for error in setup_errors:
 			push_error("ModularMission: " + error)
 		if setup_errors.is_empty():
@@ -190,12 +196,93 @@ func _setup_airman_spawner() -> void:
 	allies_container = Node3D.new()
 	allies_container.name = "Allies"
 	add_child(allies_container)
-	allies_container.child_entered_tree.connect(_on_combatant_entered)
+	allies_container.child_entered_tree.connect(_on_ally_entered)
 	var spawner := MultiplayerSpawner.new()
 	spawner.name = "AllySpawner"
 	spawner.spawn_path = NodePath("../Allies")
 	spawner.add_spawnable_scene(AIRMAN)
+	spawner.add_spawnable_scene(SURVIVOR)
 	add_child(spawner)
+
+
+func _on_ally_entered(node: Node) -> void:
+	_on_combatant_entered(node)
+	if node != null and (node.is_in_group(&"mission_survivor") or node.has_signal(&"survivor_contacted")):
+		var on_contacted := Callable(self, &"_on_survivor_contacted")
+		if node.has_signal(&"survivor_contacted") and not node.is_connected(&"survivor_contacted", on_contacted):
+			node.connect(&"survivor_contacted", on_contacted)
+		var on_changed := Callable(self, &"_on_survivor_state_changed")
+		if node.has_signal(&"survivor_state_changed") and not node.is_connected(&"survivor_state_changed", on_changed):
+			node.connect(&"survivor_state_changed", on_changed)
+		var on_incap := Callable(self, &"_on_survivor_incapacitated")
+		if node.has_signal(&"survivor_incapacitated") and not node.is_connected(&"survivor_incapacitated", on_incap):
+			node.connect(&"survivor_incapacitated", on_incap)
+		_show_hostiles()
+
+
+func _spawn_rescue_survivor() -> void:
+	var rescue_obj: MissionObjective = null
+	for obj: MissionObjective in definition.objectives:
+		if obj != null and obj.kind == "rescue_contact":
+			rescue_obj = obj
+			break
+	if rescue_obj == null or allies_container == null:
+		return
+	var target_spot: Vector3 = (
+		level.marker(rescue_obj.room, rescue_obj.marker)
+		if rescue_obj.marker != &""
+		else (level.get_node(str(rescue_obj.room)) as Node3D).global_position
+	)
+	var floor_pt: Vector3 = NavigationServer3D.map_get_closest_point(level.navigation_map, target_spot)
+	if floor_pt.distance_to(target_spot) > 1.25:
+		setup_errors.append("Survivor spawn point off the walkable floor: " + str(rescue_obj.room))
+		return
+	var scene := load(SURVIVOR) as PackedScene
+	var survivor := scene.instantiate() as CharacterBody3D
+	survivor.name = "Survivor1"
+	survivor.set(&"contact_objective_id", rescue_obj.id)
+	survivor.position = allies_container.to_local(floor_pt + Vector3.UP * 0.05)
+	allies_container.add_child(survivor, true)
+
+
+func _on_survivor_contacted(survivor: Node, _leader: Node) -> void:
+	_waiting_survivor_toast_key = ""
+	if multiplayer.is_server() and survivor != null:
+		var obj_id: StringName = survivor.get(&"contact_objective_id") as StringName
+		objectives.complete_rescue_contact(obj_id)
+	_show_hostiles()
+
+
+func _on_survivor_state_changed(_survivor: Node, _state: int, _leader_name: String, _sector: String, _reason: String) -> void:
+	_waiting_survivor_toast_key = ""
+	_show_hostiles()
+
+
+func _on_survivor_incapacitated(_survivor: Node, reason: String) -> void:
+	if not multiplayer.is_server() or mission_result >= 0:
+		return
+	failure_reason = reason
+	SGCNetworkManager.mission_rpc(self, &"sync_failure_reason", [reason])
+	conclude(false)
+
+
+func _can_extract_objective(objective: MissionObjective) -> bool:
+	if objective == null or not objective.require_survivor:
+		return true
+	var survivors: Array[Node] = MissionWorld.in_group(self, &"mission_survivor")
+	if survivors.is_empty():
+		return false
+	for s: Node in survivors:
+		if not is_instance_valid(s) or bool(s.get(&"is_incapacitated")):
+			return false
+		if not bool(s.get(&"is_contacted")) or not objectives.inside(s as Node3D, objective):
+			var summary: String = str(s.call(&"status_summary")) if s.has_method(&"status_summary") else "AWAITING ARRIVAL"
+			var toast_key: String = "%s|%s" % [str(s.name), summary]
+			if hud != null and not hud.is_mission_ended and _waiting_survivor_toast_key != toast_key:
+				_waiting_survivor_toast_key = toast_key
+				hud.show_squad_order_toast("HOLD EXTRACTION — WAITING FOR SURVIVOR (%s)" % summary, 3.5)
+			return false
+	return true
 
 
 func _spawn_airman_support(entry: Node3D) -> void:
@@ -370,7 +457,13 @@ func _show_hostiles() -> void:
 				state = "ALARM RAISED — REINFORCEMENTS %d/%d" % [alert.reinforcements_spawned, budget]
 			else:
 				state = "ALARM RAISED — COMPOUND HUNTING"
-		hud.set_mission_banner(definition.title, "%s: %d JAFFA" % [state, hostiles_alive()])
+		var survivor_note: String = ""
+		var survivors: Array[Node] = MissionWorld.in_group(self, &"mission_survivor")
+		for s: Node in survivors:
+			if is_instance_valid(s) and s.has_method(&"status_summary"):
+				survivor_note = " | SURVIVOR: %s" % str(s.call(&"status_summary"))
+				break
+		hud.set_mission_banner(definition.title, "%s: %d JAFFA%s" % [state, hostiles_alive(), survivor_note])
 
 
 func _on_alert_changed(value: int) -> void:
@@ -576,25 +669,54 @@ func _show_debrief(victory: bool) -> void:
 	if expired:
 		get_tree().paused = false
 	if hud != null:
+		var is_rescue: bool = definition != null and definition.has_rescue_survivor()
+		var title_text: String = (
+			("RESCUE SUCCESSFUL" if is_rescue else "EXTRACTION SUCCESSFUL")
+			if victory
+			else ("RESCUE FAILED" if is_rescue else "MISSION FAILED")
+		)
+		var subtitle_text: String
+		var status_detail: String
+		if victory:
+			subtitle_text = (
+				"SURVIVOR RECOVERED — STANDING OPERATIVES AND LT. VANCE EXTRACTED"
+				if is_rescue
+				else "OBJECTIVE COMPLETE — STANDING OPERATIVES EXTRACTED"
+			)
+			status_detail = "SURVIVOR SAFE AT EXTRACTION" if is_rescue else "STANDING OPERATIVES EXTRACTED"
+		elif not failure_reason.is_empty():
+			subtitle_text = failure_reason
+			status_detail = failure_reason
+		elif expired:
+			subtitle_text = "EXTRACTION WINDOW EXPIRED"
+			status_detail = "EXTRACTION WINDOW EXPIRED"
+		else:
+			subtitle_text = "ALL OPERATIVES DOWN — MISSION ABORTED"
+			status_detail = "SQUAD COMPROMISED"
 		hud.set_debrief(
 			{
-				"title": "EXTRACTION SUCCESSFUL" if victory else "MISSION FAILED",
-				"subtitle": (
-					"OBJECTIVE COMPLETE — STANDING OPERATIVES EXTRACTED"
-					if victory
-					else ("EXTRACTION WINDOW EXPIRED" if expired else "ALL OPERATIVES DOWN — MISSION ABORTED")
-				),
+				"title": title_text,
+				"subtitle": subtitle_text,
 				"objectives": "OBJECTIVES COMPLETE: %d / %d" % [
 					objectives.completed_count(), objectives.enabled_count()
 				],
 				"squad": "OPERATIVES STANDING: %d" % objectives.standing().size(),
-				"status": "STATUS: %s — %s" % [
-					"STANDING OPERATIVES EXTRACTED" if victory else ("EXTRACTION WINDOW EXPIRED" if expired else "SQUAD COMPROMISED"),
-					alert_summary()
-				],
+				"status": "STATUS: %s — %s" % [status_detail, alert_summary()],
 				"leave": "LEAVE MISSION"
 			}
 		)
+
+
+@rpc("authority", "call_local", "reliable")
+func sync_failure_reason(reason: String) -> void:
+	failure_reason = reason
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func request_room_snapshot() -> void:
+	if multiplayer.is_server() and not failure_reason.is_empty():
+		sync_failure_reason.rpc_id(multiplayer.get_remote_sender_id(), failure_reason)
+	super.request_room_snapshot()
 
 
 ## Late joiners only need the result here; doors and objectives send their own snapshots.
@@ -636,9 +758,18 @@ const SECTOR_DISPLAY_NAMES: Dictionary = {
 	"UP_HALL": "UPPER COMMAND HALL",
 	"CMD_ANTECHAMBER": "COMMAND ANTECHAMBER",
 	"CMD_COMMAND": "UPPER COMMAND ROOM",
-	"CMD_OBSERVATION": "UPPER OBSERVATION DECK",
+	"CMD_OBSERVATION": "OBSERVATION DECK",
 	"RING_LOWER": "LOWER RING CHAMBER",
-	"RING_UPPER": "UPPER RING CHAMBER"
+	"RING_UPPER": "UPPER RING CHAMBER",
+	"EXTRACT_HUB": "EXTRACTION HUB",
+	"WEST_HALL": "STORAGE APPROACH CORRIDOR",
+	"CARGO_BAY": "ALPHA SITE CARGO BAY",
+	"BARRACKS": "PERSONNEL QUARTERS",
+	"INNER_HUB": "INNER JUNCTION",
+	"GATE_CHECK": "GATE CHECKPOINT",
+	"HUB": "CENTRAL HUB",
+	"EAST_HALL": "EAST CORRIDOR",
+	"SOUTH_HALL": "SOUTH CORRIDOR"
 }
 
 

@@ -1013,7 +1013,7 @@ func _on_combatant_entered(actor: Node) -> void:
 	if mission_result >= 0:
 		# Freeze health and physics immediately so same-frame post-result checks see both
 		# frozen=true and physics stopped before deferred stand_down() cleans up weapons/turrets.
-		if actor is JaffaAI or actor is SGCAirmanAIScript or actor is PlayerController3D:
+		if actor is JaffaAI or actor is SGCAirmanAIScript or actor is PlayerController3D or actor.is_in_group(&"mission_survivor"):
 			var health := actor.get_node_or_null("HealthComponent") as HealthComponent
 			if health != null:
 				health.frozen = true
@@ -1026,11 +1026,12 @@ func _on_combatant_entered(actor: Node) -> void:
 func _stop_combatant(actor: Node) -> void:
 	if not is_instance_valid(actor) or not actor.is_inside_tree():
 		return
-	if actor is JaffaAI or actor is SGCAirmanAIScript or actor is PlayerController3D:
+	if actor is JaffaAI or actor is SGCAirmanAIScript or actor is PlayerController3D or actor.is_in_group(&"mission_survivor"):
 		var health := actor.get_node_or_null("HealthComponent") as HealthComponent
 		if health != null:
 			health.frozen = true
-		actor.stand_down()
+		if actor.has_method(&"stand_down"):
+			actor.call(&"stand_down")
 
 
 func toggle_blast_doors() -> void:

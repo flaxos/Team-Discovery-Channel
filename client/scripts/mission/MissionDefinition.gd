@@ -30,6 +30,13 @@ static func parse_patrol_room(entry: String) -> Dictionary:
 	return {"room": StringName(entry), "marker": &""}
 
 
+func has_rescue_survivor() -> bool:
+	for obj: MissionObjective in objectives:
+		if obj != null and obj.kind == "rescue_contact":
+			return true
+	return false
+
+
 func objective_variant_entries() -> Array[Dictionary]:
 	var entries: Array[Dictionary] = []
 	for variant: MissionObjectiveVariant in objective_variants:
@@ -125,6 +132,7 @@ func validate() -> PackedStringArray:
 	var ids := {}
 	var obj_by_id := {}
 	var disabled_objectives := {}
+	var seen_rescue_contact := false
 	for objective in objectives:
 		if objective == null or objective.id == &"" or ids.has(objective.id):
 			errors.append("Duplicate/empty objective id")
@@ -148,6 +156,13 @@ func validate() -> PackedStringArray:
 				errors.append(
 					"Unknown objective attachment: %s/%s" % [objective.room, objective.attachment]
 				)
+		if objective.kind == "rescue_contact":
+			seen_rescue_contact = true
+		elif objective.kind == "extract" and objective.require_survivor and not seen_rescue_contact:
+			errors.append(
+				"Survivor extraction requires an earlier rescue_contact objective: %s"
+				% objective.id
+			)
 	if objectives[-1] != null and objectives[-1].kind != "extract":
 		errors.append("The final objective must be an extraction")
 	elif objectives[-1] != null and not objectives[-1].initially_enabled:
