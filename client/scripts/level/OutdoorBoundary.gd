@@ -36,6 +36,8 @@ var navigation: NavigationRegion3D = null
 var doorway_link: NavigationLink3D = null
 var doorway_links: Array[NavigationLink3D] = []
 var ready_for_navigation: bool = false
+var bake_finished: bool = false
+static var debug_fail_next_bake_mode: String = ""
 var last_errors: PackedStringArray = PackedStringArray()
 var _outside_snaps: Array[Vector3] = []
 var _exiting: bool = false
@@ -122,8 +124,16 @@ func _exit_tree() -> void:
 	_exiting = true
 	set_physics_process(false)
 	_step_tick.emit()
-	if not ready_for_navigation:
+	if not bake_finished:
+		bake_finished = true
 		navigation_ready.emit()
+
+
+func _consume_debug_fail_mode(expected: String) -> bool:
+	if debug_fail_next_bake_mode == expected:
+		debug_fail_next_bake_mode = ""
+		return true
+	return false
 
 
 func marker_node(marker_id: StringName) -> Node3D:
@@ -174,25 +184,33 @@ func contains_point(world_pos: Vector3) -> bool:
 
 func attach_to_level() -> PackedStringArray:
 	ready_for_navigation = false
+	bake_finished = false
 	_outside_snaps.clear()
 	var errors := PackedStringArray()
+	if _consume_debug_fail_mode("sync"):
+		errors.append("Simulated pre-existing exterior navigation bake failure")
+		_finish(errors)
+		return errors
 	if level == null:
 		level = get_node_or_null(level_path) as LevelAssembly
 	if level == null or level.layout == null:
 		errors.append("OutdoorBoundary requires a sibling LevelAssembly with a LevelLayout")
 		_finish(errors)
 		return errors
-	if not level.ready_for_navigation:
-		if level.last_errors.is_empty():
-			await level.navigation_ready
-			if _is_tearing_down():
-				return errors
-		if not is_instance_valid(level) or not level.ready_for_navigation:
-			errors.append("Interior LevelAssembly failed navigation bake")
-			if is_instance_valid(level):
-				errors.append_array(level.last_errors)
-			_finish(errors)
+	if not level.bake_finished:
+		await level.navigation_ready
+		if _is_tearing_down():
 			return errors
+	if not is_instance_valid(level) or not level.ready_for_navigation:
+		errors.append("Interior LevelAssembly failed navigation bake")
+		if is_instance_valid(level):
+			errors.append_array(level.last_errors)
+		_finish(errors)
+		return errors
+	if _consume_debug_fail_mode("async"):
+		errors.append("Simulated completion-signal exterior navigation bake failure")
+		_finish(errors)
+		return errors
 	if not level.navigation_map.is_valid():
 		errors.append("Interior LevelAssembly has no valid navigation_map")
 		_finish(errors)
@@ -507,6 +525,7 @@ func validate_mission_markers(required_markers: PackedStringArray) -> PackedStri
 func _finish(errors: PackedStringArray) -> void:
 	last_errors = errors
 	ready_for_navigation = errors.is_empty()
+	bake_finished = true
 	for err in errors:
 		push_warning("OutdoorBoundary: " + err)
 	navigation_ready.emit()

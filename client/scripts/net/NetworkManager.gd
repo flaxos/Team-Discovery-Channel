@@ -16,6 +16,7 @@ signal auto_reconnect_failed()
 signal player_list_updated()
 signal game_started()
 signal mission_peer_ready(peer_id: int)
+signal mission_peer_bake_failed(peer_id: int, world_label: String, reason: String)
 signal mission_settings_changed(difficulty: int)
 signal run_variation_changed(run_seed: int, modifiers: PackedStringArray)
 signal mission_restart_preparing()
@@ -162,6 +163,7 @@ var peers: Dictionary = {}
 var mission_ready_peers: Dictionary = {}
 var _scene_ready_peers: Dictionary = {}
 var _world_baked_peers: Dictionary = {}
+var _bake_failed_peers: Dictionary = {}
 var _mission_epoch: int = 0
 var _restart_acks: Dictionary = {}
 var _player_pauses: Dictionary = {}
@@ -388,6 +390,7 @@ func disconnect_game(reset_settings: bool = true) -> void:
 	mission_ready_peers.clear()
 	_scene_ready_peers.clear()
 	_world_baked_peers.clear()
+	_bake_failed_peers.clear()
 	_mission_epoch += 1
 	_player_pauses.clear()
 	_paused_actors.clear()
@@ -470,6 +473,7 @@ func start_game(tier: int = -1, mission_id: String = "") -> void:
 	if mission_id != "": selected_mission_id = mission_id
 	_scene_ready_peers.clear()
 	_world_baked_peers.clear()
+	_bake_failed_peers.clear()
 	_mission_epoch += 1
 	mission_started = true
 	mission_selection_changed.emit(selected_mission_id)
@@ -528,7 +532,8 @@ func _complete_mission_restart() -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func request_dedicated_restart() -> void:
-	if is_dedicated_server and mission_ready_peers.has(multiplayer.get_remote_sender_id()):
+	var sender: int = multiplayer.get_remote_sender_id()
+	if is_dedicated_server and (mission_ready_peers.has(sender) or _bake_failed_peers.has(sender)):
 		request_restart_game()
 
 
@@ -609,6 +614,7 @@ func prepare_mission_restart() -> void:
 	mission_ready_peers.clear()
 	_scene_ready_peers.clear()
 	_world_baked_peers.clear()
+	_bake_failed_peers.clear()
 	_mission_epoch += 1
 	mission_restart_preparing.emit()
 	if is_in_active_session() and not is_server:
@@ -634,6 +640,7 @@ func restart_game(tier: int, mission_id: String = "") -> void:
 	if mission_id != "": selected_mission_id = mission_id
 	_scene_ready_peers.clear()
 	_world_baked_peers.clear()
+	_bake_failed_peers.clear()
 	_mission_epoch += 1
 	mission_selection_changed.emit(selected_mission_id)
 	mission_difficulty = tier
@@ -711,6 +718,7 @@ func _on_peer_disconnected(id: int) -> void:
 	mission_ready_peers.erase(id)
 	_scene_ready_peers.erase(id)
 	_world_baked_peers.erase(id)
+	_bake_failed_peers.erase(id)
 	_restart_acks.erase(id)
 	player_list_updated.emit()
 	peer_disconnected_event.emit(id)
@@ -796,9 +804,25 @@ func report_world_baked() -> void:
 	if not is_server or not mission_started or restart_pending:
 		return
 	var sender: int = multiplayer.get_remote_sender_id()
-	if sender in multiplayer.get_peers() and peers.has(sender) and not mission_ready_peers.has(sender):
+	if sender in multiplayer.get_peers() and peers.has(sender) and not mission_ready_peers.has(sender) and not _bake_failed_peers.has(sender):
 		_world_baked_peers[sender] = true
 		_promote_mission_ready(sender)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func report_world_bake_failed(world_label: String, reason: String) -> void:
+	if not is_server or not mission_started or restart_pending:
+		return
+	var sender: int = multiplayer.get_remote_sender_id()
+	if sender in multiplayer.get_peers() and peers.has(sender):
+		_bake_failed_peers[sender] = {"world": world_label, "reason": reason}
+		_world_baked_peers.erase(sender)
+		if mission_ready_peers.erase(sender):
+			sync_mission_readiness.rpc(mission_ready_peers.keys())
+		push_warning("NetworkManager: Peer %d withheld from mission readiness after bake failure in %s: %s" % [
+			sender, world_label, reason
+		])
+		mission_peer_bake_failed.emit(sender, world_label, reason)
 
 
 func _promote_mission_ready(sender: int) -> void:

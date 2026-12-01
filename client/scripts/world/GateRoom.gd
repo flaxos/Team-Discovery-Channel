@@ -114,11 +114,15 @@ var sector_adjacency: Dictionary = {
 
 var _poll_waiters: int = 0
 var _gate_exiting: bool = false
+var bake_failure_world: String = ""
+var bake_failure_component: String = ""
+var bake_failure_errors: PackedStringArray = PackedStringArray()
 
 signal blast_doors_toggled(closed: bool)
 signal observation_shutters_toggled(closed: bool)
 signal control_window_toggled(closed: bool)
 signal sector_changed(player_id: int, old_sector: String, new_sector: String)
+signal world_bake_failed(world_label: String, component: String, errors: PackedStringArray)
 signal _poll_tick
 
 
@@ -315,6 +319,20 @@ func _ready() -> void:
 			_start_foothold_defense()
 
 
+func _describe_world_for_error(world: Node) -> String:
+	if world == null:
+		return "Unknown World"
+	var def_v: Variant = world.get(&"definition")
+	if def_v != null:
+		var def_title: String = str(def_v.get(&"title")).strip_edges()
+		if not def_title.is_empty():
+			return def_title
+	var world_mid: String = str(world.get(&"mission_id"))
+	if SGCNetworkManager.MISSIONS.has(world_mid):
+		return str(SGCNetworkManager.MISSIONS[world_mid].get("name", world_mid))
+	return str(world.name)
+
+
 func _await_worlds_baked_and_report(epoch: int) -> void:
 	if not is_inside_tree() or is_queued_for_deletion():
 		return
@@ -348,10 +366,11 @@ func _await_worlds_baked_and_report(epoch: int) -> void:
 			var sub: Node = world.get_node_or_null(sub_name)
 			if sub == null:
 				continue
-			while not bool(sub.get(&"ready_for_navigation")):
-				var errs: Variant = sub.get(&"last_errors")
-				var has_errs: bool = errs is PackedStringArray and not (errs as PackedStringArray).is_empty()
-				if has_errs or not sub.has_signal(&"navigation_ready"):
+			while not bool(sub.get(&"bake_finished")) and not bool(sub.get(&"ready_for_navigation")):
+				var pre_errs: Variant = sub.get(&"last_errors")
+				var has_pre_errs: bool = pre_errs is PackedStringArray and not (pre_errs as PackedStringArray).is_empty()
+				var tracks_bake_finished: bool = sub.get(&"bake_finished") != null
+				if (not tracks_bake_finished and has_pre_errs) or not sub.has_signal(&"navigation_ready"):
 					break
 				await _poll_tick
 				if (
@@ -377,6 +396,29 @@ func _await_worlds_baked_and_report(epoch: int) -> void:
 					if _poll_waiters == 0:
 						set_physics_process(false)
 					return
+			var errs_v: Variant = sub.get(&"last_errors")
+			var errs: PackedStringArray = errs_v as PackedStringArray if errs_v is PackedStringArray else PackedStringArray()
+			var ready_ok: bool = bool(sub.get(&"ready_for_navigation")) and errs.is_empty()
+			if not ready_ok:
+				if errs.is_empty():
+					errs = PackedStringArray(["%s navigation bake did not succeed" % sub_name])
+				var world_label: String = _describe_world_for_error(world)
+				bake_failure_world = world_label
+				bake_failure_component = sub_name
+				bake_failure_errors = errs
+				world_list.clear()
+				_poll_waiters = maxi(0, _poll_waiters - 1)
+				if _poll_waiters == 0:
+					set_physics_process(false)
+				push_warning("GateRoom: World bake failed in %s (%s): %s" % [world_label, sub_name, "; ".join(errs)])
+				world_bake_failed.emit(world_label, sub_name, errs)
+				net.report_world_bake_failed.rpc_id(1, world_label, errs[0])
+				var hud_host: Node = session.presented if (session != null and is_instance_valid(session.presented)) else self
+				var target_hud: Variant = hud_host.get(&"hud") if hud_host != null else hud
+				var can_retry: bool = net.peers.get(1, {}).get("class_id", "") == "dedicated_server"
+				if target_hud != null and target_hud.has_method(&"show_world_bake_failure"):
+					target_hud.call(&"show_world_bake_failure", world_label, sub_name, errs, can_retry)
+				return
 	_poll_waiters = maxi(0, _poll_waiters - 1)
 	if _poll_waiters == 0:
 		set_physics_process(false)
@@ -1270,41 +1312,46 @@ func _on_peer_connected_during_mission(peer_id: int) -> void:
 	for world: Node in worlds_to_check:
 		if not is_instance_valid(world) or not world.is_inside_tree():
 			continue
+		for sub_name: String in ["Level", "Exterior"]:
+			var sub_node: Node = world.get_node_or_null(sub_name)
+			if sub_node == null:
+				continue
+			while not bool(sub_node.get(&"bake_finished")) and not bool(sub_node.get(&"ready_for_navigation")):
+				var errs: Variant = sub_node.get(&"last_errors")
+				var has_errs: bool = errs is PackedStringArray and not (errs as PackedStringArray).is_empty()
+				var tracks_bake_finished: bool = sub_node.get(&"bake_finished") != null
+				if (not tracks_bake_finished and has_errs) or not sub_node.has_signal(&"navigation_ready"):
+					break
+				await _poll_tick
+				if (
+					_gate_exiting
+					or not is_inside_tree()
+					or is_queued_for_deletion()
+					or multiplayer == null
+					or not multiplayer.has_multiplayer_peer()
+					or not multiplayer.is_server()
+					or not is_instance_valid(net)
+					or not net.is_in_active_session()
+					or not net.mission_started
+					or net.restart_pending
+					or not net.mission_ready_peers.has(peer_id)
+					or not net.peers.has(peer_id)
+					or not multiplayer.get_peers().has(peer_id)
+					or players_container.has_node(str(peer_id))
+					or not hosts_peer(peer_id)
+					or not is_instance_valid(world)
+					or not world.is_inside_tree()
+					or not is_instance_valid(sub_node)
+					or not sub_node.is_inside_tree()
+				):
+					worlds_to_check.clear()
+					_poll_waiters = maxi(0, _poll_waiters - 1)
+					if _poll_waiters == 0:
+						set_physics_process(false)
+					return
 		var level_node: Node = world.get_node_or_null("Level")
 		if level_node == null:
 			continue
-		while not bool(level_node.get(&"ready_for_navigation")):
-			var errs: Variant = level_node.get(&"last_errors")
-			var has_errs: bool = errs is PackedStringArray and not (errs as PackedStringArray).is_empty()
-			if has_errs or not level_node.has_signal(&"navigation_ready"):
-				break
-			await _poll_tick
-			if (
-				_gate_exiting
-				or not is_inside_tree()
-				or is_queued_for_deletion()
-				or multiplayer == null
-				or not multiplayer.has_multiplayer_peer()
-				or not multiplayer.is_server()
-				or not is_instance_valid(net)
-				or not net.is_in_active_session()
-				or not net.mission_started
-				or net.restart_pending
-				or not net.mission_ready_peers.has(peer_id)
-				or not net.peers.has(peer_id)
-				or not multiplayer.get_peers().has(peer_id)
-				or players_container.has_node(str(peer_id))
-				or not hosts_peer(peer_id)
-				or not is_instance_valid(world)
-				or not world.is_inside_tree()
-				or not is_instance_valid(level_node)
-				or not level_node.is_inside_tree()
-			):
-				worlds_to_check.clear()
-				_poll_waiters = maxi(0, _poll_waiters - 1)
-				if _poll_waiters == 0:
-					set_physics_process(false)
-				return
 		var door_stack: Array[Node] = level_node.get_children()
 		while not door_stack.is_empty():
 			var cur: Node = door_stack.pop_back()
