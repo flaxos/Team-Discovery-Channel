@@ -188,8 +188,45 @@ func _await_navigation_and_start(entry: Node3D) -> void:
 			push_error("ModularMission: " + error)
 		if setup_errors.is_empty():
 			_spawn_patrols()
+	_bind_dialing_and_gate()
 	is_started = true
 	started.emit()
+
+
+func _bind_dialing_and_gate() -> void:
+	if stargate_mesh == null:
+		stargate_mesh = find_child("Stargate", true, false) as StargateRing
+	if stargate_mesh != null:
+		if event_horizon == null:
+			event_horizon = stargate_mesh.get_node_or_null("EventHorizon") as MeshInstance3D
+		if not stargate_mesh.player_extracted.is_connected(_on_player_extracted):
+			stargate_mesh.player_extracted.connect(_on_player_extracted)
+		if not stargate_mesh.travel_blocked.is_connected(_on_gate_travel_blocked):
+			stargate_mesh.travel_blocked.connect(_on_gate_travel_blocked)
+		if not stargate_mesh.iris_state_changed.is_connected(_on_gate_iris_state_changed):
+			stargate_mesh.iris_state_changed.connect(_on_gate_iris_state_changed)
+		if not stargate_mesh.wormhole_opened.is_connected(_on_site_dialer_or_gate_updated):
+			stargate_mesh.wormhole_opened.connect(_on_site_dialer_or_gate_updated)
+	if dialing_console == null or not is_instance_valid(dialing_console):
+		dialing_console = _find_dialing_console()
+	if dialing_console != null:
+		if hud != null:
+			hud.bind_dhd(dialing_console)
+		if not dialing_console.phase_changed.is_connected(_on_site_dialer_phase_changed):
+			dialing_console.phase_changed.connect(_on_site_dialer_phase_changed)
+		if not dialing_console.sequence_completed.is_connected(_on_site_dialer_or_gate_updated):
+			dialing_console.sequence_completed.connect(_on_site_dialer_or_gate_updated)
+		if not dialing_console.dialing_cancelled.is_connected(_on_site_dialer_or_gate_updated):
+			dialing_console.dialing_cancelled.connect(_on_site_dialer_or_gate_updated)
+
+
+func _on_site_dialer_phase_changed(_new_phase: DHDDialer.DialPhase) -> void:
+	_on_site_dialer_or_gate_updated()
+
+
+func _on_site_dialer_or_gate_updated() -> void:
+	if session != null and multiplayer.has_multiplayer_peer() and multiplayer.is_server() and session.has_method(&"publish_withdrawal_status"):
+		session.call(&"publish_withdrawal_status")
 
 
 func _setup_airman_spawner() -> void:
@@ -591,7 +628,7 @@ func _show_objective(_index: int) -> void:
 		var text: String = objective.text
 		if objective.kind == "extract":
 			if session != null:
-				text = "RALLY AT SITE STARGATE TO OPEN RETURN GATE (ALL STANDING OFFWORLD)"
+				text = "RALLY AT SITE STARGATE TO UNLOCK OFFWORLD DHD (ALL STANDING OFFWORLD)"
 			else:
 				text = "%s (STANDALONE — RALLY ENDS MISSION)" % objective.text
 		hud.update_objective(
@@ -604,6 +641,16 @@ func _on_objectives_completed() -> void:
 	if mission_result >= 0:
 		return
 	if session != null:
+		_bind_dialing_and_gate()
+		if dialing_console != null:
+			if hud != null:
+				hud.update_objective(
+					"OBJECTIVES COMPLETE — DIAL EARTH AT OFFWORLD DHD & TRANSMIT GDO IDC",
+					Color(0.3, 1.0, 0.5)
+				)
+			if multiplayer.is_server() and session.has_method(&"publish_withdrawal_status"):
+				session.call(&"publish_withdrawal_status", true)
+			return
 		if hud != null:
 			hud.update_objective(
 				"STARGATE OPEN FOR HOME — STEP THROUGH EVENT HORIZON",

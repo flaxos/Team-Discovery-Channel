@@ -4,6 +4,7 @@ extends CanvasLayer
 ## Displays operative vitals, weapon ammo, wave status, Helldivers-style DHD chords, and extraction victory.
 
 const SGCDialingConsoleScript = preload("res://scripts/props/SGCDialingConsole.gd")
+const SGCIrisConsoleScript = preload("res://scripts/props/SGCIrisConsole.gd")
 const RadialCommandWheelScript = preload("res://scripts/ui/RadialCommandWheel.gd")
 
 class CrosshairControl extends Control:
@@ -107,6 +108,7 @@ var heat_pulse_time: float = 0.0
 var _prompt_poll_timer: float = 0.0
 var _last_ammo_color: Color = Color(-1.0, -1.0, -1.0, -1.0)
 var _heat_fill_stylebox: StyleBoxFlat = null
+var current_iris_console: SGCIrisConsoleScript = null
 
 
 func _ready() -> void:
@@ -1348,7 +1350,12 @@ func _on_dhd_completed() -> void:
 	if dhd_panel != null:
 		dhd_panel.visible = true
 	if dhd_title != null:
-		dhd_title.text = "IRIS OPENED! STEP THROUGH EVENT HORIZON TO EXTRACT!"
+		var is_offworld: bool = current_dhd != null and not (current_dhd is SGCDialingConsoleScript)
+		dhd_title.text = (
+			"IDC ACCEPTED — SGC IRIS OPEN! STEP THROUGH EVENT HORIZON!"
+			if is_offworld
+			else "WORMHOLE ESTABLISHED! STEP THROUGH EVENT HORIZON!"
+		)
 		dhd_title.add_theme_color_override("font_color", Color(0.2, 1.0, 0.4))
 	_render_glyphs()
 	var timer := get_tree().create_timer(3.5)
@@ -1383,8 +1390,13 @@ func _render_glyphs() -> void:
 		"RIGHT": "➡"
 	}
 
+	var is_offworld: bool = not (current_dhd is SGCDialingConsoleScript)
 	if current_dhd.current_phase == DHDDialer.DialPhase.CHEVRONS:
-		dhd_title.text = "SGC DIALING COMPUTER: 7-CHEVRON LOCK SEQUENCE"
+		dhd_title.text = (
+			"OFFWORLD DHD: DIAL EARTH (7 CHEVRONS)"
+			if is_offworld
+			else "SGC DIALING COMPUTER: 7-CHEVRON OUTBOUND ADDRESS"
+		)
 		dhd_title.add_theme_color_override("font_color", Color(1.0, 0.8, 0.2))
 		for i in range(current_dhd.chevron_sequence.size()):
 			var glyph_key: String = current_dhd.chevron_sequence[i]
@@ -1406,7 +1418,11 @@ func _render_glyphs() -> void:
 			glyph_container.add_child(btn)
 
 	elif current_dhd.current_phase == DHDDialer.DialPhase.GDO_AUTH:
-		dhd_title.text = "GDO IRIS AUTHORIZATION CODE (4 BEATS)"
+		dhd_title.text = (
+			"OFFWORLD GDO: TRANSMIT IDC TO SGC IRIS (4 BEATS)"
+			if is_offworld
+			else "GDO IRIS AUTHORIZATION CODE (4 BEATS)"
+		)
 		dhd_title.add_theme_color_override("font_color", Color(0.2, 0.9, 1.0))
 		for i in range(current_dhd.gdo_sequence.size()):
 			var glyph_key: String = current_dhd.gdo_sequence[i]
@@ -1425,8 +1441,115 @@ func _render_glyphs() -> void:
 			glyph_container.add_child(btn)
 
 	elif current_dhd.current_phase == DHDDialer.DialPhase.COMPLETE:
-		dhd_title.text = "IRIS OPENED! STEP INTO WORMHOLE TO EXTRACT!"
+		dhd_title.text = (
+			"IDC ACCEPTED — SGC IRIS OPEN! STEP THROUGH EVENT HORIZON!"
+			if is_offworld
+			else "WORMHOLE ESTABLISHED! STEP THROUGH EVENT HORIZON!"
+		)
 		dhd_title.add_theme_color_override("font_color", Color(0.2, 1.0, 0.4))
+
+
+# --- Coded SGC Iris Console Override ---
+func bind_iris_console(iris_console: SGCIrisConsoleScript) -> void:
+	current_iris_console = iris_console
+	if current_iris_console == null:
+		return
+	if not current_iris_console.auth_engaged.is_connected(_on_iris_auth_engaged):
+		current_iris_console.auth_engaged.connect(_on_iris_auth_engaged)
+		current_iris_console.code_beat_advanced.connect(_on_iris_code_beat_advanced)
+		current_iris_console.code_error.connect(_on_iris_code_error)
+		current_iris_console.auth_completed.connect(_on_iris_auth_completed)
+		current_iris_console.auth_cancelled.connect(_on_iris_auth_cancelled)
+
+
+func _on_iris_auth_engaged(player: Node, _target_closed: bool) -> void:
+	if player is PlayerController3D and not player.is_local_authority:
+		return
+	if dhd_panel != null:
+		dhd_panel.visible = true
+	_render_iris_code()
+
+
+func _on_iris_code_beat_advanced(_cur: int, _total: int) -> void:
+	if current_iris_console != null and current_iris_console.current_phase == SGCIrisConsoleScript.IrisAuthPhase.ENTERING_CODE:
+		_render_iris_code()
+
+
+func _on_iris_code_error() -> void:
+	if current_iris_console == null or current_iris_console.active_operator == null or not current_iris_console.active_operator.is_local_authority:
+		return
+	if dhd_title != null:
+		dhd_title.text = "⚠️ IRIS CODE MISMATCH: SEQUENCE RESET! ⚠️"
+		dhd_title.add_theme_color_override("font_color", Color(1.0, 0.2, 0.2))
+	_render_iris_code()
+
+
+func _on_iris_auth_completed(closed: bool) -> void:
+	if current_dhd != null and current_dhd.active_dialer != null and current_dhd.active_dialer.is_local_authority:
+		return
+	if dhd_panel != null:
+		dhd_panel.visible = true
+	if glyph_container != null:
+		for child in glyph_container.get_children():
+			glyph_container.remove_child(child)
+			child.queue_free()
+	if dhd_title != null:
+		dhd_title.text = "SGC IRIS CLOSED — APERTURE SEALED" if closed else "SGC IRIS OPENED — APERTURE CLEAR"
+		dhd_title.add_theme_color_override("font_color", Color(1.0, 0.72, 0.25) if closed else Color(0.2, 1.0, 0.4))
+	var timer := get_tree().create_timer(2.0)
+	timer.timeout.connect(func() -> void:
+		if is_instance_valid(dhd_panel) and (current_iris_console == null or current_iris_console.current_phase == SGCIrisConsoleScript.IrisAuthPhase.IDLE):
+			if current_dhd == null or current_dhd.current_phase == DHDDialer.DialPhase.INACTIVE:
+				dhd_panel.visible = false
+	)
+
+
+func _on_iris_auth_cancelled() -> void:
+	if current_dhd != null and current_dhd.active_dialer != null and current_dhd.active_dialer.is_local_authority:
+		return
+	if dhd_panel != null:
+		dhd_panel.visible = false
+
+
+func _render_iris_code() -> void:
+	if current_iris_console != null and current_iris_console.active_operator != null and not current_iris_console.active_operator.is_local_authority:
+		if dhd_panel != null:
+			dhd_panel.hide()
+		return
+	if current_iris_console == null or glyph_container == null or dhd_title == null:
+		return
+	if current_iris_console.current_phase != SGCIrisConsoleScript.IrisAuthPhase.ENTERING_CODE:
+		return
+	for child in glyph_container.get_children():
+		glyph_container.remove_child(child)
+		child.queue_free()
+	var arrow_symbols: Dictionary = {
+		"UP": "⬆",
+		"DOWN": "⬇",
+		"LEFT": "⬅",
+		"RIGHT": "➡"
+	}
+	var target_closed: bool = current_iris_console.pending_target_closed
+	dhd_title.text = (
+		"SGC IRIS OVERRIDE — ENTER CLOSE CODE (4 BEATS)"
+		if target_closed
+		else "SGC IRIS OVERRIDE — ENTER OPEN CODE (4 BEATS)"
+	)
+	dhd_title.add_theme_color_override("font_color", Color(1.0, 0.72, 0.25) if target_closed else Color(0.2, 0.9, 1.0))
+	for i: int in range(current_iris_console.code_sequence.size()):
+		var glyph_key: String = current_iris_console.code_sequence[i]
+		var symbol: String = arrow_symbols.get(glyph_key, "?")
+		var btn := Button.new()
+		btn.custom_minimum_size = Vector2(50, 50)
+		btn.text = symbol
+		btn.focus_mode = Control.FOCUS_NONE
+		if i < current_iris_console.code_index:
+			btn.modulate = Color(0.2, 1.0, 0.4)
+		elif i == current_iris_console.code_index:
+			btn.modulate = Color(1.0, 1.0, 0.2)
+		else:
+			btn.modulate = Color(0.4, 0.4, 0.4)
+		glyph_container.add_child(btn)
 
 
 ## Mission hosts other than the SGC defence supply their own banner and debrief wording.

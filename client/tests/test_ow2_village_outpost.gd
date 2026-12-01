@@ -400,9 +400,17 @@ func _test_two_world_gate_travel() -> void:
 	_move_player(offworld_player, arrival)
 	await _frames(6)
 	assert(site.objectives.is_complete(), "Offworld village objectives completed")
+	assert(site.dialing_console != null and site.dialing_console.is_offworld_dhd(), "Village uses offworld Earth DHD")
+	site.stargate_mesh.kawoosh_duration_s = 0.08
+	_move_player(offworld_player, site.dialing_console.global_position + Vector3(0.0, 0.0, 1.0))
+	site.dialing_console.start_dialing(offworld_player)
+	for _g: int in range(7):
+		site.dialing_console.input_glyph(site.dialing_console.chevron_sequence[site.dialing_console.current_chevron_index])
+	for _b: int in range(4):
+		site.dialing_console.input_glyph(site.dialing_console.gdo_sequence[site.dialing_console.gdo_index])
 	assert(
-		site.stargate_mesh.current_state in [StargateRing.GateState.KAWOOSH, StargateRing.GateState.ACTIVE],
-		"Exterior Stargate opened for return home"
+		site.stargate_mesh.current_state in [StargateRing.GateState.KAWOOSH, StargateRing.GateState.ACTIVE] and site.stargate_mesh.extraction_authorized,
+		"Exterior Stargate opened with GDO IDC for return home"
 	)
 
 	# Return home through exterior Stargate -> SGC debrief

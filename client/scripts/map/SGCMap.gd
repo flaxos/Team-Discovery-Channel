@@ -27,21 +27,40 @@ func _ready() -> void:
 		else:
 			definition = SGCMapDefinition.create_default()
 	assert(definition.validate().is_empty(), str(definition.validate()))
+	var pbr_bunker := load("res://resources/materials/sgc/embarkation_wall.tres") as StandardMaterial3D
+	var pbr_floor := load("res://resources/materials/sgc/embarkation_floor.tres") as StandardMaterial3D
+	var pbr_steel := load("res://resources/materials/sgc/service_tread.tres") as StandardMaterial3D
+	var pbr_ceiling := load("res://resources/materials/sgc/service_ceiling.tres") as StandardMaterial3D
+	var pbr_wood := load("res://resources/materials/sgc/briefing_wood.tres") as StandardMaterial3D
 	for style in definition.styles:
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = style.palette[0]
-		mat.roughness = style.roughness
-		mat.metallic = style.metallic
-		if style.id == &"ceiling":
-			var img := Image.create(128, 128, false, Image.FORMAT_RGB8)
-			img.fill(Color(0.42, 0.44, 0.45))
-			for pixel in range(128):
-				for seam in range(2):
-					img.set_pixel(pixel, seam, Color(0.18, 0.20, 0.21))
-					img.set_pixel(seam, pixel, Color(0.18, 0.20, 0.21))
-			mat.albedo_texture = ImageTexture.create_from_image(img)
-			mat.uv1_triplanar = true
-			mat.uv1_scale = Vector3(0.5, 0.5, 0.5)
+		var mat: StandardMaterial3D = null
+		if style.id == &"bunker" and pbr_bunker != null:
+			mat = pbr_bunker.duplicate() as StandardMaterial3D
+			mat.albedo_color = Color(0.72, 0.78, 0.82, 1.0)
+		elif style.id == &"floor" and pbr_floor != null:
+			mat = pbr_floor.duplicate() as StandardMaterial3D
+			mat.albedo_color = Color(0.76, 0.84, 0.90, 1.0)
+		elif style.id == &"steel" and pbr_steel != null:
+			mat = pbr_steel.duplicate() as StandardMaterial3D
+			mat.albedo_color = Color(0.84, 0.92, 0.98, 1.0)
+		elif style.id == &"ceiling" and pbr_ceiling != null:
+			mat = pbr_ceiling.duplicate() as StandardMaterial3D
+			mat.albedo_color = Color(0.72, 0.80, 0.85, 1.0)
+		elif style.id == &"briefing" and pbr_floor != null:
+			mat = pbr_floor.duplicate() as StandardMaterial3D
+			mat.albedo_color = Color(0.30, 0.34, 0.40, 1.0)
+			mat.roughness = 0.95
+			mat.normal_scale = 0.28
+			mat.uv1_scale = Vector3(2.0, 2.0, 2.0)
+		elif style.id == &"office" and pbr_wood != null:
+			mat = pbr_wood.duplicate() as StandardMaterial3D
+			mat.albedo_color = Color(0.58, 0.48, 0.42, 1.0)
+			mat.roughness = 0.82
+		else:
+			mat = StandardMaterial3D.new()
+			mat.albedo_color = style.palette[0]
+			mat.roughness = style.roughness
+			mat.metallic = style.metallic
 		materials[style.id] = mat
 	for r in definition.regions:
 		_build_region(r)
@@ -53,6 +72,9 @@ func _ready() -> void:
 	_build_guards()
 	_build_control_front()
 	_build_dressing()
+	var decals := SGCDecals.new()
+	decals.name = "SGCDecals"
+	add_child(decals)
 	call_deferred("_bake_navigation")
 
 

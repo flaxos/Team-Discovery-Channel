@@ -186,12 +186,11 @@ func _process(delta: float) -> bool:
 			var success: bool = dhd.input_glyph(expected_glyph)
 			assert(success, "Glyph %d ('%s') must be accepted" % [i + 1, expected_glyph])
 
-		# Verify seamless transition to GDO_AUTH phase
-		assert(dhd.current_phase == dhd.DialPhase.GDO_AUTH, "DHD must transition to GDO_AUTH phase after 7 chevrons (found phase: %s)" % dhd.current_phase)
+		# Verify SGC console completes directly on 7th chevron without GDO
+		assert(dhd.current_phase == dhd.DialPhase.COMPLETE, "SGC dialer must complete after 7 chevrons (found phase: %s)" % dhd.current_phase)
 		assert(dhd.current_chevron_index == 7, "All 7 chevrons must be locked")
-		assert(dhd.gdo_index == 0, "GDO index must be 0 awaiting beats")
 
-		print("[TEST 5/5] PASS: HUD Retry/Return buttons configured and DHD 7-Chevron->GDO Iris transition verified.")
+		print("[TEST 5/5] PASS: HUD Retry/Return buttons configured and SGC 7-Chevron completion verified.")
 
 		print("\n========================================================")
 		print("  SPRINT 10 UAT CONTROLS & LAYOUT TEST PASSED!          ")

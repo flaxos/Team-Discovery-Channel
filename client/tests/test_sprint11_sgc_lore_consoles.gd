@@ -89,15 +89,8 @@ func _process(_delta: float) -> bool:
 			var ok := sgc_dialer.input_glyph(glyph)
 			assert(ok, "Glyph %d must be accepted" % (i + 1))
 
-		assert(sgc_dialer.current_phase == DHDDialer.DialPhase.GDO_AUTH, "Console must advance to GDO_AUTH phase")
-
-		for i in range(4):
-			var beat: String = sgc_dialer.gdo_sequence[sgc_dialer.gdo_index]
-			var ok := sgc_dialer.input_glyph(beat)
-			assert(ok, "GDO beat %d must be accepted" % (i + 1))
-
-		assert(sgc_dialer.current_phase == DHDDialer.DialPhase.COMPLETE, "Console must reach COMPLETE phase")
-		print("[TEST 4/4] PASS: Control Room Mezzanine SGC Dialing Console 7-chevron + GDO sequence verified.")
+		assert(sgc_dialer.current_phase == DHDDialer.DialPhase.COMPLETE, "SGC console must reach COMPLETE phase after 7 chevrons without GDO")
+		print("[TEST 4/4] PASS: Control Room Mezzanine SGC Dialing Console 7-chevron completion verified.")
 
 		print("\n========================================================")
 		print("  SPRINT 11 SGC LORE DECOUPLING & CONSOLES TEST PASSED! ")

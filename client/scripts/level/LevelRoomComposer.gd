@@ -221,6 +221,90 @@ static func tag_runtime_cover(layout: LevelLayout, root: Node3D) -> void:
 				body.add_to_group(&"cover")
 
 
+static func _transform_to_root(node: Node3D, root: Node3D) -> Transform3D:
+	var xform := Transform3D.IDENTITY
+	var cur: Node3D = node
+	while cur != null and cur != root:
+		xform = cur.transform * xform
+		cur = cur.get_parent() as Node3D
+	return xform
+
+
+static func _module_interior_aabb(module: Node3D, root: Node3D) -> AABB:
+	var xform := _transform_to_root(module, root)
+	var visuals := module.get_node_or_null("Visuals") as Node3D
+	var bounds := AABB()
+	var has_bounds := false
+	if visuals != null:
+		for child: Node in visuals.get_children():
+			var mesh_node := child as MeshInstance3D
+			if mesh_node == null or mesh_node.mesh == null:
+				continue
+			var local_box: AABB = (xform * mesh_node.transform) * mesh_node.mesh.get_aabb()
+			bounds = bounds.merge(local_box) if has_bounds else local_box
+			has_bounds = true
+	if not has_bounds:
+		return xform * AABB(Vector3(-4.0, -0.2, -4.0), Vector3(8.0, 3.8, 8.0))
+	return bounds.grow(0.15)
+
+
+## Prevents observation vista exterior terrain/trees/mountains from clipping or Z-fighting
+## inside neighboring rooms when a modular layout places adjacent corridors behind a vista wall.
+static func sanitize_exterior_vistas(layout: LevelLayout, root: Node3D) -> void:
+	if layout == null or root == null:
+		return
+	var module_bounds: Dictionary = {}
+	for item in layout.instances:
+		var module := root.get_node_or_null(str(item.id)) as Node3D
+		if module != null:
+			module_bounds[item.id] = _module_interior_aabb(module, root)
+
+	for item in layout.instances:
+		var module := root.get_node_or_null(str(item.id)) as Node3D
+		if module == null:
+			continue
+		for attachment in resolved(item):
+			if attachment.component != &"vista":
+				continue
+			var vista := module.get_node_or_null(node_path(attachment)) as Node3D
+			if vista == null:
+				continue
+			var exterior := vista.get_node_or_null(^"ExteriorVista") as Node3D
+			if exterior == null:
+				continue
+			var backing := vista.get_node_or_null(^"InteriorAperture/InteriorBacking") as Node3D
+			var vista_to_root := _transform_to_root(vista, root)
+			var sightline := vista_to_root * AABB(Vector3(-3.0, 0.1, 0.8), Vector3(6.0, 3.2, 22.0))
+			var sightline_blocked := false
+			for other_id: StringName in module_bounds:
+				if other_id == item.id:
+					continue
+				if (module_bounds[other_id] as AABB).intersects(sightline):
+					sightline_blocked = true
+					break
+			if sightline_blocked:
+				exterior.visible = false
+				if backing != null:
+					backing.visible = true
+				continue
+			exterior.visible = true
+			if backing != null:
+				backing.visible = false
+			for child: Node in exterior.find_children("*", "MeshInstance3D", true, false):
+				var mesh_node := child as MeshInstance3D
+				if mesh_node == null or mesh_node.mesh == null:
+					continue
+				var mesh_aabb: AABB = _transform_to_root(mesh_node, root) * mesh_node.mesh.get_aabb()
+				var clips_room := false
+				for other_id: StringName in module_bounds:
+					if other_id == item.id:
+						continue
+					if (module_bounds[other_id] as AABB).grow(0.1).intersects(mesh_aabb):
+						clips_room = true
+						break
+				mesh_node.visible = not clips_room
+
+
 static func populate(layout: LevelLayout, root: Node3D) -> PackedStringArray:
 	var errors := PackedStringArray()
 	for item in layout.instances:
@@ -341,6 +425,7 @@ static func populate(layout: LevelLayout, root: Node3D) -> PackedStringArray:
 		errors.append_array(LevelTransportBindings.bind_rings(layout, root))
 	if errors.is_empty():
 		tag_runtime_cover(layout, root)
+		sanitize_exterior_vistas(layout, root)
 	return errors
 
 

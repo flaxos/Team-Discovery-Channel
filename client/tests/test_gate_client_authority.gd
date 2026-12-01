@@ -88,10 +88,7 @@ func run_test() -> void:
 	host_gate._finish_kawoosh(host_gate.activation_id)
 	await frames(90)
 	assert(host_gate.event_horizon_mesh.visible and client_gate.event_horizon_mesh.visible, "Stable horizon must persist on both peers")
-	for _i: int in range(4):
-		client_dialer.input_glyph(client_dialer.gdo_sequence[client_dialer.gdo_index])
-		await frames(8)
-	assert(host_dialer.current_phase == DHDDialer.DialPhase.COMPLETE and host_gate.extraction_authorized, "Remote GDO must complete on server")
+	assert(host_dialer.current_phase == DHDDialer.DialPhase.COMPLETE and host_gate.extraction_authorized, "SGC dialer completes on server at chevron 7 without GDO")
 	assert(client_gate.extraction_authorized, "Extraction authorization must replicate")
 	# Simulate a late joining/reloaded gate asking for the authoritative lifecycle snapshot.
 	client_gate.event_horizon_mesh.hide()

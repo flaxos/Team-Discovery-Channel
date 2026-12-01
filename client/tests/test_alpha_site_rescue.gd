@@ -64,6 +64,12 @@ func run() -> void:
 	assert(LevelEnclosureValidator.validate(room.level).is_empty(), "Enclosure validator passes")
 	assert(LevelRoomComposer.validate_world(room.level).is_empty(), "World composer validates")
 	assert(room.enemies.get_child_count() == 4, "3 patrols (2+1+1) spawned cleanly")
+	var obs_vista := room.level.get_node_or_null(^"cmd_observation/Attachments/RoomContent/observation_vista") as Node3D
+	assert(obs_vista != null)
+	var exterior := obs_vista.get_node_or_null(^"ExteriorVista") as Node3D
+	var backing := obs_vista.get_node_or_null(^"InteriorAperture/InteriorBacking") as MeshInstance3D
+	assert(exterior != null and not exterior.visible, "Interior-facing Alpha Site Rescue observation vista hides ExteriorVista so trees/ground cannot clip into adjacent hallways")
+	assert(backing != null and backing.visible, "Interior-facing Alpha Site Rescue observation vista shows sealed InteriorBacking panel")
 	_park_enemies(room)
 
 	var p1 := room.players_container.get_node("1") as PlayerController3D

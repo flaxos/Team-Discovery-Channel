@@ -279,6 +279,9 @@ func _on_extraction_entered(body: Node) -> void:
 		# One-way wormhole: block reverse entry cleanly without damaging or killing the operative.
 		travel_blocked.emit(operative, "WORMHOLE IS ONE-WAY — INBOUND CONNECTION BLOCKED")
 		return
+	if direction == GateDirection.OUTBOUND and not extraction_authorized:
+		travel_blocked.emit(operative, "TRANSMIT GDO IDC AT DHD BEFORE ENTERING WORMHOLE")
+		return
 	if direction == GateDirection.OUTBOUND and extraction_authorized:
 		if _is_wrong_side_approach(operative):
 			travel_blocked.emit(operative, "WORMHOLE IS ONE-WAY — ENTER FROM THE FRONT EVENT HORIZON")

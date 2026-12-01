@@ -77,9 +77,25 @@ func run() -> void:
 	var aperture := vista.get_node_or_null(^"InteriorAperture") as Node3D
 	assert(aperture != null, "Interior aperture frame present")
 	var exterior := vista.get_node_or_null(^"ExteriorVista") as Node3D
-	assert(exterior != null, "Exterior vista scenery present")
+	assert(exterior != null and exterior.visible, "Open-sky Alpha Site outpost keeps ExteriorVista visible")
 	assert(exterior.get_node_or_null(^"RidgeLeft") != null, "Exterior mountain ridges present")
 	assert(exterior.get_node_or_null(^"SkyBackdrop") != null, "Sky backdrop present")
+	var canyon := exterior.get_node_or_null(^"CanyonGround") as MeshInstance3D
+	assert(canyon != null, "CanyonGround present")
+	var canyon_bounds: AABB = canyon.global_transform * canyon.mesh.get_aabb()
+	assert(canyon_bounds.end.y < -0.5, "CanyonGround top stays well below Y=0 room floors so textures never Z-fight: " + str(canyon_bounds.end.y))
+	for item in layout.instances:
+		if item.id == &"cmd_observation":
+			continue
+		var other := assembly.get_node(str(item.id)) as Node3D
+		var other_aabb := AABB(other.global_position + Vector3(-3.8, 0.05, -3.8), Vector3(7.6, 3.2, 7.6))
+		for child: Node in exterior.find_children("*", "MeshInstance3D", true, false):
+			var mesh_node := child as MeshInstance3D
+			if not mesh_node.visible:
+				continue
+			var mesh_aabb: AABB = mesh_node.global_transform * mesh_node.mesh.get_aabb()
+			assert(not other_aabb.intersects(mesh_aabb),
+				"Visible ExteriorVista mesh %s must not clip into room %s" % [mesh_node.name, item.id])
 
 	# Verify enclosure boundary wall behind vista remains closed in collision
 	var closure_south := obs.get_node_or_null(^"Structure/PortalClosures/south") as StaticBody3D

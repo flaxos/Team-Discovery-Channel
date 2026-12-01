@@ -144,13 +144,7 @@ func _process(_delta: float) -> bool:
 			var glyph: String = sgc_dialer.chevron_sequence[sgc_dialer.current_chevron_index]
 			sgc_dialer.input_glyph(glyph)
 
-		assert(sgc_dialer.current_phase == DHDDialer.DialPhase.GDO_AUTH, "Console must enter GDO_AUTH phase")
-
-		for i in range(4):
-			var beat: String = sgc_dialer.gdo_sequence[sgc_dialer.gdo_index]
-			sgc_dialer.input_glyph(beat)
-
-		assert(sgc_dialer.current_phase == DHDDialer.DialPhase.COMPLETE, "Console must reach COMPLETE phase")
+		assert(sgc_dialer.current_phase == DHDDialer.DialPhase.COMPLETE, "SGC console must reach COMPLETE phase without GDO")
 		stargate._stabilize_wormhole()
 		assert(stargate.current_state == StargateRing.GateState.ACTIVE, "Stargate must be ACTIVE for extraction")
 
