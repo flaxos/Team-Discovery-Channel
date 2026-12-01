@@ -207,9 +207,22 @@ func run_host() -> void:
 	client_site.global_position = entry + Vector3(0.5, 0.05, 0.0)
 	for _i: int in range(120):
 		await frames(1)
-		if site.objectives.is_complete() and site.stargate_mesh.current_state == StargateRing.GateState.ACTIVE:
+		if site.objectives.is_complete():
 			break
 	assert(site.objectives.is_complete())
+	assert(site.dialing_console != null)
+	host_site.global_position = site.dialing_console.global_position + Vector3(0.0, 0.0, 1.0)
+	site.dialing_console.start_dialing(host_site)
+	assert(site.dialing_console.chevron_sequence == DHDDialer.EARTH_CHEVRON_SEQUENCE)
+	for _g: int in range(7):
+		site.dialing_console.input_glyph(site.dialing_console.chevron_sequence[site.dialing_console.current_chevron_index])
+	assert(site.dialing_console.current_phase == DHDDialer.DialPhase.GDO_AUTH)
+	for _b: int in range(4):
+		site.dialing_console.input_glyph(site.dialing_console.gdo_sequence[site.dialing_console.gdo_index])
+	for _i: int in range(120):
+		await frames(1)
+		if site.stargate_mesh.current_state == StargateRing.GateState.ACTIVE and site.stargate_mesh.extraction_authorized:
+			break
 	assert(site.stargate_mesh.current_state == StargateRing.GateState.ACTIVE)
 	assert(site.stargate_mesh.extraction_authorized)
 	assert(session.result == -1)

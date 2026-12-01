@@ -261,6 +261,9 @@ func _ready() -> void:
 
 	if dialing_console != null and hud != null:
 		hud.bind_dhd(dialing_console)
+	var iris_console := find_child("DialingConsole3", true, false) as SGCIrisConsole
+	if iris_console != null and hud != null:
+		hud.bind_iris_console(iris_console)
 
 	var iris_servo := find_child("IrisServoHousing", true, false) as IrisServoHousingScript
 	if iris_servo != null and hud != null:

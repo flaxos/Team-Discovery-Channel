@@ -163,19 +163,12 @@ func _process(delta: float) -> bool:
 		dhd.start_dialing(player)
 		assert(dhd.current_phase == DHDDialer.DialPhase.CHEVRONS, "DHD must enter CHEVRONS phase")
 
-		# Input 7 chevrons
+		# Input 7 chevrons (SGC leaves base without GDO)
 		for i in range(dhd.chevron_sequence.size()):
 			var glyph: String = dhd.chevron_sequence[i]
 			dhd.input_glyph(glyph)
 
-		assert(dhd.current_phase == DHDDialer.DialPhase.GDO_AUTH, "DHD must transition to GDO_AUTH phase")
-
-		# Input 4 GDO beats
-		for i in range(dhd.gdo_sequence.size()):
-			var beat: String = dhd.gdo_sequence[i]
-			dhd.input_glyph(beat)
-
-		assert(dhd.current_phase == DHDDialer.DialPhase.COMPLETE, "DHD must reach COMPLETE phase")
+		assert(dhd.current_phase == DHDDialer.DialPhase.COMPLETE, "SGC dialer must reach COMPLETE phase after 7 chevrons")
 		stargate._stabilize_wormhole()
 		assert(stargate.current_state == StargateRing.GateState.ACTIVE, "Stargate must be ACTIVE")
 

@@ -152,23 +152,10 @@ func _process(delta: float) -> bool:
 				_fail("DHD rejected valid chevron glyph: %s" % expected_glyph)
 				return true
 
-		if dhd.current_phase != DHDDialer.DialPhase.GDO_AUTH:
-			_fail("DHD failed to advance to GDO_AUTH phase after 7 chevrons.")
-			return true
-		print("[TEST] PASS: DHD 7-Chevron sequence completed! Now entering GDO authorization code...")
-
-		# Input the 4 GDO Iris authorization glyphs
-		for i in range(dhd.GDO_CODE_LENGTH):
-			var expected_gdo := dhd.gdo_sequence[i]
-			var success := dhd.input_glyph(expected_gdo)
-			if not success:
-				_fail("DHD rejected valid GDO glyph: %s" % expected_gdo)
-				return true
-
 		if dhd.current_phase != DHDDialer.DialPhase.COMPLETE:
-			_fail("DHD failed to reach COMPLETE phase after valid GDO code.")
+			_fail("SGC dialer failed to reach COMPLETE phase after 7 chevrons.")
 			return true
-		print("[TEST] PASS: GDO Code verified! SGC Iris opened for squad extraction.")
+		print("[TEST] PASS: SGC 7-Chevron sequence completed cleanly for outbound deployment.")
 
 	# Test 4: Goa'uld Transport Rings (Tick 70)
 	if step == 70:

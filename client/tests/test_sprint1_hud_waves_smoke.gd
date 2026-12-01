@@ -110,25 +110,11 @@ func _process(delta: float) -> bool:
 		assert(dhd.current_chevron_index == 0, "DHD chevron index must reset to 0 on mismatch")
 		print("[TEST] PASS: DHD successfully reset to 0 on incorrect glyph!")
 
-		# 2. Complete chevrons correctly
+		# 2. Complete chevrons correctly (SGC leaves base without GDO IDC)
 		for glyph in dhd.chevron_sequence:
 			dhd.input_glyph(glyph)
-		assert(dhd.current_phase == DHDDialer.DialPhase.GDO_AUTH, "DHD must advance to GDO_AUTH phase")
-
-		# 3. Test wrong GDO beat resets GDO index
-		var expected_gdo := dhd.gdo_sequence[0]
-		var wrong_gdo := "LEFT" if expected_gdo != "LEFT" else "RIGHT"
-		print("[TEST] Intentionally inputting wrong GDO beat: '%s' (expected '%s')..." % [wrong_gdo, expected_gdo])
-		var wrong_gdo_res: bool = dhd.input_glyph(wrong_gdo)
-		assert(not wrong_gdo_res, "Wrong GDO beat must return false")
-		assert(dhd.gdo_index == 0, "GDO index must reset to 0 on mismatch")
-		print("[TEST] PASS: GDO code successfully reset to 0 on incorrect beat!")
-
-		# 4. Complete GDO correctly
-		for beat in dhd.gdo_sequence:
-			dhd.input_glyph(beat)
-		assert(dhd.current_phase == DHDDialer.DialPhase.COMPLETE, "DHD must be COMPLETE")
-		print("[TEST] PASS: DHD 7-chevron sequence and GDO Iris Code verified.")
+		assert(dhd.current_phase == DHDDialer.DialPhase.COMPLETE, "SGC dialer must complete at chevron 7 without GDO")
+		print("[TEST] PASS: SGC 7-chevron outbound sequence verified.")
 		dhd_verified = true
 
 	if dhd_verified and not test_passed:

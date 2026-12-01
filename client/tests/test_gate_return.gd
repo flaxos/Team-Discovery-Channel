@@ -93,10 +93,10 @@ func run() -> void:
 	op1.global_position = sgc_dialer.global_position + Vector3(0, 0, 1.0)
 	sgc_dialer.start_dialing(op1)
 	assert(sgc_dialer.current_phase == DHDDialer.DialPhase.CHEVRONS, "SGC dialer accepts outbound sequence in travel mission")
+	assert(not sgc_dialer.require_gdo_auth, "SGC dialer leaves base without requiring GDO IDC")
 	for _g in range(7):
 		sgc_dialer.input_glyph(sgc_dialer.chevron_sequence[sgc_dialer.current_chevron_index])
-	for _b in range(4):
-		sgc_dialer.input_glyph(sgc_dialer.gdo_sequence[sgc_dialer.gdo_index])
+	assert(sgc_dialer.current_phase == DHDDialer.DialPhase.COMPLETE, "SGC dialer completes on chevron 7 without GDO")
 	for _f in range(30):
 		await frames(1)
 		if sgc_gate.current_state == StargateRing.GateState.ACTIVE:
@@ -176,30 +176,64 @@ func run() -> void:
 			break
 	assert(site.objectives.is_complete(), "All 3 compound objectives completed")
 	assert(session.result == -1 and site.mission_result == -1, "Split-world mission stays active until away team returns")
-	assert("STARGATE OPEN FOR HOME" in site.hud.objective_label.text)
-	assert("RETURN GATE OPEN" in home.hud.objective_label.text,
-		"Home HUD must show return gate open state: %s" % home.hud.objective_label.text)
+	assert("DIAL EARTH AT" in site.hud.objective_label.text and "GDO IDC" in site.hud.objective_label.text,
+		"Objectives complete must prompt away team to dial Earth DHD & transmit GDO IDC: %s" % site.hud.objective_label.text)
+	assert("AWAITING OFFWORLD DHD" in home.hud.objective_label.text,
+		"Home HUD must show awaiting offworld DHD & GDO IDC: %s" % home.hud.objective_label.text)
 
 	# Sprint 44: Contested exit with one operative downed offworld shows explicit revive-or-cross-with-losses choice
 	op42_site.health_component.current_health = 10.0
 	op42_site.health_component.take_damage(500.0, null, "bullet")
 	await frames(3)
 	assert(op42_site.health_component.is_downed and session.result == -1)
-	assert("REVIVE OR CROSS TO RETURN WITH LOSSES" in site.hud.objective_label.text,
-		"Contested exit must clarify revive vs return-with-losses choice: %s" % site.hud.objective_label.text)
-	# Revive op42 back up before host returns so we also verify partial-return status cleanly
+	assert("REVIVE OR CROSS WITH LOSSES" in site.hud.objective_label.text,
+		"Contested offworld state must surface downed warning before/during DHD dial: %s" % site.hud.objective_label.text)
+	# Revive op42 back up before host dials Earth & transmits GDO IDC
 	op42_site.health_component.revive(op1_site)
 	await frames(3)
 	assert(not op42_site.health_component.is_downed)
 
+	# Dial Earth's 7-glyph directional sequence on the offworld DHD, then transmit 4-beat GDO IDC
+	assert(site.dialing_console.is_offworld_dhd(), "Offworld site uses offworld DHD requiring Earth dial + GDO IDC")
+	op1_site.global_position = site.dialing_console.global_position + Vector3(0, 0, 1.0)
+	site.dialing_console.start_dialing(op1_site)
+	assert(site.dialing_console.current_phase == DHDDialer.DialPhase.CHEVRONS)
+	assert(site.dialing_console.chevron_sequence == DHDDialer.EARTH_CHEVRON_SEQUENCE,
+		"Offworld DHD must dial canonical Earth directional glyph address")
+	var bad_glyph: String = "DOWN" if site.dialing_console.chevron_sequence[0] != "DOWN" else "UP"
+	assert(not site.dialing_console.input_glyph(bad_glyph) and site.dialing_console.current_chevron_index == 0)
+	for _g: int in range(7):
+		assert(site.dialing_console.input_glyph(site.dialing_console.chevron_sequence[site.dialing_console.current_chevron_index]))
+	assert(site.dialing_console.current_phase == DHDDialer.DialPhase.GDO_AUTH,
+		"Offworld DHD must require 4-beat GDO IDC before authorizing return")
 	for _i in range(60):
 		await frames(1)
 		if site.stargate_mesh.current_state == StargateRing.GateState.ACTIVE:
 			break
 	assert(site.stargate_mesh.current_state == StargateRing.GateState.ACTIVE)
+	assert(not site.stargate_mesh.extraction_authorized, "Stepping into gate without GDO IDC must stay blocked")
+	site.stargate_mesh._on_extraction_entered(op1_site)
+	assert(site.players_container.has_node("1"), "Unauthorized GDO blocks return transit")
+	var bad_gdo: String = "DOWN" if site.dialing_console.gdo_sequence[0] != "DOWN" else "UP"
+	assert(not site.dialing_console.input_glyph(bad_gdo) and site.dialing_console.gdo_index == 0)
+	for _b: int in range(4):
+		assert(site.dialing_console.input_glyph(site.dialing_console.gdo_sequence[site.dialing_console.gdo_index]))
+	assert(site.dialing_console.current_phase == DHDDialer.DialPhase.COMPLETE)
 	assert(site.stargate_mesh.direction == StargateRing.GateDirection.OUTBOUND)
 	assert(site.stargate_mesh.extraction_authorized)
 	assert(site.stargate_mesh.event_horizon_mesh.visible)
+	assert("STARGATE OPEN FOR HOME" in site.hud.objective_label.text)
+	assert("RETURN GATE OPEN" in home.hud.objective_label.text,
+		"Home HUD must show return gate open state: %s" % home.hud.objective_label.text)
+
+	# Contested exit once return wormhole IS authorized also shows REVIVE OR CROSS TO RETURN WITH LOSSES
+	op42_site.health_component.current_health = 10.0
+	op42_site.health_component.take_damage(500.0, null, "bullet")
+	await frames(3)
+	assert("REVIVE OR CROSS TO RETURN WITH LOSSES" in site.hud.objective_label.text,
+		"Contested exit must clarify revive vs return-with-losses choice: %s" % site.hud.objective_label.text)
+	op42_site.health_component.revive(op1_site)
+	await frames(3)
 
 	# Attempting DHD use while gate is already open informs operative without closing it
 	site.dialing_console.start_dialing(op1_site)

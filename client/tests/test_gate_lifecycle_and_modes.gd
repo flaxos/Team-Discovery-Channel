@@ -113,12 +113,10 @@ func run_test() -> void:
 	assert(waves.current_wave == wave, "Incoming cannot steal an outbound reservation")
 	for _glyph: int in range(7):
 		dialer.input_glyph(dialer.chevron_sequence[dialer.current_chevron_index])
+	assert(not dialer.require_gdo_auth and dialer.current_phase == DHDDialer.DialPhase.COMPLETE,
+		"SGC outbound dialing leaves base directly without requiring GDO IDC")
 	gate._finish_kawoosh(gate.activation_id)
-	assert(gate.event_horizon_mesh.visible and not gate.extraction_authorized, "Outbound horizon persists while GDO is pending")
-	assert(readout.text == "GDO 0/4")
-	for _beat: int in range(4):
-		dialer.input_glyph(dialer.gdo_sequence[dialer.gdo_index])
-	assert(gate.extraction_authorized, "Successful GDO authorizes extraction")
+	assert(gate.event_horizon_mesh.visible and gate.extraction_authorized, "SGC outbound completes authorization on chevron 7")
 	assert(readout.text == "OUTBOUND READY")
 	await process_frame
 	await process_frame
@@ -152,13 +150,23 @@ func run_test() -> void:
 	var iris_console := world.get_node("Level28Complex/ControlRoomMezzanine/DialingConsole3") as SGCIrisConsole
 	assert(iris_console != null and iris_console.can_operate_iris(), "Non-defense modes expose SGC Control Room iris control")
 	player.global_position = iris_console.global_position + Vector3(0.0, 0.0, 1.0)
-	assert(iris_console.interact(player), "Operative can close SGC iris in non-defense mode")
+	assert(iris_console.interact(player), "Operative engages coded SGC iris close sequence in non-defense mode")
+	assert(not gate.is_iris_closed and iris_console.current_phase == SGCIrisConsole.IrisAuthPhase.ENTERING_CODE,
+		"Single [E] press enters coded iris input instead of toggling iris directly")
+	var wrong_iris: String = "DOWN" if iris_console.code_sequence[0] != "DOWN" else "UP"
+	assert(not iris_console.input_code_glyph(wrong_iris) and iris_console.code_index == 0,
+		"Wrong iris override glyph resets code sequence")
+	for _beat: int in range(SGCIrisConsole.IRIS_CODE_LENGTH):
+		assert(iris_console.input_code_glyph(iris_console.code_sequence[iris_console.code_index]))
 	await process_frame
-	assert(gate.is_iris_closed and iris.visible, "Manual SGC iris close renders IrisFace")
+	assert(gate.is_iris_closed and iris.visible, "Coded SGC iris close renders IrisFace")
 	assert(gate._aperture_barrier.collision_layer == 1, "Closed SGC iris physically blocks aperture")
-	assert(iris_console.interact(player), "Operative can reopen SGC iris in non-defense mode")
+	assert(iris_console.interact(player), "Operative engages coded SGC iris open sequence in non-defense mode")
+	assert(gate.is_iris_closed and iris_console.current_phase == SGCIrisConsole.IrisAuthPhase.ENTERING_CODE)
+	for _beat: int in range(SGCIrisConsole.IRIS_CODE_LENGTH):
+		assert(iris_console.input_code_glyph(iris_console.code_sequence[iris_console.code_index]))
 	await process_frame
-	assert(not gate.is_iris_closed and not iris.visible, "Manual SGC iris open clears IrisFace")
+	assert(not gate.is_iris_closed and not iris.visible, "Coded SGC iris open clears IrisFace")
 
 	# Slower SGC chevron encoding via input_glyph_paced()
 	waves.hostile_gate_activation_enabled = true

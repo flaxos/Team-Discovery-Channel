@@ -15,8 +15,13 @@ signal dialing_cancelled()
 
 const TOTAL_CHEVRONS: int = 7
 const GDO_CODE_LENGTH: int = 4
+const EARTH_CHEVRON_SEQUENCE: Array[String] = ["UP", "RIGHT", "DOWN", "LEFT", "UP", "LEFT", "UP"]
 
 enum DialPhase { INACTIVE, CHEVRONS, GDO_AUTH, COMPLETE }
+
+## Offworld DHDs require a 4-beat GDO Iris IDC transmission after dialing Earth's 7-chevron address.
+## SGC's outbound dialing computer sets this to false so squads leave base without entering an IDC.
+@export var require_gdo_auth: bool = true
 
 var current_phase: DialPhase = DialPhase.INACTIVE
 var active_dialer: PlayerController3D = null
@@ -33,6 +38,13 @@ signal dialing_denied(reason: String)
 
 @onready var interact_area: Area3D = $InteractArea if has_node("InteractArea") else null
 @onready var console_light: OmniLight3D = $ConsoleLight if has_node("ConsoleLight") else null
+var _prompt_label: Label3D = null
+var _last_prompt_text: String = ""
+var _last_prompt_color: Color = Color.WHITE
+
+
+func is_offworld_dhd() -> bool:
+	return require_gdo_auth
 
 
 func _ready() -> void:
@@ -42,19 +54,80 @@ func _ready() -> void:
 		target_stargate = MissionWorld.find(self, "Stargate") as StargateRing
 	if target_stargate != null and not target_stargate.wormhole_closed.is_connected(_on_stargate_closed):
 		target_stargate.wormhole_closed.connect(_on_stargate_closed)
+	if target_stargate != null and not target_stargate.wormhole_opened.is_connected(_refresh_prompt):
+		target_stargate.wormhole_opened.connect(_refresh_prompt)
 
 	if interact_area != null:
 		interact_area.body_entered.connect(_on_body_entered)
 		interact_area.body_exited.connect(_on_body_exited)
 
+	if require_gdo_auth and _prompt_label == null:
+		_prompt_label = Label3D.new()
+		_prompt_label.name = "DHDPromptLabel"
+		_prompt_label.position = Vector3(0.0, 1.55, 0.0)
+		_prompt_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_prompt_label.font_size = 18
+		_prompt_label.outline_size = 4
+		add_child(_prompt_label)
+		phase_changed.connect(func(_phase: DialPhase) -> void: _refresh_prompt())
+		chevron_advanced.connect(func(_cur: int, _total: int) -> void: _refresh_prompt())
+		gdo_beat_advanced.connect(func(_cur: int, _total: int) -> void: _refresh_prompt())
+		dialing_cancelled.connect(_refresh_prompt)
+		_refresh_prompt()
+
 
 func _on_stargate_closed() -> void:
-	if current_phase == DialPhase.COMPLETE:
+	if current_phase in [DialPhase.COMPLETE, DialPhase.GDO_AUTH]:
 		current_phase = DialPhase.INACTIVE
 		current_chevron_index = 0
 		gdo_index = 0
 		active_dialer = null
 		phase_changed.emit(current_phase)
+	_refresh_prompt()
+
+
+func _process(_delta: float) -> void:
+	if _prompt_label != null:
+		_refresh_prompt()
+
+
+func _refresh_prompt() -> void:
+	if _prompt_label == null:
+		return
+	var next_text: String = ""
+	var next_color: Color = Color(0.85, 0.92, 1.0)
+	var gate_open_home: bool = (
+		target_stargate != null
+		and target_stargate.direction == StargateRing.GateDirection.OUTBOUND
+		and target_stargate.extraction_authorized
+		and target_stargate.current_state in [StargateRing.GateState.KAWOOSH, StargateRing.GateState.ACTIVE]
+	)
+	if current_phase == DialPhase.CHEVRONS:
+		next_text = "DIALING EARTH %d/%d — WASD/ARROWS ([E] CANCEL)" % [current_chevron_index, TOTAL_CHEVRONS]
+		next_color = Color(0.35, 0.92, 1.0)
+	elif current_phase == DialPhase.GDO_AUTH:
+		next_text = "TRANSMIT GDO IDC %d/%d — WASD/ARROWS" % [gdo_index, GDO_CODE_LENGTH]
+		next_color = Color(1.0, 0.82, 0.25)
+	elif current_phase == DialPhase.COMPLETE or gate_open_home:
+		next_text = "EARTH WORMHOLE OPEN — STEP THROUGH"
+		next_color = Color(0.28, 0.95, 0.45)
+	else:
+		var world: Node = MissionWorld.of(self)
+		var objectives: Variant = world.get(&"objectives") if world != null else null
+		if objectives != null and not bool(objectives.call(&"is_complete")):
+			next_text = "COMPLETE OBJECTIVES TO DIAL EARTH"
+			next_color = Color(1.0, 0.68, 0.25)
+		else:
+			var bindings: Node = get_node_or_null("/root/KeybindingManager")
+			var base_prompt := "[E] DIAL EARTH (DHD)"
+			next_text = str(bindings.call(&"format_prompt", base_prompt)) if bindings != null else base_prompt
+			next_color = Color(0.35, 0.95, 0.65)
+	if next_text != _last_prompt_text:
+		_last_prompt_text = next_text
+		_prompt_label.text = next_text
+	if not next_color.is_equal_approx(_last_prompt_color):
+		_last_prompt_color = next_color
+		_prompt_label.modulate = next_color
 
 
 func _physics_process(_delta: float) -> void:
@@ -71,6 +144,13 @@ func _physics_process(_delta: float) -> void:
 func _generate_sequences() -> void:
 	var glyphs: Array[String] = ["UP", "DOWN", "LEFT", "RIGHT"]
 	chevron_sequence.clear()
+	gdo_sequence.clear()
+
+	if require_gdo_auth:
+		chevron_sequence = EARTH_CHEVRON_SEQUENCE.duplicate()
+		for _i: int in range(GDO_CODE_LENGTH):
+			gdo_sequence.append(glyphs[randi() % glyphs.size()])
+		return
 
 	var campaign_mgr: Node = get_node_or_null("/root/CampaignManager")
 	var stage_chevrons: Array = []
@@ -81,12 +161,8 @@ func _generate_sequences() -> void:
 		for g: Variant in stage_chevrons:
 			chevron_sequence.append(str(g))
 	else:
-		for i in range(TOTAL_CHEVRONS):
+		for _i: int in range(TOTAL_CHEVRONS):
 			chevron_sequence.append(glyphs[randi() % glyphs.size()])
-
-	gdo_sequence.clear()
-	for i in range(GDO_CODE_LENGTH):
-		gdo_sequence.append(glyphs[randi() % glyphs.size()])
 
 
 func _wave_manager() -> Node:
@@ -136,7 +212,12 @@ func _send_denial(reason: String) -> void:
 
 @rpc("any_peer", "call_local", "reliable")
 func request_start_dialing(player_path: NodePath) -> void:
-	if not multiplayer.is_server() or current_phase != DialPhase.INACTIVE:
+	if not multiplayer.is_server():
+		return
+	if current_phase == DialPhase.COMPLETE:
+		_send_denial("STARGATE OPEN FOR HOME — STEP THROUGH EVENT HORIZON")
+		return
+	if current_phase != DialPhase.INACTIVE:
 		return
 	var player: PlayerController3D = _request_player(player_path)
 	if player == null:
@@ -153,12 +234,15 @@ func request_start_dialing(player_path: NodePath) -> void:
 	if manager != null and not manager.request_outbound():
 		_send_denial(manager.dialing_block_reason())
 		return
-	if manager == null and target_stargate != null and not target_stargate.reserve_connection(false):
-		if objectives != null and bool(objectives.call(&"is_complete")) and target_stargate.direction == StargateRing.GateDirection.OUTBOUND:
-			_send_denial("STARGATE OPEN FOR HOME — STEP THROUGH EVENT HORIZON")
-		else:
-			_send_denial("GATE BUSY")
-		return
+	if manager == null and target_stargate != null:
+		if target_stargate.current_state == StargateRing.GateState.ACTIVE and target_stargate.direction == StargateRing.GateDirection.INBOUND:
+			target_stargate.close_wormhole()
+		if not target_stargate.reserve_connection(false):
+			if objectives != null and bool(objectives.call(&"is_complete")) and target_stargate.direction == StargateRing.GateDirection.OUTBOUND and target_stargate.extraction_authorized:
+				_send_denial("STARGATE OPEN FOR HOME — STEP THROUGH EVENT HORIZON")
+			else:
+				_send_denial("GATE BUSY")
+			return
 	active_dialer = player
 	_generate_sequences()
 	current_phase = DialPhase.CHEVRONS
@@ -205,6 +289,8 @@ func sync_dial_state(player_path: NodePath, phase: int, chevron: int, beat: int,
 	chevron_advanced.emit(chevron, TOTAL_CHEVRONS)
 	gdo_beat_advanced.emit(beat, GDO_CODE_LENGTH)
 	if current_phase == DialPhase.COMPLETE and previous != DialPhase.COMPLETE:
+		if require_gdo_auth and previous == DialPhase.GDO_AUTH:
+			gdo_verified.emit()
 		sequence_completed.emit()
 
 
@@ -242,9 +328,12 @@ func _apply_glyph(direction: String) -> bool:
 			chevron_advanced.emit(current_chevron_index, TOTAL_CHEVRONS)
 
 			if current_chevron_index >= TOTAL_CHEVRONS:
-				current_phase = DialPhase.GDO_AUTH
-				phase_changed.emit(current_phase)
-				print("DHD: 7 Chevrons locked! Awaiting 4-beat GDO Iris IDC code...")
+				if require_gdo_auth:
+					current_phase = DialPhase.GDO_AUTH
+					phase_changed.emit(current_phase)
+					print("DHD: 7 Chevrons locked! Awaiting 4-beat GDO Iris IDC code...")
+				else:
+					_complete_dial_sequence()
 
 			return true
 		else:
@@ -266,17 +355,8 @@ func _apply_glyph(direction: String) -> bool:
 			gdo_beat_advanced.emit(gdo_index, GDO_CODE_LENGTH)
 
 			if gdo_index >= GDO_CODE_LENGTH:
-				current_phase = DialPhase.COMPLETE
-				phase_changed.emit(current_phase)
 				gdo_verified.emit()
-				sequence_completed.emit()
-				if target_stargate != null:
-					target_stargate.authorize_extraction()
-				active_dialer = null # Release operative movement so they can sprint to the gate!
-				print("DHD: SGC IRIS OPENED! WORMHOLE STABILIZED FOR EXTRACTION!")
-				_play_sfx("res://audio/sfx_iris_open.wav", 40.0)
-				if console_light != null:
-					console_light.light_color = Color(0.1, 0.85, 0.4)
+				_complete_dial_sequence()
 			return true
 		else:
 			print("DHD: GDO code mismatch! (expected '%s')! RESETTING GDO CODE!" % expected_gdo)
@@ -287,6 +367,23 @@ func _apply_glyph(direction: String) -> bool:
 			return false
 
 	return false
+
+
+func _complete_dial_sequence() -> void:
+	if target_stargate != null:
+		target_stargate.authorize_extraction()
+	current_phase = DialPhase.COMPLETE
+	active_dialer = null
+	if console_light != null:
+		console_light.light_color = Color(0.1, 0.85, 0.4)
+	phase_changed.emit(current_phase)
+	sequence_completed.emit()
+	if require_gdo_auth:
+		print("DHD: SGC IRIS OPENED! WORMHOLE STABILIZED FOR EXTRACTION!")
+		_play_sfx("res://audio/sfx_iris_open.wav", 40.0)
+	else:
+		print("DHD: 7 Chevrons locked! Outbound wormhole stabilized for deployment!")
+		_play_sfx("res://audio/sfx_gdo_beep.wav", 40.0)
 
 
 func _play_sfx(path: String, max_dist: float) -> void:
@@ -345,6 +442,8 @@ func _cancel_authoritative() -> void:
 	if manager != null:
 		manager.release_outbound()
 	current_phase = DialPhase.INACTIVE
+	current_chevron_index = 0
+	gdo_index = 0
 	active_dialer = null
 	if console_light != null:
 		console_light.light_energy = 0.5

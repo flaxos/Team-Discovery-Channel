@@ -522,10 +522,18 @@ func _run_host_travel() -> void:
 	mark("travel_host_at_gate")
 	assert(await marked("travel_client_at_gate", "client_travel.log"))
 	deadline = Time.get_ticks_msec() + 20000
-	while (
-		(not site.objectives.is_complete() or site.stargate_mesh.current_state != StargateRing.GateState.ACTIVE)
-		and Time.get_ticks_msec() < deadline
-	):
+	while not site.objectives.is_complete() and Time.get_ticks_msec() < deadline:
+		await frames(1)
+	assert(site.objectives.is_complete())
+	site.stargate_mesh.kawoosh_duration_s = 0.08
+	place(host_site, site.dialing_console.global_position + Vector3(0.0, 0.0, 1.0))
+	site.dialing_console.start_dialing(host_site)
+	for _g: int in range(7):
+		site.dialing_console.input_glyph(site.dialing_console.chevron_sequence[site.dialing_console.current_chevron_index])
+	for _b: int in range(4):
+		site.dialing_console.input_glyph(site.dialing_console.gdo_sequence[site.dialing_console.gdo_index])
+	deadline = Time.get_ticks_msec() + 10000
+	while (site.stargate_mesh.current_state != StargateRing.GateState.ACTIVE or not site.stargate_mesh.extraction_authorized) and Time.get_ticks_msec() < deadline:
 		await frames(1)
 	assert(site.objectives.is_complete() and site.stargate_mesh.current_state == StargateRing.GateState.ACTIVE)
 	assert(site.stargate_mesh.extraction_authorized)
@@ -704,12 +712,19 @@ func _run_host_site_late_join() -> void:
 	var arrival: Vector3 = site.outdoor.marker_position(&"gate_arrival")
 	place(host_site, arrival)
 	deadline = Time.get_ticks_msec() + 20000
-	while (
-		(not site.objectives.is_complete() or site.stargate_mesh.current_state != StargateRing.GateState.ACTIVE or not site.stargate_mesh.extraction_authorized)
-		and Time.get_ticks_msec() < deadline
-	):
+	while not site.objectives.is_complete() and Time.get_ticks_msec() < deadline:
 		await frames(1)
 	assert(site.objectives.is_complete(), "Site objectives did not complete")
+	site.stargate_mesh.kawoosh_duration_s = 0.08
+	place(host_site, site.dialing_console.global_position + Vector3(0.0, 0.0, 1.0))
+	site.dialing_console.start_dialing(host_site)
+	for _g: int in range(7):
+		site.dialing_console.input_glyph(site.dialing_console.chevron_sequence[site.dialing_console.current_chevron_index])
+	for _b: int in range(4):
+		site.dialing_console.input_glyph(site.dialing_console.gdo_sequence[site.dialing_console.gdo_index])
+	deadline = Time.get_ticks_msec() + 10000
+	while (site.stargate_mesh.current_state != StargateRing.GateState.ACTIVE or not site.stargate_mesh.extraction_authorized) and Time.get_ticks_msec() < deadline:
+		await frames(1)
 	assert(site.stargate_mesh.current_state == StargateRing.GateState.ACTIVE and site.stargate_mesh.extraction_authorized, "Site return gate not ACTIVE & authorized")
 
 	_spawn_child("site_late_join", "client_site_late_join.log")

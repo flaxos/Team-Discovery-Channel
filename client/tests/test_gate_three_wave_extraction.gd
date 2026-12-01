@@ -48,11 +48,9 @@ func run_test() -> void:
 	assert(waves.outbound_reserved, "Qualified player can reserve outbound during recharge")
 	for _glyph: int in range(7):
 		dialer.input_glyph(dialer.chevron_sequence[dialer.current_chevron_index])
-	for _beat: int in range(4):
-		dialer.input_glyph(dialer.gdo_sequence[dialer.gdo_index])
 	for _frame: int in range(15):
 		await physics_frame
-	assert(gate.current_state == StargateRing.GateState.ACTIVE and gate.extraction_authorized, "Real third-wave progression permits authorized outbound aperture")
+	assert(dialer.current_phase == DHDDialer.DialPhase.COMPLETE and gate.current_state == StargateRing.GateState.ACTIVE and gate.extraction_authorized, "Real third-wave progression permits authorized outbound aperture")
 	var current_wave: int = waves.current_wave
 	waves._physics_process(100.0)
 	assert(waves.current_wave == current_wave and waves.pending_column_spawns == 0, "Outbound ownership excludes new incoming activations")

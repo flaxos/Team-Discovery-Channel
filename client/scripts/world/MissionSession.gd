@@ -164,7 +164,32 @@ func publish_withdrawal_status(force: bool = false) -> void:
 	var urgent: bool = false
 
 	if objectives_done:
-		if site_downed > 0 and site_standing > 0:
+		var site_gate: StargateRing = site_world.get(&"stargate_mesh") as StargateRing
+		var site_dialer: DHDDialer = site_world.get(&"dialing_console") as DHDDialer
+		var return_gate_ready: bool = site_dialer == null or (
+			site_gate != null
+			and site_gate.direction == StargateRing.GateDirection.OUTBOUND
+			and site_gate.extraction_authorized
+			and site_gate.current_state in [StargateRing.GateState.KAWOOSH, StargateRing.GateState.ACTIVE]
+		)
+		if not return_gate_ready:
+			if site_downed > 0 and site_standing == 0 and home_standing > 0:
+				site_text = "AWAY TEAM DOWN — %d STANDING AT SGC CAN DIAL STARGATE TO DEPLOY RESCUE" % home_standing
+				home_text = "AWAY TEAM DOWN (%d OFFWORLD) — DIAL STARGATE TO DEPLOY RESCUE OR ABORT" % site_downed
+				urgent = true
+			elif site_dialer != null and site_dialer.current_phase == DHDDialer.DialPhase.GDO_AUTH:
+				site_text = "EARTH WORMHOLE ACTIVE — TRANSMIT GDO IDC AT DHD TO OPEN SGC IRIS"
+				home_text = "INCOMING OFFWORLD WORMHOLE — AWAITING AWAY TEAM GDO IDC"
+				urgent = true
+			elif site_downed > 0 and site_standing > 0:
+				site_text = "OBJECTIVES COMPLETE — DIAL EARTH AT DHD & SEND GDO IDC (%d DOWNED: REVIVE OR CROSS WITH LOSSES)" % site_downed
+				home_text = "AWAY TEAM READY TO DIAL HOME — %d STANDING, %d DOWNED OFFWORLD" % [site_standing, site_downed]
+				urgent = true
+			else:
+				site_text = "OBJECTIVES COMPLETE — DIAL EARTH AT OFFWORLD DHD & TRANSMIT GDO IDC"
+				home_text = "AWAY TEAM OBJECTIVES COMPLETE — AWAITING OFFWORLD DHD & GDO IDC"
+				urgent = false
+		elif site_downed > 0 and site_standing > 0:
 			site_text = "STARGATE OPEN FOR HOME — %d DOWNED OFFWORLD: REVIVE OR CROSS TO RETURN WITH LOSSES" % site_downed
 			home_text = "STARGATE OPEN FOR HOME — %d RETURNED | %d STANDING, %d DOWNED OFFWORLD (REVIVE OR CROSS WITH LOSSES)" % [
 				returned_count, site_standing, site_downed

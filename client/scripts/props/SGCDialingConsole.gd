@@ -27,6 +27,10 @@ var encoding_elapsed_s: float = 0.0
 @onready var status_light: OmniLight3D = get_node_or_null("StatusLight")
 
 
+func _init() -> void:
+	require_gdo_auth = false
+
+
 func _ready() -> void:
 	super._ready()
 	dialing_engaged.connect(func(_player: Node) -> void: _update_screen_visuals())

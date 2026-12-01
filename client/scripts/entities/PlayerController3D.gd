@@ -5,6 +5,7 @@ extends CharacterBody3D
 ## HealthComponent integration, and Godot 4 multiplayer synchronization.
 
 const SGCDialingConsoleScript = preload("res://scripts/props/SGCDialingConsole.gd")
+const SGCIrisConsoleScript = preload("res://scripts/props/SGCIrisConsole.gd")
 const LabDataPatchDriveScript = preload("res://scripts/props/LabDataPatchDrive.gd")
 const IrisServoHousingScript = preload("res://scripts/props/IrisServoHousing.gd")
 const DEPLOYABLE_SHIELD_PATH: String = "res://scenes/props/DeployableShield.tscn"
@@ -815,6 +816,32 @@ func _physics_process(delta: float) -> void:
 				sgc_console.input_glyph_paced(glyph_dir)
 			else:
 				dhd.input_glyph(glyph_dir)
+
+		velocity.x = move_toward(velocity.x, 0.0, friction * delta)
+		velocity.z = move_toward(velocity.z, 0.0, friction * delta)
+		move_and_slide()
+		_update_camera_and_occlusion(delta)
+		return
+
+	# If actively entering SGC Iris Override code, route directional inputs to glyph entries
+	var active_iris_console: SGCIrisConsoleScript = null
+	for node: Node in MissionWorld.in_group(self, &"sgc_iris_console"):
+		var candidate := node as SGCIrisConsoleScript
+		if candidate != null and candidate.active_operator == self:
+			active_iris_console = candidate
+			break
+	if active_iris_console != null:
+		var iris_dir: String = ""
+		if Input.is_action_just_pressed("move_up"):
+			iris_dir = "UP"
+		elif Input.is_action_just_pressed("move_down"):
+			iris_dir = "DOWN"
+		elif Input.is_action_just_pressed("move_left"):
+			iris_dir = "LEFT"
+		elif Input.is_action_just_pressed("move_right"):
+			iris_dir = "RIGHT"
+		if not iris_dir.is_empty():
+			active_iris_console.input_code_glyph(iris_dir)
 
 		velocity.x = move_toward(velocity.x, 0.0, friction * delta)
 		velocity.z = move_toward(velocity.z, 0.0, friction * delta)
@@ -2875,7 +2902,7 @@ func _try_interact() -> void:
 			if world != null and world.get("session") != null and sgc != null:
 				sgc.request_abort_mission()
 				return
-			dialer.cancel_dialing()
+			dialer.start_dialing(self)
 		else:
 			dialer.cancel_dialing()
 		return
