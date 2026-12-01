@@ -174,6 +174,88 @@ func run() -> void:
 	assert(reyes.current_state != SGCAirmanAI.State.COVER_FIRE and chen.current_state != SGCAirmanAI.State.COVER_FIRE,
 		"Covering Airman exits COVER_FIRE cleanly once teammate is revived")
 
+	# 4b. Sprint 38 triage: nearest reachable casualty, spawn-order invariance, and locked-route skip
+	room._spawn_player(3, SGCNetworkManager.CLASS_ONEILL_RECON, gate_entry + Vector3(0.0, 0.05, 0.0))
+	var op2 := room.players_container.get_node("2") as PlayerController3D
+	var op3 := room.players_container.get_node("3") as PlayerController3D
+	op3.health_component.current_health = 10000.0
+	op2.health_component.current_health = 100.0
+	player.health_component.current_health = 100.0
+	var cp_anchor := cp_entry + Vector3(-1.0, 0.05, 0.0)
+	reyes.global_position = cp_anchor
+	chen.global_position = cp_entry + Vector3(-2.4, 0.05, 0.0)
+	reyes.hold_corner(reyes.global_position, Vector3.FORWARD, "cover")
+	chen.hold_corner(chen.global_position, Vector3.FORWARD, "cover")
+	player.global_position = cp_entry + Vector3(0.5, 0.05, 0.0)
+	op2.global_position = NavigationServer3D.map_get_closest_point(room.level.navigation_map, a2_entry) + Vector3(0.0, 0.05, 0.0)
+	# Swap Players child order so far operative (op2) comes BEFORE near operative (player), and down op2 first
+	room.players_container.move_child(op2, 0)
+	room.players_container.move_child(player, room.players_container.get_child_count() - 1)
+	await frames(2)
+	op2.health_component.take_damage(99999.0, null, "bullet")
+	player.health_component.take_damage(99999.0, null, "bullet")
+	assert(op2.health_component.is_downed and player.health_component.is_downed)
+	await frames(6)
+	var triage_reviver := reyes if reyes.current_state == SGCAirmanAI.State.REVIVE_PLAYER else chen
+	var triage_cover := chen if triage_reviver == reyes else reyes
+	assert(triage_reviver.target_player_to_revive == player,
+		"Airman picks nearest casualty independent of Players child order or downing order")
+	assert(triage_cover.current_state == SGCAirmanAI.State.COVER_FIRE and triage_cover.is_providing_cover_fire,
+		"Fireteam partner provides covering fire during triage")
+	for _i: int in range(360):
+		await physics_frame
+		if not player.health_component.is_downed:
+			break
+	assert(not player.health_component.is_downed, "Nearest operative is revived first")
+	if op2.health_component.is_downed:
+		op2.health_component.revive(player)
+	await frames(6)
+
+	# Nearer casualty behind a locked door is skipped for further reachable casualty
+	var locked_doors: Array[ModularDoor] = []
+	for i: int in range(room.level.layout.connections.size()):
+		var edge := room.level.layout.connections[i]
+		if (edge.from_instance == &"checkpoint" and edge.to_instance == &"barracks") or (edge.from_instance == &"barracks" and edge.to_instance == &"checkpoint"):
+			var door := room.level.get_node_or_null("Door_%03d" % i) as ModularDoor
+			if door != null:
+				door.locked = true
+				locked_doors.append(door)
+	assert(not locked_doors.is_empty(), "checkpoint<->barracks ModularDoor exists for locked triage check")
+	var barracks_entry := NavigationServer3D.map_get_closest_point(room.level.navigation_map, room.level.marker(&"barracks", &"entry"))
+	reyes.global_position = cp_entry + Vector3(0.0, 0.05, 0.0)
+	chen.global_position = cp_entry + Vector3(-1.4, 0.05, 0.0)
+	reyes.hold_corner(reyes.global_position, Vector3.FORWARD, "cover")
+	chen.hold_corner(chen.global_position, Vector3.FORWARD, "cover")
+	op2.global_position = barracks_entry + Vector3(0.0, 0.05, 0.0)
+	player.global_position = NavigationServer3D.map_get_closest_point(room.level.navigation_map, a2_entry) + Vector3(0.0, 0.05, 0.0)
+	await frames(2)
+	assert(is_inf(LevelNavigator.reachable_path_length(room.level, reyes.global_position, op2.global_position)),
+		"Locked route into barracks yields INF reachable path length")
+	assert(is_finite(LevelNavigator.reachable_path_length(room.level, reyes.global_position, player.global_position)),
+		"Unlocked route to approach2 yields finite reachable path length")
+	op2.health_component.take_damage(99999.0, null, "bullet")
+	player.health_component.take_damage(99999.0, null, "bullet")
+	await frames(6)
+	var locked_reviver := reyes if reyes.current_state == SGCAirmanAI.State.REVIVE_PLAYER else chen
+	var locked_cover := chen if locked_reviver == reyes else reyes
+	assert(locked_reviver.target_player_to_revive == player,
+		"Airman skips casualty behind locked door even if geometrically closer")
+	assert(locked_cover.current_state == SGCAirmanAI.State.COVER_FIRE and locked_cover.is_providing_cover_fire,
+		"Partner covers while reviver moves to reachable casualty")
+	for _i: int in range(600):
+		await physics_frame
+		if not player.health_component.is_downed:
+			break
+	assert(not player.health_component.is_downed, "Reachable operative revived while locked casualty stayed skipped")
+	assert(op2.health_component.is_downed, "Locked casualty waited until route unlocked")
+	for d: ModularDoor in locked_doors:
+		d.locked = false
+	op2.health_component.revive(player)
+	await frames(4)
+	op3.queue_free()
+	op2.queue_free()
+	await frames(4)
+
 	# 5. Friendly MP5 suppressive fire triggers TA-2 Jaffa suppression on modular levels
 	var guard := (load(JAFFA_SCENE) as PackedScene).instantiate() as JaffaAI
 	guard.position = room.enemies.to_local(cp_entry + Vector3(0.0, 0.05, 4.0))

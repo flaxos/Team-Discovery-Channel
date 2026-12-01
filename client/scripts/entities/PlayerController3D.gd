@@ -163,6 +163,7 @@ var auto_cover_enabled: bool = true
 var is_in_cover: bool = false
 var is_peeking: bool = false
 var cover_detection_distance: float = 1.35
+const SPREAD_MULT_CROUCH_ADS: float = 0.20
 var is_dragging_body: bool = false
 var dragged_body: CharacterBody3D = null
 const DRAG_SPEED: float = 3.2
@@ -1259,7 +1260,7 @@ func _process_combat() -> void:
 	if is_firing:
 		var spread_mult: float = 1.0
 		if is_aiming_down_sights and is_crouching:
-			spread_mult = 0.01  # 99% pinpoint laser accuracy when crouched + ADS
+			spread_mult = SPREAD_MULT_CROUCH_ADS  # Tightened braced ADS without collapsing to turret laser
 		elif is_aiming_down_sights:
 			spread_mult *= 0.35  # ADS tight precision
 		elif is_crouching:
@@ -1690,6 +1691,8 @@ func _check_near_cover() -> bool:
 	# 1. Check nearby nodes in 'cover' group
 	for node in MissionWorld.in_group(self, &"cover"):
 		if node is Node3D and is_instance_valid(node):
+			if node is StaticBody3D and (node as StaticBody3D).collision_layer == 0:
+				continue
 			var n3d := node as Node3D
 			var d := global_position.distance_to(n3d.global_position)
 			if d <= cover_detection_distance + 1.2:
@@ -1728,10 +1731,27 @@ func _check_near_cover() -> bool:
 			var hit := space.intersect_ray(query)
 			if not hit.is_empty():
 				var col: Node = hit.get("collider") as Node
-				if col != null:
-					if col.is_in_group("cover") or col.name.to_lower().contains("sandbag") or col.name.to_lower().contains("barricade") or col.name.to_lower().contains("crate"):
+				var cur: Node = col
+				var hops: int = 0
+				while cur != null and hops < 4:
+					var lname: String = cur.name.to_lower()
+					if cur.is_in_group("cover") or lname.contains("sandbag") or lname.contains("barricade") or lname.contains("crate"):
 						return true
+					cur = cur.get_parent()
+					hops += 1
 
+	return false
+
+
+func is_protected_by_cover() -> bool:
+	if not is_crouching:
+		return false
+	if is_in_cover:
+		return true
+	if not is_local_authority:
+		return _check_near_cover()
+	if auto_cover_enabled and global_position.distance_squared_to(_last_cover_check_pos) > 0.0025:
+		return _check_near_cover()
 	return false
 
 
@@ -3209,7 +3229,7 @@ func server_request_fire(sequence: int, slot: int, weapon_id: String, origin: Ve
 	if flat.dot(-global_transform.basis.z) < -0.1:
 		return
 	is_aiming_down_sights = aiming
-	var spread: float = 0.01 if aiming and is_crouching else (0.35 if aiming else (0.40 if is_crouching else (1.8 if velocity.length() > 2.0 else 1.0)))
+	var spread: float = SPREAD_MULT_CROUCH_ADS if aiming and is_crouching else (0.35 if aiming else (0.40 if is_crouching else (1.8 if velocity.length() > 2.0 else 1.0)))
 	current_weapon.try_fire(spread, direction)
 	_broadcast_weapon_state()
 

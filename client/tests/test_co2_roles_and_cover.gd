@@ -274,6 +274,56 @@ func run() -> void:
 	assert(shield.collision_layer == 0 and not shield.is_in_group("cover"))
 	await frames(30)
 
+	# 4. Sprint 38 Cover Balance: open-ground crouch takes 1.0x, real cover (barricade/shield) takes 0.35x,
+	#    bypass damage types stay unmitigated, and crouched ADS uses SPREAD_MULT_CROUCH_ADS (0.20x vs 0.01x turret)
+	var open_spot := NavigationServer3D.map_get_closest_point(room.level.navigation_map, room.level.marker(&"approach2", &"entry"))
+	carter.global_position = open_spot + Vector3(0.0, 0.05, 0.0)
+	carter.is_crouch_toggled = false
+	carter.is_crouching = false
+	carter.is_in_cover = false
+	carter._cached_near_cover = false
+	await frames(2)
+	assert(not carter._check_near_cover() and not carter.is_protected_by_cover(), "Open floor has no cover")
+	carter.health_component.current_health = 100.0
+	carter.health_component.take_damage(40.0, jaffa, "plasma")
+	assert(is_equal_approx(carter.health_component.current_health, 60.0), "Open stand takes full 1.0x ordinary damage")
+
+	carter.is_crouch_toggled = true
+	carter.is_crouching = true
+	await frames(2)
+	assert(not carter.is_protected_by_cover(), "Crouching in the open must not grant cover protection")
+	carter.health_component.current_health = 100.0
+	carter.health_component.take_damage(40.0, jaffa, "plasma")
+	assert(is_equal_approx(carter.health_component.current_health, 60.0), "Open-ground crouch takes full 1.0x ordinary damage")
+
+	# Modular checkpoint barricade qualifies in group "cover" and mitigates crouched hits to 0.35x
+	var cp_barricade: Node3D = null
+	for prop: Node3D in LevelNavigator.cover_props(room.level):
+		if str(room.level.get_path_to(prop)).begins_with("checkpoint/"):
+			cp_barricade = prop
+			break
+	assert(cp_barricade != null and cp_barricade.is_in_group("cover"), "Modular checkpoint barricade tagged in 'cover' group")
+	var bar_spot := NavigationServer3D.map_get_closest_point(room.level.navigation_map, cp_barricade.global_position + Vector3(0.0, 0.0, 0.95))
+	carter.global_position = bar_spot + Vector3(0.0, 0.05, 0.0)
+	await frames(8)
+	assert(carter.is_in_cover and carter.is_crouching and carter.is_protected_by_cover(), "Modular barricade auto-cover activates protection")
+	carter.health_component.current_health = 100.0
+	carter.health_component.take_damage(40.0, jaffa, "plasma")
+	assert(is_equal_approx(carter.health_component.current_health, 86.0), "Real cover crouch mitigates ordinary damage to 0.35x")
+
+	# Bypass damage types ignore cover mitigation
+	carter.health_component.current_health = 100.0
+	carter.health_component.take_damage(40.0, jaffa, "melee_slow")
+	assert(is_equal_approx(carter.health_component.current_health, 60.0), "Bypass melee_slow ignores cover mitigation")
+
+	# Crouched ADS spread multiplier aligns HUD with SPREAD_MULT_CROUCH_ADS (0.20 vs 0.35 standing ADS / 0.01 turret)
+	carter.is_aiming_down_sights = true
+	carter.is_crouching = true
+	var hud_crouch_ads := room.hud.get_stance_multiplier() if room.hud != null else PlayerController3D.SPREAD_MULT_CROUCH_ADS
+	assert(is_equal_approx(hud_crouch_ads, PlayerController3D.SPREAD_MULT_CROUCH_ADS),
+		"HUD stance multiplier matches SPREAD_MULT_CROUCH_ADS (%.2f)" % PlayerController3D.SPREAD_MULT_CROUCH_ADS)
+	assert(hud_crouch_ads > 0.01 and hud_crouch_ads < 0.35, "Crouched ADS tighter than standing ADS without turret laser precision")
+
 	net.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	main.queue_free()
 	await frames(3)

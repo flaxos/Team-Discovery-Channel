@@ -182,19 +182,35 @@ func _physics_process(delta: float) -> void:
 
 	current_sector = _get_current_sector()
 
-	# Universal priority 1: Coordinated rescue — nearest available Airman revives, partner covers
+	# Universal priority 1: Coordinated rescue — nearest reachable Airman revives, partner covers
 	if current_state != State.DOWNED and current_state != State.DEAD and current_state != State.REVIVE_PLAYER:
-		var downed_player: PlayerController3D = _find_nearest_downed_player()
+		var my_best: Dictionary = _find_best_downed_player_from(global_position)
+		var downed_player: PlayerController3D = my_best["player"] as PlayerController3D
+		var my_dist: float = float(my_best["dist"])
 		if downed_player != null:
 			var partner: SGCAirmanAI = _find_fireteam_partner()
-			var partner_reviving: bool = partner != null and partner.current_state == State.REVIVE_PLAYER and partner.target_player_to_revive == downed_player
-			var partner_closer: bool = partner != null and partner.current_state not in [State.DEAD, State.DOWNED] and (
-				partner.global_position.distance_squared_to(downed_player.global_position) < global_position.distance_squared_to(downed_player.global_position) - 0.04
-				or (absf(partner.global_position.distance_squared_to(downed_player.global_position) - global_position.distance_squared_to(downed_player.global_position)) <= 0.04 and partner.name < name)
+			var partner_reviving: bool = (
+				partner != null
+				and partner.current_state == State.REVIVE_PLAYER
+				and is_instance_valid(partner.target_player_to_revive)
+			)
+			var partner_reach: float = (
+				partner._casualty_reach_distance(partner.global_position, downed_player)
+				if (partner != null and partner.current_state not in [State.DEAD, State.DOWNED])
+				else INF
+			)
+			var partner_closer: bool = is_finite(partner_reach) and (
+				partner_reach < my_dist - 0.05
+				or (absf(partner_reach - my_dist) <= 0.05 and String(partner.name) < String(name))
 			)
 			if partner_reviving or partner_closer:
 				if not _explicit_hold_order and current_state not in [State.COVER_FIRE, State.ORDER_MOVE, State.MAN_TURRET, State.LEAPFROG_ADVANCE]:
-					_enter_rescue_cover_fire(downed_player)
+					var cover_target: CharacterBody3D = (
+						partner.target_player_to_revive
+						if partner_reviving
+						else downed_player
+					)
+					_enter_rescue_cover_fire(cover_target)
 			else:
 				_explicit_hold_order = false
 				target_player_to_revive = downed_player
@@ -551,6 +567,16 @@ func _process_revive(delta: float) -> void:
 
 	var dist: float = global_position.distance_to(target_player_to_revive.global_position)
 	if dist > 1.8:
+		var casualty_pc: PlayerController3D = target_player_to_revive as PlayerController3D
+		if casualty_pc != null and is_inf(_casualty_reach_distance(global_position, casualty_pc)):
+			var rerouted_target: PlayerController3D = _find_nearest_downed_player()
+			if rerouted_target != null and rerouted_target != target_player_to_revive:
+				target_player_to_revive = rerouted_target
+				revive_channel_time = 0.0
+				return
+			target_player_to_revive = null
+			current_state = State.COMBAT
+			return
 		# Sprint to downed squadmate via hallway pathfinding
 		var move_dest: Vector3 = _step_towards(target_player_to_revive.global_position, delta)
 		var to_dest: Vector3 = (move_dest - global_position)
@@ -1341,16 +1367,70 @@ func _find_nearest_jaffa() -> void:
 	current_target_jaffa = nearest
 
 
-func _find_nearest_downed_player() -> PlayerController3D:
+func _casualty_reach_distance(from_pos: Vector3, casualty: PlayerController3D) -> float:
+	if casualty == null or not is_instance_valid(casualty) or not casualty.is_inside_tree():
+		return INF
+	if _modular_tactics:
+		var level: LevelAssembly = LevelNavigator.find_level(self)
+		if level != null:
+			return LevelNavigator.reachable_path_length(level, from_pos, casualty.global_position)
+	if navigator != null and navigator._find_map():
+		var map_def: SGCMapDefinition = navigator.map.definition
+		var here: StringName = map_def.region_at(from_pos)
+		var there: StringName = map_def.region_at(casualty.global_position)
+		if here == &"" or there == &"":
+			return INF
+		if here == there:
+			return from_pos.distance_to(casualty.global_position)
+		var route: Array[SGCConnection] = map_def.route(here, there, navigator.blocked)
+		if route.is_empty():
+			return INF
+		var total: float = 0.0
+		var cursor_pos: Vector3 = from_pos
+		var cursor_region: StringName = here
+		for conn: SGCConnection in route:
+			var pts: PackedVector3Array = conn.oriented_points(cursor_region)
+			for pt: Vector3 in pts:
+				total += cursor_pos.distance_to(pt)
+				cursor_pos = pt
+			cursor_region = conn.other(cursor_region)
+		total += cursor_pos.distance_to(casualty.global_position)
+		return total
+	return from_pos.distance_to(casualty.global_position)
+
+
+func _find_best_downed_player_from(origin: Vector3) -> Dictionary:
 	var players_container: Node = MissionWorld.find(self, "Players")
 	if players_container == null:
-		return null
+		return {"player": null, "dist": INF}
 
+	var best_player: PlayerController3D = null
+	var best_dist: float = INF
 	for child: Node in players_container.get_children():
 		var p: PlayerController3D = child as PlayerController3D
-		if p != null and p.health_component != null and p.health_component.is_downed:
-			return p
-	return null
+		if p == null or not is_instance_valid(p) or not p.is_inside_tree():
+			continue
+		if p.health_component == null or not p.health_component.is_downed or p.health_component.is_dead:
+			continue
+		var reach: float = _casualty_reach_distance(origin, p)
+		if is_inf(reach):
+			continue
+		var better: bool = false
+		if best_player == null or reach < best_dist - 0.05:
+			better = true
+		elif absf(reach - best_dist) <= 0.05:
+			if p.peer_id != best_player.peer_id:
+				better = p.peer_id < best_player.peer_id
+			else:
+				better = String(p.name) < String(best_player.name)
+		if better:
+			best_dist = reach
+			best_player = p
+	return {"player": best_player, "dist": best_dist}
+
+
+func _find_nearest_downed_player() -> PlayerController3D:
+	return _find_best_downed_player_from(global_position)["player"] as PlayerController3D
 
 
 func _find_available_turret() -> DeployableTurret:
