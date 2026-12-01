@@ -47,6 +47,10 @@ func _exit_tree() -> void:
 func _is_tearing_down() -> bool:
 	if _exiting or not is_inside_tree():
 		return true
+	if level == null or not is_instance_valid(level) or not level.is_inside_tree():
+		return true
+	if outdoor != null and (not is_instance_valid(outdoor) or not outdoor.is_inside_tree()):
+		return true
 	var cur: Node = self
 	while cur != null:
 		if cur.is_queued_for_deletion():
@@ -149,12 +153,14 @@ func _ready() -> void:
 func _await_navigation_and_start(entry: Node3D) -> void:
 	if _is_tearing_down():
 		return
-	if not level.ready_for_navigation:
+	if not level.bake_finished:
 		await level.navigation_ready
 		if _is_tearing_down():
 			return
+	if not level.ready_for_navigation and not level.last_errors.is_empty():
+		setup_errors.append_array(level.last_errors)
 	if outdoor != null:
-		if not outdoor.ready_for_navigation:
+		if not outdoor.bake_finished:
 			await outdoor.navigation_ready
 			if _is_tearing_down():
 				return
@@ -163,13 +169,14 @@ func _await_navigation_and_start(entry: Node3D) -> void:
 	if setup_errors.is_empty() and mission_result < 0:
 		setup_errors.append_array(events.start())
 	if multiplayer.is_server():
-		for point: Node3D in spawns_container.get_children():
-			var floor_point := NavigationServer3D.map_get_closest_point(
-				level.navigation_map, point.global_position
-			)
-			if floor_point.distance_to(point.global_position) > 0.5:
-				setup_errors.append("Spawn point off the walkable floor: " + str(point.name))
-		if setup_errors.is_empty() and definition.airman_support and mission_result < 0:
+		if setup_errors.is_empty() and level.ready_for_navigation and level.navigation_map.is_valid():
+			for point: Node3D in spawns_container.get_children():
+				var floor_point := NavigationServer3D.map_get_closest_point(
+					level.navigation_map, point.global_position
+				)
+				if floor_point.distance_to(point.global_position) > 0.5:
+					setup_errors.append("Spawn point off the walkable floor: " + str(point.name))
+		if setup_errors.is_empty() and definition.airman_support and mission_result < 0 and level.navigation_map.is_valid():
 			_spawn_airman_support(entry)
 		for error in setup_errors:
 			push_error("ModularMission: " + error)

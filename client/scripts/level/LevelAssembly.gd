@@ -21,6 +21,7 @@ signal _step_tick
 var navigation_map: RID
 var navigation: NavigationRegion3D
 var ready_for_navigation := false
+var bake_finished := false
 var last_errors := PackedStringArray()
 ## Optional exterior marker resolver registered by a sibling OutdoorBoundary (`marker_id -> Vector3`).
 var exterior_marker_resolver: Callable
@@ -92,8 +93,14 @@ func _ready() -> void:
 				a.set_portal(connection.from_socket, true)
 			if b != null:
 				b.set_portal(connection.to_socket, true)
-	if not Engine.is_editor_hint() and layout != null:
-		validate_and_bake()
+	if not Engine.is_editor_hint():
+		if layout != null:
+			validate_and_bake()
+		else:
+			ready_for_navigation = false
+			report(PackedStringArray(["LevelAssembly has no LevelLayout"]))
+			bake_finished = true
+			navigation_ready.emit()
 
 
 func report(errors: PackedStringArray) -> void:
@@ -119,6 +126,7 @@ func rebuild() -> void:
 		child.free()
 	navigation = null
 	ready_for_navigation = false
+	bake_finished = false
 	LevelAssembler.assemble(layout, self)
 	discard_uncaptured_edits = false
 
@@ -196,11 +204,13 @@ func snap_selected() -> void:
 
 func validate_and_bake() -> void:
 	ready_for_navigation = false
+	bake_finished = false
 	if _is_tearing_down():
 		return
 	var errors := LevelLayoutValidator.validate(layout, true, exterior_portals)
 	if not errors.is_empty():
 		report(errors)
+		bake_finished = true
 		navigation_ready.emit()
 		return
 	if get_child_count() == 0:
@@ -210,6 +220,7 @@ func validate_and_bake() -> void:
 	errors = LevelRoomComposer.populate(layout, self)
 	if not errors.is_empty():
 		report(errors)
+		bake_finished = true
 		navigation_ready.emit()
 		return
 	set_physics_process(true)
@@ -225,6 +236,7 @@ func validate_and_bake() -> void:
 	if not errors.is_empty():
 		set_physics_process(false)
 		report(errors)
+		bake_finished = true
 		navigation_ready.emit()
 		return
 	if not exterior_portals.is_empty():
@@ -232,6 +244,7 @@ func validate_and_bake() -> void:
 		if not errors.is_empty():
 			set_physics_process(false)
 			report(errors)
+			bake_finished = true
 			navigation_ready.emit()
 			return
 		await _step_tick
@@ -278,10 +291,12 @@ func validate_and_bake() -> void:
 	errors.append_array(LevelRoomComposer.validate_world(self, check_cross_component))
 	if not errors.is_empty():
 		report(errors)
+		bake_finished = true
 		navigation_ready.emit()
 		return
 	ready_for_navigation = true
 	report(PackedStringArray())
+	bake_finished = true
 	navigation_ready.emit()
 
 
@@ -351,5 +366,6 @@ func _exit_tree() -> void:
 	if navigation_map.is_valid():
 		NavigationServer3D.free_rid(navigation_map)
 		navigation_map = RID()
-	if not ready_for_navigation:
+	if not bake_finished:
+		bake_finished = true
 		navigation_ready.emit()

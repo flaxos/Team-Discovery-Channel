@@ -14,6 +14,8 @@ extends SceneTree
 const PORT_STANDALONE := 19946
 const PORT_TRAVEL := 19947
 const PORT_SITE_LATE_JOIN := 19948
+const PORT_BAKE_FAIL_STANDALONE := 19950
+const PORT_BAKE_FAIL_TRAVEL := 19951
 
 var child_pid: int = -1
 var output_dir: String = ""
@@ -119,7 +121,7 @@ func _await_two_worlds() -> void:
 	assert(false, "Two-world village mission did not start")
 
 
-func _spawn_child(phase: String, log_name: String) -> void:
+func _spawn_child(phase: String, log_name: String) -> int:
 	child_pid = OS.create_process(
 		OS.get_executable_path(),
 		[
@@ -130,6 +132,7 @@ func _spawn_child(phase: String, log_name: String) -> void:
 		]
 	)
 	assert(child_pid > 0, "Failed to launch child process for phase: " + phase)
+	return child_pid
 
 
 func _use_console(
@@ -194,6 +197,14 @@ func run_test() -> void:
 			await _run_client_travel()
 		elif phase == "site_late_join":
 			await _run_client_site_late_join()
+		elif phase == "bake_fail_standalone":
+			await _run_client_bake_fail_standalone()
+		elif phase == "bake_fail_standalone_late":
+			await _run_client_bake_fail_standalone_late()
+		elif phase == "bake_fail_travel":
+			await _run_client_bake_fail_travel()
+		elif phase == "bake_fail_travel_late":
+			await _run_client_bake_fail_travel_late()
 		else:
 			assert(false, "Unknown child phase: " + phase)
 		await _cleanup_phase()
@@ -204,6 +215,8 @@ func run_test() -> void:
 	await _run_host_standalone()
 	await _run_host_travel()
 	await _run_host_site_late_join()
+	await _run_host_bake_fail_standalone()
+	await _run_host_bake_fail_travel()
 	assert(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0.0, "Orphan nodes leaked in multiplayer suite")
 	print("PASS ow2 village outpost multiplayer")
 	quit(0)
@@ -743,3 +756,347 @@ func _run_client_site_late_join() -> void:
 	assert(home.players_container.has_node("1"), "Client did not see host in home")
 	assert(not site.players_container.has_node("1"), "Client still saw host in site")
 	await frames(5)
+
+
+func _run_host_bake_fail_standalone() -> void:
+	var ready_counts: Dictionary = {}
+	var fail_counts: Dictionary = {}
+	var on_ready := func(pid: int) -> void:
+		ready_counts[pid] = int(ready_counts.get(pid, 0)) + 1
+	var on_fail := func(pid: int, _world: String, _reason: String) -> void:
+		fail_counts[pid] = int(fail_counts.get(pid, 0)) + 1
+	net.mission_peer_ready.connect(on_ready)
+	net.mission_peer_bake_failed.connect(on_fail)
+
+	main = load("res://scenes/main/Main.tscn").instantiate() as MainGameCoordinator
+	root.add_child(main)
+	await frames(3)
+	net.player_name = "Host O'Neill"
+	assert(net.host_game(PORT_BAKE_FAIL_STANDALONE) == OK)
+	assert(net.set_mission(SGCNetworkManager.MISSION_OFFWORLD_VILLAGE))
+	(main.current_lobby as LobbyUI)._on_start_game_pressed()
+
+	var room: ModularMission = await _await_standalone_mission()
+	assert(room.outdoor != null and room.outdoor.ready_for_navigation)
+	var me := room.players_container.get_node("1") as PlayerController3D
+	me.health_component.current_health = 1000000.0
+
+	var p1: int = _spawn_child("bake_fail_standalone", "client_bake_fail_standalone.log")
+	# Case A: Pre-existing exterior bake error when entering readiness check
+	assert(await marked("bf_standalone_sync_failed", "client_bake_fail_standalone.log"), "Client did not report Case A sync bake failure")
+	var c_pid: int = FileAccess.get_file_as_string(output_dir.path_join("bf_standalone_sync_failed")).to_int()
+	assert(c_pid > 1)
+	assert(int(fail_counts.get(c_pid, 0)) == 1, "Host did not receive Case A bake failure")
+	assert(int(ready_counts.get(c_pid, 0)) == 0 and not net.mission_ready_peers.has(c_pid), "Case A failed peer must stay out of ready set")
+	assert(not room.players_container.has_node(str(c_pid)), "Failed peer must not spawn into mission")
+
+	# Case B: Signal-delivered exterior bake error on first retry
+	mark("bf_standalone_prepare_async")
+	assert(await marked("bf_standalone_async_armed", "client_bake_fail_standalone.log"))
+	var old_room_id: int = room.get_instance_id()
+	assert(net.request_restart_game())
+	var deadline: int = Time.get_ticks_msec() + 30000
+	while Time.get_ticks_msec() < deadline:
+		var cand := main.current_gate_room as ModularMission
+		if cand != null and cand.get_instance_id() != old_room_id and cand.is_started and cand.players_container.has_node("1"):
+			room = cand
+			break
+		await frames(1)
+	assert(room.get_instance_id() != old_room_id)
+	assert(await marked("bf_standalone_async_failed", "client_bake_fail_standalone.log"), "Client did not report Case B async bake failure")
+	assert(int(fail_counts.get(c_pid, 0)) == 2, "Host did not receive Case B bake failure")
+	assert(int(ready_counts.get(c_pid, 0)) == 0 and not net.mission_ready_peers.has(c_pid), "Case B failed peer must stay out of ready set")
+	assert(not room.players_container.has_node(str(c_pid)), "Case B failed peer must not spawn")
+
+	# Valid retry -> admits client ONCE with usable gate/objectives
+	mark("bf_standalone_prepare_valid")
+	assert(await marked("bf_standalone_valid_armed", "client_bake_fail_standalone.log"))
+	old_room_id = room.get_instance_id()
+	assert(net.request_restart_game())
+	deadline = Time.get_ticks_msec() + 30000
+	while Time.get_ticks_msec() < deadline:
+		var cand := main.current_gate_room as ModularMission
+		if cand != null and cand.get_instance_id() != old_room_id and cand.is_started and cand.players_container.has_node("1"):
+			room = cand
+			break
+		await frames(1)
+	assert(room.get_instance_id() != old_room_id and room.outdoor.ready_for_navigation)
+	assert(await marked("bf_standalone_valid_ok", "client_bake_fail_standalone.log"), "Client did not succeed after valid retry")
+	assert(int(ready_counts.get(c_pid, 0)) == 1 and net.mission_ready_peers.has(c_pid), "Valid retry must admit peer once")
+	assert(room.players_container.has_node(str(c_pid)), "Recovered client spawned into valid mission")
+	await frames(5)
+	assert(int(ready_counts.get(c_pid, 0)) == 1, "Peer readiness count must remain exactly 1")
+
+	# Advance objective 0 & open guardhouse exterior door, then test late join parity
+	me = room.players_container.get_node("1") as PlayerController3D
+	me.health_component.current_health = 1000000.0
+	deadline = Time.get_ticks_msec() + 15000
+	while room.objectives.index < 1 and Time.get_ticks_msec() < deadline:
+		await frames(1)
+	assert(room.objectives.index == 1, "Recovered client plaza advance synced to host")
+	var guard_door: ModularDoor = room.outdoor.exterior_door(&"guardhouse_post", &"south")
+	assert(guard_door != null and not guard_door.is_open)
+	place(me, NavigationServer3D.map_get_closest_point(room.level.navigation_map, guard_door.global_position))
+	await frames(4)
+	guard_door.interact(me)
+	await frames(3)
+	assert(guard_door.is_open)
+
+	var p2: int = _spawn_child("bake_fail_standalone_late", "client_bake_fail_standalone_late.log")
+	assert(await marked("bf_standalone_late_ok", "client_bake_fail_standalone_late.log"), "Late joiner after retry did not sync village state")
+	mark("bf_standalone_done")
+
+	for pid: int in [p1, p2]:
+		deadline = Time.get_ticks_msec() + 15000
+		while OS.is_process_running(pid) and Time.get_ticks_msec() < deadline:
+			await frames(1)
+		if OS.is_process_running(pid):
+			OS.kill(pid)
+	child_pid = -1
+	net.mission_peer_ready.disconnect(on_ready)
+	net.mission_peer_bake_failed.disconnect(on_fail)
+	var log1 := FileAccess.get_file_as_string(output_dir.path_join("client_bake_fail_standalone.log"))
+	var log2 := FileAccess.get_file_as_string(output_dir.path_join("client_bake_fail_standalone_late.log"))
+	assert("PASS ow2 client bake_fail_standalone" in log1, log1)
+	assert("PASS ow2 client bake_fail_standalone_late" in log2, log2)
+	await _cleanup_phase()
+
+
+func _run_client_bake_fail_standalone() -> void:
+	net.player_name = "Retry Carter"
+	net.selected_class_id = SGCNetworkManager.CLASS_CARTER_TECH
+	OutdoorBoundary.debug_fail_next_bake_mode = "sync"
+	assert(net.join_game("127.0.0.1", PORT_BAKE_FAIL_STANDALONE) == OK)
+
+	# Case A: Pre-existing exterior bake error when entering readiness check
+	var deadline: int = Time.get_ticks_msec() + 25000
+	var room: ModularMission = null
+	while Time.get_ticks_msec() < deadline:
+		var cand := main.current_gate_room as ModularMission
+		if cand != null and not cand.bake_failure_world.is_empty() and cand.hud != null and cand.hud.victory_modal.visible:
+			room = cand
+			break
+		await frames(1)
+	assert(room != null, "Client must show world bake failure modal on Case A")
+	assert(not room.outdoor.ready_for_navigation)
+	assert("OFFWORLD VILLAGE" in room.hud.debrief_title.text, room.hud.debrief_title.text)
+	assert("Exterior" in room.hud.debrief_subtitle.text, room.hud.debrief_subtitle.text)
+	assert("HOW TO RETRY" in room.hud.stat_chevrons.text, room.hud.stat_chevrons.text)
+	assert(room.players_container.get_child_count() == 0, "Failed-bake client must not spawn into Players")
+	mark("bf_standalone_sync_failed", str(net.local_peer_id))
+
+	# Case B: Completion-signal exterior bake error
+	assert(await marked("bf_standalone_prepare_async", "client_bake_fail_standalone.log"))
+	var old_room_id: int = room.get_instance_id()
+	OutdoorBoundary.debug_fail_next_bake_mode = "async"
+	mark("bf_standalone_async_armed")
+	deadline = Time.get_ticks_msec() + 25000
+	room = null
+	while Time.get_ticks_msec() < deadline:
+		var cand := main.current_gate_room as ModularMission
+		if cand != null and cand.get_instance_id() != old_room_id and not cand.bake_failure_world.is_empty() and cand.hud != null and cand.hud.victory_modal.visible:
+			room = cand
+			break
+		await frames(1)
+	assert(room != null, "Client must show world bake failure modal on Case B async failure")
+	assert("OFFWORLD VILLAGE" in room.hud.debrief_title.text)
+	assert("HOW TO RETRY" in room.hud.stat_chevrons.text)
+	assert(room.players_container.get_child_count() == 0)
+	mark("bf_standalone_async_failed")
+
+	# Valid retry -> clean admission and playable village mission
+	assert(await marked("bf_standalone_prepare_valid", "client_bake_fail_standalone.log"))
+	old_room_id = room.get_instance_id()
+	OutdoorBoundary.debug_fail_next_bake_mode = ""
+	mark("bf_standalone_valid_armed")
+	deadline = Time.get_ticks_msec() + 30000
+	room = null
+	while Time.get_ticks_msec() < deadline:
+		var cand := main.current_gate_room as ModularMission
+		if cand != null and cand.get_instance_id() != old_room_id and cand.is_started and cand.players_container.has_node(str(net.local_peer_id)):
+			room = cand
+			break
+		await frames(1)
+	assert(room != null and room.outdoor.ready_for_navigation)
+	assert(not room.hud.victory_modal.visible)
+	mark("bf_standalone_valid_ok")
+
+	var me := room.players_container.get_node(str(net.local_peer_id)) as PlayerController3D
+	me.health_component.current_health = 1000000.0
+	place(me, room.outdoor.marker_position(&"village_plaza"))
+	deadline = Time.get_ticks_msec() + 15000
+	while room.objectives.index < 1 and Time.get_ticks_msec() < deadline:
+		await frames(1)
+	assert(room.objectives.index == 1)
+	assert(await marked("bf_standalone_done", "client_bake_fail_standalone.log"))
+
+
+func _run_client_bake_fail_standalone_late() -> void:
+	net.player_name = "Late Jackson"
+	net.selected_class_id = SGCNetworkManager.CLASS_CARTER_TECH
+	assert(net.join_game("127.0.0.1", PORT_BAKE_FAIL_STANDALONE) == OK)
+	var room: ModularMission = await _await_standalone_mission()
+	assert(room.outdoor.ready_for_navigation)
+	var guard_door: ModularDoor = room.outdoor.exterior_door(&"guardhouse_post", &"south")
+	var deadline: int = Time.get_ticks_msec() + 15000
+	while (room.objectives.index < 1 or not guard_door.is_open) and Time.get_ticks_msec() < deadline:
+		await frames(1)
+	assert(room.objectives.index == 1 and guard_door.is_open, "Late joiner sees consistent village objectives and door state")
+	mark("bf_standalone_late_ok")
+	assert(await marked("bf_standalone_done", "client_bake_fail_standalone_late.log"))
+
+
+func _run_host_bake_fail_travel() -> void:
+	var ready_counts: Dictionary = {}
+	var fail_counts: Dictionary = {}
+	var on_ready := func(pid: int) -> void:
+		ready_counts[pid] = int(ready_counts.get(pid, 0)) + 1
+	var on_fail := func(pid: int, _world: String, _reason: String) -> void:
+		fail_counts[pid] = int(fail_counts.get(pid, 0)) + 1
+	net.mission_peer_ready.connect(on_ready)
+	net.mission_peer_bake_failed.connect(on_fail)
+
+	main = load("res://scenes/main/Main.tscn").instantiate() as MainGameCoordinator
+	root.add_child(main)
+	await frames(3)
+	net.player_name = "Host O'Neill"
+	assert(net.host_game(PORT_BAKE_FAIL_TRAVEL) == OK)
+	assert(net.set_mission(SGCNetworkManager.MISSION_TRAVEL_OFFWORLD_VILLAGE))
+	(main.current_lobby as LobbyUI)._on_start_game_pressed()
+	await _await_two_worlds()
+	assert(site.outdoor != null and site.outdoor.ready_for_navigation)
+
+	var p1: int = _spawn_child("bake_fail_travel", "client_bake_fail_travel.log")
+	assert(await marked("bf_travel_async_failed", "client_bake_fail_travel.log"))
+	var c_pid: int = FileAccess.get_file_as_string(output_dir.path_join("bf_travel_async_failed")).to_int()
+	assert(int(fail_counts.get(c_pid, 0)) == 1 and int(ready_counts.get(c_pid, 0)) == 0 and not net.mission_ready_peers.has(c_pid))
+	assert(not home.players_container.has_node(str(c_pid)))
+
+	mark("bf_travel_prepare_valid")
+	assert(await marked("bf_travel_valid_armed", "client_bake_fail_travel.log"))
+	var old_home_id: int = home.get_instance_id()
+	assert(net.request_restart_game())
+	var deadline: int = Time.get_ticks_msec() + 35000
+	while Time.get_ticks_msec() < deadline:
+		var cand_home := main.current_gate_room as GateRoom
+		var cand_site := main.current_site as ModularMission
+		if cand_home != null and cand_site != null and cand_home.get_instance_id() != old_home_id and cand_site.is_started and cand_home.players_container.has_node("1"):
+			home = cand_home
+			site = cand_site
+			session = main.session
+			break
+		await frames(1)
+	assert(home.get_instance_id() != old_home_id and site.outdoor.ready_for_navigation)
+	assert(await marked("bf_travel_valid_ok", "client_bake_fail_travel.log"))
+	assert(int(ready_counts.get(c_pid, 0)) == 1 and net.mission_ready_peers.has(c_pid))
+
+	# Usable SGC -> Village Stargate travel & objective progression
+	home.stargate_mesh.kawoosh_duration_s = 0.08
+	home.stargate_mesh.reserve_connection(false)
+	home.stargate_mesh.current_state = StargateRing.GateState.ACTIVE
+	home.stargate_mesh.authorize_extraction()
+	var host_home := home.players_container.get_node("1") as PlayerController3D
+	var guest_home := home.players_container.get_node(str(c_pid)) as PlayerController3D
+	host_home.health_component.current_health = 1000000.0
+	guest_home.health_component.current_health = 1000000.0
+	home.stargate_mesh._on_extraction_entered(host_home)
+	home.stargate_mesh._on_extraction_entered(guest_home)
+	deadline = Time.get_ticks_msec() + 20000
+	while (not site.players_container.has_node("1") or not site.players_container.has_node(str(c_pid))) and Time.get_ticks_msec() < deadline:
+		await frames(1)
+	assert(site.players_container.has_node("1") and site.players_container.has_node(str(c_pid)), "Usable Stargate delivered both operatives to Village")
+	(site.players_container.get_node("1") as PlayerController3D).health_component.current_health = 1000000.0
+	(site.players_container.get_node(str(c_pid)) as PlayerController3D).health_component.current_health = 1000000.0
+	mark("bf_travel_both_offworld")
+	assert(await marked("bf_travel_plaza_done", "client_bake_fail_travel.log"))
+	deadline = Time.get_ticks_msec() + 15000
+	while site.objectives.index < 1 and Time.get_ticks_msec() < deadline:
+		await frames(1)
+	assert(site.objectives.index == 1)
+
+	# Late joiner sees consistent home spawn & site objective index
+	var p2: int = _spawn_child("bake_fail_travel_late", "client_bake_fail_travel_late.log")
+	assert(await marked("bf_travel_late_ok", "client_bake_fail_travel_late.log"))
+	mark("bf_travel_done")
+
+	for pid: int in [p1, p2]:
+		deadline = Time.get_ticks_msec() + 15000
+		while OS.is_process_running(pid) and Time.get_ticks_msec() < deadline:
+			await frames(1)
+		if OS.is_process_running(pid):
+			OS.kill(pid)
+	child_pid = -1
+	net.mission_peer_ready.disconnect(on_ready)
+	net.mission_peer_bake_failed.disconnect(on_fail)
+	var log1 := FileAccess.get_file_as_string(output_dir.path_join("client_bake_fail_travel.log"))
+	var log2 := FileAccess.get_file_as_string(output_dir.path_join("client_bake_fail_travel_late.log"))
+	assert("PASS ow2 client bake_fail_travel" in log1, log1)
+	assert("PASS ow2 client bake_fail_travel_late" in log2, log2)
+	await _cleanup_phase()
+
+
+func _run_client_bake_fail_travel() -> void:
+	net.player_name = "Retry Teal'c"
+	net.selected_class_id = SGCNetworkManager.CLASS_TEALC_JAFFA
+	OutdoorBoundary.debug_fail_next_bake_mode = "async"
+	assert(net.join_game("127.0.0.1", PORT_BAKE_FAIL_TRAVEL) == OK)
+
+	var deadline: int = Time.get_ticks_msec() + 30000
+	while Time.get_ticks_msec() < deadline:
+		home = main.current_gate_room as GateRoom
+		site = main.current_site as ModularMission
+		if home != null and not home.bake_failure_world.is_empty() and home.hud != null and home.hud.victory_modal.visible:
+			break
+		await frames(1)
+	assert(home != null and not home.bake_failure_world.is_empty())
+	assert("OFFWORLD VILLAGE" in home.hud.debrief_title.text, home.hud.debrief_title.text)
+	assert("Exterior" in home.hud.debrief_subtitle.text, home.hud.debrief_subtitle.text)
+	assert("HOW TO RETRY" in home.hud.stat_chevrons.text)
+	assert(home.players_container.get_child_count() == 0)
+	mark("bf_travel_async_failed", str(net.local_peer_id))
+
+	assert(await marked("bf_travel_prepare_valid", "client_bake_fail_travel.log"))
+	var old_home_id: int = home.get_instance_id()
+	OutdoorBoundary.debug_fail_next_bake_mode = ""
+	mark("bf_travel_valid_armed")
+	deadline = Time.get_ticks_msec() + 35000
+	while Time.get_ticks_msec() < deadline:
+		var cand_home := main.current_gate_room as GateRoom
+		var cand_site := main.current_site as ModularMission
+		if cand_home != null and cand_site != null and cand_home.get_instance_id() != old_home_id and cand_site.is_started and cand_home.players_container.has_node(str(net.local_peer_id)):
+			home = cand_home
+			site = cand_site
+			session = main.session
+			break
+		await frames(1)
+	assert(site != null and site.outdoor.ready_for_navigation and not home.hud.victory_modal.visible)
+	mark("bf_travel_valid_ok")
+
+	assert(await marked("bf_travel_both_offworld", "client_bake_fail_travel.log"))
+	deadline = Time.get_ticks_msec() + 20000
+	while (session.presented != site or not site.players_container.has_node(str(net.local_peer_id))) and Time.get_ticks_msec() < deadline:
+		await frames(1)
+	var me := site.players_container.get_node(str(net.local_peer_id)) as PlayerController3D
+	me.health_component.current_health = 1000000.0
+	me.is_emerging_from_wormhole = false
+	place(me, site.outdoor.marker_position(&"village_plaza"))
+	deadline = Time.get_ticks_msec() + 15000
+	while site.objectives.index < 1 and Time.get_ticks_msec() < deadline:
+		await frames(1)
+	assert(site.objectives.index == 1)
+	mark("bf_travel_plaza_done")
+	assert(await marked("bf_travel_done", "client_bake_fail_travel.log"))
+
+
+func _run_client_bake_fail_travel_late() -> void:
+	net.player_name = "Late Jonas"
+	net.selected_class_id = SGCNetworkManager.CLASS_CARTER_TECH
+	assert(net.join_game("127.0.0.1", PORT_BAKE_FAIL_TRAVEL) == OK)
+	await _await_two_worlds()
+	assert(site.outdoor.ready_for_navigation)
+	var deadline: int = Time.get_ticks_msec() + 15000
+	while site.objectives.index < 1 and Time.get_ticks_msec() < deadline:
+		await frames(1)
+	assert(site.objectives.index == 1, "Late joiner in travel mission syncs offworld village objective")
+	mark("bf_travel_late_ok")
+	assert(await marked("bf_travel_done", "client_bake_fail_travel_late.log"))

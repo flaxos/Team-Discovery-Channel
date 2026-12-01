@@ -1503,6 +1503,49 @@ func show_defeat() -> void:
 	_populate_debrief_stats(false)
 
 
+func show_world_bake_failure(world_label: String, component: String, errors: PackedStringArray, can_request_retry: bool) -> void:
+	is_mission_ended = true
+	if mission_countdown_panel != null:
+		mission_countdown_panel.hide()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if pause_menu != null:
+		pause_menu.visible = false
+	if keybindings_modal != null:
+		keybindings_modal.visible = false
+	if victory_modal != null:
+		victory_modal.visible = true
+	var summary_err: String = errors[0] if not errors.is_empty() else "Navigation geometry validation failed"
+	if debrief_title != null:
+		debrief_title.text = "WORLD BAKE FAILED — %s" % world_label.to_upper()
+		debrief_title.add_theme_color_override("font_color", Color(1.0, 0.35, 0.25))
+	if debrief_subtitle != null:
+		debrief_subtitle.text = "%s failed navigation bake: %s" % [component, summary_err]
+	if stat_time != null:
+		stat_time.text = "FAILED WORLD: %s (%s)" % [world_label, component]
+	if stat_kills != null:
+		stat_kills.text = "ERRORS REPORTED: %d" % maxi(1, errors.size())
+	if stat_waves != null:
+		stat_waves.text = "READINESS STATUS: HELD OUT OF ACTIVE SESSION"
+	if stat_chevrons != null:
+		stat_chevrons.text = (
+			"HOW TO RETRY: Click RETRY MISSION to reload valid geometry, or RETURN TO LOBBY."
+			if can_request_retry
+			else "HOW TO RETRY: Ask the host to retry the mission, or click RETURN TO LOBBY to rejoin."
+		)
+	if stat_status != null:
+		stat_status.text = "STATUS: WORLD NOT READY — RETRY REQUIRED"
+		stat_status.add_theme_color_override("font_color", Color(1.0, 0.3, 0.3))
+	if restart_btn != null:
+		restart_btn.visible = true
+		restart_btn.disabled = false
+		restart_btn.text = "RETRY MISSION"
+	if return_btn != null:
+		return_btn.visible = true
+		return_btn.disabled = false
+		return_btn.text = "RETURN TO LOBBY"
+	update_objective("WORLD BAKE FAILED (%s) — RETRY REQUIRED" % world_label.to_upper(), Color(1.0, 0.35, 0.25))
+
+
 func _populate_debrief_stats(is_victory: bool) -> void:
 	var minutes := int(mission_seconds) / 60
 	var seconds := int(mission_seconds) % 60
