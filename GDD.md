@@ -10,6 +10,8 @@ Build the operation for two people first. Give them incomplete but actionable in
 
 **Proposed order of emphasis:** discovery gives the operation its purpose, cooperation changes how the team carries it out, and escalation gives a plan gone wrong a playable ending. Players should be able to name what they discovered, what their partner did that mattered, and what they would try on a replay. Relative emphasis and preferred session length remain owner decisions.
 
+**Future public mission flow.** Start every operation in the SGC. Read the orders at Level 27, prepare at the armoury and control room, step through the gate and report back with the people and discoveries recovered. An SGC Defense breach changes the assignment to an emergency defense and possible outbound evacuation. Move map selection into the SGC orders flow as each operation gains a complete brief and resolution. The expanded briefing room, mission builder, tutorial and episode structure are scoped in the [SGC operation design](docs/plans/sgc-operation-design.md) and [future sprints](docs/plans/sgc-operation-sprints.md).
+
 ### Reference operation · recover the Ha’tak ring codes
 
 The first stage of Operation Ha’tak Strike supplies the fiction, compound and rules. The following beats specify the intended experience. Wording and presentation are design proposals. The authored generator already releases command security, and the stage already awards cargo-bay coordinates and a ring frequency. [Campaign stages](client/resources/campaigns/operation_hatak_strike.tres) · [Compound objectives and encounters](client/resources/missions/goauld_infiltration.tres)

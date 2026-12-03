@@ -1,11 +1,13 @@
 # Roadmap — Stargate SG Extraction
 
-Reviewed 29 November 2026 against local main at `35aa57e` and the active village changes. The first milestone is a squad that can reach the actual Ha’tak cargo bay, resume there after quitting and advance on a dedicated server. Correctness and measurement precede the next content prototype. [GDD](GDD.md) · [Sprints 36–47](docs/plans/operation-quality-sprints.md)
+Reviewed 3 December 2026 against `main` at `1b02db9` and the existing Sprint 48–53 working-tree changes. The immediate milestone is a human two-player run that reaches the Ha’tak cargo bay, resumes after quitting and verifies the return and debrief. [GDD](GDD.md) · [Decisions](docs/DECISIONS.md) · [Sprints 36–47](docs/plans/operation-quality-sprints.md)
 
 ## Pick up here
 
 **All planned stabilization, quality, and prototype sprints (`36–47`) plus the post-47 dialing/iris/SGC/vista polish pass are now implemented.** Next workstreams are:
 - **Human two-player acceptance runs:** Dated two-player travel, quiet-route infiltration, resumed campaign, and Alpha Site rescue sessions recorded against [Testing guide](docs/TESTING.md).
+- **Sprint 52 is present in the working tree.** The local automated report includes the Ha’tak, carryover and village fixture. Review the actual stage and material changes during the next playtest. [Progress and evidence](docs/plans/sgc-operation-sprints.md#recent-progress-and-remaining-gaps)
+- **Proposed Sprints 54–60** start with camera containment and firing stability. Next come the Level 27 briefing and SGC deployment loop, mission builder, in-world catalogue, tutorial and Ha’tak story pass. [Sprint sequence and exit checks](docs/plans/sgc-operation-sprints.md#proposed-delivery-order) · [Operation and mission builder design](docs/plans/sgc-operation-design.md)
 
 ## Milestone sequence
 
@@ -22,7 +24,7 @@ Reviewed 29 November 2026 against local main at `35aa57e` and the active village
 | 46–47 | Conditional second mission style | **Implemented (2 Dec 2026):** Greybox rescue rules promoted to visible standalone mission `alpha_site_rescue` (`alpha_site_rescue.tres` 2-route `tauri_sgc` layout validated via `level_authoring.py`, `MissionSurvivor` contact/follow/downed-or-disconnected handoff/blocked-doorway/incapacitation-failure state, `MissionObjective` `rescue_contact` + `require_survivor` extraction gating, explicit `RESCUE SUCCESSFUL` / `RESCUE FAILED` debriefs); verified in solo, listen, dedicated & late-join fixtures (`test_alpha_site_rescue`, `_multiplayer`, `_dedicated`, `test_alpha_site_outpost`, `test_gate_travel`, `test_mission_selection_uat`; [review](docs/reviews/2026-12-02-sprint46-47-alpha-site-rescue.md); human 2-player playtest pending). |
 | Post-47 Polish | DHD/GDO/Iris/SGC/Vista polish | **Implemented (2 Dec 2026):** Offworld DHDs dial Earth's 7-glyph directional sequence (`EARTH_CHEVRON_SEQUENCE`) with mandatory 4-beat GDO IDC before authorizing return (`require_gdo_auth = true`), while `SGCDialingConsole` leaves SGC cleanly without GDO (`require_gdo_auth = false`); `SGCIrisConsole` requires a server-authoritative 4-beat directional override code (`IDLE` / `ENTERING_CODE`) instead of single-key toggle; `SGCMap` base styles and `GateRoom`/`Level27Complex` structures upgraded to shared SGC PBR textures plus zero-collision procedural `SGCDecals` markings (hazard thresholds, blast zone, SGC emblems, wall stencils, floor drains/scuffs); `AlphaSiteObservationVista` `CanyonGround` lowered below `Y=0` and `LevelRoomComposer.sanitize_exterior_vistas()` hides blocked exterior vistas or clipping exterior meshes across neighboring modular rooms (`test_gate_lifecycle_and_modes`, `test_gate_return`, `test_gate_return_multiplayer`, `test_ow2_village_outpost`, `test_ow2_village_outpost_multiplayer`, `test_sgc_decals_and_textures`, `test_sgc_embarkation_materials`, `test_alpha_site_rescue`, `test_alpha_site_outpost`). |
 
-The code review identified the failure paths. Runtime reproduction, balance acceptance and performance measurements remain open. Capture baseline costs during combat testing so profiling in 40 can use comparable runs. [Detailed briefs](docs/plans/operation-quality-sprints.md)
+The committed Sprint 36–47 reviews record their technical evidence. Current playtest work covers the newer gate and mission changes, plus the camera and stance issues reported by the owner. [Earlier sprint briefs](docs/plans/operation-quality-sprints.md) · [Future acceptance checks](docs/plans/sgc-operation-sprints.md)
 
 ## What exists today
 
@@ -42,7 +44,7 @@ Use the [mission catalogue and contracts](GDD.md), [original engineering matrix]
 |---|---|---|
 | Can two friends get through the gate and home? | Split-world listen and dedicated fixtures. An owner accepted phases 1–3 on a solo run of earlier standalone missions. | A dated human travel run, roles, build, return state and disagreements between host and guest. |
 | Is infiltration understandable and worth replaying? | Earlier solo heavy run finished loudly. The attempted quiet route was discovered near stores. | Deliberate quiet and alarmed approaches on the reviewed generation of the game. Record the first cue that changed each approach. |
-| Does an operation survive an evening break? | Persistence fixtures call the loader directly. Fresh-process lobby resume is open in Sprint 36. | Resume a human campaign and compare expected stage, supplies, objective and final result. |
+| Does an operation survive an evening break? | Sprint 36 delivered fresh-process lobby resume and dedicated campaign transitions. | Resume a human campaign and compare expected stage, supplies, objective and final result. |
 | Does the presentation hold up under pressure? | Captures, measured asset costs and the Sprint 35 technical review cover selected scenes. | Observe navigation, HUD prompts, threat cues and aiming in the two-player run. Record art verdicts per asset where applicable. |
 
 Use the existing human test record as a model. Preserve the owner’s solo acceptance while recording the separate two-player evidence. [Solo record](docs/reviews/2026-11-14-owner-solo-uat.md) · [Testing guide](docs/TESTING.md)
@@ -54,7 +56,7 @@ Use the existing human test record as a model. Preserve the owner’s solo accep
 | What should players remember most? | Discovering why a place matters, coordinating with a partner, then improvising if spotted. | A combat-first choice moves encounter work ahead of wayfinding and intelligence presentation. |
 | How long should a stage feel? | Measure briefing, contact, objective and return separately on two runs before setting a duration target. | A short-session target affects travel repetition, save expectations and stage length. |
 | How should the Hard honor read? | Name the honor after Hard completion. Keep a boss kill optional. | A literal boss-kill honor needs authoritative kill evidence across save, debrief and replay. |
-| What expands the game after Ha’tak? | One protected-person recovery using the Alpha Site. | Choosing reconnaissance shifts the prototype to a clue that changes a route decision. |
+| Which mission style comes after Ha’tak and Alpha Site rescue? | Prove reconnaissance by making a recovered clue change a route. | Remote MALP control and multi-person evacuation need separate playable proofs after the existing loop has been accepted. |
 
 Longer-range candidates include civilian evacuation, Alpha Site defence, remote scouting, Tok’ra or Asgard settings and Replicator encounters. Promote one only when its pitch defines a player decision, required capability and a small playable proof. Existing owner decisions for split worlds, late joins and gate direction continue to apply. [Decision log](docs/DECISIONS.md) · [Team contract](TEAM_CONTRACT.md)
 

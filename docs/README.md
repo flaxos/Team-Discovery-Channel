@@ -8,6 +8,8 @@ Design baseline reviewed 29 November 2026 against local main at `35aa57e`. Use t
 | --- | --- |
 | [Roadmap](../ROADMAP.md) | **Authoritative.** What exists, what is next, milestone sequence, dependencies and acceptance gates. |
 | [Sprints 36–47 for Antigravity Neon](plans/operation-quality-sprints.md) | Campaign integrity, village readiness, triage, balance, debrief and profiling, followed by the expedition and rescue briefs. |
+| [Proposed SGC operation sprints 54–60](plans/sgc-operation-sprints.md) | Recent progress review, camera and firing stability, sprint dependencies and acceptance checks. |
+| [SGC operations and mission builder design](plans/sgc-operation-design.md) | SGC deployment and return, Level 27 brief, catalogue migration, episode storytelling, authoring and tutorial requirements. |
 | [Asset sprint programme](plans/asset-vertical-slices.md) | Asset briefs and acceptance boundaries for Sprints 7–35. See the [programme review](reviews/2026-11-27-sprint35-programme-acceptance.md) for delivery evidence. |
 | [Human sessions and earlier packages](plans/next-work-packages.md) | Deferred human play sessions, tuning and dependent-PR guidance; the GA-0/GT-1 package prompts are historical completed work. |
 | [Master development plan](plans/master-development-roadmap.md) | Capability matrix with evidence, dependency graph, every milestone, the art and content track, the risk register and three agent-ready work packages. |
