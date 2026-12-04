@@ -319,7 +319,12 @@ func _update_display() -> void:
 		var total_losses: int = int(summary.get("total_losses", 0))
 		var loss_tag: String = "ALL RETURNED" if total_losses == 0 else ("%d LOSS" % total_losses if total_losses == 1 else "%d LOSSES" % total_losses)
 		var challenge_text: String = str(summary.get("challenge_summary", tier_label))
-		screen_label.text = "CAMPAIGN VICTORY — %s\n=================================\nALL %d OPERATIONAL STAGES ACCOMPLISHED\nCHALLENGE: %s | SQUAD GRADE: %s (%s) | SEED: #%d%s\nTOTAL HOSTILES ELIMINATED: %d%s\nSTATUS: MISSION COMPLETE — SGC SECURE" % [
+		var ep: Dictionary = summary.get("episode_debrief", {}) as Dictionary
+		var threat_res: String = str(ep.get("threat_resolution", ""))
+		var threat_line: String = "" if threat_res.is_empty() else "\nTHREAT RESOLUTION: %s" % threat_res
+		var retries_val: int = int(ep.get("total_retries", 0))
+		var opt_count: int = (ep.get("optional_payoffs", []) as Array).size()
+		screen_label.text = "CAMPAIGN VICTORY — %s\n=================================\nALL %d OPERATIONAL STAGES ACCOMPLISHED\nCHALLENGE: %s | SQUAD GRADE: %s (%s) | SEED: #%d%s\nTOTAL HOSTILES ELIMINATED: %d | RETRIES: %d | OPTIONAL INTEL: %d%s%s\nSTATUS: MISSION COMPLETE — SGC SECURE" % [
 			campaign_title.to_upper(),
 			int(summary.get("total_stages", 0)),
 			challenge_text,
@@ -328,6 +333,9 @@ func _update_display() -> void:
 			seed_val,
 			mod_line,
 			int(summary.get("total_kills", 0)),
+			retries_val,
+			opt_count,
+			threat_line,
 			honors_line
 		]
 		screen_label.modulate = Color(0.2, 1.0, 0.4)
@@ -346,17 +354,30 @@ func _update_display() -> void:
 	var carry_block: String = ""
 	if stage_idx > 0 and campaign_mgr.has_method(&"format_carryover_summary"):
 		carry_block = "\nCARRIED STATE: %s (RESUPPLY IN ARMOURY)" % str(campaign_mgr.call(&"format_carryover_summary"))
+	var payoff_block: String = ""
+	if campaign_mgr.has_method(&"get_active_optional_payoffs"):
+		var opt_arr: Array = campaign_mgr.call(&"get_active_optional_payoffs", stage_idx) as Array
+		if not opt_arr.is_empty():
+			var opt_bits: Array[String] = []
+			for o_v: Variant in opt_arr:
+				if o_v is Dictionary:
+					var o_d: Dictionary = o_v as Dictionary
+					opt_bits.append("%s (%s)" % [str(o_d.get("title", "")), str(o_d.get("payoff", ""))])
+			payoff_block = "\nOPTIONAL PAYOFF: %s" % "; ".join(opt_bits)
+	var recap_tag: String = " | RECAP: CONFIRMED" if (stage_idx > 0 and bool(campaign_mgr.get("compact_recap_confirmed"))) else ""
 
-	screen_label.text = "%s — STAGE %d\n=================================\n%s\nTIER: %s | SEED: #%d | VARIANT: %s%s%s%s\n\nOBJECTIVES:\n%s\n\nDEPLOY: LVL 28 CONTROL ROOM DIALING CONSOLE\nGATE ADDRESS:\n[ %s ]" % [
+	screen_label.text = "%s — STAGE %d\n=================================\n%s\nTIER: %s | SEED: #%d | VARIANT: %s%s%s%s%s%s\n\nOBJECTIVES:\n%s\n\nDEPLOY: LVL 28 CONTROL ROOM DIALING CONSOLE\nGATE ADDRESS:\n[ %s ]" % [
 		campaign_title.to_upper(),
 		stage_idx + 1,
 		stage_title,
 		tier_label,
 		seed_val,
 		var_label,
+		recap_tag,
 		mod_line,
 		prior_block,
 		carry_block,
+		payoff_block,
 		targets,
 		glyph_str
 	]
@@ -365,10 +386,14 @@ func _update_display() -> void:
 		status_light.light_color = Color(1.0, 0.7, 0.2)
 	if sess != null and sess.has_method(&"get_expedition_brief"):
 		var camp_brief: Dictionary = sess.call(&"get_expedition_brief") as Dictionary
+		var d_q: String = str(camp_brief.get("discovery_question", ""))
+		var d_cue: String = str(camp_brief.get("decision_cue", ""))
+		var extra_q: String = "" if d_q.is_empty() else ("\nDISCOVERY: %s" % d_q)
+		var extra_c: String = "" if d_cue.is_empty() else ("\nDECISION: %s" % d_cue)
 		_update_wall_boards(
-			"%s\nTARGET: %s\n%s" % [str(camp_brief.get("title", "")), str(camp_brief.get("target_code", "")), str(camp_brief.get("what_happened", ""))],
+			"%s\nTARGET: %s\n%s%s" % [str(camp_brief.get("title", "")), str(camp_brief.get("target_code", "")), str(camp_brief.get("what_happened", "")), extra_q],
 			Color(0.55, 0.9, 1.0),
-			"OBJECTIVES & UNKNOWNS\n%s\n%s" % [str(camp_brief.get("must_bring_back", "")), str(camp_brief.get("unknowns", ""))],
+			"OBJECTIVES & DECISIONS\n%s%s\n%s%s" % [str(camp_brief.get("must_bring_back", "")), extra_c, str(camp_brief.get("unknowns", "")), payoff_block],
 			Color(1.0, 0.88, 0.45),
 			"PRECAUTIONS & RETURN\n%s\n%s" % [str(camp_brief.get("precautions", "")), str(camp_brief.get("how_to_return", ""))],
 			Color(0.45, 0.98, 0.68)

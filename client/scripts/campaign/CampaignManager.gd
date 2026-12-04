@@ -28,6 +28,9 @@ var run_seed: int = 0
 var active_modifiers: Array[String] = []
 var stage_variants: Dictionary = {}
 var career_records: Dictionary = {}
+var discovered_facts: Dictionary = {}
+var stage_retries: Dictionary = {}
+var compact_recap_confirmed: bool = false
 
 
 func _ready() -> void:
@@ -115,6 +118,9 @@ func start_campaign(
 	current_stage_index = 0
 	stage_history.clear()
 	squad_carryover.clear()
+	discovered_facts.clear()
+	stage_retries.clear()
+	compact_recap_confirmed = false
 	campaign_completed = false
 	campaign_difficulty = resolved_tier
 	run_seed = resolved_seed
@@ -266,6 +272,26 @@ func record_stage_completion(debrief: Dictionary, victory: bool, captured_states
 	debrief_copy["lost_count"] = lost_count
 	debrief_copy["rating"] = stage_rating
 
+	var pacing_v: Variant = debrief_copy.get("pacing", {})
+	var pacing_dict: Dictionary = (pacing_v as Dictionary).duplicate(true) if pacing_v is Dictionary else {}
+	var raw_opt_list: Variant = debrief_copy.get("optional_discoveries", [])
+	var recorded_opt_ids: Array[String] = []
+	if raw_opt_list is Array:
+		for item_v: Variant in (raw_opt_list as Array):
+			if item_v is Dictionary:
+				var item_d: Dictionary = item_v as Dictionary
+				var fid: String = str(item_d.get("id", "")).strip_edges()
+				if not fid.is_empty():
+					recorded_opt_ids.append(fid)
+					if victory:
+						record_optional_discovery(
+							fid,
+							str(item_d.get("title", fid)),
+							str(item_d.get("payoff", "")),
+							current_stage_index,
+							false
+						)
+
 	var record := {
 		"stage_index": current_stage_index,
 		"stage_id": current_stage.get("stage_id", ""),
@@ -275,13 +301,18 @@ func record_stage_completion(debrief: Dictionary, victory: bool, captured_states
 		"difficulty": campaign_difficulty,
 		"rating": stage_rating,
 		"variant": get_stage_variant(current_stage_index),
+		"pacing": pacing_dict,
+		"optional_discoveries": recorded_opt_ids,
 		"debrief": debrief_copy,
 		"timestamp": Time.get_unix_time_from_system()
 	}
 	stage_history.append(record)
 
 	var summary: Dictionary = {}
-	if victory:
+	if not victory:
+		var retry_key: String = str(current_stage_index)
+		stage_retries[retry_key] = int(stage_retries.get(retry_key, 0)) + 1
+	else:
 		squad_carryover = captured_states.duplicate(true)
 		if current_stage_index + 1 >= active_campaign.stage_count():
 			campaign_completed = true
@@ -320,6 +351,7 @@ func advance_to_next_stage() -> bool:
 		return false
 
 	current_stage_index += 1
+	compact_recap_confirmed = false
 	var next_stage := get_current_stage()
 	var next_mission_id := str(next_stage.get("mission_id", ""))
 
@@ -347,6 +379,9 @@ func deactivate_without_deleting_save() -> void:
 	current_stage_index = 0
 	stage_history.clear()
 	squad_carryover.clear()
+	discovered_facts.clear()
+	stage_retries.clear()
+	compact_recap_confirmed = false
 	campaign_completed = false
 	active_campaign = null
 	campaign_difficulty = SGCNetworkManager.DIFFICULTY_EASY
@@ -366,6 +401,9 @@ func reset_campaign() -> void:
 	current_stage_index = 0
 	stage_history.clear()
 	squad_carryover.clear()
+	discovered_facts.clear()
+	stage_retries.clear()
+	compact_recap_confirmed = false
 	campaign_completed = false
 	active_campaign = null
 	campaign_difficulty = SGCNetworkManager.DIFFICULTY_EASY
@@ -560,7 +598,114 @@ func apply_carryover(player: PlayerController3D) -> bool:
 	player.deployable_shields_count = state.get("deployable_shields_count", player.deployable_shields_count)
 	player.medkit_charges = state.get("medkit_charges", player.medkit_charges)
 	player.is_carrying_patch_rom = bool(state.get("is_carrying_patch_rom", false))
+	if current_stage_index == 1 and has_discovered_fact("opt_outpost_armoury_ledger"):
+		player.smoke_grenades_count = mini(player.MAX_SMOKE_GRENADES, player.smoke_grenades_count + 1)
+		player.medkit_charges = mini(player.max_medkit_charges(), player.medkit_charges + 1)
 	return true
+
+
+func has_discovered_fact(fact_id: String) -> bool:
+	return discovered_facts.has(fact_id)
+
+
+func record_optional_discovery(
+	fact_id: String,
+	title: String,
+	payoff: String,
+	stage_idx: int = -1,
+	sync_now: bool = true
+) -> bool:
+	if _is_client_blocked() or not is_campaign_active or fact_id.strip_edges().is_empty():
+		return false
+	if discovered_facts.has(fact_id):
+		return false
+	var idx: int = stage_idx if stage_idx >= 0 else current_stage_index
+	discovered_facts[fact_id] = {
+		"id": fact_id,
+		"stage_index": idx,
+		"title": title,
+		"payoff": payoff
+	}
+	if sync_now:
+		if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
+			sync_campaign_state.rpc(get_state_snapshot())
+		save_to_disk()
+	return true
+
+
+func confirm_compact_recap() -> bool:
+	if _is_client_blocked() or not is_campaign_active:
+		return false
+	if compact_recap_confirmed:
+		return true
+	compact_recap_confirmed = true
+	if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
+		sync_campaign_state.rpc(get_state_snapshot())
+	else:
+		campaign_state_synced.emit()
+	save_to_disk()
+	return true
+
+
+func get_active_optional_payoffs(stage_idx: int = -1) -> Array[Dictionary]:
+	var target_stage: int = stage_idx if stage_idx >= 0 else current_stage_index
+	var out: Array[Dictionary] = []
+	var keys: Array = discovered_facts.keys()
+	keys.sort()
+	for k_v: Variant in keys:
+		var entry_v: Variant = discovered_facts[k_v]
+		if entry_v is Dictionary:
+			var entry: Dictionary = entry_v as Dictionary
+			if int(entry.get("stage_index", 0)) < target_stage:
+				out.append(entry.duplicate(true))
+	return out
+
+
+func build_episode_debrief() -> Dictionary:
+	var discoveries: Array[String] = []
+	var pacing_stages: Array[Dictionary] = []
+	var won_by_stage: Dictionary = {}
+	for rec_v: Variant in stage_history:
+		if not (rec_v is Dictionary):
+			continue
+		var rec: Dictionary = rec_v as Dictionary
+		var s_idx: int = int(rec.get("stage_index", -1))
+		var is_win: bool = bool(rec.get("victory", false))
+		if is_win and s_idx >= 0 and active_campaign != null:
+			var st: Dictionary = active_campaign.get_stage(s_idx)
+			var payoff: String = str(st.get("threat_payoff", st.get("intel_unlocked_description", st.get("stage_title", ""))))
+			if not won_by_stage.has(s_idx):
+				won_by_stage[s_idx] = true
+				discoveries.append("Stage %d (%s): %s" % [s_idx + 1, str(st.get("stage_title", "")), payoff])
+		if is_win and rec.get("pacing") is Dictionary and not (rec["pacing"] as Dictionary).is_empty():
+			var p: Dictionary = (rec["pacing"] as Dictionary).duplicate(true)
+			p["stage_index"] = s_idx
+			pacing_stages.append(p)
+	var optional_list: Array[Dictionary] = []
+	var opt_keys: Array = discovered_facts.keys()
+	opt_keys.sort()
+	for ok: Variant in opt_keys:
+		if discovered_facts[ok] is Dictionary:
+			optional_list.append((discovered_facts[ok] as Dictionary).duplicate(true))
+	var retry_total: int = 0
+	for rk: Variant in stage_retries.keys():
+		retry_total += int(stage_retries[rk])
+	var rating_info: Dictionary = MissionDifficulty.compute_campaign_rating(stage_history, campaign_difficulty, active_modifiers)
+	var total_losses: int = int(rating_info.get("total_losses", 0))
+	var threat_text: String = "Operation Ha'tak Strike ongoing — Threat telemetry remains active."
+	if campaign_completed and active_campaign != null and active_campaign.stage_count() > 0:
+		var last_st: Dictionary = active_campaign.get_stage(active_campaign.stage_count() - 1)
+		threat_text = str(last_st.get("threat_payoff", "Original threat answered: Ha'tak orbital threat neutralized."))
+	return {
+		"threat_resolution": threat_text,
+		"stage_discoveries": discoveries,
+		"optional_payoffs": optional_list,
+		"total_losses": total_losses,
+		"total_retries": retry_total,
+		"stage_retries": stage_retries.duplicate(true),
+		"loss_accounting": "Losses: %d operative(s) compromised | Retries/setbacks: %d" % [total_losses, retry_total],
+		"pacing_stages": pacing_stages
+	}
 
 
 func get_campaign_summary() -> Dictionary:
@@ -597,7 +742,10 @@ func get_campaign_summary() -> Dictionary:
 		"stage_variants": stage_variants.duplicate(true),
 		"rating": str(rating_data.get("rating", "C")),
 		"honors": (rating_data.get("honors", []) as Array).duplicate(),
-		"stage_history": stage_history.duplicate(true)
+		"stage_history": stage_history.duplicate(true),
+		"discovered_facts": discovered_facts.duplicate(true),
+		"stage_retries": stage_retries.duplicate(true),
+		"episode_debrief": build_episode_debrief()
 	}
 
 
@@ -612,7 +760,10 @@ func get_state_snapshot() -> Dictionary:
 		"active_modifiers": active_modifiers.duplicate(),
 		"stage_variants": stage_variants.duplicate(true),
 		"stage_history": stage_history.duplicate(true),
-		"squad_carryover": squad_carryover.duplicate(true)
+		"squad_carryover": squad_carryover.duplicate(true),
+		"discovered_facts": discovered_facts.duplicate(true),
+		"stage_retries": stage_retries.duplicate(true),
+		"compact_recap_confirmed": compact_recap_confirmed
 	}
 
 
@@ -636,6 +787,11 @@ func sync_campaign_state(state: Dictionary) -> void:
 		if record is Dictionary:
 			stage_history.append(record)
 	squad_carryover = incoming_carryover
+	var raw_facts: Variant = state.get("discovered_facts", {})
+	discovered_facts = (raw_facts as Dictionary).duplicate(true) if raw_facts is Dictionary else {}
+	var raw_retries: Variant = state.get("stage_retries", {})
+	stage_retries = (raw_retries as Dictionary).duplicate(true) if raw_retries is Dictionary else {}
+	compact_recap_confirmed = bool(state.get("compact_recap_confirmed", false))
 
 	var cid: String = state.get("campaign_id", "")
 	if not cid.is_empty():
@@ -668,7 +824,10 @@ func save_to_disk(path: String = DEFAULT_SAVE_PATH) -> bool:
 		"active_modifiers": active_modifiers,
 		"stage_variants": stage_variants,
 		"stage_history": stage_history,
-		"squad_carryover": squad_carryover
+		"squad_carryover": squad_carryover,
+		"discovered_facts": discovered_facts,
+		"stage_retries": stage_retries,
+		"compact_recap_confirmed": compact_recap_confirmed
 	}
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file == null:
@@ -711,6 +870,11 @@ func load_from_disk(path: String = DEFAULT_SAVE_PATH) -> bool:
 		if record is Dictionary:
 			stage_history.append(record)
 	squad_carryover = data.get("squad_carryover", {})
+	var raw_facts: Variant = data.get("discovered_facts", {})
+	discovered_facts = (raw_facts as Dictionary).duplicate(true) if raw_facts is Dictionary else {}
+	var raw_retries: Variant = data.get("stage_retries", {})
+	stage_retries = (raw_retries as Dictionary).duplicate(true) if raw_retries is Dictionary else {}
+	compact_recap_confirmed = bool(data.get("compact_recap_confirmed", false))
 
 	var cid: String = data.get("campaign_id", "")
 	if not cid.is_empty():

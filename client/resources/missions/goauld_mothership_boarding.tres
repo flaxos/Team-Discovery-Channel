@@ -146,6 +146,22 @@ room = &"ring_lower"
 action = "show_notice"
 notice = "OUTPOST RING CODES ACCEPTED — STEP ONTO PLATFORM TO BREACH DECK 1"
 
+[sub_resource type="Resource" id="optional_stage2_ramp"]
+script = ExtResource("6_trigger")
+id = &"optional_discovery_stage2_ramp"
+condition = "room_entered"
+room = &"ramp"
+action = "show_notice"
+notice = "OPTIONAL INTEL: DECK RAMP OVERWATCH LOG RECOVERED — UNLOCKS STAGE 3 SHIELD & RING COUNTERATTACK BRIEF"
+
+[sub_resource type="Resource" id="stage2_manifest_cue"]
+script = ExtResource("6_trigger")
+id = &"stage2_manifest_discovery_cue"
+condition = "objective_completed"
+objective_id = &"download_manifest"
+action = "show_notice"
+notice = "DISCOVERY: SHIPBOARD MANIFEST SECURED (MAPS HYPERDRIVE & BRIDGE LOCK) — WITHDRAW TO CARGO BAY DHD"
+
 [resource]
 script = ExtResource("1_definition")
 title = "GOA'ULD MOTHERSHIP — BOARDING & RING BREACH"
@@ -175,6 +191,6 @@ objectives = Array[ExtResource("2_objective")]([SubResource("reach_cargo"), SubR
 patrols = Array[ExtResource("3_patrol")]([SubResource("patrol_cargo"), SubResource("patrol_rings_lower"), SubResource("patrol_ramp"), SubResource("patrol_checkpoint")])
 alarms = Array[ExtResource("7_alarm")]([SubResource("alarm_cargo"), SubResource("alarm_ring_lower")])
 reinforcements = Array[ExtResource("8_reinforcement")]([SubResource("reinforce_checkpoint"), SubResource("reinforce_rings")])
-triggers = Array[ExtResource("6_trigger")]([SubResource("trigger_ring_notice")])
+triggers = Array[ExtResource("6_trigger")]([SubResource("trigger_ring_notice"), SubResource("optional_stage2_ramp"), SubResource("stage2_manifest_cue")])
 airman_support = false
 objective_variants = Array[ExtResource("5_variant")]([SubResource("variant_standard"), SubResource("variant_ramp_flank_recon"), SubResource("variant_upper_ring_sweep")])

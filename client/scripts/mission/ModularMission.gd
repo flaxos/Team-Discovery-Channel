@@ -378,6 +378,8 @@ func _on_event_notice(text: String) -> void:
 
 
 func _on_event_trigger_fired(id: StringName) -> void:
+	if multiplayer.is_server() and session != null and session.has_method(&"on_mission_trigger_fired"):
+		session.call(&"on_mission_trigger_fired", id)
 	if id == &"generator_releases_command" and wayfinding_signs.has("inner->ramp"):
 		var sign_label := wayfinding_signs["inner->ramp"] as Label3D
 		if is_instance_valid(sign_label):
@@ -529,6 +531,8 @@ func _show_hostiles() -> void:
 func _on_alert_changed(value: int) -> void:
 	if value == MissionAlert.Level.ALARM:
 		_had_active_runner = false
+	if value > MissionAlert.Level.CALM and multiplayer.is_server() and session != null and session.has_method(&"mark_first_contact"):
+		session.call(&"mark_first_contact")
 	if multiplayer.is_server() and session != null and session.has_method(&"record_timeline_event"):
 		session.call(&"record_timeline_event", "alarm_changed", {"level": value, "summary": alert_summary()})
 	_show_hostiles()
@@ -705,23 +709,31 @@ func _show_objective(_index: int) -> void:
 
 
 func _record_objective_timeline(new_index: int) -> void:
-	if multiplayer.is_server() and session != null and session.has_method(&"record_timeline_event"):
-		session.call(&"record_timeline_event", "objective_progress", {
-			"index": new_index,
-			"completed": objectives.completed_count(),
-			"total": objectives.enabled_count()
-		})
+	if multiplayer.is_server() and session != null:
+		if new_index > 0 and session.has_method(&"mark_discovery_beat"):
+			session.call(&"mark_discovery_beat", "objective_%d" % new_index)
+		if session.has_method(&"record_timeline_event"):
+			session.call(&"record_timeline_event", "objective_progress", {
+				"index": new_index,
+				"completed": objectives.completed_count(),
+				"total": objectives.enabled_count()
+			})
 
 
 func _on_objectives_completed() -> void:
 	if mission_result >= 0:
 		return
 	if session != null:
-		if multiplayer.is_server() and session.has_method(&"record_timeline_event"):
-			session.call(&"record_timeline_event", "objectives_completed", {
-				"completed": objectives.completed_count(),
-				"total": objectives.enabled_count()
-			})
+		if multiplayer.is_server():
+			if session.has_method(&"mark_discovery_beat"):
+				session.call(&"mark_discovery_beat", "objectives_completed")
+			if session.has_method(&"mark_extraction_started"):
+				session.call(&"mark_extraction_started")
+			if session.has_method(&"record_timeline_event"):
+				session.call(&"record_timeline_event", "objectives_completed", {
+					"completed": objectives.completed_count(),
+					"total": objectives.enabled_count()
+				})
 		_bind_dialing_and_gate()
 		if dialing_console != null:
 			if hud != null:
