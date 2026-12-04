@@ -1678,6 +1678,58 @@ func set_debrief(text: Dictionary) -> void:
 			def_ev_str,
 			def_impact,
 		]
+	elif text.has("episode_debrief") and text.get("episode_debrief") is Dictionary and not (text.get("episode_debrief") as Dictionary).is_empty() and stat_status != null:
+		if victory_modal != null:
+			victory_modal.offset_left = -460.0
+			victory_modal.offset_right = 460.0
+			victory_modal.offset_top = -240.0
+			victory_modal.offset_bottom = 240.0
+			var vbox := victory_modal.get_node_or_null("VBox") as VBoxContainer
+			if vbox != null:
+				vbox.add_theme_constant_override("separation", 6)
+		if debrief_subtitle != null:
+			debrief_subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		stat_status.add_theme_font_size_override("font_size", 11)
+		var ep: Dictionary = text.get("episode_debrief", {}) as Dictionary
+		var ep_parts: Array[String] = []
+		var orig_status: String = str(text.get("status", ""))
+		if not orig_status.is_empty():
+			ep_parts.append(orig_status)
+		var threat_res: String = str(ep.get("threat_resolution", ""))
+		if not threat_res.is_empty():
+			ep_parts.append("THREAT RESOLUTION: %s" % threat_res)
+		var disc_arr: Array = ep.get("stage_discoveries", []) as Array
+		if not disc_arr.is_empty():
+			ep_parts.append("DISCOVERIES:\n- %s" % "\n- ".join(disc_arr))
+		var opt_arr: Array = ep.get("optional_payoffs", []) as Array
+		if not opt_arr.is_empty():
+			var opt_lines: Array[String] = []
+			for o_v: Variant in opt_arr:
+				if o_v is Dictionary:
+					var o_d: Dictionary = o_v as Dictionary
+					opt_lines.append("%s — %s" % [str(o_d.get("title", "")), str(o_d.get("payoff", ""))])
+			ep_parts.append("OPTIONAL INTEL PAYOFFS:\n- %s" % "\n- ".join(opt_lines))
+		var loss_acct: String = str(ep.get("loss_accounting", ""))
+		if not loss_acct.is_empty():
+			ep_parts.append(loss_acct)
+		var pacing_arr: Array = ep.get("pacing_stages", []) as Array
+		if not pacing_arr.is_empty():
+			var p_bits: Array[String] = []
+			for p_v: Variant in pacing_arr:
+				if p_v is Dictionary:
+					var p_d: Dictionary = p_v as Dictionary
+					var p_s_idx: int = int(p_d.get("stage_index", 0)) + 1
+					var disc_val: int = int(p_d.get("contact_to_discovery_seconds", -1))
+					var disc_txt: String = ("%ds" % disc_val) if disc_val >= 0 else "N/A"
+					p_bits.append("S%d(%ds total, prep %ds, disc %s)" % [
+						p_s_idx,
+						int(p_d.get("total_seconds", 0)),
+						int(p_d.get("prep_seconds", 0)),
+						disc_txt
+					])
+			ep_parts.append("STAGE PACING: %s" % " · ".join(p_bits))
+		stat_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		stat_status.text = "\n".join(ep_parts)
 
 
 func _create_expedition_briefing_ui() -> void:
@@ -1985,7 +2037,32 @@ func refresh_expedition_ui() -> void:
 			if is_practice
 			else ""
 		)
-		brief_recap_label.text = "ORDERS RECAP [TAB] — %s\nSTATUS: %s (REV %d)\nROUTE: %s\nBRING BACK: %s\nRETURN: %s%s" % [
+		var camp_suffix: String = ""
+		if is_camp:
+			var camp_bits: Array[String] = []
+			var dq: String = str(brief.get("discovery_question", ""))
+			if not dq.is_empty():
+				camp_bits.append("DISCOVERY QUESTION: %s" % dq)
+			var dc: String = str(brief.get("decision_cue", ""))
+			if not dc.is_empty():
+				camp_bits.append("DECISION CUE: %s" % dc)
+			var prior_s: String = str(brief.get("prior_stage_intel", ""))
+			if not prior_s.is_empty():
+				camp_bits.append("PRIOR DISCOVERY: %s" % prior_s)
+			var opt_list: Array = brief.get("optional_payoffs", []) as Array
+			if not opt_list.is_empty():
+				var opt_strs: Array[String] = []
+				for o_v: Variant in opt_list:
+					if o_v is Dictionary:
+						var o_d: Dictionary = o_v as Dictionary
+						opt_strs.append("%s (%s)" % [str(o_d.get("title", "")), str(o_d.get("payoff", ""))])
+				camp_bits.append("ACTIVE PAYOFF: %s" % "; ".join(opt_strs))
+			var carry_s: String = str(brief.get("carried_summary", ""))
+			if not carry_s.is_empty():
+				camp_bits.append("CARRIED STATE: %s" % carry_s)
+			if not camp_bits.is_empty():
+				camp_suffix = "\n" + "\n".join(camp_bits)
+		brief_recap_label.text = "ORDERS RECAP [TAB] — %s\nSTATUS: %s (REV %d)\nROUTE: %s\nBRING BACK: %s\nRETURN: %s%s%s" % [
 			str(brief.get("target_code", "P3X-421")),
 			"AUTHORIZED" if auth else ("DEBRIEF READY" if phase >= 3 else "AWAITING ORDERS"),
 			rev,
@@ -1993,6 +2070,7 @@ func refresh_expedition_ui() -> void:
 			str(brief.get("must_bring_back", "")),
 			str(brief.get("how_to_return", "")),
 			practice_suffix,
+			camp_suffix,
 		]
 
 	if expedition_title_label == null:
@@ -2055,6 +2133,45 @@ func refresh_expedition_ui() -> void:
 		return
 
 	expedition_title_label.text = modal_title
+	if is_camp and bool(brief.get("campaign_completed", false)):
+		var ep_debrief: Dictionary = brief.get("episode_debrief", {}) as Dictionary
+		expedition_title_label.text = "CAMPAIGN EPISODE DEBRIEF — OPERATION HA'TAK STRIKE"
+		expedition_status_label.text = "STATUS: OPERATION COMPLETE | THREAT RESOLVED"
+		var ep_disc: Array = ep_debrief.get("stage_discoveries", []) as Array
+		var ep_opts: Array = ep_debrief.get("optional_payoffs", []) as Array
+		var ep_opt_lines: Array[String] = []
+		for eo_v: Variant in ep_opts:
+			if eo_v is Dictionary:
+				var eo_d: Dictionary = eo_v as Dictionary
+				ep_opt_lines.append("%s: %s" % [str(eo_d.get("title", "")), str(eo_d.get("payoff", ""))])
+		var ep_pacing: Array = ep_debrief.get("pacing_stages", []) as Array
+		var ep_pace_lines: Array[String] = []
+		for ep_v: Variant in ep_pacing:
+			if ep_v is Dictionary:
+				var ep_d: Dictionary = ep_v as Dictionary
+				ep_pace_lines.append("Stage %d: total=%ds, prep=%ds, contact=%ds, discovery=%ds, extract=%ds" % [
+					int(ep_d.get("stage_index", 0)) + 1,
+					int(ep_d.get("total_seconds", 0)),
+					int(ep_d.get("prep_seconds", 0)),
+					int(ep_d.get("deploy_to_contact_seconds", -1)),
+					int(ep_d.get("contact_to_discovery_seconds", -1)),
+					int(ep_d.get("extraction_seconds", -1)),
+				])
+		expedition_body_label.text = "1. THREAT RESOLUTION\n%s\n\n2. STAGE-BY-STAGE DISCOVERIES\n- %s\n\n3. OPTIONAL INTEL PAYOFFS\n- %s\n\n4. LOSSES & RETRIES\n%s\n\n5. EPISODE PACING TELEMETRY\n- %s" % [
+			str(ep_debrief.get("threat_resolution", "Ha'tak threat resolved.")),
+			"NONE" if ep_disc.is_empty() else "\n- ".join(ep_disc),
+			"NONE" if ep_opt_lines.is_empty() else "\n- ".join(ep_opt_lines),
+			str(ep_debrief.get("loss_accounting", "")),
+			"NO STAGE TIMING LOGGED" if ep_pace_lines.is_empty() else "\n- ".join(ep_pace_lines),
+		]
+		expedition_retry_btn.visible = false
+		expedition_lobby_btn.visible = false
+		expedition_primary_btn.visible = false
+		expedition_secondary_btn.visible = false
+		if expedition_skip_btn != null:
+			expedition_skip_btn.visible = false
+		return
+
 	expedition_status_label.text = "STATUS: %s (REV %d) | %s" % [
 		"ORDERS AUTHORIZED" if auth else "AWAITING COMMANDER AUTHORIZATION",
 		rev,
@@ -2062,9 +2179,40 @@ func refresh_expedition_ui() -> void:
 	]
 	var kits: Array = brief.get("kit_suggestions", []) as Array
 	var kit_line: String = "" if kits.is_empty() else "\nSuggested Loadout: " + " · ".join(kits)
-	expedition_body_label.text = "1. WHAT HAPPENED\n%s\n\n2. WHAT THE SQUAD MUST BRING BACK\n%s\n\n3. WHAT REMAINS UNKNOWN\n%s\n\n4. PRECAUTIONS & ARMOURY OPTIONS\n%s%s\n\n5. HOW TO RETURN SAFELY\n%s\n\nSQUAD ARMOURY & GDO LOG\n%s" % [
+	var camp_recap_block: String = ""
+	if is_camp:
+		var opt_arr: Array = brief.get("optional_payoffs", []) as Array
+		var opt_txt_bits: Array[String] = []
+		for oa_v: Variant in opt_arr:
+			if oa_v is Dictionary:
+				var oa_d: Dictionary = oa_v as Dictionary
+				opt_txt_bits.append("%s — %s" % [str(oa_d.get("title", "")), str(oa_d.get("payoff", ""))])
+		var opt_txt: String = "NONE YET (explore side rooms & conduits offworld)" if opt_txt_bits.is_empty() else "\n".join(opt_txt_bits)
+		var recap_prefix: String = ""
+		if bool(brief.get("compact_recap_available", false)):
+			var recap_state: String = "CONFIRMED" if bool(brief.get("compact_recap_confirmed", false)) else "OPTIONAL — READY TO GEAR UP OR DIAL GATE"
+			recap_prefix = "0. RETURNING OPERATIVE COMPACT RECAP (%s)\nPrior Intel: %s\nCarried State: %s\nOptional Payoffs:\n%s\n\n" % [
+				recap_state,
+				str(brief.get("prior_stage_intel", "NONE")),
+				str(brief.get("carried_summary", "NONE")),
+				opt_txt,
+			]
+		else:
+			recap_prefix = "0. DISCOVERY & DECISION FOCUS\nQuestion: %s\nDecision Cue: %s\nOptional Intel Payoffs: %s\n\n" % [
+				str(brief.get("discovery_question", "")),
+				str(brief.get("decision_cue", "")),
+				opt_txt,
+			]
+		camp_recap_block = recap_prefix
+	var dq_block: String = "" if (not is_camp or not bool(brief.get("compact_recap_available", false))) else ("\nDiscovery Question: %s\nDecision Cue: %s" % [
+		str(brief.get("discovery_question", "")),
+		str(brief.get("decision_cue", "")),
+	])
+	expedition_body_label.text = "%s1. WHAT HAPPENED\n%s\n\n2. WHAT THE SQUAD MUST BRING BACK\n%s%s\n\n3. WHAT REMAINS UNKNOWN\n%s\n\n4. PRECAUTIONS & ARMOURY OPTIONS\n%s%s\n\n5. HOW TO RETURN SAFELY\n%s\n\nSQUAD ARMOURY & GDO LOG\n%s" % [
+		camp_recap_block,
 		str(brief.get("what_happened", "")),
 		str(brief.get("must_bring_back", "")),
+		dq_block,
 		str(brief.get("unknowns", "")),
 		str(brief.get("precautions", "")),
 		kit_line,
@@ -2078,7 +2226,13 @@ func refresh_expedition_ui() -> void:
 		expedition_skip_btn.text = "SKIP TO OUTPOST RECON (P3X-421)"
 		expedition_skip_btn.disabled = not is_commander
 	if is_camp:
-		expedition_primary_btn.visible = false
+		if bool(brief.get("compact_recap_available", false)):
+			var is_confirmed: bool = bool(brief.get("compact_recap_confirmed", false))
+			expedition_primary_btn.visible = true
+			expedition_primary_btn.text = "COMPACT RECAP CONFIRMED" if is_confirmed else "CONFIRM COMPACT RECAP"
+			expedition_primary_btn.disabled = is_confirmed
+		else:
+			expedition_primary_btn.visible = false
 		expedition_secondary_btn.visible = false
 	elif phase == 0:
 		expedition_primary_btn.visible = true
@@ -2113,6 +2267,10 @@ func _on_expedition_primary_pressed() -> void:
 	var brief: Dictionary = _expedition_session.call(&"get_expedition_brief") as Dictionary
 	var phase: int = int(brief.get("phase", 0))
 	var actor_id: int = _expedition_player.peer_id if is_instance_valid(_expedition_player) else (local_player.peer_id if is_instance_valid(local_player) else 1)
+	if bool(brief.get("is_campaign", false)) and bool(brief.get("compact_recap_available", false)):
+		_expedition_session.call(&"request_confirm_compact_recap", actor_id)
+		refresh_expedition_ui()
+		return
 	if phase == 0:
 		_expedition_session.call(&"request_authorize_orders", actor_id)
 		refresh_expedition_ui()

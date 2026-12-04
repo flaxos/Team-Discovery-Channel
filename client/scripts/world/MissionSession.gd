@@ -75,6 +75,14 @@ var survivor_returned_home: bool = false
 var survivor_home_callsign: String = ""
 var survivor_incapacitated: bool = false
 
+## Sprint 60: Episode pacing timestamps & trigger-backed discovery telemetry.
+var _prep_start_msec: int = 0
+var _deploy_msec: int = -1
+var _first_contact_msec: int = -1
+var _discovery_msec: int = -1
+var _extraction_start_msec: int = -1
+var _finish_msec: int = -1
+
 
 func record_timeline_event(kind: String, detail: Dictionary = {}) -> void:
 	var elapsed_ms: int = maxi(0, Time.get_ticks_msec() - mission_start_msec)
@@ -88,6 +96,91 @@ func record_timeline_event(kind: String, detail: Dictionary = {}) -> void:
 	timeline.append(entry)
 
 
+func mark_first_contact() -> void:
+	if _first_contact_msec < 0:
+		_first_contact_msec = Time.get_ticks_msec()
+		record_timeline_event("first_contact", {})
+
+
+func mark_discovery_beat(cue_id: String = "") -> void:
+	if _discovery_msec < 0:
+		_discovery_msec = Time.get_ticks_msec()
+		record_timeline_event("discovery_beat", {"cue": cue_id})
+
+
+func mark_extraction_started() -> void:
+	if _extraction_start_msec < 0:
+		_extraction_start_msec = Time.get_ticks_msec()
+		record_timeline_event("extraction_started", {})
+
+
+func on_mission_trigger_fired(trigger_id: StringName) -> void:
+	var id_str: String = str(trigger_id)
+	var campaign_mgr: Node = get_node_or_null("/root/CampaignManager")
+	if multiplayer.is_server() and campaign_mgr != null and campaign_mgr.get("is_campaign_active"):
+		var stage_idx: int = int(campaign_mgr.get("current_stage_index"))
+		var stage_data: Dictionary = campaign_mgr.call(&"get_current_stage") as Dictionary
+		var stage_opt_trigger: String = str(stage_data.get("optional_intel_trigger_id", ""))
+		var opt_id: String = ""
+		var opt_title: String = ""
+		var opt_payoff: String = ""
+		if not stage_opt_trigger.is_empty() and id_str == stage_opt_trigger:
+			opt_id = str(stage_data.get("optional_intel_id", id_str))
+			opt_title = str(stage_data.get("optional_intel_title", "Optional Field Intel"))
+			opt_payoff = str(stage_data.get("optional_intel_payoff", ""))
+		elif id_str == "optional_discovery_stage1_armoury":
+			opt_id = "opt_outpost_armoury_ledger"
+			opt_title = "Outpost Supply Cache Manifest"
+			opt_payoff = "Reveals munitions reserve for Stage 2 (+1 Smoke & +1 Medkit on deployment)"
+		elif id_str == "optional_discovery_stage2_ramp":
+			opt_id = "opt_hatak_ramp_schematics"
+			opt_title = "Pel'tak Conduit Bypass Schematics"
+			opt_payoff = "Logs upper command shaft vulnerability for Stage 3 bridge assault"
+		if not opt_id.is_empty():
+			var recorded: bool = bool(campaign_mgr.call(&"record_optional_discovery", opt_id, opt_title, opt_payoff, stage_idx, true))
+			if recorded:
+				record_timeline_event("optional_discovery", {"id": opt_id, "title": opt_title})
+				mark_discovery_beat(opt_id)
+	if id_str in ["stage1_ring_codes_cue", "stage2_manifest_discovery_cue", "stage3_helm_decision_cue", "sabotage_releases_bridge"]:
+		mark_discovery_beat(id_str)
+
+
+func _sync_fired_optional_triggers() -> void:
+	if not multiplayer.is_server() or worlds.size() < 2 or not is_instance_valid(worlds[1]):
+		return
+	var site_events: Variant = worlds[1].get(&"events")
+	if site_events == null:
+		return
+	var fired_v: Variant = site_events.get(&"fired")
+	if fired_v is PackedStringArray or fired_v is Array:
+		for k: Variant in fired_v:
+			on_mission_trigger_fired(StringName(str(k)))
+	elif fired_v is Dictionary:
+		for k: Variant in (fired_v as Dictionary).keys():
+			on_mission_trigger_fired(StringName(str(k)))
+
+
+func get_pacing_metrics() -> Dictionary:
+	var end_ms: int = _finish_msec if _finish_msec >= 0 else Time.get_ticks_msec()
+	var deploy_ms: int = _deploy_msec if _deploy_msec >= 0 else _prep_start_msec
+	var prep_s: int = maxi(0, (deploy_ms - _prep_start_msec) / 1000)
+	var contact_s: int = maxi(0, (_first_contact_msec - deploy_ms) / 1000) if _first_contact_msec >= 0 else -1
+	var disc_base: int = _first_contact_msec if _first_contact_msec >= 0 else deploy_ms
+	var discovery_s: int = maxi(0, (_discovery_msec - disc_base) / 1000) if _discovery_msec >= 0 else -1
+	var extraction_s: int = maxi(0, (end_ms - _extraction_start_msec) / 1000) if _extraction_start_msec >= 0 else -1
+	var total_s: int = maxi(0, (end_ms - mission_start_msec) / 1000)
+	return {
+		"prep_seconds": prep_s,
+		"deploy_to_contact_seconds": contact_s,
+		"contact_to_discovery_seconds": discovery_s,
+		"extraction_seconds": extraction_s,
+		"total_seconds": total_s,
+		"had_contact": _first_contact_msec >= 0,
+		"had_discovery": _discovery_msec >= 0,
+		"had_extraction": _extraction_start_msec >= 0
+	}
+
+
 func active_site_definition() -> Resource:
 	if worlds.size() < 2 or not is_instance_valid(worlds[1]):
 		return null
@@ -96,6 +189,7 @@ func active_site_definition() -> Resource:
 
 func _ready() -> void:
 	mission_start_msec = Time.get_ticks_msec()
+	_prep_start_msec = mission_start_msec
 	multiplayer.peer_disconnected.connect(func(id: int) -> void:
 		if worlds.size() >= 2 and world_of(id) != home():
 			disconnected_offworld[id] = true
@@ -386,6 +480,8 @@ func publish_withdrawal_status(force: bool = false) -> void:
 	var urgent: bool = false
 
 	if objectives_done:
+		if _extraction_start_msec < 0:
+			mark_extraction_started()
 		var site_gate: StargateRing = site_world.get(&"stargate_mesh") as StargateRing
 		var site_dialer: DHDDialer = site_world.get(&"dialing_console") as DHDDialer
 		var return_gate_ready: bool = site_dialer == null or (
@@ -481,6 +577,8 @@ func finish(victory: bool) -> void:
 	if result >= 0:
 		return
 	result = 1 if victory else 0
+	_finish_msec = Time.get_ticks_msec()
+	_sync_fired_optional_triggers()
 	var debrief: Dictionary = _build_debrief(victory)
 	record_timeline_event("mission_finished", {
 		"victory": victory,
@@ -490,6 +588,7 @@ func finish(victory: bool) -> void:
 
 	var campaign_mgr: Node = get_node_or_null("/root/CampaignManager")
 	if campaign_mgr != null and campaign_mgr.get("is_campaign_active") and multiplayer.is_server() and not is_practice_qualification():
+		debrief["pacing"] = get_pacing_metrics()
 		var captured_squad: Dictionary = {}
 		for world in worlds:
 			var p_container: Node = world.get(&"players_container") as Node
@@ -534,6 +633,7 @@ func _apply_campaign_finale_summary(debrief: Dictionary, summary: Dictionary) ->
 	debrief["campaign_challenge"] = challenge_text
 	debrief["campaign_total_kills"] = int(summary.get("total_kills", debrief.get("kill_count", 0)))
 	debrief["campaign_duration_seconds"] = int(summary.get("total_duration_seconds", debrief.get("duration_seconds", 0)))
+	debrief["episode_debrief"] = (summary.get("episode_debrief", {}) as Dictionary).duplicate(true)
 
 
 func _build_debrief(victory: bool) -> Dictionary:
@@ -775,7 +875,8 @@ func _build_debrief(victory: bool) -> Dictionary:
 		"run_seed": run_seed,
 		"variant_label": variant_label,
 		"next_stage_title": next_stage_title,
-		"carried_summary": carried_summary
+		"carried_summary": carried_summary,
+		"pacing": get_pacing_metrics()
 	}
 
 
@@ -995,6 +1096,8 @@ func travel_player(player: PlayerController3D, from_world: Node = null) -> void:
 	place(peer_id, to_world)
 	if to_world != home():
 		went_offworld[peer_id] = true
+		if _deploy_msec < 0:
+			_deploy_msec = Time.get_ticks_msec()
 		record_timeline_event("deploy_transit", {"peer_id": peer_id})
 		if is_sgc_expedition_enabled() and expedition_phase < ExpeditionPhase.DEPLOYED:
 			expedition_phase = ExpeditionPhase.DEPLOYED
@@ -1215,21 +1318,42 @@ func get_expedition_brief() -> Dictionary:
 	elif use_authored and not raw_title.contains(target_label):
 		raw_title = "%s (%s)" % [raw_title, target_label]
 	var what_happened_text: String = str(preview.get("what_happened", "UAV telemetry detected sudden Goa'uld excavation and supply traffic around an abandoned outpost on %s." % target_label)) if use_authored else "UAV telemetry detected sudden Goa'uld excavation and supply traffic around an abandoned outpost on %s." % target_label
+	var camp_stage_idx: int = 0
+	var camp_discovery_q: String = ""
+	var camp_decision_cue: String = ""
+	var camp_threat_payoff: String = ""
+	var camp_opt_payoffs: Array = []
+	var camp_recap_confirmed: bool = false
+	var camp_recap_available: bool = false
+	var camp_completed: bool = false
+	var camp_episode_debrief: Dictionary = {}
+	var camp_prior_intel: String = ""
+	var camp_carry_summary: String = ""
 	if is_camp:
 		var campaign_mgr: Node = get_node_or_null("/root/CampaignManager")
 		if campaign_mgr != null:
-			var stage_idx: int = int(campaign_mgr.get("current_stage_index"))
+			camp_stage_idx = int(campaign_mgr.get("current_stage_index"))
 			var stage_data: Dictionary = campaign_mgr.call(&"get_current_stage") as Dictionary
 			var camp_res: Variant = campaign_mgr.get("active_campaign")
 			var stage_total: int = int(camp_res.stage_count()) if camp_res != null else 3
 			var camp_title: String = str(camp_res.title) if camp_res != null else "Operation Ha'tak Strike"
-			raw_title = "%s — STAGE %d/%d: %s" % [camp_title, stage_idx + 1, stage_total, str(stage_data.get("stage_title", ""))]
-			var prior: String = str(campaign_mgr.call(&"get_previous_stage_intel")) if campaign_mgr.has_method(&"get_previous_stage_intel") else ""
-			var carry: String = str(campaign_mgr.call(&"format_carryover_summary")) if stage_idx > 0 and campaign_mgr.has_method(&"format_carryover_summary") else ""
-			if not prior.is_empty():
-				what_happened_text += "\nPrior Stage Intel: " + prior
-			if not carry.is_empty():
-				what_happened_text += "\nCarried Squad State: " + carry
+			raw_title = "%s — STAGE %d/%d: %s" % [camp_title, camp_stage_idx + 1, stage_total, str(stage_data.get("stage_title", ""))]
+			camp_discovery_q = str(stage_data.get("discovery_question", ""))
+			camp_decision_cue = str(stage_data.get("decision_cue", ""))
+			camp_threat_payoff = str(stage_data.get("threat_payoff", ""))
+			camp_recap_confirmed = bool(campaign_mgr.get("compact_recap_confirmed"))
+			camp_completed = bool(campaign_mgr.get("campaign_completed"))
+			camp_recap_available = camp_stage_idx > 0 and not camp_completed
+			if campaign_mgr.has_method(&"get_active_optional_payoffs"):
+				camp_opt_payoffs = (campaign_mgr.call(&"get_active_optional_payoffs", camp_stage_idx) as Array).duplicate(true)
+			if campaign_mgr.has_method(&"build_episode_debrief"):
+				camp_episode_debrief = (campaign_mgr.call(&"build_episode_debrief") as Dictionary).duplicate(true)
+			camp_prior_intel = str(campaign_mgr.call(&"get_previous_stage_intel")) if campaign_mgr.has_method(&"get_previous_stage_intel") else ""
+			camp_carry_summary = str(campaign_mgr.call(&"format_carryover_summary")) if camp_stage_idx > 0 and campaign_mgr.has_method(&"format_carryover_summary") else ""
+			if not camp_prior_intel.is_empty():
+				what_happened_text += "\nPrior Stage Intel: " + camp_prior_intel
+			if not camp_carry_summary.is_empty():
+				what_happened_text += "\nCarried Squad State: " + camp_carry_summary
 	var kit_arr: Array = preview.get("kit_suggestions", []) as Array if use_authored else []
 	return {
 		"title": raw_title,
@@ -1252,6 +1376,17 @@ func get_expedition_brief() -> Dictionary:
 		"withdrawal_variant": selected_withdrawal_variant,
 		"withdrawal_variants": OUTPOST_WITHDRAWAL_VARIANTS.duplicate(true),
 		"is_campaign": is_camp,
+		"stage_index": camp_stage_idx,
+		"discovery_question": camp_discovery_q,
+		"decision_cue": camp_decision_cue,
+		"threat_payoff": camp_threat_payoff,
+		"optional_payoffs": camp_opt_payoffs,
+		"prior_stage_intel": camp_prior_intel,
+		"carried_summary": camp_carry_summary,
+		"compact_recap_confirmed": camp_recap_confirmed,
+		"compact_recap_available": camp_recap_available,
+		"campaign_completed": camp_completed,
+		"episode_debrief": camp_episode_debrief,
 		"route_cue": route_cue,
 		"phase": effective_phase,
 		"orders_authorized": effective_auth,
@@ -1556,3 +1691,34 @@ func _execute_switch_to_regular_orders(actor_id: int, target_mission_id: String)
 		resolved_id = SGCNetworkManager.MISSION_TRAVEL_INFILTRATION
 	record_timeline_event("qualification_switch_regular_orders", {"actor_id": actor_id, "target": resolved_id})
 	return net.switch_mission_in_session(resolved_id)
+
+
+func request_confirm_compact_recap(peer_id: int = 0) -> bool:
+	if not is_campaign_expedition():
+		return false
+	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
+		server_confirm_compact_recap.rpc_id(1)
+		return true
+	var actor_id: int = peer_id if peer_id > 0 else commander_peer_id()
+	return _execute_confirm_compact_recap(actor_id)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func server_confirm_compact_recap() -> void:
+	if not multiplayer.is_server():
+		return
+	var sender: int = multiplayer.get_remote_sender_id()
+	_execute_confirm_compact_recap(sender)
+
+
+func _execute_confirm_compact_recap(actor_id: int) -> bool:
+	if not is_campaign_expedition() or result >= 0:
+		return false
+	var campaign_mgr: Node = get_node_or_null("/root/CampaignManager")
+	if campaign_mgr == null or not campaign_mgr.has_method(&"confirm_compact_recap"):
+		return false
+	var ok: bool = bool(campaign_mgr.call(&"confirm_compact_recap"))
+	if ok:
+		record_timeline_event("compact_recap_confirmed", {"actor_id": actor_id})
+		broadcast_expedition_state()
+	return ok

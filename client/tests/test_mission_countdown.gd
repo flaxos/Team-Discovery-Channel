@@ -19,7 +19,8 @@ func validate_data() -> void:
 	assert(source.triggers[1].duration_seconds == 180.0)
 	var ordinary := load("res://resources/missions/goauld_infiltration.tres") as MissionDefinition
 	assert(source.layout == ordinary.layout, "Reuse the exact existing native layout")
-	assert(ordinary.triggers.size() == 1 and ordinary.triggers[0].action == "release_door")
+	assert(ordinary.triggers.size() == 3 and ordinary.triggers[0].action == "release_door")
+	assert(ordinary.triggers[1].id == &"optional_discovery_stage1_armoury" and ordinary.triggers[2].id == &"stage1_ring_codes_cue")
 	for seconds: float in [0.0, -1.0, NAN, INF, 86401.0]:
 		var copy := Fixture.copy_definition(source)
 		copy.triggers[1].duration_seconds = seconds

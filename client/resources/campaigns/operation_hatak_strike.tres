@@ -10,6 +10,8 @@ description = "Three-stage expeditionary campaign against System Lord forces. Se
 stages = [{
 "briefing": "Deploy from SGC Sublevel 28 to the Goa'uld offworld outpost. Sabotage the secondary naquadah generator to cut security grids, then access the command terminal to download Ha'tak mothership telemetry and ring access codes. Extract back to SGC.",
 "chevron_sequence": ["UP", "RIGHT", "DOWN", "LEFT", "UP", "UP", "RIGHT"],
+"decision_cue": "Take the guarded checkpoint head-on or slip through the lower service flank; optionally inspect the Outpost Armoury for Ha'tak lower-deck shift schedules.",
+"discovery_question": "Where is the P3X-421 outpost routing its Naquadah shipments, and how can SG-1 board the staging vessel?",
 "hud_deployment_brief": "STAGE 1/3 OUTPOST: RECOVER HA'TAK RING CODES — DIAL AT CONTROL ROOM (BRIEFING: LVL 27)",
 "intel_unlocked_description": "Ha'tak Cargo Bay Gate Address & Ring Codes — unlocks Transport Ring breach to Deck 1",
 "mission_id": "travel_infiltration",
@@ -23,12 +25,19 @@ stages = [{
 "id": "observation_sweep",
 "label": "OBSERVATION DECK SWEEP"
 }],
+"optional_intel_id": "opt_outpost_armoury_ledger",
+"optional_intel_payoff": "OPTIONAL INTEL PAYOFF (FROM P3X-421 ARMOURY): Ha'tak lower cargo guards cluster near the central ramp — take the stores hall flank to reach Transport Rings quietly, and claim +1 bonus Smoke & C4/Medkit kit readiness at SGC.",
+"optional_intel_title": "P3X-421 Outpost Armoury Guard Schedule",
+"optional_intel_trigger_id": "optional_discovery_stage1_armoury",
 "stage_id": "stage_1_intel",
 "stage_title": "Stage 1: Outpost Infiltration & Intel Recovery",
-"target_objectives_summary": "1. Infiltrate compound\n2. Sabotage sub-space generator\n3. Download command records & ring codes\n4. Extract to SGC"
+"target_objectives_summary": "1. Infiltrate compound\n2. Sabotage sub-space generator\n3. Download command records & ring codes\n4. Extract to SGC",
+"threat_payoff": "Outpost supply network traced to Ha'tak P9X-884; Transport Ring frequency & codes decoded."
 }, {
 "briefing": "Using the outpost ring codes, dial the Ha'tak cargo bay Stargate, fight through lower bulkheads, breach Deck 1 via the transport ring platform, and download the shipboard manifest to locate Engineering and the locked Bridge blast door.",
 "chevron_sequence": ["RIGHT", "UP", "LEFT", "DOWN", "RIGHT", "UP", "DOWN"],
+"decision_cue": "Commit to the Transport Ring breach to Deck 1 or sweep the upper access ramp first to capture shipboard reinforcement schedules.",
+"discovery_question": "How do we reach the Ha'tak's sealed Bridge and Hyperdrive Reactor from the lower Cargo Bay?",
 "hud_deployment_brief": "STAGE 2/3 HA'TAK CARGO BAY: USE OUTPOST RING CODES TO BREACH DECK 1 & SECURE MANIFEST — DIAL AT CONTROL ROOM",
 "intel_unlocked_description": "Shipboard Manifest — locates Hyperdrive Core (releases Bridge Blast Door) & Bridge Helm",
 "mission_id": "travel_mothership",
@@ -42,12 +51,19 @@ stages = [{
 "id": "upper_ring_sweep",
 "label": "UPPER RING SECURING"
 }],
+"optional_intel_id": "opt_hatak_ramp_schematics",
+"optional_intel_payoff": "OPTIONAL INTEL PAYOFF (FROM STAGE 2 RAMP): System Lord Bridge shields collapse fastest to Staff/Zat plasma fire; upper ring chamber deploys shock-guard counterattacks 14s after alarm — mine the upper ring arrival before breaching Bridge.",
+"optional_intel_title": "Ha'tak Deck Ramp & Ring Overwatch Log",
+"optional_intel_trigger_id": "optional_discovery_stage2_ramp",
 "stage_id": "stage_2_breach",
 "stage_title": "Stage 2: Mothership Cargo Bay & Ring Breach",
-"target_objectives_summary": "1. Deploy to Ha'tak cargo bay\n2. Reach lower ring platform with outpost ring codes\n3. Breach Deck 1 via transport rings\n4. Download shipboard manifest (maps reactor & bridge) & extract"
+"target_objectives_summary": "1. Deploy to Ha'tak cargo bay\n2. Reach lower ring platform with outpost ring codes\n3. Breach Deck 1 via transport rings\n4. Download shipboard manifest (maps reactor & bridge) & extract",
+"threat_payoff": "Shipboard Deck & Reactor Manifest secured; Engineering Hyperdrive interlock to Bridge blast door mapped."
 }, {
 "briefing": "Using the shipboard manifest, infiltrate the Ha'tak upper decks. Sabotage the Hyperdrive Reactor Core in Engineering FIRST to release the locked Bridge blast door, then override the Bridge navigation helm and withdraw to the Stargate for SGC debrief.",
 "chevron_sequence": ["UP", "UP", "LEFT", "RIGHT", "DOWN", "RIGHT", "LEFT"],
+"decision_cue": "Keep Engineering quiet to preserve an untimed Bridge approach, or fight through the 180s lockdown countdown and decide when to break contact for the Cargo Bay DHD.",
+"discovery_question": "Can SG-1 disable the Hyperdrive Core, override the Bridge Helm, and withdraw before the System Lord's lockdown traps the team?",
 "hud_deployment_brief": "STAGE 3/3 HA'TAK BRIDGE: SABOTAGE HYPERDRIVE REACTOR FIRST (UNLOCKS BRIDGE), OVERRIDE HELM & WITHDRAW — DIAL AT CONTROL ROOM",
 "intel_unlocked_description": "Ha'tak Hyperdrive Sabotaged & Trajectory Locked — Fleet Threat Neutralized",
 "mission_id": "mothership_objective",
@@ -61,7 +77,12 @@ stages = [{
 "id": "upper_ring_lockdown",
 "label": "RING CHAMBER OVERWATCH"
 }],
+"optional_intel_id": "",
+"optional_intel_payoff": "",
+"optional_intel_title": "",
+"optional_intel_trigger_id": "",
 "stage_id": "stage_3_objective",
 "stage_title": "Stage 3: Bridge & Hyperdrive Reactor Sabotage",
-"target_objectives_summary": "1. Infiltrate upper command deck\n2. Sabotage hyperdrive reactor core FIRST (releases Bridge blast door)\n3. Override Bridge navigation helm\n4. Withdraw to Stargate & SGC debrief"
+"target_objectives_summary": "1. Infiltrate upper command deck\n2. Sabotage hyperdrive reactor core FIRST (releases Bridge blast door)\n3. Override Bridge navigation helm\n4. Withdraw to Stargate & SGC debrief",
+"threat_payoff": "Original threat answered: P3X-421 supply link severed, Ha'tak P9X-884 hyperdrive crippled, and trajectory locked away from Earth."
 }]

@@ -54,7 +54,8 @@ func validate_data() -> void:
 
 	# Valid authored room_entered -> show_notice triggers on Alpha Site and Mothership Boarding.
 	assert(alpha.triggers.size() == 1 and alpha.triggers[0].condition == "room_entered" and alpha.triggers[0].action == "show_notice")
-	assert(boarding.triggers.size() == 1 and boarding.triggers[0].condition == "room_entered" and boarding.triggers[0].action == "show_notice")
+	assert(boarding.triggers.size() == 3 and boarding.triggers[0].condition == "room_entered" and boarding.triggers[0].action == "show_notice")
+	assert(boarding.triggers[1].id == &"optional_discovery_stage2_ramp" and boarding.triggers[2].id == &"stage2_manifest_discovery_cue")
 
 	# Room trigger validation errors.
 	var copy := copy_def(alpha)

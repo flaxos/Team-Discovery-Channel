@@ -116,9 +116,10 @@ func run() -> void:
 	var mission_errors := mission_def.validate()
 	assert(mission_errors.is_empty(), "MissionDefinition validates: " + str(mission_errors))
 	assert(mission_def.objectives.size() == 4, "Mission has 4 objectives")
-	assert(mission_def.triggers.size() == 2, "Mission has security release and 180s alarm escape triggers")
+	assert(mission_def.triggers.size() == 3, "Mission has security release, 180s alarm escape, and bridge helm cue triggers")
 	assert(mission_def.triggers[0].id == &"sabotage_releases_bridge")
 	assert(mission_def.triggers[1].id == &"shipboard_alarm_escape" and is_equal_approx(mission_def.triggers[1].duration_seconds, 180.0))
+	assert(mission_def.triggers[2].id == &"stage3_helm_decision_cue")
 
 	var mission_scene: PackedScene = load(MISSION_SCENE_PATH)
 	assert(mission_scene != null, "Mission scene loads")

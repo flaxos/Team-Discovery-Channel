@@ -17,6 +17,22 @@ objective_id = &"sabotage_generator"
 security_id = &"cmd_command"
 notice = "GENERATOR SABOTAGED — COMMAND SECURITY RELEASED · ASCEND RAMP VIA INNER JUNCTION"
 
+[sub_resource type="Resource" id="optional_stage1_armoury"]
+script = ExtResource("7_trigger")
+id = &"optional_discovery_stage1_armoury"
+condition = "room_entered"
+room = &"armoury"
+action = "show_notice"
+notice = "OPTIONAL INTEL: OUTPOST ARMOURY MANIFEST REVEALS HA'TAK LOWER RAMP GUARD SCHEDULE — CARRIES INTO STAGE 2 BRIEF"
+
+[sub_resource type="Resource" id="stage1_ring_codes"]
+script = ExtResource("7_trigger")
+id = &"stage1_ring_codes_cue"
+condition = "objective_completed"
+objective_id = &"download_records"
+action = "show_notice"
+notice = "DISCOVERY: HA'TAK ORBITAL ROUTE & RING CODES DECODED — RETURN TO STARGATE DHD"
+
 [sub_resource type="Resource" id="sabotage"]
 script = ExtResource("2_objective")
 id = &"sabotage_generator"
@@ -164,5 +180,5 @@ objectives = Array[ExtResource("2_objective")]([SubResource("sabotage"), SubReso
 patrols = Array[ExtResource("3_patrol")]([SubResource("patrol_checkpoint"), SubResource("patrol_generator"), SubResource("patrol_stores"), SubResource("patrol_upper"), SubResource("patrol_command")])
 alarms = Array[ExtResource("5_alarm")]([SubResource("alarm_checkpoint"), SubResource("alarm_observation")])
 reinforcements = Array[ExtResource("6_reinforcement")]([SubResource("reinforce_first"), SubResource("reinforce_second")])
-triggers = Array[ExtResource("7_trigger")]([SubResource("release_command")])
+triggers = Array[ExtResource("7_trigger")]([SubResource("release_command"), SubResource("optional_stage1_armoury"), SubResource("stage1_ring_codes")])
 objective_variants = Array[ExtResource("8_variant")]([SubResource("variant_standard"), SubResource("variant_armoury_recon"), SubResource("variant_observation_sweep")])
