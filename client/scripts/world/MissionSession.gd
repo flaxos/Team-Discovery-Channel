@@ -581,6 +581,7 @@ func _format_live_carryover_preview() -> String:
 
 @rpc("authority", "call_local", "reliable")
 func sync_debrief(debrief: Dictionary, victory: bool) -> void:
+	result = 1 if victory else 0
 	last_debrief = debrief
 	if victory and home() != null:
 		present(home())

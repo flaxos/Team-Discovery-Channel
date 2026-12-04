@@ -337,7 +337,7 @@ func run_client() -> void:
 
 	assert(await marked("mission_finished"))
 	for _i: int in range(600):
-		if home.hud.is_mission_ended and session.presented == home:
+		if home.hud.is_mission_ended and session.presented == home and session.result >= 0 and not session.last_debrief.is_empty():
 			break
 		await frames(1)
 	assert(session.presented == home, "Client presentation moves to SGC for debrief")

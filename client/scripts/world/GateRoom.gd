@@ -991,6 +991,15 @@ func sync_mission_result(victory: bool) -> void:
 			hud.show_victory()
 		else:
 			hud.show_defeat()
+		if session != null:
+			var existing_debrief: Variant = session.get(&"last_debrief")
+			if existing_debrief is Dictionary and not (existing_debrief as Dictionary).is_empty():
+				var debrief_dict: Dictionary = existing_debrief as Dictionary
+				if debrief_dict.has("kill_count"):
+					hud.total_kills = int(debrief_dict["kill_count"])
+				if debrief_dict.has("duration_seconds"):
+					hud.mission_seconds = float(debrief_dict["duration_seconds"])
+				hud.set_debrief(debrief_dict)
 
 
 func _stop_world_combat() -> void:
