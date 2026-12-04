@@ -121,7 +121,6 @@ var _emerge_elapsed: float = 0.0
 var _emerge_duration: float = 0.0
 var is_aiming_down_sights: bool = false
 var ads_blend: float = 0.0
-var current_iso_cam_y: float = 12.0
 var current_iso_pan_yaw: float = 0.0
 @export var ads_cam_offset: Vector3 = Vector3(0.55, 1.55, 1.65)
 @export var ads_cam_pitch_deg: float = -1.5
@@ -139,6 +138,13 @@ const TPS_ZOOM_STEP: float = 0.35 # Distance step per mouse wheel notch
 const ADS_MIN_ZOOM: float = 0.35 # Near-FPS sightline
 const ADS_MAX_ZOOM: float = 1.65 # Over-shoulder sightline
 const ADS_ZOOM_STEP: float = 0.15 # Distance step per mouse wheel notch in ADS
+
+const CAMERA_SOLID_MASK := 1 | 128  # World and ceilings.
+const CAMERA_CLEARANCE := 0.025
+const CAMERA_RECOVERY_RATE := 7.0
+var _camera_arm_fraction := 1.0
+var _camera_boom_distance := INF
+var _camera_probe: PhysicsShapeQueryParameters3D
 
 # Sprint 19: Dynamic Proximity Transparency / Fade on Player Model
 var original_visual_materials: Dictionary = {}
@@ -293,11 +299,9 @@ func _ready() -> void:
 	if is_local_authority:
 		if camera_rig != null:
 			camera_rig.top_level = true
-			camera_rig.global_position = global_position
-			camera_rig.rotation = Vector3.ZERO
-		if camera != null:
-			camera.position = Vector3(0.0, current_iso_cam_y, 7.0)
-			camera.rotation.x = deg_to_rad(-60.0)
+			# Interpolating resolved poses can cut across a corner between physics ticks.
+			camera_rig.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		_reset_camera_follow()
 		if camera != null:
 			camera.current = true
 		if laser_sight != null:
@@ -651,6 +655,7 @@ func begin_wormhole_emerge(start_world: Vector3, end_world: Vector3, duration_s:
 		forward.y = 0.0
 		if forward.length_squared() > 0.001:
 			rotation.y = atan2(-forward.x, -forward.z)
+		_reset_camera_follow()
 
 
 func _step_wormhole_emerge(delta: float) -> void:
@@ -717,6 +722,7 @@ func _physics_process(delta: float) -> void:
 		if not is_on_floor():
 			velocity.y -= gravity * delta
 		move_and_slide()
+		_update_camera_and_occlusion(delta)
 		return
 
 	# Handle downed / bleedout state
@@ -726,9 +732,9 @@ func _physics_process(delta: float) -> void:
 		if mounted_turret != null:
 			mounted_turret.dismount()
 			mounted_turret = null
-		_process_aim()
 		_process_downed_crawl(delta)
 		_update_camera_and_occlusion(delta)
+		_process_aim()
 		return
 
 	# Handle stunned state
@@ -740,6 +746,7 @@ func _physics_process(delta: float) -> void:
 		if not is_on_floor():
 			velocity.y -= gravity * delta
 		move_and_slide()
+		_update_camera_and_occlusion(delta)
 		return
 
 	# Check Right-Click Aim Down Sights (ADS)
@@ -757,9 +764,6 @@ func _physics_process(delta: float) -> void:
 		var elapsed_hold: int = Time.get_ticks_msec() - command_press_time_ms
 		if elapsed_hold >= 200:
 			open_squad_command_wheel()
-
-	# Aiming towards mouse intersection on horizontal plane
-	_process_aim()
 
 	if Input.is_action_just_pressed("interact"):
 		_try_interact()
@@ -795,9 +799,10 @@ func _physics_process(delta: float) -> void:
 
 	# If mounted on .50 cal tripod, lock position behind gun and process manual fire
 	if mounted_turret != null and is_instance_valid(mounted_turret):
+		_update_camera_and_occlusion(delta)
+		_process_aim()
 		if mounted_turret.receive_player_input(current_aim_target, Input.is_action_pressed("fire")):
 			add_screen_shake(0.20)
-		_update_camera_and_occlusion(delta)
 		return
 
 	# If actively dialing SGC console or DHD console, route directional inputs to glyph entries
@@ -821,6 +826,7 @@ func _physics_process(delta: float) -> void:
 		velocity.z = move_toward(velocity.z, 0.0, friction * delta)
 		move_and_slide()
 		_update_camera_and_occlusion(delta)
+		_process_aim()
 		return
 
 	# If actively entering SGC Iris Override code, route directional inputs to glyph entries
@@ -847,6 +853,7 @@ func _physics_process(delta: float) -> void:
 		velocity.z = move_toward(velocity.z, 0.0, friction * delta)
 		move_and_slide()
 		_update_camera_and_occlusion(delta)
+		_process_aim()
 		return
 
 	# Movement vector from input actions: Camera / Sightline relative
@@ -920,6 +927,7 @@ func _physics_process(delta: float) -> void:
 		print("PlayerController3D: Operative %s recovered from void boundary (Y=%.2f)." % [name, global_position.y])
 		global_position = Vector3(0.0, 0.5, 0.0)
 		velocity = Vector3.ZERO
+		_reset_camera_follow()
 
 	if turret_cooldown > 0.0:
 		turret_cooldown = maxf(0.0, turret_cooldown - delta)
@@ -927,7 +935,8 @@ func _physics_process(delta: float) -> void:
 	# Update tactical dynamic camera (aim-lead, screenshake, and occlusion transparency)
 	_update_camera_and_occlusion(delta)
 
-	# Handle firing & reloading
+	# Resolve the reticle from this tick's camera before firing from the muzzle.
+	_process_aim()
 	_process_combat()
 
 
@@ -952,7 +961,7 @@ func _update_camera_and_occlusion(delta: float) -> void:
 
 	# Camera rig tracks player operative center
 	var desired_cam_pos := global_position
-	var target_cam_pos := camera_rig.global_position.lerp(desired_cam_pos, 15.0 * delta)
+	var target_cam_pos := camera_rig.global_position.lerp(desired_cam_pos, minf(15.0 * delta, 1.0))
 
 	# Procedural trauma screen shake
 	var off_yaw: float = 0.0
@@ -978,8 +987,6 @@ func _update_camera_and_occlusion(delta: float) -> void:
 		# Elevation height Y (1.55m eye-level at close sightline up to 2.10m at wide view)
 		var target_y: float = lerpf(1.55, 2.10, dist_ratio)
 
-		camera.position = Vector3(target_x, target_y, eff_dist)
-
 		# Pitch angle: slightly downward base pitch when zoomed out, leveling to -1.5 deg in tight sightline, plus mouse pitch
 		var base_pitch: float = lerpf(deg_to_rad(-8.0), deg_to_rad(ads_cam_pitch_deg), ads_blend)
 		camera.rotation.x = base_pitch + ads_pitch_rad
@@ -990,12 +997,66 @@ func _update_camera_and_occlusion(delta: float) -> void:
 		var wide_fov: float = lerpf(55.0, 62.0, dist_ratio)
 		var ads_fov: float = lerpf(44.0, 50.0, clampf((ads_zoom_distance - ADS_MIN_ZOOM) / (ADS_MAX_ZOOM - ADS_MIN_ZOOM), 0.0, 1.0))
 		camera.fov = lerpf(wide_fov, ads_fov, ads_blend)
+		var desired := camera_rig.to_global(Vector3(target_x, target_y, eff_dist))
+		camera.global_position = _resolve_camera_position(desired, delta)
+		var offset := camera.global_position - global_position
+		_camera_boom_distance = Vector2(offset.x, offset.z).length()
 
-	# 3. Dynamic Player Model Proximity Fade
-	_update_proximity_fade(delta)
+	if health_component == null or not health_component.is_dead:
+		_update_proximity_fade(delta)
+		_update_wall_occlusion(delta)
 
-	# 4. Dynamic Wall & Structure Occlusion Fade
-	_update_wall_occlusion(delta)
+
+func _reset_camera_follow() -> void:
+	if not is_local_authority or camera_rig == null or is_in_cctv_mode:
+		return
+	_camera_arm_fraction = 1.0
+	trauma = 0.0
+	camera_rig.global_position = global_position
+	_restore_all_occluded_nodes()
+	_update_camera_and_occlusion(0.0)
+
+
+func _resolve_camera_position(desired: Vector3, delta: float) -> Vector3:
+	var space := get_world_3d().direct_space_state
+	if _camera_probe == null:
+		_camera_probe = PhysicsShapeQueryParameters3D.new()
+		_camera_probe.shape = SphereShape3D.new()
+		_camera_probe.collision_mask = CAMERA_SOLID_MASK
+		_camera_probe.exclude = [get_rid()]
+
+	# Enclose the lens and all four corners of the pitched near plane at any aspect ratio.
+	var half_extents := camera.get_camera_projection().get_viewport_half_extents()
+	var probe_shape := _camera_probe.shape as SphereShape3D
+	probe_shape.radius = Vector3(half_extents.x, half_extents.y, camera.near).length() + CAMERA_CLEARANCE
+
+	# Anchor to the current body before applying follow lag, shake or shoulder offset.
+	var shoulder_height := body_mesh.position.y + 0.54 if body_mesh != null else 1.44
+	var pivot := global_position + Vector3.UP * shoulder_height
+	_camera_probe.transform = Transform3D(Basis.IDENTITY, pivot)
+	_camera_probe.motion = Vector3.ZERO
+	if not space.intersect_shape(_camera_probe, 1).is_empty():
+		# Cast motion ignores bodies already intersecting the query at its origin.
+		pivot = global_position + Vector3.UP * 0.9
+		_camera_probe.transform.origin = pivot
+		if not space.intersect_shape(_camera_probe, 1).is_empty():
+			_camera_arm_fraction = 0.0
+			return pivot
+
+	var motion := desired - pivot
+	_camera_probe.motion = motion
+	var safe_fraction: float = space.cast_motion(_camera_probe)[0]
+	var recovered := lerpf(_camera_arm_fraction, 1.0, 1.0 - exp(-CAMERA_RECOVERY_RATE * delta))
+	_camera_arm_fraction = minf(safe_fraction, recovered)
+	if _camera_arm_fraction > 0.999 and safe_fraction == 1.0:
+		_camera_arm_fraction = 1.0
+	var resolved := pivot + motion * _camera_arm_fraction
+	_camera_probe.transform.origin = resolved
+	_camera_probe.motion = Vector3.ZERO
+	if not space.intersect_shape(_camera_probe, 1).is_empty():
+		_camera_arm_fraction = 0.0
+		return pivot
+	return resolved
 
 
 func _update_wall_occlusion(delta: float = 0.0) -> void:
@@ -1049,7 +1110,9 @@ func _update_wall_occlusion(delta: float = 0.0) -> void:
 			cur_exclude.append(res.get("rid"))
 			if col is Node:
 				var node: Node = col as Node
-				var collider_name := node.name
+				# Only authored props may fade. Solid room boundaries end this sightline.
+				if not (node.is_in_group("camera_fade_prop") or node is ArmoryResupplyStation):
+					break
 				var replacement := node.get_node_or_null(^"ReplacementVisual") as MeshInstance3D
 				if node.has_meta("asset_slot") and node.get_child_count() > 0:
 					node = replacement if replacement != null else node.get_child(0)
@@ -1057,15 +1120,10 @@ func _update_wall_occlusion(delta: float = 0.0) -> void:
 					node = replacement
 				elif node is ArmoryResupplyStation and is_instance_valid(node.occlusion_visual):
 					node = node.occlusion_visual
-				# Do not occlude floors below the operative's feet/head or cover sandbags
-				var is_floor_below: bool = node.name.begins_with("Floor") and node.global_position.y <= sight_target.y
-				# Do not occlude Level 27 structures when operative is on Level 28
-				var is_l27_upper: bool = global_position.y < 4.5 and (collider_name.contains("27") or collider_name.begins_with("Briefing") or collider_name.begins_with("Office") or collider_name.begins_with("Security") or collider_name.begins_with("Conference") or collider_name.begins_with("Chair"))
-				if node != self and not is_floor_below and not is_l27_upper and not node.name.begins_with("Sandbag"):
-					newly_hit[node] = true
-					if node == replacement:
-						for visual: Node in replacement.find_children("*", "MeshInstance3D", true, false):
-							newly_hit[visual] = true
+				newly_hit[node] = true
+				if node == replacement:
+					for visual: Node in replacement.find_children("*", "MeshInstance3D", true, false):
+						newly_hit[visual] = true
 
 	# Fade newly occluded nodes
 	for node: Node in newly_hit.keys():
@@ -1166,12 +1224,16 @@ func _update_proximity_fade(delta: float = 1.0) -> void:
 	if original_visual_materials.is_empty():
 		_setup_visual_materials()
 
-	var eff_dist: float = lerpf(tps_zoom_distance, ads_zoom_distance, ads_blend)
+	var eff_dist := minf(_camera_boom_distance, lerpf(tps_zoom_distance, ads_zoom_distance, ads_blend))
 	var target_alpha: float = 1.0
 	if eff_dist < 1.60:
 		var t_fade: float = clampf((eff_dist - ADS_MIN_ZOOM) / (1.60 - ADS_MIN_ZOOM), 0.0, 1.0)
 		target_alpha = lerpf(0.15, 1.0, t_fade)
 
+	if _camera_arm_fraction < 1.0:
+		target_alpha *= smoothstep(0.3, 1.15, _camera_boom_distance)
+		# The boom retracts immediately, so clear the avatar from the reticle on that tick.
+		current_player_alpha = minf(current_player_alpha, target_alpha)
 	current_player_alpha = move_toward(current_player_alpha, target_alpha, 8.0 * delta)
 	if squad_rig != null:
 		squad_rig.set_camera_alpha(current_player_alpha)
@@ -1252,7 +1314,7 @@ func _calculate_auto_y_aim_target(_mouse_pos: Vector2 = Vector2.ZERO) -> Vector3
 		var space_state := get_world_3d().direct_space_state
 		if space_state != null:
 			var query := PhysicsRayQueryParameters3D.create(ray_start, ray_end)
-			query.collision_mask = 1 | 4  # World geometry + Enemies
+			query.collision_mask = CAMERA_SOLID_MASK | 4  # World geometry and enemies.
 			query.exclude = [get_rid()]
 			var res := space_state.intersect_ray(query)
 			if not res.is_empty():
@@ -2739,8 +2801,7 @@ func _on_vaporized() -> void:
 func apply_transport_arrival(destination: Vector3) -> void:
 	global_position = destination
 	velocity = Vector3.ZERO
-	if is_local_authority and camera_rig != null:
-		camera_rig.global_position = destination
+	_reset_camera_follow()
 	reset_physics_interpolation()
 
 
@@ -2930,17 +2991,10 @@ func clear_cctv_camera() -> void:
 	is_in_cctv_mode = false
 	is_aiming_down_sights = false
 	ads_blend = 0.0
-	current_iso_cam_y = 12.0
 	current_iso_pan_yaw = 0.0
 	_restore_visual_materials()
 	_update_mouse_mode()
-	if camera_rig != null:
-		camera_rig.global_position = global_position
-		camera_rig.rotation = Vector3.ZERO
-	if camera != null:
-		camera.position = Vector3(0, 12.0, 7.0)
-		camera.rotation = Vector3(-deg_to_rad(60.0), 0, 0)
-		camera.fov = 55.0
+	_reset_camera_follow()
 
 
 func _bindings() -> Node:

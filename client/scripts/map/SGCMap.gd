@@ -112,8 +112,6 @@ func _box(
 				slot.description = spec.description
 		definition.asset_slots.append(slot)
 	body.set_meta("asset_slot", slot)
-	# The physical box remains the visible mesh so the existing camera fade
-	# can act on its material without changing the collision or slot bounds.
 	if slot.pbr_material != null and slot.pbr_material.albedo_texture != null:
 		mesh.material_override = slot.pbr_material
 	elif slot.texture != null:
@@ -423,6 +421,7 @@ func _build_cover() -> void:
 			pos = Vector3(-12, definition.floor_y(r) + 0.5, 32.0)
 		var cover := _box(str(r.id) + "Cover", pos, Vector3(1.6, 1, 1), &"steel")
 		cover.get_parent().add_to_group("cover")
+		cover.get_parent().add_to_group("camera_fade_prop")
 
 
 func _bake_navigation() -> void:
