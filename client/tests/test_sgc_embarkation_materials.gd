@@ -75,12 +75,8 @@ func run() -> void:
 	var original := wall_mesh.material_override as StandardMaterial3D
 	pawn.camera.global_position = Vector3(15, 1.25, 0)
 	pawn._update_wall_occlusion()
-	var faded := wall_mesh.material_override as StandardMaterial3D
-	assert(faded != original and faded.albedo_color.a < 0.5, "The camera must fade the textured wall")
-	assert(faded.normal_texture == original.normal_texture and original.albedo_color.a == 1.0)
-	pawn.camera.global_position = Vector3(15, 1.25, 3.2)
-	pawn._update_wall_occlusion()
-	assert(wall_mesh.material_override == original, "Exit restores the shared surface resource")
+	assert(wall_mesh.material_override == original and original.albedo_color.a == 1.0,
+		"Structural PBR walls stay opaque even when an occlusion ray crosses them")
 
 	var space := room.get_world_3d().direct_space_state
 	var aperture := room.stargate_mesh.global_position

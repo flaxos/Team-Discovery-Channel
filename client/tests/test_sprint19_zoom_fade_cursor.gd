@@ -37,7 +37,9 @@ func _setup() -> void:
 	player.peer_id = 1
 	player.is_local_authority = true
 	players_container.add_child(player)
-	player.global_position = Vector3(0.0, 0.0, 0.0)
+	# Exercise zoom in clear space without moving the operative between samples.
+	player.set_physics_process(false)
+	player.apply_transport_arrival(Vector3(100.0, 0.0, 100.0))
 
 	hud = gateroom.get_node_or_null("TacticalHUD") as TacticalHUD
 	if hud != null:
@@ -168,7 +170,7 @@ func _process(_delta: float) -> bool:
 
 		# Step proximity fade
 		for step in range(5):
-			player._update_proximity_fade(1.0)
+			player._update_camera_and_occlusion(1.0)
 
 		assert(player.current_player_alpha <= 0.20,
 			"Operative alpha must fade to <= 0.20 when camera is at 0.35m (got %.2f)" % player.current_player_alpha)
@@ -189,7 +191,7 @@ func _process(_delta: float) -> bool:
 		player.ads_blend = 0.0
 		player.tps_zoom_distance = 4.2
 		for step in range(5):
-			player._update_proximity_fade(1.0)
+			player._update_camera_and_occlusion(1.0)
 
 		assert(player.current_player_alpha >= 0.99,
 			"Operative alpha must restore to 1.0 at distance >= 1.6m (got %.2f)" % player.current_player_alpha)
@@ -199,9 +201,11 @@ func _process(_delta: float) -> bool:
 	elif ticks == 10:
 		# TEST 5: Weapon Model Remains 100% Opaque & Visible During Near-FPS Zoom
 		print("[TEST 5/5] Testing WeaponHolder Mesh Visibility & Opacity Independence...")
+		player.is_aiming_down_sights = true
+		player.ads_blend = 1.0
 		player.ads_zoom_distance = PlayerController3D.ADS_MIN_ZOOM
 		for step in range(5):
-			player._update_proximity_fade(1.0)
+			player._update_camera_and_occlusion(1.0)
 
 		var weapon_holder := player.get_node_or_null("WeaponHolder") as Node3D
 		assert(weapon_holder != null, "WeaponHolder node must exist")

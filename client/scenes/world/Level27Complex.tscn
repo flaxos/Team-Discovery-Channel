@@ -167,7 +167,7 @@ pixel_size = 0.0025
 outline_size = 3
 script = ExtResource("23_readout")
 
-[node name="ConferenceTable" type="CSGBox3D" parent="BriefingRoom"]
+[node name="ConferenceTable" type="CSGBox3D" parent="BriefingRoom" groups=["camera_fade_prop"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.9, 15)
 use_collision = true
 size = Vector3(2.4, 0.8, 5.5)
@@ -177,7 +177,7 @@ material = ExtResource("21_wood")
 script = ExtResource("22_furniture")
 form = 1
 
-[node name="ChairWest1" type="CSGBox3D" parent="BriefingRoom"]
+[node name="ChairWest1" type="CSGBox3D" parent="BriefingRoom" groups=["camera_fade_prop"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 5.8, 13.5)
 use_collision = true
 size = Vector3(0.6, 0.6, 0.6)
@@ -187,7 +187,7 @@ material = SubResource("Mat_LeatherBlack")
 rotation = Vector3(0, 1.5707963, 0)
 script = ExtResource("22_furniture")
 
-[node name="ChairWest2" type="CSGBox3D" parent="BriefingRoom"]
+[node name="ChairWest2" type="CSGBox3D" parent="BriefingRoom" groups=["camera_fade_prop"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 5.8, 15)
 use_collision = true
 size = Vector3(0.6, 0.6, 0.6)
@@ -197,7 +197,7 @@ material = SubResource("Mat_LeatherBlack")
 rotation = Vector3(0, 1.5707963, 0)
 script = ExtResource("22_furniture")
 
-[node name="ChairWest3" type="CSGBox3D" parent="BriefingRoom"]
+[node name="ChairWest3" type="CSGBox3D" parent="BriefingRoom" groups=["camera_fade_prop"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 5.8, 16.5)
 use_collision = true
 size = Vector3(0.6, 0.6, 0.6)
@@ -207,7 +207,7 @@ material = SubResource("Mat_LeatherBlack")
 rotation = Vector3(0, 1.5707963, 0)
 script = ExtResource("22_furniture")
 
-[node name="ChairEast1" type="CSGBox3D" parent="BriefingRoom"]
+[node name="ChairEast1" type="CSGBox3D" parent="BriefingRoom" groups=["camera_fade_prop"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 5.8, 13.5)
 use_collision = true
 size = Vector3(0.6, 0.6, 0.6)
@@ -217,7 +217,7 @@ material = SubResource("Mat_LeatherBlack")
 rotation = Vector3(0, -1.5707963, 0)
 script = ExtResource("22_furniture")
 
-[node name="ChairEast2" type="CSGBox3D" parent="BriefingRoom"]
+[node name="ChairEast2" type="CSGBox3D" parent="BriefingRoom" groups=["camera_fade_prop"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 5.8, 15)
 use_collision = true
 size = Vector3(0.6, 0.6, 0.6)
@@ -227,7 +227,7 @@ material = SubResource("Mat_LeatherBlack")
 rotation = Vector3(0, -1.5707963, 0)
 script = ExtResource("22_furniture")
 
-[node name="ChairEast3" type="CSGBox3D" parent="BriefingRoom"]
+[node name="ChairEast3" type="CSGBox3D" parent="BriefingRoom" groups=["camera_fade_prop"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 5.8, 16.5)
 use_collision = true
 size = Vector3(0.6, 0.6, 0.6)
