@@ -85,9 +85,9 @@ func run() -> void:
 	# A development mission: offered in the lobby only because the flag chose it. The suites
 	# of the listed missions check that a lobby without the flag has six entries.
 	var lobby := main.current_lobby as LobbyUI
-	assert(lobby.mission_option_button.item_count == 10)
-	assert(lobby.mission_option_button.get_item_metadata(2) == MISSION)
-	assert(lobby.mission_option_button.selected == 2 and lobby.start_game_button.text == "LAUNCH TWO WORLDS (DEV)")
+	assert(lobby.mission_option_button.item_count == 6)
+	assert(lobby.mission_option_button.get_item_metadata(lobby.mission_option_button.selected) == MISSION)
+	assert(lobby.start_game_button.text == "LAUNCH TWO WORLDS (DEV)")
 	assert(net.host_game(0) == OK)
 	lobby._on_start_game_pressed()
 	await frames(3)

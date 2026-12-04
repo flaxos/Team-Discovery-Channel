@@ -514,7 +514,8 @@ func _sync_mission_selection() -> void:
 		SGCNetworkManager.MISSION_MOTHERSHIP_OBJECTIVE: "LAUNCH MOTHERSHIP OBJECTIVE",
 		SGCNetworkManager.MISSION_OFFWORLD_VILLAGE: "LAUNCH OFFWORLD VILLAGE",
 		SGCNetworkManager.MISSION_TRAVEL_OFFWORLD_VILLAGE: "LAUNCH VILLAGE TRAVEL MISSION",
-		SGCNetworkManager.MISSION_ALPHA_SITE_RESCUE: "LAUNCH ALPHA SITE RESCUE"
+		SGCNetworkManager.MISSION_ALPHA_SITE_RESCUE: "LAUNCH ALPHA SITE RESCUE",
+		SGCNetworkManager.MISSION_TRAVEL_ALPHA_SITE_RESCUE: "LAUNCH ALPHA SITE RESCUE"
 	}.get(mission_id, "LAUNCH SGC DEFENSE")
 
 	var campaign_mgr: Node = get_node_or_null("/root/CampaignManager")
@@ -559,6 +560,9 @@ func select_mission_by_id(mission_id: String) -> bool:
 	var meta: Dictionary = SGCNetworkManager.MISSIONS.get(mission_id, {}) as Dictionary
 	if bool(meta.get("uat", false)) and show_dev_missions_check != null and not show_dev_missions_check.button_pressed:
 		show_dev_missions_check.set_pressed_no_signal(true)
+		_setup_mission_options()
+	if bool(meta.get("hidden", false)) and _network_manager != null:
+		_network_manager.set_mission(mission_id)
 		_setup_mission_options()
 	for i: int in range(mission_option_button.item_count):
 		if str(mission_option_button.get_item_metadata(i)) == mission_id:

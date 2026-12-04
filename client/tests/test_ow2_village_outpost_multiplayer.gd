@@ -419,7 +419,10 @@ func _run_host_travel() -> void:
 	(main.current_lobby as LobbyUI)._on_start_game_pressed()
 	await _await_two_worlds()
 	assert(site.setup_errors.is_empty(), str(site.setup_errors))
-	assert(home.hud != null and "TRAVEL MISSION: DIAL STARGATE" in home.hud.objective_label.text)
+	assert(home.hud != null and "LEVEL 27 BRIEFING TERMINAL" in home.hud.objective_label.text, home.hud.objective_label.text)
+	var travel_term := home.find_child("SGCBriefingTerminal", true, false) as SGCBriefingTerminal
+	assert(travel_term != null and travel_term.authorize_orders(home.players_container.get_node("1") as PlayerController3D))
+	await frames(2)
 
 	var site_storehouse_door: ModularDoor = site.outdoor.exterior_door(&"storehouse_cargo", &"west")
 	assert(site_storehouse_door != null, "Site missing ExteriorDoor_storehouse_cargo_west")
@@ -549,8 +552,13 @@ func _run_host_travel() -> void:
 	mark("travel_host_returned")
 	assert(await marked("travel_client_saw_host_return", "client_travel.log"))
 
-	# Client returns through offworld Stargate -> synchronized SGC debrief
+	# Client returns through offworld Stargate -> Level 27 Debrief Ready -> SGC Debrief
 	site.stargate_mesh._on_extraction_entered(client_site)
+	deadline = Time.get_ticks_msec() + 15000
+	while session.expedition_phase < MissionSession.ExpeditionPhase.DEBRIEF_READY and Time.get_ticks_msec() < deadline:
+		await frames(1)
+	assert(session.expedition_phase == MissionSession.ExpeditionPhase.DEBRIEF_READY)
+	assert(travel_term.file_debrief(home.players_container.get_node("1") as PlayerController3D))
 	deadline = Time.get_ticks_msec() + 15000
 	while (session.result < 0 or session.last_debrief.is_empty() or not ("OBJECTIVES COMPLETE:" in home.hud.stat_waves.text)) and Time.get_ticks_msec() < deadline:
 		await frames(1)

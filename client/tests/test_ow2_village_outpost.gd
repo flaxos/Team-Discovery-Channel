@@ -363,10 +363,13 @@ func _test_two_world_gate_travel() -> void:
 	assert(site.setup_errors.is_empty(), "Two-world village site starts cleanly: %s" % [site.setup_errors])
 	assert(site.outdoor.validate_boundary().is_empty(), "Two-world boundary valid")
 	assert(site.outdoor.exterior_doors().size() == 5, "Two-world site has 5 exterior doors")
-	assert(sgc.hud != null and "TRAVEL MISSION: DIAL STARGATE" in sgc.hud.objective_label.text)
+	assert(sgc.hud != null and "LEVEL 27 BRIEFING TERMINAL" in sgc.hud.objective_label.text, sgc.hud.objective_label.text)
 
 	var home_player := sgc.players_container.get_node_or_null("1") as PlayerController3D
 	assert(home_player != null, "Operative starts at SGC")
+	var terminal := sgc.find_child("SGCBriefingTerminal", true, false) as SGCBriefingTerminal
+	assert(terminal != null and terminal.authorize_orders(home_player), "Host authorizes Village expedition orders")
+	await _frames(2)
 
 	# Outbound travel SGC -> Offworld Village
 	await session.travel_player(home_player, sgc)
@@ -419,11 +422,15 @@ func _test_two_world_gate_travel() -> void:
 		"Exterior Stargate opened with GDO IDC for return home"
 	)
 
-	# Return home through exterior Stargate -> SGC debrief
+	# Return home through exterior Stargate -> Level 27 Debrief
 	await session.travel_player(offworld_player, site)
 	await _frames(5)
-	assert(session.result == 1, "Returning home concludes village travel mission with victory")
+	assert(session.expedition_phase == MissionSession.ExpeditionPhase.DEBRIEF_READY, "Village return opens SGC debrief ready phase")
 	assert(session.presented == sgc, "Presentation returned to SGC")
+	var ret_op := sgc.players_container.get_node_or_null("1") as PlayerController3D
+	assert(terminal != null and ret_op != null and terminal.file_debrief(ret_op))
+	await _frames(4)
+	assert(session.result == 1, "Filing Level 27 debrief concludes village travel mission with victory")
 	assert(sgc.hud.is_mission_ended, "SGC debrief visible")
 	assert(sgc.hud.debrief_title.text == "EXTRACTION SUCCESSFUL")
 	assert(sgc.hud.stat_waves.text == "OBJECTIVES COMPLETE: 4 / 4", sgc.hud.stat_waves.text)

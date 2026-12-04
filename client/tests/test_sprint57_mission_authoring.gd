@@ -205,11 +205,11 @@ func _verify_public_lobby_excludes_drafts() -> void:
 	await _frames(3)
 	var lobby := main.current_lobby as LobbyUI
 	check(lobby != null, "Lobby loaded cleanly")
-	check(lobby.mission_option_button.item_count == 9, "Public Lobby default count stays 9 (drafts & UAT hidden, got %d)" % lobby.mission_option_button.item_count)
+	check(lobby.mission_option_button.item_count == 5, "Public Lobby default count stays 5 (drafts & UAT hidden, got %d)" % lobby.mission_option_button.item_count)
 	if lobby.show_dev_missions_check != null:
 		lobby.show_dev_missions_check.button_pressed = true
 		await _frames(1)
-		check(lobby.mission_option_button.item_count == 11, "Public Lobby with UAT toggle stays 11 (drafts hidden, got %d)" % lobby.mission_option_button.item_count)
+		check(lobby.mission_option_button.item_count == 7, "Public Lobby with UAT toggle stays 7 (drafts hidden, got %d)" % lobby.mission_option_button.item_count)
 	for idx: int in range(lobby.mission_option_button.item_count):
 		var mid: String = str(lobby.mission_option_button.get_item_metadata(idx))
 		check(mid != SGCNetworkManager.MISSION_DRAFT_OPERATION, "Public Lobby must never list mission_draft")
@@ -330,7 +330,7 @@ func _play_draft_from_sgc(draft_path: String, expected_snippet: String, is_rescu
 	check(session.expedition_phase == MissionSession.ExpeditionPhase.DEBRIEF_READY,
 		"Entered playable DEBRIEF_READY at SGC for draft: " + draft_path)
 	if is_rescue:
-		check(str(session.last_debrief.get("survivor_status", "")) == "RECOVERED TO SGC",
+		check("RECOVERED ALIVE AT SGC" in str(session.last_debrief.get("survivor_status", "")),
 			"Rescue debrief records survivor recovery status: " + str(session.last_debrief))
 
 	var op1_home: PlayerController3D = home.players_container.get_node_or_null("1") as PlayerController3D

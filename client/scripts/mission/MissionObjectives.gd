@@ -41,6 +41,22 @@ func setup(mission: MissionDefinition, assembly: LevelAssembly, players_containe
 		request_snapshot.rpc_id(1)
 
 
+func rebind_definition(mission: MissionDefinition) -> void:
+	definition = mission
+	enabled.clear()
+	completed_mask = 0
+	if definition != null:
+		for objective: MissionObjective in definition.objectives:
+			enabled.append(objective != null and objective.initially_enabled)
+			if objective != null and objective.kind == "interact":
+				var att_node: Node3D = _attachment_node(objective)
+				var station := att_node.get_node_or_null("MissionInteract") as MissionInteractable if att_node != null else null
+				if station != null:
+					station.objective = objective
+	index = _resolve_active_index()
+	_show()
+
+
 func is_objective_enabled(idx: int) -> bool:
 	return idx >= 0 and idx < enabled.size() and enabled[idx]
 

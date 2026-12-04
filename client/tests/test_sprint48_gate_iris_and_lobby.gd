@@ -36,12 +36,21 @@ func _run() -> void:
 	var lobby := main.current_lobby as LobbyUI
 	assert(lobby != null)
 	assert(lobby.show_dev_missions_check != null and not lobby.show_dev_missions_check.button_pressed)
-	assert(lobby.mission_option_button.item_count == 9, "Curated Lobby shows 9 playable missions without UAT clutter")
+	assert(lobby.mission_option_button.item_count == 5, "Curated Lobby shows 5 SGC operations without standalone/UAT clutter (got %d)" % lobby.mission_option_button.item_count)
+	var public_ids: Array[String] = []
 	for idx: int in range(lobby.mission_option_button.item_count):
 		var mid: String = str(lobby.mission_option_button.get_item_metadata(idx))
 		var label: String = lobby.mission_option_button.get_item_text(idx)
+		public_ids.append(mid)
 		assert(mid not in [SGCNetworkManager.MISSION_SGC_UAT, SGCNetworkManager.MISSION_MODULAR_EXTRACTION])
 		assert(not ("Greybox" in label), "Drop Greybox label from player Lobby: %s" % label)
+	assert(public_ids == [
+		SGCNetworkManager.MISSION_SGC_DEFENSE,
+		SGCNetworkManager.MISSION_TRAVEL_INFILTRATION,
+		SGCNetworkManager.MISSION_CAMPAIGN_OPERATION,
+		SGCNetworkManager.MISSION_TRAVEL_OFFWORLD_VILLAGE,
+		SGCNetworkManager.MISSION_TRAVEL_ALPHA_SITE_RESCUE,
+	], "Public Lobby order mismatch: %s" % str(public_ids))
 	assert(not ("Greybox" in SGCNetworkManager.MISSIONS[SGCNetworkManager.MISSION_GOAULD_INFILTRATION]["description"]))
 
 	# Select Campaign to expose Mutators & Run Seed UI and assert 1280x720 bounds
@@ -84,10 +93,10 @@ func _run() -> void:
 	# UAT toggle exposes UAT maps cleanly
 	lobby.show_dev_missions_check.button_pressed = true
 	await _frames(1)
-	assert(lobby.mission_option_button.item_count == 11, "UAT toggle reveals SGC UAT & Modular Extraction UAT")
+	assert(lobby.mission_option_button.item_count == 7, "UAT toggle reveals SGC UAT & Modular Extraction UAT (got %d)" % lobby.mission_option_button.item_count)
 	lobby.show_dev_missions_check.button_pressed = false
 	await _frames(1)
-	assert(lobby.mission_option_button.item_count == 9)
+	assert(lobby.mission_option_button.item_count == 5)
 
 	# --- Part 2: Split-world Travel Mission (GDO -> Home Iris + Foothold Lockout + Console Separation + Abort Confirm + HUD)
 	net.set_run_variation(0, [])

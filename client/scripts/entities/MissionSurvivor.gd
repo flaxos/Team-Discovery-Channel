@@ -88,6 +88,26 @@ func _ready() -> void:
 		request_survivor_snapshot.rpc_id(1)
 
 
+func mark_extracted_at_sgc() -> void:
+	is_contacted = true
+	is_incapacitated = false
+	current_state = State.EXTRACTED
+	leader_peer_id = 0
+	leader_callsign = ""
+	stopped_sector = "GATE ROOM"
+	status_reason = "SAFE AT SGC"
+	velocity = Vector3.ZERO
+	if is_in_group(&"interactable"):
+		remove_from_group(&"interactable")
+	if health_component != null:
+		health_component.frozen = true
+	if navigator != null:
+		navigator.reset()
+	_refresh_nameplate()
+	if _is_authoritative():
+		_publish_survivor_state()
+
+
 func interact(player: Node = null) -> void:
 	var pc := player as PlayerController3D
 	if pc == null:

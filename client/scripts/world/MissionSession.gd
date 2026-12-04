@@ -12,6 +12,31 @@ signal expedition_state_changed(state: Dictionary)
 enum ExpeditionPhase { AWAITING_ORDERS, ORDERS_AUTHORIZED, DEPLOYED, DEBRIEF_READY, CONCLUDED }
 
 const EXPEDITION_TARGET_CODE: String = "P3X-421"
+const EXPEDITION_MISSION_IDS: Array[String] = [
+	"travel_infiltration",
+	"travel_offworld_village",
+	"travel_alpha_site_rescue",
+	"travel_mothership",
+	"mothership_objective",
+	"mission_draft",
+]
+const OUTPOST_WITHDRAWAL_VARIANTS: Array[Dictionary] = [
+	{
+		"id": "standard",
+		"label": "Standard Withdrawal (Quiet / Loud)",
+		"path": "res://resources/missions/goauld_infiltration.tres",
+	},
+	{
+		"id": "timed_extraction",
+		"label": "Timed Extraction (3-Min Clock After Records)",
+		"path": "res://resources/missions/goauld_timed_extraction.tres",
+	},
+	{
+		"id": "alarm_escape",
+		"label": "Alarm Escape (3-Min Clock Only If Alarm Raised)",
+		"path": "res://resources/missions/goauld_alarm_escape.tres",
+	},
+]
 
 ## Home first. A world's operatives start at home unless placed elsewhere.
 var worlds: Array[Node] = []
@@ -33,7 +58,7 @@ const SHADOW_SETTLE_S := 1.5
 var _settling := false
 var _traveling: Dictionary = {}
 
-## Sprint 56: SGC mission-start expedition state (standalone travel_infiltration & drafts).
+## Sprint 56-58: SGC mission-start expedition state.
 var expedition_phase: int = ExpeditionPhase.AWAITING_ORDERS
 var orders_authorized: bool = false
 var orders_revision: int = 0
@@ -44,6 +69,10 @@ var armoury_readiness: Dictionary = {}
 var was_aborted: bool = false
 var debrief_ready_payload: Dictionary = {}
 var timeline: Array[Dictionary] = []
+var selected_withdrawal_variant: String = "standard"
+var survivor_returned_home: bool = false
+var survivor_home_callsign: String = ""
+var survivor_incapacitated: bool = false
 
 
 func record_timeline_event(kind: String, detail: Dictionary = {}) -> void:
@@ -158,6 +187,17 @@ func squad_changed() -> void:
 	evaluate_outcome()
 
 
+func requires_survivor_home() -> bool:
+	var site_def: Resource = active_site_definition()
+	return site_def != null and bool(site_def.get(&"require_survivor_home"))
+
+
+func is_survivor_safely_home() -> bool:
+	if not requires_survivor_home():
+		return true
+	return survivor_returned_home and not survivor_incapacitated
+
+
 func evaluate_outcome() -> void:
 	if result >= 0 or not multiplayer.is_server():
 		return
@@ -178,6 +218,12 @@ func evaluate_outcome() -> void:
 		var objectives_done: bool = site_objectives != null and bool(site_objectives.call(&"is_complete"))
 		var site_squad: Vector2i = site.call(&"squad_state")
 		if objectives_done and site_squad.y == 0 and _has_living_returned_operative():
+			if requires_survivor_home() and not is_survivor_safely_home():
+				record_timeline_event("survivor_left_offworld", {"survivor_incapacitated": survivor_incapacitated})
+				if is_sgc_expedition_enabled():
+					expedition_phase = ExpeditionPhase.CONCLUDED
+				finish(false)
+				return
 			if is_sgc_expedition_enabled():
 				if expedition_phase < ExpeditionPhase.DEBRIEF_READY:
 					_enter_debrief_ready_phase()
@@ -191,6 +237,10 @@ func evaluate_outcome() -> void:
 
 func _enter_debrief_ready_phase() -> void:
 	expedition_phase = ExpeditionPhase.DEBRIEF_READY
+	if worlds.size() >= 2 and is_instance_valid(worlds[1]):
+		var site_events: Variant = worlds[1].get(&"events")
+		if site_events != null and site_events.has_method(&"stop"):
+			site_events.call(&"stop")
 	for world: Node in worlds:
 		var dialer: Variant = world.get(&"dialing_console")
 		if dialer == null and world.has_method(&"find_child"):
@@ -225,14 +275,57 @@ func complete_direct_extract_return(site_world: Node) -> void:
 		var home_gate: StargateRing = home_world.get(&"stargate_mesh") as StargateRing
 		if home_gate != null and home_gate.is_iris_closed and not home_gate.iris_safety_locked:
 			home_gate.set_iris_closed(false)
+	var site_objectives: Variant = site_world.get(&"objectives")
+	var extract_obj: Resource = null
+	if site_def != null:
+		var def_objs: Variant = site_def.get(&"objectives")
+		if def_objs is Array:
+			for obj_v: Variant in (def_objs as Array):
+				var obj_r := obj_v as Resource
+				if obj_r != null and str(obj_r.get(&"kind")) == "extract":
+					extract_obj = obj_r
 	var site_survivors: Array[Node] = MissionWorld.in_group(site_world, &"mission_survivor")
-	var survivor_recovered: bool = site_survivors.is_empty()
+	var survivor_recovered: bool = site_survivors.is_empty() and not requires_survivor_home()
 	if not site_survivors.is_empty():
 		survivor_recovered = true
 		for s: Node in site_survivors:
-			if not is_instance_valid(s) or bool(s.get(&"is_incapacitated")) or not bool(s.get(&"is_contacted")):
+			if not is_instance_valid(s) or bool(s.get(&"is_incapacitated")):
+				survivor_recovered = false
+				if is_instance_valid(s) and bool(s.get(&"is_incapacitated")):
+					survivor_incapacitated = true
+				break
+			if not bool(s.get(&"is_contacted")):
 				survivor_recovered = false
 				break
+			if extract_obj != null and site_objectives != null and site_objectives.has_method(&"inside"):
+				if not bool(site_objectives.call(&"inside", s, extract_obj)):
+					survivor_recovered = false
+					break
+	if survivor_recovered and not site_survivors.is_empty():
+		survivor_returned_home = true
+		survivor_incapacitated = false
+		survivor_home_callsign = str(site_survivors[0].get(&"survivor_callsign"))
+		var home_allies: Node = home_world.get(&"allies_container") if home_world != null else null
+		if home_allies != null and home_allies.get_node_or_null("RescuedSurvivor1") == null:
+			var surv_scene := load("res://scenes/entities/MissionSurvivor.tscn") as PackedScene
+			if surv_scene != null:
+				var home_surv: Node = surv_scene.instantiate()
+				home_surv.name = "RescuedSurvivor1"
+				home_surv.set(&"survivor_callsign", survivor_home_callsign if not survivor_home_callsign.is_empty() else "LT. VANCE")
+				var land_pos: Vector3 = home_world.call(&"return_spawn_position", 99) if home_world.has_method(&"return_spawn_position") else home_allies.global_position
+				home_allies.add_child(home_surv, true)
+				if home_surv is Node3D:
+					(home_surv as Node3D).global_position = land_pos
+				if home_surv.has_method(&"mark_extracted_at_sgc"):
+					home_surv.call(&"mark_extracted_at_sgc")
+		for s: Node in site_survivors:
+			if is_instance_valid(s):
+				var s_parent: Node = s.get_parent()
+				if s_parent != null:
+					s_parent.remove_child(s)
+				s.queue_free()
+	else:
+		survivor_returned_home = false
 	record_timeline_event("return_authorized", {
 		"mode": "direct_extract",
 		"survivor_recovered": survivor_recovered
@@ -515,11 +608,16 @@ func _build_debrief(victory: bool) -> Dictionary:
 		outcome, stealth, challenge_summary, stage_rating
 	]
 
+	var timer_expired_flag: bool = false
+	var site_events: Variant = site_world.get(&"events")
+	if site_events != null and site_events.get(&"timer_state") != null:
+		timer_expired_flag = int(site_events.get(&"timer_state")) == MissionEvents.TimerState.EXPIRED
+
 	var title_text: String = "EXTRACTION SUCCESSFUL" if victory else ("OPERATION ABORTED" if was_aborted else "MISSION FAILED")
 	var subtitle_text: String = (
 		"AWAY TEAM DEBRIEF — RETURNED TO SGC"
 		if victory
-		else ("OPERATION ABORTED — SGC FOLLOW-UP DEBRIEF" if was_aborted else "OFFWORLD OPERATION FAILED — SGC DEBRIEF")
+		else ("OPERATION ABORTED — SGC FOLLOW-UP DEBRIEF" if was_aborted else ("EXTRACTION WINDOW EXPIRED — SGC DEBRIEF" if timer_expired_flag else "OFFWORLD OPERATION FAILED — SGC DEBRIEF"))
 	)
 	var leave_text: String = "RETURN TO SGC BRIEFING"
 
@@ -530,7 +628,18 @@ func _build_debrief(victory: bool) -> Dictionary:
 
 	var survivor_status: String = ""
 	var site_survivors: Array[Node] = MissionWorld.in_group(site_world, &"mission_survivor")
-	if not site_survivors.is_empty():
+	var home_survivors: Array[Node] = MissionWorld.in_group(home_world, &"mission_survivor")
+	if requires_survivor_home():
+		if survivor_incapacitated:
+			survivor_status = "INCAPACITATED OFFWORLD"
+		elif victory and is_survivor_safely_home():
+			var recovered_label: String = survivor_home_callsign if not survivor_home_callsign.is_empty() else "LT. VANCE"
+			survivor_status = "RECOVERED ALIVE AT SGC (%s)" % recovered_label
+		elif not home_survivors.is_empty():
+			survivor_status = "RECOVERED ALIVE AT SGC"
+		else:
+			survivor_status = "STILL OFFWORLD — NOT RECOVERED"
+	elif not site_survivors.is_empty():
 		var s0: Node = site_survivors[0]
 		if is_instance_valid(s0):
 			if bool(s0.get(&"is_incapacitated")):
@@ -543,7 +652,7 @@ func _build_debrief(victory: bool) -> Dictionary:
 				survivor_status = "IN FIELD"
 
 	var evidence_items: Array[String] = []
-	if victory and not returned_names.is_empty():
+	if victory and not returned_names.is_empty() and is_survivor_safely_home():
 		var authored_ev: Variant = site_def.get(&"debrief_evidence") if use_authored_op else null
 		if authored_ev is PackedStringArray and not (authored_ev as PackedStringArray).is_empty():
 			for item_ev: String in (authored_ev as PackedStringArray):
@@ -573,6 +682,15 @@ func _build_debrief(victory: bool) -> Dictionary:
 			next_impact = "Operation aborted before extraction; offworld team lost and %s target remains unresolved — re-brief at Level 27 to retry." % site_target_code
 		else:
 			next_impact = "Operation aborted prior to deployment; gate address held in SGC standby — re-brief at Level 27 when ready to retry."
+	elif requires_survivor_home() and not is_survivor_safely_home() and not returned_names.is_empty():
+		title_text = "RESCUE INCOMPLETE — SURVIVOR LEFT OFFWORLD"
+		outcome = "SURVIVOR LOST OFFWORLD"
+		status_text = "STATUS: %s — %s | CHALLENGE: %s | SQUAD GRADE: %s" % [
+			outcome, stealth, challenge_summary, stage_rating
+		]
+		next_impact = "Operatives returned to SGC while stranded survivor remained offworld on %s; CSAR rescue incomplete — re-brief at Level 27 to retry." % site_target_code
+	elif timer_expired_flag:
+		next_impact = "Extraction deadline expired before away team crossed home from %s; SGC lockdown protocols active until re-briefing and retry on Level 27." % site_target_code
 	else:
 		var authored_fail: String = str(site_def.get(&"next_assignment_failure")) if use_authored_op else ""
 		next_impact = authored_fail if not authored_fail.strip_edges().is_empty() else "Entire active element lost on %s; SGC lockdown protocols active until re-briefing and retry on Level 27." % site_target_code
@@ -952,17 +1070,55 @@ func abort_mission() -> void:
 	finish(false)
 
 
-## Sprint 56/57: SGC Expedition Mission-Start Helpers & Synchronization
+## Sprint 56-58: SGC Expedition Mission-Start Helpers & Synchronization
 func is_sgc_expedition_enabled() -> bool:
 	if worlds.size() < 2:
 		return false
 	var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
-	if net == null or net.selected_mission_id not in [SGCNetworkManager.MISSION_TRAVEL_INFILTRATION, SGCNetworkManager.MISSION_DRAFT_OPERATION]:
+	if net == null or net.selected_mission_id not in EXPEDITION_MISSION_IDS:
 		return false
 	var campaign_mgr: Node = get_node_or_null("/root/CampaignManager")
 	if campaign_mgr != null and bool(campaign_mgr.get("is_campaign_active")):
 		return false
 	return true
+
+
+func is_campaign_expedition() -> bool:
+	if worlds.size() < 2:
+		return false
+	var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
+	if net == null or net.selected_mission_id != SGCNetworkManager.MISSION_CAMPAIGN_OPERATION:
+		return false
+	var campaign_mgr: Node = get_node_or_null("/root/CampaignManager")
+	return campaign_mgr != null and bool(campaign_mgr.get("is_campaign_active"))
+
+
+func supports_withdrawal_variants() -> bool:
+	if not is_sgc_expedition_enabled():
+		return false
+	var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
+	return net != null and net.selected_mission_id == SGCNetworkManager.MISSION_TRAVEL_INFILTRATION
+
+
+func _find_withdrawal_variant(variant_id: String) -> Dictionary:
+	for entry: Dictionary in OUTPOST_WITHDRAWAL_VARIANTS:
+		if str(entry.get("id", "")) == variant_id:
+			return entry
+	return {}
+
+
+func _apply_site_withdrawal_variant(variant_id: String) -> void:
+	if worlds.size() < 2 or not is_instance_valid(worlds[1]):
+		return
+	var entry: Dictionary = _find_withdrawal_variant(variant_id)
+	if entry.is_empty():
+		return
+	var path: String = str(entry.get("path", ""))
+	if path.is_empty() or not ResourceLoader.exists(path):
+		return
+	var new_def: Resource = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE_DEEP)
+	if new_def != null and worlds[1].has_method(&"apply_runtime_orders_definition"):
+		worlds[1].call(&"apply_runtime_orders_definition", new_def)
 
 
 func _refresh_dedicated_commander() -> void:
@@ -1019,25 +1175,49 @@ func get_expedition_brief() -> Dictionary:
 	if target_label.strip_edges().is_empty():
 		target_label = EXPEDITION_TARGET_CODE
 	var ret_mode: String = str(preview.get("return_mode", "stargate_dhd"))
+	var is_camp: bool = is_campaign_expedition()
 	var route_cue: String = "Report to Level 27 Briefing Terminal for host orders."
-	match expedition_phase:
-		ExpeditionPhase.ORDERS_AUTHORIZED:
-			route_cue = "Orders authorized: Verify gear at Level 28 Armoury, then dial Gate at Control Room."
-		ExpeditionPhase.DEPLOYED:
-			route_cue = (
-				"Away team deployed to %s; complete objectives & assemble at extraction zone." % target_label
-				if ret_mode == "direct_extract"
-				else "Away team deployed to %s; complete objectives & dial Earth with GDO IDC." % target_label
-			)
-		ExpeditionPhase.DEBRIEF_READY:
-			route_cue = "Returned to SGC: Move from ramp up to Level 27 Briefing Terminal for full debrief."
-		ExpeditionPhase.CONCLUDED:
-			route_cue = "Expedition concluded."
+	var effective_phase: int = expedition_phase
+	var effective_auth: bool = orders_authorized
+	if is_camp:
+		effective_auth = true
+		effective_phase = ExpeditionPhase.DEPLOYED if not went_offworld.is_empty() else ExpeditionPhase.ORDERS_AUTHORIZED
+		route_cue = "Campaign dossier active: Gear up at Level 28 Armoury, then dial Gate at Control Room."
+	else:
+		match expedition_phase:
+			ExpeditionPhase.ORDERS_AUTHORIZED:
+				route_cue = "Orders authorized: Verify gear at Level 28 Armoury, then dial Gate at Control Room."
+			ExpeditionPhase.DEPLOYED:
+				route_cue = (
+					"Away team deployed to %s; complete objectives & assemble at extraction zone." % target_label
+					if ret_mode == "direct_extract"
+					else "Away team deployed to %s; complete objectives & dial Earth with GDO IDC." % target_label
+				)
+			ExpeditionPhase.DEBRIEF_READY:
+				route_cue = "Returned to SGC: Move from ramp up to Level 27 Briefing Terminal for full debrief."
+			ExpeditionPhase.CONCLUDED:
+				route_cue = "Expedition concluded."
 	var raw_title: String = str(preview.get("title", "OPERATION OUTPOST RECON (%s)" % target_label))
 	if raw_title.strip_edges().is_empty():
 		raw_title = "OPERATION OUTPOST RECON (%s)" % target_label
 	elif use_authored and not raw_title.contains(target_label):
 		raw_title = "%s (%s)" % [raw_title, target_label]
+	var what_happened_text: String = str(preview.get("what_happened", "UAV telemetry detected sudden Goa'uld excavation and supply traffic around an abandoned outpost on %s." % target_label)) if use_authored else "UAV telemetry detected sudden Goa'uld excavation and supply traffic around an abandoned outpost on %s." % target_label
+	if is_camp:
+		var campaign_mgr: Node = get_node_or_null("/root/CampaignManager")
+		if campaign_mgr != null:
+			var stage_idx: int = int(campaign_mgr.get("current_stage_index"))
+			var stage_data: Dictionary = campaign_mgr.call(&"get_current_stage") as Dictionary
+			var camp_res: Variant = campaign_mgr.get("active_campaign")
+			var stage_total: int = int(camp_res.stage_count()) if camp_res != null else 3
+			var camp_title: String = str(camp_res.title) if camp_res != null else "Operation Ha'tak Strike"
+			raw_title = "%s — STAGE %d/%d: %s" % [camp_title, stage_idx + 1, stage_total, str(stage_data.get("stage_title", ""))]
+			var prior: String = str(campaign_mgr.call(&"get_previous_stage_intel")) if campaign_mgr.has_method(&"get_previous_stage_intel") else ""
+			var carry: String = str(campaign_mgr.call(&"format_carryover_summary")) if stage_idx > 0 and campaign_mgr.has_method(&"format_carryover_summary") else ""
+			if not prior.is_empty():
+				what_happened_text += "\nPrior Stage Intel: " + prior
+			if not carry.is_empty():
+				what_happened_text += "\nCarried Squad State: " + carry
 	var kit_arr: Array = preview.get("kit_suggestions", []) as Array if use_authored else []
 	return {
 		"title": raw_title,
@@ -1045,7 +1225,7 @@ func get_expedition_brief() -> Dictionary:
 		"draft_only": bool(preview.get("draft_only", false)),
 		"target_code": target_label,
 		"short_brief": str(preview.get("short_brief", "")),
-		"what_happened": str(preview.get("what_happened", "UAV telemetry detected sudden Goa'uld excavation and supply traffic around an abandoned outpost on %s." % target_label)) if use_authored else "UAV telemetry detected sudden Goa'uld excavation and supply traffic around an abandoned outpost on %s." % target_label,
+		"what_happened": what_happened_text,
 		"must_bring_back": str(preview.get("must_bring_back", "Sabotage outpost power/command telemetry, recover Goa'uld logistics ledgers, and bring live intelligence back across the Stargate.")) if use_authored else "Sabotage outpost power/command telemetry, recover Goa'uld logistics ledgers, and bring live intelligence back across the Stargate.",
 		"unknowns": str(preview.get("unknowns", "Active patrol density, commander presence, and whether offworld Naquadah generators feed secondary defense emplacements.")) if use_authored else "Active patrol density, commander presence, and whether offworld Naquadah generators feed secondary defense emplacements.",
 		"precautions": str(preview.get("precautions", "Check Level 28 Armoury readiness before embarkation: issued kit works out of the box, suppressed MP5SD lowers alert spread, P90/M249 supports heavy contact, and armor plating cushions plasma hits.")) if use_authored else "Check Level 28 Armoury readiness before embarkation: issued kit works out of the box, suppressed MP5SD lowers alert spread, P90/M249 supports heavy contact, and armor plating cushions plasma hits.",
@@ -1054,15 +1234,20 @@ func get_expedition_brief() -> Dictionary:
 		"return_mode": ret_mode,
 		"require_gdo_idc": bool(preview.get("require_gdo_idc", true)),
 		"require_survivor_home": bool(preview.get("require_survivor_home", false)),
+		"supports_withdrawal_variants": supports_withdrawal_variants(),
+		"withdrawal_variant": selected_withdrawal_variant,
+		"withdrawal_variants": OUTPOST_WITHDRAWAL_VARIANTS.duplicate(true),
+		"is_campaign": is_camp,
 		"route_cue": route_cue,
-		"phase": expedition_phase,
-		"orders_authorized": orders_authorized,
+		"phase": effective_phase,
+		"orders_authorized": effective_auth,
 		"orders_revision": orders_revision,
 		"authorized_by_peer_id": authorized_by_peer_id,
 		"commander_peer_id": commander_peer_id(),
 		"armoury_readiness": armoury_readiness.duplicate(true),
 		"debrief": last_debrief.duplicate(true),
 		"was_aborted": was_aborted,
+		"survivor_returned_home": survivor_returned_home,
 	}
 
 
@@ -1079,6 +1264,8 @@ func export_expedition_payload() -> Dictionary:
 		"armoury_readiness": armoury_readiness.duplicate(true),
 		"was_aborted": was_aborted,
 		"debrief": last_debrief.duplicate(true),
+		"withdrawal_variant": selected_withdrawal_variant,
+		"survivor_returned_home": survivor_returned_home,
 	}
 
 
@@ -1111,6 +1298,12 @@ func sync_expedition_state(payload: Dictionary) -> void:
 	var cmd_id: int = int(payload.get("commander_peer_id", 0))
 	if cmd_id > 0:
 		dedicated_commander_peer_id = cmd_id
+	var next_var: String = str(payload.get("withdrawal_variant", "standard"))
+	if next_var != selected_withdrawal_variant:
+		selected_withdrawal_variant = next_var
+		if supports_withdrawal_variants() and expedition_phase < ExpeditionPhase.DEPLOYED:
+			_apply_site_withdrawal_variant(next_var)
+	survivor_returned_home = bool(payload.get("survivor_returned_home", survivor_returned_home))
 	var arm: Variant = payload.get("armoury_readiness", {})
 	if arm is Dictionary:
 		armoury_readiness = (arm as Dictionary).duplicate(true)
@@ -1135,6 +1328,55 @@ func sync_expedition_state(payload: Dictionary) -> void:
 		if world_hud != null and world_hud.has_method(&"refresh_expedition_ui"):
 			world_hud.call(&"refresh_expedition_ui")
 	expedition_state_changed.emit(get_expedition_brief())
+
+
+func request_set_withdrawal_variant(variant_id: String, peer_id: int = 0) -> bool:
+	if not supports_withdrawal_variants():
+		return false
+	if _find_withdrawal_variant(variant_id).is_empty():
+		return false
+	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
+		server_set_withdrawal_variant.rpc_id(1, variant_id)
+		return true
+	var actor_id: int = peer_id if peer_id > 0 else commander_peer_id()
+	return _execute_set_withdrawal_variant(actor_id, variant_id)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func server_set_withdrawal_variant(variant_id: String) -> void:
+	if not multiplayer.is_server():
+		return
+	var sender: int = multiplayer.get_remote_sender_id()
+	_execute_set_withdrawal_variant(sender, variant_id)
+
+
+func _execute_set_withdrawal_variant(actor_id: int, variant_id: String) -> bool:
+	if not supports_withdrawal_variants() or result >= 0:
+		return false
+	if not can_authorize_orders(actor_id) or expedition_phase >= ExpeditionPhase.DEPLOYED:
+		return false
+	if _find_withdrawal_variant(variant_id).is_empty():
+		return false
+	selected_withdrawal_variant = variant_id
+	if orders_authorized:
+		orders_authorized = false
+		expedition_phase = ExpeditionPhase.AWAITING_ORDERS
+		var home_world: Node = home()
+		if home_world != null:
+			var dialer: Variant = home_world.get(&"dialing_console")
+			if dialer == null and home_world.has_method(&"find_child"):
+				dialer = home_world.call(&"find_child", "SGCDialingConsole", true, false)
+			if dialer != null and dialer.has_method(&"release_stale_dial"):
+				dialer.call(&"release_stale_dial", "WITHDRAWAL ORDERS CHANGED — RE-AUTHORIZE AT LEVEL 27 BRIEFING")
+	orders_revision += 1
+	_apply_site_withdrawal_variant(variant_id)
+	record_timeline_event("orders_variant_changed", {
+		"actor_id": actor_id,
+		"variant_id": variant_id,
+		"revision": orders_revision
+	})
+	broadcast_expedition_state()
+	return true
 
 
 func request_authorize_orders(peer_id: int = 0) -> bool:

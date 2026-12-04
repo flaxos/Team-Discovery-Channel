@@ -144,9 +144,8 @@ func run_host() -> void:
 	)
 	assert(child_pid > 0)
 
-	for _i: int in range(2400):
-		if home.players_container.get_child_count() >= 2:
-			break
+	var peer_deadline: int = Time.get_ticks_msec() + 30000
+	while home.players_container.get_child_count() < 2 and Time.get_ticks_msec() < peer_deadline:
 		await frames(1)
 	assert(home.players_container.get_child_count() == 2)
 	assert(await marked("client_ready"))

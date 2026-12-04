@@ -100,12 +100,20 @@ func interact(player: PlayerController3D) -> void:
 		return
 	_bind_session()
 	var sess: Node = _resolve_session()
-	if sess != null and sess.has_method(&"is_sgc_expedition_enabled") and bool(sess.call(&"is_sgc_expedition_enabled")):
-		if player.is_local_authority:
-			var world: Node = MissionWorld.of(self)
-			var hud: Variant = world.get(&"hud") if world != null else null
-			if hud != null and hud.has_method(&"open_expedition_briefing"):
-				hud.call(&"open_expedition_briefing", sess, self, player)
+	var world: Node = MissionWorld.of(self)
+	var hud: Variant = world.get(&"hud") if world != null else null
+	if player.is_local_authority and hud != null:
+		var use_expedition: bool = (
+			sess != null
+			and (
+				(sess.has_method(&"is_sgc_expedition_enabled") and bool(sess.call(&"is_sgc_expedition_enabled")))
+				or (sess.has_method(&"is_campaign_expedition") and bool(sess.call(&"is_campaign_expedition")))
+			)
+		)
+		if use_expedition and hud.has_method(&"open_expedition_briefing"):
+			hud.call(&"open_expedition_briefing", sess, self, player)
+		elif world != null and str(world.get(&"mission_id")) == SGCNetworkManager.MISSION_SGC_DEFENSE and hud.has_method(&"open_defense_emergency_briefing"):
+			hud.call(&"open_defense_emergency_briefing", world, self, player)
 	print("SGCBriefingTerminal: Accessed by operative %s" % player.name)
 
 
@@ -257,6 +265,28 @@ func _update_display() -> void:
 		return
 
 	if campaign_mgr == null or not campaign_mgr.get("is_campaign_active"):
+		var world: Node = MissionWorld.of(self)
+		if world != null and str(world.get(&"mission_id")) == SGCNetworkManager.MISSION_SGC_DEFENSE and world.has_method(&"get_defense_emergency_brief"):
+			var eb: Dictionary = world.call(&"get_defense_emergency_brief") as Dictionary
+			screen_label.text = "SGC EMERGENCY DIRECTIVE\n=================================\nSTATUS: FOOTHOLD DEFENSE ACTIVE\nWAVES: %d / %d CLEARED\nEVACUATION DESTINATION:\n[ %s ]\n\nPRESS [E] FOR EMERGENCY BRIEF" % [
+				int(eb.get("completed_incursions", 0)),
+				int(eb.get("target_incursions", 3)),
+				str(eb.get("target_code", "P4X-650 (ALPHA SITE)")),
+			]
+			screen_label.modulate = Color(1.0, 0.45, 0.3)
+			if status_light != null:
+				status_light.light_color = Color(1.0, 0.25, 0.2)
+			if prompt_label != null:
+				prompt_label.text = "[E] SGC EMERGENCY BRIEFING & EVAC ORDERS"
+			_update_wall_boards(
+				"SGC EMERGENCY — %s\n%s" % [str(eb.get("target_code", "P4X-650")), str(eb.get("what_happened", ""))],
+				Color(1.0, 0.5, 0.35),
+				"OBJECTIVE & EVACUATION\n%s\n%s" % [str(eb.get("must_bring_back", "")), str(eb.get("unknowns", ""))],
+				Color(1.0, 0.85, 0.35),
+				"PRECAUTIONS & EVAC\n%s\n%s" % [str(eb.get("precautions", "")), str(eb.get("how_to_return", ""))],
+				Color(0.45, 0.95, 1.0)
+			)
+			return
 		var standby := "SGC MISSION BRIEFING TERMINAL\n=================================\nSTATUS: STANDBY — ALL QUIET\nNO ACTIVE CAMPAIGN OPERATION\n\nAccess lobby or select Campaign Mode\nto initiate an expeditionary directive."
 		if campaign_mgr != null and campaign_mgr.has_method(&"get_career_records"):
 			var rec: Dictionary = campaign_mgr.call(&"get_career_records")
@@ -333,3 +363,13 @@ func _update_display() -> void:
 	screen_label.modulate = Color(1.0, 0.85, 0.3)
 	if status_light != null:
 		status_light.light_color = Color(1.0, 0.7, 0.2)
+	if sess != null and sess.has_method(&"get_expedition_brief"):
+		var camp_brief: Dictionary = sess.call(&"get_expedition_brief") as Dictionary
+		_update_wall_boards(
+			"%s\nTARGET: %s\n%s" % [str(camp_brief.get("title", "")), str(camp_brief.get("target_code", "")), str(camp_brief.get("what_happened", ""))],
+			Color(0.55, 0.9, 1.0),
+			"OBJECTIVES & UNKNOWNS\n%s\n%s" % [str(camp_brief.get("must_bring_back", "")), str(camp_brief.get("unknowns", ""))],
+			Color(1.0, 0.88, 0.45),
+			"PRECAUTIONS & RETURN\n%s\n%s" % [str(camp_brief.get("precautions", "")), str(camp_brief.get("how_to_return", ""))],
+			Color(0.45, 0.98, 0.68)
+		)

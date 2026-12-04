@@ -35,6 +35,24 @@ var wayfinding_signs: Dictionary = {}
 @onready var events: MissionEvents = $Events
 
 
+func apply_runtime_orders_definition(new_def: MissionDefinition) -> void:
+	if new_def == null or mission_result >= 0 or players_container.get_child_count() > 0:
+		return
+	base_definition = new_def
+	_resolve_variation_context()
+	if objectives != null:
+		objectives.rebind_definition(definition)
+	if alert != null:
+		alert.definition = definition
+	if events != null:
+		events.reset_for_orders(definition)
+		events.configure_difficulty(active_difficulty, active_modifiers)
+		if is_started:
+			events.start()
+	_show_objective(objectives.index)
+	_show_hostiles()
+
+
 func _enter_tree() -> void:
 	super._enter_tree()
 	_exiting = false

@@ -110,10 +110,12 @@ var _last_ammo_color: Color = Color(-1.0, -1.0, -1.0, -1.0)
 var _heat_fill_stylebox: StyleBoxFlat = null
 var current_iris_console: SGCIrisConsoleScript = null
 
-## Sprint 56: Expedition briefing / debrief overlay and compact moving recap card.
+## Sprint 56-58: Expedition briefing / debrief overlay and compact moving recap card.
 var expedition_panel: PanelContainer = null
 var expedition_title_label: Label = null
 var expedition_status_label: Label = null
+var expedition_variant_row: HBoxContainer = null
+var expedition_variant_select: OptionButton = null
 var expedition_body_label: Label = null
 var expedition_primary_btn: Button = null
 var expedition_secondary_btn: Button = null
@@ -123,6 +125,7 @@ var expedition_close_btn: Button = null
 var _expedition_session: Node = null
 var _expedition_terminal: Node = null
 var _expedition_player: PlayerController3D = null
+var _defense_brief_world: Node = null
 var brief_recap_panel: PanelContainer = null
 var brief_recap_label: Label = null
 
@@ -1606,15 +1609,31 @@ func set_debrief(text: Dictionary) -> void:
 		if targets.get(key) != null:
 			targets[key].set("text", str(text[key]))
 	if bool(text.get("is_sgc_expedition", false)) and text.has("evidence_recovered") and debrief_subtitle != null:
+		debrief_subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		var ev_arr: Array = text.get("evidence_recovered", []) as Array
 		var ev_str: String = "NONE" if ev_arr.is_empty() else "; ".join(ev_arr)
 		var home_only: String = str(text.get("home_only_text", "NONE"))
 		var impact: String = str(text.get("next_assignment_impact", ""))
-		debrief_subtitle.text = "%s\nSTAYED AT SGC: %s | EVIDENCE: %s\nNEXT ASSIGNMENT: %s" % [
+		var surv_info: String = str(text.get("survivor_status", ""))
+		var surv_suffix: String = (" | SURVIVOR: %s" % surv_info) if not surv_info.is_empty() else ""
+		debrief_subtitle.text = "%s\nSTAYED AT SGC: %s%s | EVIDENCE: %s\nNEXT ASSIGNMENT: %s" % [
 			str(text.get("subtitle", debrief_subtitle.text)),
 			home_only,
+			surv_suffix,
 			ev_str,
 			impact,
+		]
+	elif bool(text.get("is_defense_evacuation", false)) and debrief_subtitle != null:
+		debrief_subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var def_ev_arr: Array = text.get("evidence_recovered", []) as Array
+		var def_ev_str: String = "NONE" if def_ev_arr.is_empty() else "; ".join(def_ev_arr)
+		var evac_dest: String = str(text.get("evacuation_destination", "P4X-650 (ALPHA SITE)"))
+		var def_impact: String = str(text.get("next_assignment_impact", ""))
+		debrief_subtitle.text = "%s\nDESTINATION: %s | OUTCOME: %s\nFOLLOW-UP: %s" % [
+			str(text.get("subtitle", debrief_subtitle.text)),
+			evac_dest,
+			def_ev_str,
+			def_impact,
 		]
 
 
@@ -1665,6 +1684,22 @@ func _create_expedition_briefing_ui() -> void:
 	expedition_status_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
 	expedition_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vbox.add_child(expedition_status_label)
+
+	expedition_variant_row = HBoxContainer.new()
+	expedition_variant_row.name = "ExpeditionVariantRow"
+	expedition_variant_row.add_theme_constant_override("separation", 8)
+	expedition_variant_row.visible = false
+	var var_lbl := Label.new()
+	var_lbl.text = "WITHDRAWAL VARIANT:"
+	var_lbl.add_theme_font_size_override("font_size", 13)
+	var_lbl.add_theme_color_override("font_color", Color(0.65, 0.9, 1.0))
+	expedition_variant_row.add_child(var_lbl)
+	expedition_variant_select = OptionButton.new()
+	expedition_variant_select.name = "ExpeditionVariantSelect"
+	expedition_variant_select.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	expedition_variant_select.item_selected.connect(_on_expedition_variant_selected)
+	expedition_variant_row.add_child(expedition_variant_select)
+	vbox.add_child(expedition_variant_row)
 
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(760.0, 340.0)
@@ -1765,7 +1800,21 @@ func _create_brief_recap_ui() -> void:
 func open_expedition_briefing(sess: Node, terminal: Node = null, player: PlayerController3D = null) -> void:
 	if expedition_panel == null:
 		_create_expedition_briefing_ui()
+	_defense_brief_world = null
 	_expedition_session = sess
+	_expedition_terminal = terminal
+	_expedition_player = player if is_instance_valid(player) else local_player
+	refresh_expedition_ui()
+	if expedition_panel != null:
+		expedition_panel.visible = true
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func open_defense_emergency_briefing(world: Node, terminal: Node = null, player: PlayerController3D = null) -> void:
+	if expedition_panel == null:
+		_create_expedition_briefing_ui()
+	_expedition_session = null
+	_defense_brief_world = world
 	_expedition_terminal = terminal
 	_expedition_player = player if is_instance_valid(player) else local_player
 	refresh_expedition_ui()
@@ -1786,11 +1835,24 @@ func close_expedition_briefing() -> void:
 func toggle_brief_recap(force_state: int = -1) -> void:
 	if brief_recap_panel == null:
 		_create_brief_recap_ui()
-	if _expedition_session == null:
-		var world: Node = get_parent()
-		if world != null and world.get(&"session") != null:
-			_expedition_session = world.get(&"session") as Node
-	if _expedition_session == null or not _expedition_session.has_method(&"is_sgc_expedition_enabled") or not bool(_expedition_session.call(&"is_sgc_expedition_enabled")):
+	var world: Node = get_parent()
+	if _expedition_session == null and world != null and world.get(&"session") != null:
+		_expedition_session = world.get(&"session") as Node
+	var has_exp: bool = (
+		_expedition_session != null
+		and (
+			(_expedition_session.has_method(&"is_sgc_expedition_enabled") and bool(_expedition_session.call(&"is_sgc_expedition_enabled")))
+			or (_expedition_session.has_method(&"is_campaign_expedition") and bool(_expedition_session.call(&"is_campaign_expedition")))
+		)
+	)
+	var has_def: bool = (
+		world != null
+		and str(world.get(&"mission_id")) == SGCNetworkManager.MISSION_SGC_DEFENSE
+		and world.has_method(&"get_defense_emergency_brief")
+	)
+	if has_def:
+		_defense_brief_world = world
+	if not has_exp and not has_def:
 		return
 	var next_vis: bool = (not brief_recap_panel.visible) if force_state < 0 else (force_state > 0)
 	brief_recap_panel.visible = next_vis
@@ -1799,18 +1861,50 @@ func toggle_brief_recap(force_state: int = -1) -> void:
 
 
 func refresh_expedition_ui() -> void:
-	var sess: Node = _expedition_session
-	if sess == null or not is_instance_valid(sess):
+	if _expedition_session == null or not is_instance_valid(_expedition_session):
 		var world: Node = get_parent()
 		if world != null and world.get(&"session") != null:
-			sess = world.get(&"session") as Node
-			_expedition_session = sess
+			_expedition_session = world.get(&"session") as Node
+		elif world != null and str(world.get(&"mission_id")) == SGCNetworkManager.MISSION_SGC_DEFENSE and world.has_method(&"get_defense_emergency_brief"):
+			_defense_brief_world = world
+	if _expedition_session == null and is_instance_valid(_defense_brief_world) and _defense_brief_world.has_method(&"get_defense_emergency_brief"):
+		var eb: Dictionary = _defense_brief_world.call(&"get_defense_emergency_brief") as Dictionary
+		if brief_recap_label != null:
+			brief_recap_label.text = "EMERGENCY RECAP [TAB] — %s\nROUTE: %s\nOBJECTIVES: %s\nEVACUATION: %s" % [
+				str(eb.get("target_code", "P4X-650 (ALPHA SITE)")),
+				str(eb.get("route_cue", "")),
+				str(eb.get("must_bring_back", "")),
+				str(eb.get("how_to_return", "")),
+			]
+		if expedition_title_label == null:
+			return
+		if expedition_variant_row != null:
+			expedition_variant_row.visible = false
+		expedition_title_label.text = str(eb.get("title", "SGC EMERGENCY DIRECTIVE"))
+		expedition_status_label.text = "EMERGENCY ACTIVE | EVAC DESTINATION: %s | %s" % [
+			str(eb.get("target_code", "P4X-650 (ALPHA SITE)")),
+			str(eb.get("route_cue", "")),
+		]
+		expedition_body_label.text = "1. SITUATION\n%s\n\n2. DEFENSE & EVACUATION ORDERS\n%s\n\n3. UNKNOWNS & ESCALATION\n%s\n\n4. ARMOURY & BASE DEFENSES\n%s\n\n5. AUTHORIZED EVACUATION DESTINATION\n%s" % [
+			str(eb.get("what_happened", "")),
+			str(eb.get("must_bring_back", "")),
+			str(eb.get("unknowns", "")),
+			str(eb.get("precautions", "")),
+			str(eb.get("how_to_return", "")),
+		]
+		expedition_primary_btn.visible = false
+		expedition_secondary_btn.visible = false
+		expedition_retry_btn.visible = false
+		expedition_lobby_btn.visible = false
+		return
+	var sess: Node = _expedition_session
 	if sess == null or not sess.has_method(&"get_expedition_brief"):
 		return
 	var brief: Dictionary = sess.call(&"get_expedition_brief") as Dictionary
 	var phase: int = int(brief.get("phase", 0))
 	var auth: bool = bool(brief.get("orders_authorized", false))
 	var rev: int = int(brief.get("orders_revision", 0))
+	var is_camp: bool = bool(brief.get("is_campaign", false))
 	var viewer_id: int = _expedition_player.peer_id if is_instance_valid(_expedition_player) else (local_player.peer_id if is_instance_valid(local_player) else 1)
 	var is_commander: bool = bool(sess.call(&"can_authorize_orders", viewer_id))
 	var arm: Dictionary = brief.get("armoury_readiness", {}) as Dictionary
@@ -1838,11 +1932,28 @@ func refresh_expedition_ui() -> void:
 
 	if expedition_title_label == null:
 		return
+	var show_var: bool = bool(brief.get("supports_withdrawal_variants", false)) and phase < 3
+	if expedition_variant_row != null:
+		expedition_variant_row.visible = show_var
+	if show_var and expedition_variant_select != null:
+		var variants: Array = brief.get("withdrawal_variants", []) as Array
+		var cur_var: String = str(brief.get("withdrawal_variant", "standard"))
+		expedition_variant_select.clear()
+		var sel_idx: int = 0
+		for i_v: int in range(variants.size()):
+			var v_dict: Dictionary = variants[i_v] as Dictionary
+			var v_id: String = str(v_dict.get("id", ""))
+			expedition_variant_select.add_item(str(v_dict.get("label", v_id)), i_v)
+			expedition_variant_select.set_item_metadata(i_v, v_id)
+			if v_id == cur_var:
+				sel_idx = i_v
+		expedition_variant_select.select(sel_idx)
+		expedition_variant_select.disabled = (not is_commander) or (phase >= 2)
 	var is_draft: bool = bool(brief.get("draft_only", false))
 	var raw_title: String = str(brief.get("title", "EXPEDITION BRIEFING"))
 	var modal_title: String = ("[DRAFT] " + raw_title) if is_draft else raw_title
 	var debrief: Dictionary = brief.get("debrief", {}) as Dictionary
-	if phase >= 3 and not debrief.is_empty():
+	if phase >= 3 and not debrief.is_empty() and not is_camp:
 		expedition_title_label.text = "%s — SGC DEBRIEF" % modal_title
 		expedition_status_label.text = str(debrief.get("status", "DEBRIEF READY"))
 		var ret_list: Array = debrief.get("returned_operatives", []) as Array
@@ -1890,7 +2001,10 @@ func refresh_expedition_ui() -> void:
 	]
 	expedition_retry_btn.visible = false
 	expedition_lobby_btn.visible = false
-	if phase == 0:
+	if is_camp:
+		expedition_primary_btn.visible = false
+		expedition_secondary_btn.visible = false
+	elif phase == 0:
 		expedition_primary_btn.visible = true
 		expedition_primary_btn.text = "AUTHORIZE ORDERS" if is_commander else "AWAITING HOST AUTHORIZATION"
 		expedition_primary_btn.disabled = not is_commander
@@ -1903,6 +2017,17 @@ func refresh_expedition_ui() -> void:
 	else:
 		expedition_primary_btn.visible = false
 		expedition_secondary_btn.visible = false
+
+
+func _on_expedition_variant_selected(idx: int) -> void:
+	if expedition_variant_select == null or _expedition_session == null or not is_instance_valid(_expedition_session):
+		return
+	var var_id: String = str(expedition_variant_select.get_item_metadata(idx))
+	if var_id.is_empty() or not _expedition_session.has_method(&"request_set_withdrawal_variant"):
+		return
+	var actor_id: int = _expedition_player.peer_id if is_instance_valid(_expedition_player) else (local_player.peer_id if is_instance_valid(local_player) else 1)
+	_expedition_session.call(&"request_set_withdrawal_variant", var_id, actor_id)
+	refresh_expedition_ui()
 
 
 func _on_expedition_primary_pressed() -> void:

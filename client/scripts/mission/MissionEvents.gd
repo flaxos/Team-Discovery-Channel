@@ -54,10 +54,30 @@ func setup(mission: MissionDefinition, level: LevelAssembly, progress: MissionOb
 			var door := child as ModularDoor
 			if door != null and door.is_security and door.security_id == trigger.security_id:
 				_doors[trigger.id] = door
-	objectives.objective_changed.connect(_on_objective_changed)
-	alert.level_changed.connect(_on_alert_changed)
+	if not objectives.objective_changed.is_connected(_on_objective_changed):
+		objectives.objective_changed.connect(_on_objective_changed)
+	if not alert.level_changed.is_connected(_on_alert_changed):
+		alert.level_changed.connect(_on_alert_changed)
 	if not definition.triggers.is_empty() and multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
 		request_snapshot.rpc_id(1)
+
+
+func reset_for_orders(mission: MissionDefinition) -> void:
+	stop()
+	_started = false
+	fired.clear()
+	_pending_locks.clear()
+	for door: ModularDoor in _doors.values():
+		if is_instance_valid(door) and door.locked:
+			door.set_locked(false)
+	timer_state = TimerState.IDLE
+	timer_id = &""
+	_deadline_msec = 0
+	_stopped_remaining = 0.0
+	_timer_revision += 1
+	_last_timer_revision = -1
+	setup(mission, _level, objectives, alert)
+	_show_timer()
 
 
 ## Lock after navigation validation, before patrol startup: these are temporary mission
