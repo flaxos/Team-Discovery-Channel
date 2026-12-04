@@ -205,11 +205,11 @@ func _verify_public_lobby_excludes_drafts() -> void:
 	await _frames(3)
 	var lobby := main.current_lobby as LobbyUI
 	check(lobby != null, "Lobby loaded cleanly")
-	check(lobby.mission_option_button.item_count == 5, "Public Lobby default count stays 5 (drafts & UAT hidden, got %d)" % lobby.mission_option_button.item_count)
+	check(lobby.mission_option_button.item_count == 6, "Public Lobby default count stays 6 (drafts & UAT hidden, got %d)" % lobby.mission_option_button.item_count)
 	if lobby.show_dev_missions_check != null:
 		lobby.show_dev_missions_check.button_pressed = true
 		await _frames(1)
-		check(lobby.mission_option_button.item_count == 7, "Public Lobby with UAT toggle stays 7 (drafts hidden, got %d)" % lobby.mission_option_button.item_count)
+		check(lobby.mission_option_button.item_count == 8, "Public Lobby with UAT toggle stays 8 (drafts hidden, got %d)" % lobby.mission_option_button.item_count)
 	for idx: int in range(lobby.mission_option_button.item_count):
 		var mid: String = str(lobby.mission_option_button.get_item_metadata(idx))
 		check(mid != SGCNetworkManager.MISSION_DRAFT_OPERATION, "Public Lobby must never list mission_draft")

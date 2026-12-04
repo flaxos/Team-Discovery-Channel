@@ -18,6 +18,7 @@ var title_edit: LineEdit
 var operation_id_edit: LineEdit
 var target_code_edit: LineEdit
 var draft_only_check: CheckBox
+var practice_only_check: CheckBox
 var short_brief_edit: LineEdit
 var what_happened_edit: TextEdit
 var must_bring_back_edit: TextEdit
@@ -37,6 +38,7 @@ var debrief_evidence_edit: TextEdit
 var next_victory_edit: LineEdit
 var next_alerted_edit: LineEdit
 var next_failure_edit: LineEdit
+var recommended_next_edit: LineEdit
 
 # Objective fields
 var objective_picker: OptionButton
@@ -155,6 +157,9 @@ func _build_ui() -> void:
 	draft_only_check = CheckBox.new()
 	draft_only_check.text = "Draft Only (hidden from Lobby; [DRAFT] tag)"
 	col_brief.add_child(draft_only_check)
+	practice_only_check = CheckBox.new()
+	practice_only_check.text = "Practice / Qualification Only (excluded from career records)"
+	col_brief.add_child(practice_only_check)
 	short_brief_edit = _labeled_line(col_brief, "Short Brief")
 	what_happened_edit = _labeled_text(col_brief, "1. What Happened", 48.0)
 	must_bring_back_edit = _labeled_text(col_brief, "2. Must Bring Back", 48.0)
@@ -197,6 +202,7 @@ func _build_ui() -> void:
 	next_victory_edit = _labeled_line(col_rules, "Impact (Quiet Win)")
 	next_alerted_edit = _labeled_line(col_rules, "Impact (Alerted Win)")
 	next_failure_edit = _labeled_line(col_rules, "Impact (Failure)")
+	recommended_next_edit = _labeled_line(col_rules, "Recommended Next ID")
 	_btn(col_rules, "Apply Return Rule", apply_return_rule_edits)
 
 	var h_obj := Label.new()
@@ -290,6 +296,7 @@ func apply_brief_edits() -> void:
 		"operation_id": operation_id_edit.text,
 		"target_code": target_code_edit.text,
 		"draft_only": draft_only_check.button_pressed,
+		"practice_only": practice_only_check.button_pressed,
 		"short_brief": short_brief_edit.text,
 		"brief_what_happened": what_happened_edit.text,
 		"brief_must_bring_back": must_bring_back_edit.text,
@@ -315,7 +322,8 @@ func apply_return_rule_edits() -> void:
 		"debrief_evidence": debrief_evidence_edit.text,
 		"next_assignment_victory": next_victory_edit.text,
 		"next_assignment_alerted": next_alerted_edit.text,
-		"next_assignment_failure": next_failure_edit.text
+		"next_assignment_failure": next_failure_edit.text,
+		"recommended_next_mission_id": recommended_next_edit.text
 	})
 	_commit_candidate(candidate, "Edit Return & Debrief Rule")
 
@@ -417,6 +425,7 @@ func refresh() -> void:
 	operation_id_edit.text = str(m.operation_id)
 	target_code_edit.text = m.target_code
 	draft_only_check.button_pressed = m.draft_only
+	practice_only_check.button_pressed = m.practice_only
 	short_brief_edit.text = m.short_brief
 	what_happened_edit.text = m.brief_what_happened
 	must_bring_back_edit.text = m.brief_must_bring_back
@@ -438,6 +447,7 @@ func refresh() -> void:
 	next_victory_edit.text = m.next_assignment_victory
 	next_alerted_edit.text = m.next_assignment_alerted
 	next_failure_edit.text = m.next_assignment_failure
+	recommended_next_edit.text = m.recommended_next_mission_id
 
 	var prev_sel: int = maxi(0, objective_picker.selected)
 	objective_picker.clear()

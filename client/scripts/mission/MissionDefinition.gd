@@ -26,6 +26,7 @@ extends Resource
 @export_group("SGC Operation")
 @export var operation_id: StringName = &""
 @export var draft_only: bool = false
+@export var practice_only: bool = false
 @export var target_code: String = ""
 @export var short_brief: String = ""
 @export_multiline var brief_what_happened: String = ""
@@ -47,6 +48,7 @@ extends Resource
 @export_multiline var next_assignment_alerted: String = ""
 @export_multiline var next_assignment_failure: String = ""
 @export var campaign_next_stage_id: StringName = &""
+@export var recommended_next_mission_id: String = ""
 
 
 static func parse_patrol_room(entry: String) -> Dictionary:
@@ -149,6 +151,7 @@ func build_orders_preview() -> Dictionary:
 	return {
 		"operation_id": str(operation_id),
 		"draft_only": draft_only,
+		"practice_only": practice_only,
 		"title": title,
 		"target_code": target_code,
 		"short_brief": short_brief,
@@ -165,6 +168,7 @@ func build_orders_preview() -> Dictionary:
 		"return_dhd_attachment": str(return_dhd_attachment),
 		"require_survivor_home": require_survivor_home,
 		"debrief_evidence": Array(debrief_evidence),
+		"recommended_next_mission_id": recommended_next_mission_id,
 		"objectives": obj_summaries
 	}
 

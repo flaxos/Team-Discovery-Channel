@@ -122,12 +122,28 @@ var expedition_secondary_btn: Button = null
 var expedition_retry_btn: Button = null
 var expedition_lobby_btn: Button = null
 var expedition_close_btn: Button = null
+var expedition_skip_btn: Button = null
 var _expedition_session: Node = null
 var _expedition_terminal: Node = null
 var _expedition_player: PlayerController3D = null
 var _defense_brief_world: Node = null
 var brief_recap_panel: PanelContainer = null
 var brief_recap_label: Label = null
+var qualification_panel: PanelContainer = null
+var qualification_label: Label = null
+var _qual_poll_timer: float = 0.0
+var _qual_state: Dictionary = {
+	"drill_crouch": false,
+	"drill_ads": false,
+	"drill_armoury": false,
+	"drill_orders_read": false,
+	"drill_deployed": false,
+	"drill_relay_recovered": false,
+	"drill_idc_error_seen": false,
+	"drill_idc_recovered": false,
+	"drill_returned": false,
+	"drill_faded": false,
+}
 
 
 func _ready() -> void:
@@ -178,6 +194,10 @@ func _ready() -> void:
 	_create_wormhole_transit_ui()
 	_create_expedition_briefing_ui()
 	_create_brief_recap_ui()
+	_create_qualification_coach_ui()
+	var km: Node = get_node_or_null("/root/KeybindingManager")
+	if km != null and km.has_signal(&"bindings_changed") and not km.is_connected(&"bindings_changed", _on_keybindings_changed):
+		km.connect(&"bindings_changed", _on_keybindings_changed)
 
 	if wave_label != null:
 		wave_label.text = "CHEYENNE MOUNTAIN — SGC"
@@ -807,6 +827,10 @@ func _process(delta: float) -> void:
 	_update_shock_flash(delta)
 	_update_wormhole_transit(delta)
 	_update_boss_bar()
+	_qual_poll_timer -= delta
+	if _qual_poll_timer <= 0.0 or delta <= 0.0:
+		_qual_poll_timer = 0.12
+		_update_qualification_coach()
 	if crosshair_overlay != null:
 		crosshair_overlay.queue_redraw()
 
@@ -1336,14 +1360,22 @@ func _on_buffer_restored() -> void:
 
 
 func _on_glyph_error() -> void:
-	dhd_title.text = "⚠️ CODE MISMATCH: SEQUENCE RESET! ⚠️"
-	dhd_title.add_theme_color_override("font_color", Color(1.0, 0.2, 0.2))
-	var tween := dhd_title.create_tween()
-	tween.tween_interval(0.6)
-	tween.tween_callback(func() -> void:
-		dhd_title.add_theme_color_override("font_color", Color(1.0, 0.8, 0.2))
-	)
+	var err_msg: String = "⚠️ CODE MISMATCH: SEQUENCE RESET! ⚠️"
+	if current_dhd != null and not current_dhd.last_error_message.is_empty():
+		err_msg = current_dhd.last_error_message
+	if current_dhd != null and current_dhd.current_phase == DHDDialer.DialPhase.GDO_AUTH:
+		_qual_state["drill_idc_error_seen"] = true
+	if dhd_title != null:
+		dhd_title.text = err_msg
+		dhd_title.add_theme_color_override("font_color", Color(1.0, 0.25, 0.2))
+		var tween := dhd_title.create_tween()
+		tween.tween_interval(0.6)
+		tween.tween_callback(func() -> void:
+			if is_instance_valid(dhd_title):
+				dhd_title.add_theme_color_override("font_color", Color(1.0, 0.65, 0.25))
+		)
 	_render_glyphs()
+	_update_qualification_coach()
 
 
 func _on_dhd_engaged(_player: Node) -> void:
@@ -1379,7 +1411,10 @@ func _on_gdo_beat_advanced(_cur_beat: int, _total_beats: int) -> void:
 
 
 func _on_gdo_verified() -> void:
+	if bool(_qual_state.get("drill_idc_error_seen", false)):
+		_qual_state["drill_idc_recovered"] = true
 	_render_glyphs()
+	_update_qualification_coach()
 
 
 func _on_dhd_completed() -> void:
@@ -1428,12 +1463,16 @@ func _render_glyphs() -> void:
 
 	var is_offworld: bool = not (current_dhd is SGCDialingConsoleScript)
 	if current_dhd.current_phase == DHDDialer.DialPhase.CHEVRONS:
-		dhd_title.text = (
-			"OFFWORLD DHD: DIAL EARTH (7 CHEVRONS)"
-			if is_offworld
-			else "SGC DIALING COMPUTER: 7-CHEVRON OUTBOUND ADDRESS"
-		)
-		dhd_title.add_theme_color_override("font_color", Color(1.0, 0.8, 0.2))
+		if not current_dhd.last_error_message.is_empty():
+			dhd_title.text = current_dhd.last_error_message
+			dhd_title.add_theme_color_override("font_color", Color(1.0, 0.42, 0.25))
+		else:
+			dhd_title.text = (
+				"OFFWORLD DHD: DIAL EARTH (7 CHEVRONS)"
+				if is_offworld
+				else "SGC DIALING COMPUTER: 7-CHEVRON OUTBOUND ADDRESS"
+			)
+			dhd_title.add_theme_color_override("font_color", Color(1.0, 0.8, 0.2))
 		for i in range(current_dhd.chevron_sequence.size()):
 			var glyph_key: String = current_dhd.chevron_sequence[i]
 			var symbol: String = arrow_symbols.get(glyph_key, "?")
@@ -1454,12 +1493,16 @@ func _render_glyphs() -> void:
 			glyph_container.add_child(btn)
 
 	elif current_dhd.current_phase == DHDDialer.DialPhase.GDO_AUTH:
-		dhd_title.text = (
-			"OFFWORLD GDO: TRANSMIT IDC TO SGC IRIS (4 BEATS)"
-			if is_offworld
-			else "GDO IRIS AUTHORIZATION CODE (4 BEATS)"
-		)
-		dhd_title.add_theme_color_override("font_color", Color(0.2, 0.9, 1.0))
+		if not current_dhd.last_error_message.is_empty():
+			dhd_title.text = current_dhd.last_error_message
+			dhd_title.add_theme_color_override("font_color", Color(1.0, 0.42, 0.25))
+		else:
+			dhd_title.text = (
+				"OFFWORLD GDO: TRANSMIT IDC TO SGC IRIS (4 BEATS)"
+				if is_offworld
+				else "GDO IRIS AUTHORIZATION CODE (4 BEATS)"
+			)
+			dhd_title.add_theme_color_override("font_color", Color(0.2, 0.9, 1.0))
 		for i in range(current_dhd.gdo_sequence.size()):
 			var glyph_key: String = current_dhd.gdo_sequence[i]
 			var symbol: String = arrow_symbols.get(glyph_key, "?")
@@ -1743,6 +1786,12 @@ func _create_expedition_briefing_ui() -> void:
 	expedition_lobby_btn.pressed.connect(_on_return_pressed)
 	btn_row.add_child(expedition_lobby_btn)
 
+	expedition_skip_btn = Button.new()
+	expedition_skip_btn.name = "ExpeditionSkipToRegularBtn"
+	expedition_skip_btn.text = "SKIP TO OUTPOST RECON (P3X-421)"
+	expedition_skip_btn.pressed.connect(_on_expedition_skip_to_regular_pressed)
+	btn_row.add_child(expedition_skip_btn)
+
 	expedition_close_btn = Button.new()
 	expedition_close_btn.name = "ExpeditionCloseBtn"
 	expedition_close_btn.text = "CLOSE [ESC]"
@@ -1804,7 +1853,9 @@ func open_expedition_briefing(sess: Node, terminal: Node = null, player: PlayerC
 	_expedition_session = sess
 	_expedition_terminal = terminal
 	_expedition_player = player if is_instance_valid(player) else local_player
+	_qual_state["drill_orders_read"] = true
 	refresh_expedition_ui()
+	_update_qualification_coach()
 	if expedition_panel != null:
 		expedition_panel.visible = true
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -1826,6 +1877,7 @@ func open_defense_emergency_briefing(world: Node, terminal: Node = null, player:
 func close_expedition_briefing() -> void:
 	if expedition_panel != null:
 		expedition_panel.visible = false
+	_update_qualification_coach()
 	if local_player != null and local_player.has_method("_update_mouse_mode"):
 		local_player._update_mouse_mode()
 	elif not is_mission_ended:
@@ -1896,6 +1948,8 @@ func refresh_expedition_ui() -> void:
 		expedition_secondary_btn.visible = false
 		expedition_retry_btn.visible = false
 		expedition_lobby_btn.visible = false
+		if expedition_skip_btn != null:
+			expedition_skip_btn.visible = false
 		return
 	var sess: Node = _expedition_session
 	if sess == null or not sess.has_method(&"get_expedition_brief"):
@@ -1905,6 +1959,7 @@ func refresh_expedition_ui() -> void:
 	var auth: bool = bool(brief.get("orders_authorized", false))
 	var rev: int = int(brief.get("orders_revision", 0))
 	var is_camp: bool = bool(brief.get("is_campaign", false))
+	var is_practice: bool = bool(brief.get("practice_only", false))
 	var viewer_id: int = _expedition_player.peer_id if is_instance_valid(_expedition_player) else (local_player.peer_id if is_instance_valid(local_player) else 1)
 	var is_commander: bool = bool(sess.call(&"can_authorize_orders", viewer_id))
 	var arm: Dictionary = brief.get("armoury_readiness", {}) as Dictionary
@@ -1921,13 +1976,23 @@ func refresh_expedition_ui() -> void:
 	var arm_summary: String = "No custom armoury checks logged yet (standard issued loadout viable)." if arm_lines.is_empty() else "\n".join(arm_lines)
 
 	if brief_recap_label != null:
-		brief_recap_label.text = "ORDERS RECAP [TAB] — %s\nSTATUS: %s (REV %d)\nROUTE: %s\nBRING BACK: %s\nRETURN: %s" % [
+		var km_node: Node = get_node_or_null("/root/KeybindingManager")
+		var controls_hint: String = "[C] CROUCH | [RMB] ADS | [E] INTERACT | [R] RELOAD"
+		if km_node != null and km_node.has_method(&"format_prompt"):
+			controls_hint = str(km_node.call(&"format_prompt", controls_hint))
+		var practice_suffix: String = (
+			"\nCONTROLS: %s\nPRACTICE MODE: Career Stats Excluded · Next: Operation Outpost Recon (P3X-421)" % controls_hint
+			if is_practice
+			else ""
+		)
+		brief_recap_label.text = "ORDERS RECAP [TAB] — %s\nSTATUS: %s (REV %d)\nROUTE: %s\nBRING BACK: %s\nRETURN: %s%s" % [
 			str(brief.get("target_code", "P3X-421")),
 			"AUTHORIZED" if auth else ("DEBRIEF READY" if phase >= 3 else "AWAITING ORDERS"),
 			rev,
 			str(brief.get("route_cue", "")),
 			str(brief.get("must_bring_back", "")),
 			str(brief.get("how_to_return", "")),
+			practice_suffix,
 		]
 
 	if expedition_title_label == null:
@@ -1962,11 +2027,13 @@ func refresh_expedition_ui() -> void:
 		var ev_list: Array = debrief.get("evidence_recovered", []) as Array
 		var surv_status: String = str(debrief.get("survivor_status", ""))
 		var surv_line: String = ("\n- Survivor Disposition: %s" % surv_status) if not surv_status.is_empty() else ""
-		expedition_body_label.text = "OPERATIVE DISPOSITION\n- Returned to SGC: %s\n- Stayed Home-Only (SGC): %s\n- Lost / Compromised: %s%s\n\nEVIDENCE THAT REACHED EARTH\n- %s\n\nCOMBAT & OBJECTIVES\n- %s\n- %s | %s\n\nHOW NEXT ASSIGNMENT CHANGES\n%s" % [
+		var practice_debrief_line: String = "\n- Practice Record: EXCLUDED FROM CAREER STATS (Replayable from SGC)" if is_practice else ""
+		expedition_body_label.text = "OPERATIVE DISPOSITION\n- Returned to SGC: %s\n- Stayed Home-Only (SGC): %s\n- Lost / Compromised: %s%s%s\n\nEVIDENCE THAT REACHED EARTH\n- %s\n\nCOMBAT & OBJECTIVES\n- %s\n- %s | %s\n\nHOW NEXT ASSIGNMENT CHANGES\n%s" % [
 			"NONE" if ret_list.is_empty() else ", ".join(ret_list),
 			"NONE" if home_only.is_empty() else ", ".join(home_only),
 			"NONE" if lost_list.is_empty() else ", ".join(lost_list),
 			surv_line,
+			practice_debrief_line,
 			"NONE" if ev_list.is_empty() else "\n- ".join(ev_list),
 			str(debrief.get("objectives", "")),
 			str(debrief.get("kills", "")),
@@ -1980,6 +2047,11 @@ func refresh_expedition_ui() -> void:
 		var net_inst: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
 		expedition_retry_btn.visible = (net_inst == null or net_inst.is_server)
 		expedition_lobby_btn.visible = true
+		if expedition_skip_btn != null:
+			expedition_skip_btn.visible = is_practice and is_commander
+			expedition_skip_btn.text = "PROCEED TO OUTPOST RECON (P3X-421)"
+			expedition_skip_btn.disabled = not is_commander
+		_update_qualification_coach()
 		return
 
 	expedition_title_label.text = modal_title
@@ -2001,6 +2073,10 @@ func refresh_expedition_ui() -> void:
 	]
 	expedition_retry_btn.visible = false
 	expedition_lobby_btn.visible = false
+	if expedition_skip_btn != null:
+		expedition_skip_btn.visible = is_practice and is_commander and phase < 2
+		expedition_skip_btn.text = "SKIP TO OUTPOST RECON (P3X-421)"
+		expedition_skip_btn.disabled = not is_commander
 	if is_camp:
 		expedition_primary_btn.visible = false
 		expedition_secondary_btn.visible = false
@@ -2017,6 +2093,7 @@ func refresh_expedition_ui() -> void:
 	else:
 		expedition_primary_btn.visible = false
 		expedition_secondary_btn.visible = false
+	_update_qualification_coach()
 
 
 func _on_expedition_variant_selected(idx: int) -> void:
@@ -2160,3 +2237,180 @@ func _populate_debrief_stats(is_victory: bool) -> void:
 
 func _bindings() -> Node:
 	return get_node("/root/KeybindingManager")
+
+
+func _exit_tree() -> void:
+	var km: Node = get_node_or_null("/root/KeybindingManager")
+	if km != null and km.has_signal(&"bindings_changed") and km.is_connected(&"bindings_changed", _on_keybindings_changed):
+		km.disconnect(&"bindings_changed", _on_keybindings_changed)
+
+
+func _on_keybindings_changed() -> void:
+	refresh_expedition_ui()
+	_update_qualification_coach()
+
+
+func _on_expedition_skip_to_regular_pressed() -> void:
+	if _expedition_session == null or not is_instance_valid(_expedition_session):
+		return
+	var actor_id: int = _expedition_player.peer_id if is_instance_valid(_expedition_player) else (local_player.peer_id if is_instance_valid(local_player) else 1)
+	if expedition_panel != null:
+		expedition_panel.visible = false
+	if _expedition_session.has_method(&"request_switch_to_regular_orders"):
+		_expedition_session.call(&"request_switch_to_regular_orders", actor_id)
+
+
+func mark_qualification_armoury_checked() -> void:
+	_qual_state["drill_armoury"] = true
+	_update_qualification_coach()
+
+
+func reset_qualification_drill() -> void:
+	for key: Variant in _qual_state.keys():
+		_qual_state[key] = false
+	_update_qualification_coach()
+
+
+func get_qualification_state() -> Dictionary:
+	_update_qualification_coach()
+	return _qual_state.duplicate(true)
+
+
+func _create_qualification_coach_ui() -> void:
+	if qualification_panel != null:
+		return
+	var panel := PanelContainer.new()
+	panel.name = "QualificationCoachPanel"
+	panel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	panel.offset_left = 24.0
+	panel.offset_right = 360.0
+	panel.offset_top = -246.0
+	panel.offset_bottom = -152.0
+	panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.03, 0.07, 0.11, 0.88)
+	sb.border_width_left = 2
+	sb.border_width_top = 1
+	sb.border_width_right = 1
+	sb.border_width_bottom = 1
+	sb.border_color = Color(0.28, 0.82, 0.95, 0.78)
+	sb.content_margin_left = 10.0
+	sb.content_margin_right = 10.0
+	sb.content_margin_top = 8.0
+	sb.content_margin_bottom = 8.0
+	sb.corner_radius_top_left = 4
+	sb.corner_radius_top_right = 4
+	sb.corner_radius_bottom_left = 4
+	sb.corner_radius_bottom_right = 4
+	panel.add_theme_stylebox_override("panel", sb)
+
+	qualification_label = Label.new()
+	qualification_label.name = "QualificationCoachLabel"
+	qualification_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	qualification_label.custom_minimum_size = Vector2(332.0, 0.0)
+	qualification_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	qualification_label.add_theme_font_size_override("font_size", 12)
+	qualification_label.add_theme_color_override("font_color", Color(0.85, 0.96, 1.0))
+	panel.add_child(qualification_label)
+
+	add_child(panel)
+	qualification_panel = panel
+	qualification_panel.visible = false
+
+
+func _qual_prompt(text: String) -> String:
+	var km: Node = get_node_or_null("/root/KeybindingManager")
+	if km != null and km.has_method(&"format_prompt"):
+		return str(km.call(&"format_prompt", text))
+	return text
+
+
+func _update_qualification_coach() -> void:
+	if qualification_panel == null or qualification_label == null:
+		return
+	var world: Node = get_parent()
+	var sess: Node = world.get(&"session") as Node if world != null and world.get(&"session") != null else _expedition_session
+	var active: bool = (
+		sess != null
+		and sess.has_method(&"is_sgc_expedition_enabled")
+		and bool(sess.call(&"is_sgc_expedition_enabled"))
+		and sess.has_method(&"is_practice_qualification")
+		and bool(sess.call(&"is_practice_qualification"))
+	)
+	if not active or is_mission_ended or (expedition_panel != null and expedition_panel.visible):
+		qualification_panel.visible = false
+		return
+
+	if is_instance_valid(local_player):
+		if local_player.is_crouching:
+			_qual_state["drill_crouch"] = true
+		if local_player.is_aiming_down_sights:
+			_qual_state["drill_ads"] = true
+	var local_pid: int = local_player.peer_id if is_instance_valid(local_player) else (multiplayer.get_unique_id() if multiplayer.has_multiplayer_peer() else 1)
+	var brief: Dictionary = sess.call(&"get_expedition_brief") as Dictionary
+	var phase: int = int(brief.get("phase", 0))
+	var arm: Dictionary = brief.get("armoury_readiness", {}) as Dictionary
+	if arm.has(local_pid) or arm.has(str(local_pid)):
+		_qual_state["drill_armoury"] = true
+
+	var worlds_arr: Variant = sess.get(&"worlds")
+	var site_world: Node = worlds_arr[1] as Node if worlds_arr is Array and (worlds_arr as Array).size() >= 2 else null
+	var local_offworld: bool = (world != null and world == site_world)
+	if local_offworld or phase >= 2:
+		_qual_state["drill_deployed"] = true
+	if phase >= 3:
+		_qual_state["drill_returned"] = true
+
+	var site_obj: Variant = site_world.get(&"objectives") if is_instance_valid(site_world) else null
+	if site_obj != null and int(site_obj.get(&"index")) >= 1:
+		_qual_state["drill_relay_recovered"] = true
+
+	var drill_all_ok: bool = (
+		bool(_qual_state.get("drill_crouch", false))
+		and bool(_qual_state.get("drill_ads", false))
+		and bool(_qual_state.get("drill_armoury", false))
+	)
+	if drill_all_ok and phase < 2:
+		_qual_state["drill_faded"] = true
+
+	if phase >= 3:
+		qualification_label.text = _qual_prompt(
+			"QUALIFICATION COMPLETE AT SGC\n[E] BRIEFING TERMINAL TO FILE DEBRIEF OR PROCEED TO OUTPOST RECON (P3X-421)\n[TAB] RECAP · PRACTICE EXCLUDED FROM CAREER"
+		)
+		qualification_panel.visible = true
+		return
+
+	if not local_offworld and phase < 2:
+		if drill_all_ok and bool(brief.get("orders_authorized", false)):
+			qualification_panel.visible = false
+			return
+		var c_mark: String = "[OK]" if bool(_qual_state["drill_crouch"]) else "[ ]"
+		var a_mark: String = "[OK]" if bool(_qual_state["drill_ads"]) else "[ ]"
+		var r_mark: String = "[OK]" if bool(_qual_state["drill_armoury"]) else "[ ]"
+		var o_mark: String = "[OK]" if bool(brief.get("orders_authorized", false)) else "[ ]"
+		var drill_lines: String = "" if drill_all_ok else "\n%s [C] CROUCH/COVER · %s [RMB] AIM · %s [E] ARMOURY" % [c_mark, a_mark, r_mark]
+		var step_hint: String = (
+			"CONTROL ROOM: [E] DIAL P2X-119 STARGATE"
+			if bool(brief.get("orders_authorized", false))
+			else "%s LEVEL 27 TERMINAL [E]: READ BRIEF & AUTHORIZE (OR SKIP)" % o_mark
+		)
+		qualification_label.text = _qual_prompt(
+			"QUALIFICATION DRILL (P2X-119) · [TAB] RECAP\n%s%s" % [step_hint, drill_lines]
+		)
+		qualification_panel.visible = true
+		return
+
+	var cue: String = "INSPECT JUNCTION: STRAIGHT PATROL LANE OR QUIET CARGO FLANK"
+	if bool(_qual_state["drill_relay_recovered"]):
+		if current_dhd != null and current_dhd.current_phase == DHDDialer.DialPhase.GDO_AUTH:
+			cue = "GDO IDC ACTIVE: ENTER 4-BEAT CODE (MISTYPES RESET CODE ONLY)"
+		elif current_dhd != null and current_dhd.current_phase == DHDDialer.DialPhase.COMPLETE:
+			cue = "EARTH WORMHOLE & IRIS OPEN — STEP THROUGH TO SGC"
+		else:
+			cue = "SABOTAGE CONFIRMED — [E] MARKED DHD TO DIAL EARTH & SEND GDO IDC"
+	qualification_label.text = _qual_prompt(
+		"P2X-119 QUALIFICATION · [TAB] RECAP\n%s" % cue
+	)
+	qualification_panel.visible = true

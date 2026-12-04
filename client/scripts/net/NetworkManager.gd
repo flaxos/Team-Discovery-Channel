@@ -60,6 +60,7 @@ const MISSION_OFFWORLD_VILLAGE: String = "offworld_village"
 const MISSION_TRAVEL_OFFWORLD_VILLAGE: String = "travel_offworld_village"
 const MISSION_ALPHA_SITE_RESCUE: String = "alpha_site_rescue"
 const MISSION_TRAVEL_ALPHA_SITE_RESCUE: String = "travel_alpha_site_rescue"
+const MISSION_QUALIFICATION_SURVEY: String = "travel_survey_qualification"
 const MISSION_DRAFT_OPERATION: String = "mission_draft"
 ## "scene" is the mission's world. "site" adds a second world beside it (see
 ## MainGameCoordinator). "hidden" keeps an entry out of the lobby.
@@ -82,6 +83,7 @@ const MISSIONS: Dictionary = {
 	MISSION_TRAVEL_OFFWORLD_VILLAGE: {"name": "Operation Village Recon — P6G-312", "description": "Authorize orders at Level 27, prepare at Level 28 Armoury, and dial P6G-312's forest village outpost. Disable the Goa'uld relay, recover garrison dispatches, and return through the exterior DHD + GDO IDC.", "scene": "res://scenes/main/SGCUATBase.tscn", "site": "res://scenes/mission/OffworldVillageMission.tscn"},
 	MISSION_ALPHA_SITE_RESCUE: {"name": "Alpha Site — Operative Rescue", "description": "Direct CSAR rescue launch (P4X-650): locate stranded Lt. Vance, escort him back to extraction, and extract together alive.", "scene": "res://scenes/mission/AlphaSiteRescueMission.tscn", "hidden": true},
 	MISSION_TRAVEL_ALPHA_SITE_RESCUE: {"name": "Operation Alpha Site Rescue — P4X-650", "description": "Combat search-and-rescue from SGC Level 27: prepare kit at Armoury, deploy to overrun Alpha Site outpost P4X-650, locate and escort Lt. Vance alive back to extraction, and bring both operatives and survivor home to debrief.", "scene": "res://scenes/main/SGCUATBase.tscn", "site": "res://scenes/mission/AlphaSiteRescueMission.tscn"},
+	MISSION_QUALIFICATION_SURVEY: {"name": "Qualification: The Missing Survey Ping — P2X-119", "description": "Optional supervised SGC exercise and offworld qualification on P2X-119. Practice base preparation, dialing, stealth route choice, telemetry recovery, and Earth DHD + GDO IDC return. Replayable anytime; practice supplies do not affect campaign records.", "scene": "res://scenes/main/SGCUATBase.tscn", "site": "res://scenes/mission/SurveyPingQualificationMission.tscn"},
 	MISSION_DRAFT_OPERATION: {"name": "Draft Operation — SGC Authoring Preview", "description": "Authoring draft mission launched deterministically from the SGC hub.", "scene": "res://scenes/main/SGCUATBase.tscn", "site": "res://scenes/mission/DraftModularMission.tscn", "hidden": true}
 }
 
@@ -1048,6 +1050,19 @@ func set_mission(mission_id: String) -> bool:
 	mission_selection_changed.emit(mission_id)
 	if is_in_active_session() and is_server: sync_mission_selection.rpc(mission_id)
 	return true
+
+
+func switch_mission_in_session(next_mission_id: String) -> bool:
+	if not MISSIONS.has(next_mission_id) or not mission_started or restart_pending:
+		return false
+	if is_in_active_session() and not is_server:
+		return false
+	if next_mission_id != MISSION_DRAFT_OPERATION and not draft_mission_path.is_empty():
+		draft_mission_path = ""
+		draft_mission_changed.emit(draft_mission_path)
+	selected_mission_id = next_mission_id
+	mission_selection_changed.emit(next_mission_id)
+	return request_restart_game()
 
 
 func set_draft_mission(path: String) -> bool:

@@ -122,13 +122,14 @@ func _verify_resources_and_lobby() -> void:
 	await _frames(3)
 	var lobby := main.current_lobby as LobbyUI
 	check(lobby != null, "Fresh Lobby loaded")
-	check(lobby.mission_option_button.item_count == 5, "Curated Lobby has exactly 5 public SGC entries (got %d)" % lobby.mission_option_button.item_count)
+	check(lobby.mission_option_button.item_count == 6, "Curated Lobby has exactly 6 public SGC entries (got %d)" % lobby.mission_option_button.item_count)
 	var expected_public: Array[String] = [
 		SGCNetworkManager.MISSION_SGC_DEFENSE,
 		SGCNetworkManager.MISSION_TRAVEL_INFILTRATION,
 		SGCNetworkManager.MISSION_CAMPAIGN_OPERATION,
 		SGCNetworkManager.MISSION_TRAVEL_OFFWORLD_VILLAGE,
 		SGCNetworkManager.MISSION_TRAVEL_ALPHA_SITE_RESCUE,
+		SGCNetworkManager.MISSION_QUALIFICATION_SURVEY,
 	]
 	for idx: int in range(expected_public.size()):
 		var mid: String = str(lobby.mission_option_button.get_item_metadata(idx))
@@ -140,7 +141,7 @@ func _verify_resources_and_lobby() -> void:
 		check(not ("Greybox" in lobby.mission_option_button.get_item_text(idx)), "No Greybox label")
 	lobby.show_dev_missions_check.button_pressed = true
 	await _frames(1)
-	check(lobby.mission_option_button.item_count == 7, "UAT toggle reveals 7 entries")
+	check(lobby.mission_option_button.item_count == 8, "UAT toggle reveals 8 entries")
 	lobby.show_dev_missions_check.button_pressed = false
 	await _frames(1)
 	check(lobby.select_mission_by_id(SGCNetworkManager.MISSION_TIMED_EXTRACTION), "Hidden direct ID still selectable programmatically")

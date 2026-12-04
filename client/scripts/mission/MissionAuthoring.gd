@@ -12,6 +12,7 @@ const OP_FIELDS := {
 		"op",
 		"operation_id",
 		"draft_only",
+		"practice_only",
 		"target_code",
 		"short_brief",
 		"brief_what_happened",
@@ -24,7 +25,8 @@ const OP_FIELDS := {
 		"next_assignment_victory",
 		"next_assignment_alerted",
 		"next_assignment_failure",
-		"campaign_next_stage_id"
+		"campaign_next_stage_id",
+		"recommended_next_mission_id"
 	],
 	"set_return_rule": [
 		"op",
@@ -101,6 +103,7 @@ static func inspect_mission(
 		"operation": {
 			"operation_id": str(mission.operation_id),
 			"draft_only": mission.draft_only,
+			"practice_only": mission.practice_only,
 			"target_code": mission.target_code,
 			"short_brief": mission.short_brief,
 			"brief_what_happened": mission.brief_what_happened,
@@ -119,7 +122,8 @@ static func inspect_mission(
 			"next_assignment_victory": mission.next_assignment_victory,
 			"next_assignment_alerted": mission.next_assignment_alerted,
 			"next_assignment_failure": mission.next_assignment_failure,
-			"campaign_next_stage_id": str(mission.campaign_next_stage_id)
+			"campaign_next_stage_id": str(mission.campaign_next_stage_id),
+			"recommended_next_mission_id": mission.recommended_next_mission_id
 		},
 		"orders_preview": mission.build_orders_preview(),
 		"validation": {
@@ -227,6 +231,7 @@ static func _copy_mission(source: MissionDefinition) -> MissionDefinition:
 	copy.exterior_portals = source.exterior_portals.duplicate()
 	copy.operation_id = source.operation_id
 	copy.draft_only = source.draft_only
+	copy.practice_only = source.practice_only
 	copy.target_code = source.target_code
 	copy.short_brief = source.short_brief
 	copy.brief_what_happened = source.brief_what_happened
@@ -246,6 +251,7 @@ static func _copy_mission(source: MissionDefinition) -> MissionDefinition:
 	copy.next_assignment_alerted = source.next_assignment_alerted
 	copy.next_assignment_failure = source.next_assignment_failure
 	copy.campaign_next_stage_id = source.campaign_next_stage_id
+	copy.recommended_next_mission_id = source.recommended_next_mission_id
 	for obj: MissionObjective in source.objectives:
 		if obj != null:
 			copy.objectives.append(obj.duplicate() as MissionObjective)
@@ -503,6 +509,10 @@ static func _apply_operation_fields(mission: MissionDefinition, data: Dictionary
 		if not data.draft_only is bool:
 			return [LevelAuthoring.issue("invalid_field_type", "draft_only must be a boolean")]
 		mission.draft_only = bool(data.draft_only)
+	if data.has("practice_only"):
+		if not data.practice_only is bool:
+			return [LevelAuthoring.issue("invalid_field_type", "practice_only must be a boolean")]
+		mission.practice_only = bool(data.practice_only)
 	for str_field: String in [
 		"target_code",
 		"short_brief",
@@ -513,7 +523,8 @@ static func _apply_operation_fields(mission: MissionDefinition, data: Dictionary
 		"brief_how_to_return",
 		"next_assignment_victory",
 		"next_assignment_alerted",
-		"next_assignment_failure"
+		"next_assignment_failure",
+		"recommended_next_mission_id"
 	]:
 		if data.has(str_field):
 			if not data[str_field] is String:

@@ -28,7 +28,7 @@ func run() -> void:
 	await frames(3)
 	var lobby := main.current_lobby as LobbyUI
 	assert(lobby.show_dev_missions_check != null and lobby.show_dev_missions_check.button_pressed, "CLI --mission sgc_uat enables UAT map filter")
-	assert(lobby.mission_option_button.item_count == 7, "Lobby with UAT enabled lists 5 SGC operations + 2 UAT items (got %d)" % lobby.mission_option_button.item_count)
+	assert(lobby.mission_option_button.item_count == 8, "Lobby with UAT enabled lists 6 SGC operations + 2 UAT items (got %d)" % lobby.mission_option_button.item_count)
 	var idx_village_travel: int = -1
 	var idx_rescue_travel: int = -1
 	var idx_sgc_defense: int = -1

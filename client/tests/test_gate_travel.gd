@@ -56,7 +56,7 @@ func run() -> void:
 
 	# --- 1. Lobby selection and verification
 	var lobby := main.current_lobby as LobbyUI
-	assert(lobby.mission_option_button.item_count == 5, "Curated Lobby offers 5 SGC operations (got %d)" % lobby.mission_option_button.item_count)
+	assert(lobby.mission_option_button.item_count == 6, "Curated Lobby offers 6 SGC operations (got %d)" % lobby.mission_option_button.item_count)
 	assert(lobby.mission_option_button.get_item_metadata(lobby.mission_option_button.selected) == MISSION)
 	assert(lobby.start_game_button.text == "LAUNCH TRAVEL MISSION")
 	assert(net.host_game(0) == OK)

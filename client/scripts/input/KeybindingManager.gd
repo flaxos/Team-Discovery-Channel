@@ -271,7 +271,7 @@ func release_all() -> void:
 	for action: String in ACTIONS:
 		Input.action_release(action)
 
-const PROMPT_ACTIONS: Dictionary = {"E": "interact", "F": "melee", "6": "throw_knife", "G": "gadget", "Q": "squad_command", "4": "deploy_shield", "5": "throw_smoke", "R": "reload", "F1": "toggle_pause", "3": "plant_claymore", "1": "weapon_primary", "2": "weapon_secondary", "H": "drag_body", "T": "c4_mode"}
+const PROMPT_ACTIONS: Dictionary = {"E": "interact", "F": "melee", "6": "throw_knife", "G": "gadget", "Q": "squad_command", "4": "deploy_shield", "5": "throw_smoke", "R": "reload", "F1": "toggle_pause", "3": "plant_claymore", "1": "weapon_primary", "2": "weapon_secondary", "H": "drag_body", "T": "c4_mode", "C": "crouch", "RMB": "aim", "SHIFT": "sprint", "B": "share_ammo"}
 var prompt_nodes: Dictionary = {}
 
 func format_prompt(text: String) -> String:

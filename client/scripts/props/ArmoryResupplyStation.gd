@@ -196,19 +196,23 @@ func _record_expedition_armoury(player: PlayerController3D, action: String, weap
 		return
 	if multiplayer.is_server() and sess.has_method(&"record_armoury_check"):
 		sess.call(&"record_armoury_check", player.peer_id, action, weapon_id)
+	var brief: Dictionary = sess.call(&"get_expedition_brief") as Dictionary if sess.has_method(&"get_expedition_brief") else {}
+	var target_label: String = str(brief.get("target_code", "P3X-421"))
+	if target_label.strip_edges().is_empty():
+		target_label = "P3X-421"
 	var note: String = ""
 	if action == "resupply":
-		note = "ARMOURY READY: MUNITIONS, GADGETS & GDO TRANSPONDER VERIFIED FOR P3X-421"
+		note = "ARMOURY READY: MUNITIONS, GADGETS & GDO TRANSPONDER VERIFIED FOR %s" % target_label
 	elif action == "weapon":
 		match weapon_id:
 			"mp5":
-				note = "KIT CHOICE — MP5SD SUPPRESSED: LOWERS DETECTION ON P3X-421 RECON APPROACH"
+				note = "KIT CHOICE — MP5SD SUPPRESSED: LOWERS DETECTION ON %s RECON APPROACH" % target_label
 			"m249":
 				note = "KIT CHOICE — M249 SAW: HEAVY SUPPRESSION IF OUTPOST PATROLS ENGAGE"
 			"zat":
 				note = "KIT CHOICE — ZAT'NIK'TEL: SHIELD DISRUPTION & STUN WITHOUT AMMO DRAIN"
 			_:
-				note = "KIT CHOICE — %s EQUIPPED FOR P3X-421 DEPLOYMENT" % weapon_id.to_upper()
+				note = "KIT CHOICE — %s EQUIPPED FOR %s DEPLOYMENT" % [weapon_id.to_upper(), target_label]
 	if not note.is_empty():
 		if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
 			notify_armoury_note.rpc(player.peer_id, note)
@@ -223,8 +227,11 @@ func notify_armoury_note(peer_id: int, message: String) -> void:
 	if hud == null:
 		return
 	var local_id: int = multiplayer.get_unique_id() if multiplayer.has_multiplayer_peer() else 1
-	if peer_id == local_id and hud.has_method(&"show_squad_order_toast"):
-		hud.call(&"show_squad_order_toast", message, 3.2)
+	if peer_id == local_id:
+		if hud.has_method(&"mark_qualification_armoury_checked"):
+			hud.call(&"mark_qualification_armoury_checked")
+		if hud.has_method(&"show_squad_order_toast"):
+			hud.call(&"show_squad_order_toast", message, 3.2)
 
 
 func _pulse_indicator(flash_color: Color) -> void:

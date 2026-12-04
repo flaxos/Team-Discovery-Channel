@@ -84,6 +84,8 @@ func edited_operation(patch: Dictionary) -> MissionDefinition:
 		next.operation_id = StringName(str(patch["operation_id"]).strip_edges())
 	if patch.has("draft_only"):
 		next.draft_only = bool(patch["draft_only"])
+	if patch.has("practice_only"):
+		next.practice_only = bool(patch["practice_only"])
 	if patch.has("target_code"):
 		next.target_code = str(patch["target_code"])
 	if patch.has("short_brief"):
@@ -110,6 +112,8 @@ func edited_operation(patch: Dictionary) -> MissionDefinition:
 		next.next_assignment_failure = str(patch["next_assignment_failure"])
 	if patch.has("campaign_next_stage_id"):
 		next.campaign_next_stage_id = StringName(str(patch["campaign_next_stage_id"]).strip_edges())
+	if patch.has("recommended_next_mission_id"):
+		next.recommended_next_mission_id = str(patch["recommended_next_mission_id"]).strip_edges()
 	return next
 
 
@@ -135,6 +139,8 @@ func edited_return_rule(patch: Dictionary) -> MissionDefinition:
 		next.next_assignment_alerted = str(patch["next_assignment_alerted"])
 	if patch.has("next_assignment_failure"):
 		next.next_assignment_failure = str(patch["next_assignment_failure"])
+	if patch.has("recommended_next_mission_id"):
+		next.recommended_next_mission_id = str(patch["recommended_next_mission_id"]).strip_edges()
 	return next
 
 

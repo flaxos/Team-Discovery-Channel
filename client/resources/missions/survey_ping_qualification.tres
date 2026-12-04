@@ -1,0 +1,123 @@
+[gd_resource type="Resource" script_class="MissionDefinition" load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://scripts/mission/MissionAlarm.gd" id="1_6dou4"]
+[ext_resource type="Resource" path="res://resources/levels/survey_ping_qualification.tres" id="2_1ytvh"]
+[ext_resource type="Script" path="res://scripts/mission/MissionObjectiveVariant.gd" id="3_q3smg"]
+[ext_resource type="Script" path="res://scripts/mission/MissionObjective.gd" id="4_m3okh"]
+[ext_resource type="Script" path="res://scripts/mission/MissionPatrol.gd" id="5_k15j4"]
+[ext_resource type="Script" path="res://scripts/mission/MissionReinforcement.gd" id="6_nwyum"]
+[ext_resource type="Script" path="res://scripts/mission/MissionDefinition.gd" id="7_y65nn"]
+[ext_resource type="Script" path="res://scripts/mission/MissionTrigger.gd" id="8_gw4ne"]
+
+[sub_resource type="Resource" id="Resource_ndtml"]
+script = ExtResource("4_m3okh")
+id = &"recover_survey_telemetry"
+kind = "interact"
+room = &"relay_room"
+marker = &""
+attachment = &"console"
+radius = 3.0
+initially_enabled = true
+require_survivor = false
+text = "INSPECT SILENCED SURVEY RELAY & RECOVER TELEMETRY (EXPOSED LANE OR QUIET CARGO FLANK)"
+prompt = "RECOVER SURVEY TELEMETRY"
+
+[sub_resource type="Resource" id="Resource_4i06o"]
+script = ExtResource("4_m3okh")
+id = &"extract"
+kind = "extract"
+room = &"gate"
+marker = &""
+attachment = &"dialling"
+radius = 4.0
+initially_enabled = true
+require_survivor = false
+text = "RETURN TO MARKED STARGATE DHD — DIAL EARTH & TRANSMIT GDO IDC"
+prompt = "USE CONSOLE"
+
+[sub_resource type="Resource" id="Resource_fra43"]
+script = ExtResource("5_k15j4")
+rooms = PackedStringArray("patrol_post", "relay_hub")
+marker = &"patrol"
+size = 1
+shock_guard = false
+personal_shield = false
+combat_role = "trooper"
+lead_role = ""
+boss_name = ""
+
+[sub_resource type="Resource" id="Resource_eak1m"]
+script = ExtResource("8_gw4ne")
+id = &"junction_route_cue"
+condition = "room_entered"
+objective_id = &""
+room = &"entry_junction"
+action = "show_notice"
+security_id = &""
+target_objective_id = &""
+duration_seconds = 0.0
+timer_label = ""
+notice = "PATROL AHEAD — SHORT EXPOSED CHECKPOINT STRAIGHT OR QUIET CARGO FLANK TO THE SIDE"
+
+[sub_resource type="Resource" id="Resource_k5aw5"]
+script = ExtResource("8_gw4ne")
+id = &"alert_recovery_cue"
+condition = "alert_searching"
+objective_id = &""
+room = &""
+action = "show_notice"
+security_id = &""
+target_objective_id = &""
+duration_seconds = 0.0
+timer_label = ""
+notice = "PATROL SUSPICIOUS — BREAK SIGHTLINE IN COVER OR FLANK THROUGH CARGO STORAGE"
+
+[sub_resource type="Resource" id="Resource_7gy3h"]
+script = ExtResource("8_gw4ne")
+id = &"sabotage_discovery_cue"
+condition = "objective_completed"
+objective_id = &"recover_survey_telemetry"
+room = &""
+action = "show_notice"
+security_id = &""
+target_objective_id = &""
+duration_seconds = 0.0
+timer_label = ""
+notice = "DISCOVERY: RELAY DELIBERATELY SABOTAGED — RETURN TO MARKED STARGATE DHD & DIAL EARTH"
+
+[resource]
+script = ExtResource("7_y65nn")
+title = "QUALIFICATION: THE MISSING SURVEY PING"
+layout = ExtResource("2_1ytvh")
+objectives = Array[ExtResource("4_m3okh")]([SubResource("Resource_ndtml"), SubResource("Resource_4i06o")])
+patrols = Array[ExtResource("5_k15j4")]([SubResource("Resource_fra43")])
+alarms = Array[ExtResource("1_6dou4")]([])
+reinforcements = Array[ExtResource("6_nwyum")]([])
+triggers = Array[ExtResource("8_gw4ne")]([SubResource("Resource_eak1m"), SubResource("Resource_k5aw5"), SubResource("Resource_7gy3h")])
+airman_support = false
+objective_variants = Array[ExtResource("3_q3smg")]([])
+exterior_markers = PackedStringArray()
+exterior_portals = PackedStringArray()
+operation_id = &"op_survey_ping_qualification"
+draft_only = false
+practice_only = true
+target_code = "P2X-119"
+short_brief = "Optional SGC qualification on P2X-119: inspect a silent Tau'ri survey relay, choose exposed or quiet flank past a patrol, recover telemetry, and return via Earth DHD + GDO IDC."
+brief_what_happened = "Alpha Site telemetry from the Tau'ri survey relay on P2X-119 dropped off the grid. A hasty MALP scout image suggested storm-damaged hardware near the station."
+brief_must_bring_back = "Inspect the silenced survey relay in Communications, recover its telemetry recorder, and return through the P2X-119 Stargate to SGC Level 27 debrief."
+brief_unknowns = "Why the relay failed immediately after the scout pass and whether hostile scouts are active inside the station."
+brief_precautions = "Run the optional SGC Armoury & stance drill on Level 28 if desired. Offworld, pause at the junction landmark to read patrol sightlines: the straight checkpoint lane is exposed, while the cargo flank breaks sightlines."
+brief_how_to_return = "After recovering the relay record, return to the marked Stargate DHD, dial Earth's 7 chevrons, transmit your 4-beat GDO IDC (re-enter cleanly if mistyped), and walk through to Level 27 debrief."
+kit_suggestions = PackedStringArray("Suppressed MP5SD (Quiet Flank)", "FN P90 (Balanced Recon)", "Ballistic Armor & GDO Check (Level 28 Armoury)")
+return_mode = "stargate_dhd"
+require_host_orders = true
+require_gdo_idc = true
+return_gate_room = &"gate"
+return_dhd_attachment = &"dialling"
+require_survivor_home = false
+debrief_evidence = PackedStringArray("P2X-119 Survey Relay Telemetry Recorder (Deliberate Goa\'uld Sabotage Confirmed)", "Jaffa Recon Patrol Sighting Log")
+next_assignment_victory = "Qualification complete — deliberate sabotage confirmed on P2X-119. Next regular assignment authorized: Operation Outpost Recon (P3X-421)."
+next_assignment_alerted = "Qualification complete under hostile contact — relay sabotage confirmed. Next regular assignment authorized: Operation Outpost Recon (P3X-421)."
+next_assignment_failure = "Qualification aborted or team incapacitated — practice supplies cleared; retry cleanly or proceed directly to Operation Outpost Recon (P3X-421)."
+campaign_next_stage_id = &""
+recommended_next_mission_id = "travel_infiltration"

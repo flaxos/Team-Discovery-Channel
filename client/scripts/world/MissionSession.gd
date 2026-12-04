@@ -18,6 +18,7 @@ const EXPEDITION_MISSION_IDS: Array[String] = [
 	"travel_alpha_site_rescue",
 	"travel_mothership",
 	"mothership_objective",
+	"travel_survey_qualification",
 	"mission_draft",
 ]
 const OUTPOST_WITHDRAWAL_VARIANTS: Array[Dictionary] = [
@@ -366,7 +367,7 @@ func _has_living_returned_operative() -> bool:
 ## so squads distinguish "rally at site", "gate open for home", contested recovery vs loss,
 ## and standing-at-home rescue opportunities without changing D-017 or adding compulsory consoles.
 func publish_withdrawal_status(force: bool = false) -> void:
-	if result >= 0 or not multiplayer.is_server() or worlds.size() < 2:
+	if result >= 0 or not is_inside_tree() or multiplayer == null or not multiplayer.is_server() or worlds.size() < 2:
 		return
 	var home_world: Node = home()
 	var site_world: Node = worlds[1]
@@ -488,7 +489,7 @@ func finish(victory: bool) -> void:
 	})
 
 	var campaign_mgr: Node = get_node_or_null("/root/CampaignManager")
-	if campaign_mgr != null and campaign_mgr.get("is_campaign_active") and multiplayer.is_server():
+	if campaign_mgr != null and campaign_mgr.get("is_campaign_active") and multiplayer.is_server() and not is_practice_qualification():
 		var captured_squad: Dictionary = {}
 		for world in worlds:
 			var p_container: Node = world.get(&"players_container") as Node
@@ -760,6 +761,9 @@ func _build_debrief(victory: bool) -> Dictionary:
 		"lost_operatives": lost_names,
 		"home_only_text": home_only_text,
 		"is_sgc_expedition": is_sgc_expedition_enabled(),
+		"practice_only": is_practice_qualification(),
+		"career_impact": "EXCLUDED FROM CAREER RECORDS (PRACTICE QUALIFICATION)" if is_practice_qualification() else "",
+		"recommended_next_mission_id": str(site_def.get(&"recommended_next_mission_id")) if use_authored_op else "",
 		"evidence_recovered": evidence_items,
 		"next_assignment_impact": next_impact,
 		"survivor_status": survivor_status,
@@ -1093,6 +1097,14 @@ func is_campaign_expedition() -> bool:
 	return campaign_mgr != null and bool(campaign_mgr.get("is_campaign_active"))
 
 
+func is_practice_qualification() -> bool:
+	var site_def: Resource = active_site_definition()
+	if site_def != null and bool(site_def.get(&"practice_only")):
+		return true
+	var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
+	return net != null and net.selected_mission_id == SGCNetworkManager.MISSION_QUALIFICATION_SURVEY
+
+
 func supports_withdrawal_variants() -> bool:
 	if not is_sgc_expedition_enabled():
 		return false
@@ -1223,6 +1235,8 @@ func get_expedition_brief() -> Dictionary:
 		"title": raw_title,
 		"operation_id": str(preview.get("operation_id", "")),
 		"draft_only": bool(preview.get("draft_only", false)),
+		"practice_only": is_practice_qualification(),
+		"recommended_next_mission_id": str(preview.get("recommended_next_mission_id", "")),
 		"target_code": target_label,
 		"short_brief": str(preview.get("short_brief", "")),
 		"what_happened": what_happened_text,
@@ -1266,6 +1280,7 @@ func export_expedition_payload() -> Dictionary:
 		"debrief": last_debrief.duplicate(true),
 		"withdrawal_variant": selected_withdrawal_variant,
 		"survivor_returned_home": survivor_returned_home,
+		"practice_only": is_practice_qualification(),
 	}
 
 
@@ -1502,3 +1517,42 @@ func _execute_conclude_debrief(actor_id: int) -> bool:
 	record_timeline_event("debrief_concluded", {"actor_id": actor_id, "was_aborted": was_aborted})
 	finish(not was_aborted)
 	return true
+
+
+func request_switch_to_regular_orders(peer_id: int = 0, target_mission_id: String = "") -> bool:
+	if not is_sgc_expedition_enabled() or not is_practice_qualification():
+		return false
+	var resolved_id: String = target_mission_id.strip_edges()
+	if resolved_id.is_empty():
+		var brief: Dictionary = get_expedition_brief()
+		resolved_id = str(brief.get("recommended_next_mission_id", "")).strip_edges()
+	if resolved_id.is_empty():
+		resolved_id = SGCNetworkManager.MISSION_TRAVEL_INFILTRATION
+	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
+		server_switch_to_regular_orders.rpc_id(1, resolved_id)
+		return true
+	var actor_id: int = peer_id if peer_id > 0 else commander_peer_id()
+	return _execute_switch_to_regular_orders(actor_id, resolved_id)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func server_switch_to_regular_orders(target_mission_id: String) -> void:
+	if not multiplayer.is_server():
+		return
+	var sender: int = multiplayer.get_remote_sender_id()
+	_execute_switch_to_regular_orders(sender, target_mission_id)
+
+
+func _execute_switch_to_regular_orders(actor_id: int, target_mission_id: String) -> bool:
+	if not is_sgc_expedition_enabled() or not is_practice_qualification():
+		return false
+	if not can_authorize_orders(actor_id):
+		return false
+	var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
+	if net == null:
+		return false
+	var resolved_id: String = target_mission_id.strip_edges()
+	if resolved_id.is_empty() or not SGCNetworkManager.MISSIONS.has(resolved_id):
+		resolved_id = SGCNetworkManager.MISSION_TRAVEL_INFILTRATION
+	record_timeline_event("qualification_switch_regular_orders", {"actor_id": actor_id, "target": resolved_id})
+	return net.switch_mission_in_session(resolved_id)
