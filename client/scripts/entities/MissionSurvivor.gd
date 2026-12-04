@@ -81,6 +81,9 @@ func _ready() -> void:
 		health_component.died.connect(_on_incapacitated)
 		health_component.downed.connect(_on_incapacitated)
 	_refresh_nameplate()
+	var bindings := get_node_or_null("/root/KeybindingManager")
+	if bindings != null and bindings.has_method(&"bind_waypoint_label") and nameplate != null:
+		bindings.call(&"bind_waypoint_label", self, nameplate)
 	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
 		request_survivor_snapshot.rpc_id(1)
 

@@ -301,15 +301,23 @@ func run_client() -> void:
 	for _attempt: int in range(5):
 		if beta.personal_shield.is_overloaded:
 			break
-		me.global_position = beta_behind + Vector3(0.0, 0.05, 0.0)
+		var shoot_pos := beta_behind
+		var away := beta_behind - beta.global_position
+		away.y = 0.0
+		if away.length() > 0.2:
+			shoot_pos = NavigationServer3D.map_get_closest_point(room.level.navigation_map, beta.global_position + away.normalized() * 2.2)
+		me.global_position = shoot_pos + Vector3(0.0, 0.05, 0.0)
 		me.velocity = Vector3.ZERO
-		var aim_beta := beta.global_position + Vector3(0.0, 1.0, 0.0)
+		var aim_beta := beta.global_position + Vector3(0.0, 0.75, 0.0)
 		me.look_at(Vector3(aim_beta.x, me.global_position.y, aim_beta.z), Vector3.UP)
 		me.current_aim_target = aim_beta
 		await frames(12)
 		if me.current_weapon != null:
 			me.current_weapon.fire_cooldown = 0.0
 			me.current_weapon.current_heat = 0.0
+		aim_beta = beta.global_position + Vector3(0.0, 0.75, 0.0)
+		me.look_at(Vector3(aim_beta.x, me.global_position.y, aim_beta.z), Vector3.UP)
+		me.current_aim_target = aim_beta
 		me.request_weapon_fire()
 		for _w: int in range(30):
 			await frames(1)

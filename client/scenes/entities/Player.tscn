@@ -47,6 +47,12 @@ properties/5/replication_mode = 0
 properties/6/path = NodePath(".:is_dragging_body")
 properties/6/spawn = true
 properties/6/replication_mode = 2
+properties/7/path = NodePath(".:presentation_ads")
+properties/7/spawn = true
+properties/7/replication_mode = 2
+properties/8/path = NodePath(".:presentation_aim_pitch")
+properties/8/spawn = true
+properties/8/replication_mode = 1
 
 [sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_spawn"]
 properties/0/path = NodePath(".:position")

@@ -16,6 +16,7 @@ var deck_picker: OptionButton
 var deck_height: SpinBox
 var new_deck: LineEdit
 var socket_picker: OptionButton
+var default_theme_picker: OptionButton
 
 
 func _enter_tree() -> void:
@@ -30,10 +31,12 @@ func _enter_tree() -> void:
 	deck_height = toolbar.deck_height
 	new_deck = toolbar.new_deck
 	socket_picker = toolbar.socket_picker
+	default_theme_picker = toolbar.default_theme_picker
 	toolbar.map_action.connect(action)
 	toolbar.tool_action.connect(tool_action)
 	toolbar.deck_action.connect(deck_action)
 	toolbar.deck_selected.connect(select_deck)
+	toolbar.default_theme_selected.connect(select_default_theme)
 	toolbar.prefab_selected.connect(choose)
 	canvas = Canvas.new()
 	canvas.model = model
@@ -222,6 +225,11 @@ func refresh() -> void:
 		if id == str(model.active_deck):
 			deck_picker.select(deck_picker.item_count - 1)
 	deck_height.set_value_no_signal(float(model.layout.decks.get(str(model.active_deck), 0.0)))
+	if default_theme_picker != null:
+		for i in range(default_theme_picker.item_count):
+			if str(default_theme_picker.get_item_metadata(i)) == str(model.layout.default_theme):
+				default_theme_picker.select(i)
+				break
 	var old_socket := (
 		socket_picker.get_item_text(socket_picker.selected) if socket_picker.selected >= 0 else ""
 	)
@@ -252,7 +260,42 @@ func refresh() -> void:
 	var notices := LevelRoomComposer.warnings(model.layout)
 	if not notices.is_empty():
 		results.text += "\n" + "\n".join(notices)
+	results.text += "\n" + _topology_summary()
 	canvas.queue_redraw()
+
+
+func select_default_theme(theme_id: StringName) -> void:
+	if theme_id != model.layout.default_theme:
+		commit(model.default_themed(theme_id), "Set default theme")
+
+
+func _topology_summary() -> String:
+	var stats := LevelTopology.summary(model.layout)
+	var decks := PackedStringArray()
+	for k: Variant in model.layout.decks.keys():
+		decks.append("%s(%.1fm)" % [str(k), float(model.layout.decks[k])])
+	var theme_counts := {}
+	for item in model.layout.instances:
+		var chosen := LevelThemeResolver.selected(model.layout, item)
+		var label := str(chosen.id) if chosen != null else "neutral"
+		theme_counts[label] = int(theme_counts.get(label, 0)) + 1
+	var theme_parts := PackedStringArray()
+	for label: Variant in theme_counts:
+		theme_parts.append("%s=%d" % [str(label), int(theme_counts[label])])
+	var decks_text := ", ".join(decks) if not decks.is_empty() else "none"
+	var themes_text := ", ".join(theme_parts) if not theme_parts.is_empty() else str(model.layout.default_theme)
+	return (
+		"Summary: %d rooms · %d links · %d loops · %d areas · %d bottlenecks · Decks: %s · Themes: %s"
+		% [
+			int(stats.get("rooms", 0)),
+			int(stats.get("links", 0)),
+			int(stats.get("loops", 0)),
+			int(stats.get("separate_areas", 0)),
+			(stats.get("chokepoint_rooms", []) as Array).size(),
+			decks_text,
+			themes_text
+		]
+	)
 
 
 func action(title: String) -> void:

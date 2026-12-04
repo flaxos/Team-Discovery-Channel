@@ -56,9 +56,9 @@ func run() -> void:
 
 	# --- 1. Lobby selection and verification
 	var lobby := main.current_lobby as LobbyUI
-	assert(lobby.mission_option_button.item_count == 11, "Travel mission offered when selected by CLI")
-	assert(lobby.mission_option_button.get_item_metadata(4) == MISSION)
-	assert(lobby.mission_option_button.selected == 4)
+	assert(lobby.mission_option_button.item_count == 9, "Travel mission offered when selected by CLI")
+	assert(lobby.mission_option_button.get_item_metadata(2) == MISSION)
+	assert(lobby.mission_option_button.selected == 2)
 	assert(lobby.start_game_button.text == "LAUNCH TRAVEL MISSION")
 	assert(net.host_game(0) == OK)
 	lobby._on_start_game_pressed()
@@ -69,10 +69,14 @@ func run() -> void:
 	assert(session.worlds.size() == 2 and session.home() == home)
 	assert(session.presented == home and home.is_presented and not site.is_presented)
 	assert(home.visible and home.hud.visible and not site.visible and not site.hud.visible)
-	assert(home.hud.objective_label.text.contains("TRAVEL MISSION: DIAL STARGATE"))
-
 	var op1 := home.players_container.get_node_or_null("1") as PlayerController3D
 	assert(op1 != null, "Host operative spawned in SGC")
+	assert(home.hud.objective_label.text.contains("LEVEL 27 BRIEFING TERMINAL"), home.hud.objective_label.text)
+	var terminal := home.find_child("SGCBriefingTerminal", true, false) as SGCBriefingTerminal
+	assert(terminal != null)
+	assert(terminal.authorize_orders(op1))
+	await frames(2)
+	assert(home.hud.objective_label.text.contains("ORDERS AUTHORIZED"), home.hud.objective_label.text)
 	assert(site.players_container.get_child_count() == 0, "No operatives in site yet")
 	assert(session.world_of(1) == home)
 

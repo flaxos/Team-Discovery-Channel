@@ -241,21 +241,21 @@ alignment = 1
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.75, 0.1, 1)
 theme_override_font_sizes/font_size = 20
-text = "WAVE 1 / 3"
+text = "CHEYENNE MOUNTAIN — SGC"
 horizontal_alignment = 1
 
 [node name="EnemiesLabel" type="Label" parent="TopBanner/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.35, 0.35, 1)
 theme_override_font_sizes/font_size = 14
-text = "HOSTILES: 4 JAFFA GUARDS"
+text = "STANDBY"
 horizontal_alignment = 1
 
 [node name="ObjectiveLabel" type="Label" parent="TopBanner/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.8, 0.9, 1, 1)
 theme_override_font_sizes/font_size = 13
-text = "DEFEND SGC LEVEL 28 - HOLD THE RAMP"
+text = ""
 horizontal_alignment = 1
 
 [node name="MissionCountdown" type="PanelContainer" parent="."]

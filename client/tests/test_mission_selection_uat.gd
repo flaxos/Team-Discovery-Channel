@@ -27,6 +27,7 @@ func run() -> void:
 	root.add_child(main)
 	await frames(3)
 	var lobby := main.current_lobby as LobbyUI
+	assert(lobby.show_dev_missions_check != null and lobby.show_dev_missions_check.button_pressed, "CLI --mission sgc_uat enables UAT map filter")
 	assert(lobby.mission_option_button.item_count == 11)
 	assert(lobby.mission_option_button.get_item_metadata(8) == SGCNetworkManager.MISSION_OFFWORLD_VILLAGE)
 	assert(lobby.mission_option_button.get_item_metadata(9) == SGCNetworkManager.MISSION_TRAVEL_OFFWORLD_VILLAGE)

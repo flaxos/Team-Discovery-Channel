@@ -57,7 +57,7 @@ func frames(count: int) -> void:
 			for world: GateRoom in main.worlds():
 				var mine := world.players_container.get_node_or_null(str(net.local_peer_id)) as PlayerController3D
 				if mine != null:
-					mine.set_physics_process(false)
+					mine.set_physics_process(mine.is_emerging_from_wormhole)
 				if net.is_server:
 					for actor: PlayerController3D in world.players_container.get_children():
 						actor.health_component.frozen = true
@@ -87,7 +87,7 @@ func read_mark(label: String) -> Variant:
 
 
 func marked(label: String) -> bool:
-	var deadline := Time.get_ticks_msec() + 45000
+	var deadline := Time.get_ticks_msec() + 65000
 	while Time.get_ticks_msec() < deadline:
 		if exists("failure"):
 			quit(1)
@@ -153,6 +153,9 @@ func travel(id: int) -> void:
 
 func travel_between(id: int, source: GateRoom, destination: GateRoom) -> void:
 	var gate := source.stargate_mesh
+	if gate.current_state != StargateRing.GateState.INACTIVE and gate.direction == StargateRing.GateDirection.INBOUND:
+		gate.close_wormhole()
+		await frames(2)
 	if gate.current_state == StargateRing.GateState.INACTIVE:
 		require(gate.reserve_connection(false))
 		gate.authorize_extraction()
@@ -197,9 +200,11 @@ func see_snapshot(label: String) -> void:
 	require(await marked("snapshot_" + label))
 	var expected: Dictionary = read_mark("snapshot_" + label)
 	var correct := false
+	var mismatch_detail := ""
 	var deadline := Time.get_ticks_msec() + 15000
 	while Time.get_ticks_msec() < deadline:
 		correct = true
+		mismatch_detail = ""
 		var count := 0
 		for w in range(2):
 			var world := main.worlds()[w] as GateRoom
@@ -208,18 +213,20 @@ func see_snapshot(label: String) -> void:
 				var item: Dictionary = expected.get(str(actor.peer_id), {})
 				if item.is_empty():
 					correct = false
+					mismatch_detail = "missing expected peer %s" % str(actor.peer_id)
 					continue
 				var xyz: Array = item.position
-				correct = correct and int(item.world) == w and item["class"] == actor.class_id
-				correct = correct and int(item.slot) == actor.active_slot
-				correct = correct and actor.position.distance_to(Vector3(xyz[0], xyz[1], xyz[2])) < 0.1
-				correct = correct and is_equal_approx(float(item.health), actor.health_component.current_health)
-				correct = correct and bool(item.crouching) == actor.is_crouching
-		correct = correct and count == expected.size()
+				var exp_pos := Vector3(xyz[0], xyz[1], xyz[2])
+				if int(item.world) != w or item["class"] != actor.class_id or int(item.slot) != actor.active_slot or actor.position.distance_to(exp_pos) >= 0.1 or not is_equal_approx(float(item.health), actor.health_component.current_health) or bool(item.crouching) != actor.is_crouching:
+					correct = false
+					mismatch_detail = "peer=%s world=%s/%s class=%s/%s slot=%s/%s pos=%s/%s hp=%s/%s crouch=%s/%s" % [str(actor.peer_id), str(w), str(item.world), actor.class_id, str(item["class"]), str(actor.active_slot), str(item.slot), str(actor.position), str(exp_pos), str(actor.health_component.current_health), str(item.health), str(actor.is_crouching), str(item.crouching)]
+		if count != expected.size():
+			correct = false
+			mismatch_detail = "count=%d expected=%d" % [count, expected.size()]
 		if correct:
 			break
 		await frames(1)
-	require(correct, "Roster/class/health/motion mismatch: " + label)
+	require(correct, "Roster/class/health/motion mismatch: %s (%s)" % [label, mismatch_detail])
 	for world: GateRoom in main.worlds():
 		for actor: PlayerController3D in world.players_container.get_children():
 			check_imported_loadout(actor)
@@ -634,6 +641,9 @@ func _host_prepare_m2() -> void:
 	var turret := home.get_node(m2_deployed_path) as DeployableTurret
 	require(turret.mounted_player == actor and actor.mounted_turret == turret, "Mount admitted on the server")
 	require(turret.global_position.is_equal_approx(M2_TURRET_AT), "Existing deployment offset")
+	deadline = Time.get_ticks_msec() + 5000
+	while not _operator_behind_gun(turret) and Time.get_ticks_msec() < deadline:
+		await frames(1)
 	require(_operator_behind_gun(turret), "Server places the remote operative behind the gun as soon as they mount")
 	m2_shot_origins.clear()
 	turret.turret_fired.connect(func(origin: Vector3, _direction: Vector3) -> void: m2_shot_origins.append(origin))

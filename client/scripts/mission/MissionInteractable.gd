@@ -15,8 +15,11 @@ func _ready() -> void:
 	prompt.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	prompt.font_size = 22
 	prompt.outline_size = 4
-	prompt.no_depth_test = true
+	prompt.no_depth_test = false
 	add_child(prompt)
+	var bindings := get_node_or_null("/root/KeybindingManager")
+	if bindings != null and bindings.has_method(&"bind_waypoint_label"):
+		bindings.call(&"bind_waypoint_label", self, prompt)
 	objectives.objective_changed.connect(_refresh)
 	_refresh(objectives.index)
 

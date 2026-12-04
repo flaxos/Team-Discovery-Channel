@@ -11,6 +11,8 @@ var yaw: SpinBox
 var disabled: CheckBox
 var access_id: LineEdit
 var locked: CheckBox
+var room_theme_picker: OptionButton
+var theme_zone_input: LineEdit
 
 
 func _ready() -> void:
@@ -58,6 +60,17 @@ func _ready() -> void:
 	locked.text = "Initially locked"
 	add_child(locked)
 	button("Apply door access", apply_access)
+	var t_label := Label.new()
+	t_label.text = "Room theme"
+	add_child(t_label)
+	room_theme_picker = OptionButton.new()
+	Model.populate_theme_picker(room_theme_picker, true)
+	add_child(room_theme_picker)
+	theme_zone_input = LineEdit.new()
+	theme_zone_input.placeholder_text = "Theme zone"
+	theme_zone_input.custom_minimum_size.x = 120
+	add_child(theme_zone_input)
+	button("Apply room theme", apply_room_theme)
 
 
 func button(title: String, callback: Callable) -> void:
@@ -103,6 +116,16 @@ func refresh() -> void:
 		var edge := model.layout.connections[canvas.selected_connection]
 		access_id.text = str(edge.security_id)
 		locked.button_pressed = edge.initially_locked
+	if room_theme_picker != null:
+		var theme_idx := 0
+		var target_theme := str(item.theme_id) if item != null else ""
+		for i in range(1, room_theme_picker.item_count):
+			if str(room_theme_picker.get_item_metadata(i)) == target_theme:
+				theme_idx = i
+				break
+		room_theme_picker.select(theme_idx)
+	if theme_zone_input != null:
+		theme_zone_input.text = str(item.theme_zone) if item != null else ""
 
 
 func show_attachment(index: int) -> void:
@@ -183,3 +206,11 @@ func apply_access() -> void:
 	edge.security_id = StringName(access_id.text.strip_edges())
 	edge.initially_locked = locked.button_pressed
 	edit_requested.emit(candidate, "Configure security door access")
+
+
+func apply_room_theme() -> void:
+	if model.layout.instance(canvas.selected) == null:
+		return
+	var theme_id := StringName(str(room_theme_picker.get_item_metadata(room_theme_picker.selected)))
+	var zone_id := StringName(theme_zone_input.text.strip_edges())
+	edit_requested.emit(model.room_themed(canvas.selected, theme_id, zone_id), "Set room theme")

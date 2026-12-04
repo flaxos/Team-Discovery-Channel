@@ -290,6 +290,16 @@ static func sanitize_exterior_vistas(layout: LevelLayout, root: Node3D) -> void:
 			exterior.visible = true
 			if backing != null:
 				backing.visible = false
+			var closures_dir := module.get_node_or_null(^"Visuals/Closures") as Node3D
+			if closures_dir != null:
+				var aperture_sight := vista_to_root * AABB(Vector3(-1.4, 0.2, 0.05), Vector3(2.8, 2.2, 1.2))
+				var glass_mat := ResourceLoader.load("res://resources/level_themes/tauri_sgc/observation_glass.tres") as Material
+				for closure_child: Node in closures_dir.get_children():
+					var cm := closure_child as MeshInstance3D
+					if cm != null and cm.visible and cm.mesh != null:
+						var c_aabb: AABB = _transform_to_root(cm, root) * cm.mesh.get_aabb()
+						if c_aabb.intersects(aperture_sight) and glass_mat != null:
+							cm.material_override = glass_mat
 			for child: Node in exterior.find_children("*", "MeshInstance3D", true, false):
 				var mesh_node := child as MeshInstance3D
 				if mesh_node == null or mesh_node.mesh == null:

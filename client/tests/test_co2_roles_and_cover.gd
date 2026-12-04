@@ -202,12 +202,15 @@ func run() -> void:
 
 	# 3. Offworld Deployable Shield: placement validation, cover, LOS blocking & plasma absorption
 	# Wall clearance rejection without losing charge
-	var box := PhysicsRayQueryParameters3D.create(entry + Vector3(0, 0.55, 0), entry + Vector3(0, 0.55, -20.0), 1)
+	var box := PhysicsRayQueryParameters3D.create(entry + Vector3(0, 1.0, 0), entry + Vector3(-20.0, 1.0, 0), 1)
 	var wall_hit := room.get_world_3d().direct_space_state.intersect_ray(box)
 	assert(not wall_hit.is_empty(), "Entry room must have a wall for clearance check")
 	var wall_pt: Vector3 = wall_hit["position"]
-	carter.global_position = Vector3(wall_pt.x, entry.y + 0.05, wall_pt.z + 0.45)
-	carter.rotation.y = 0.0
+	var wall_n: Vector3 = wall_hit["normal"]
+	wall_n.y = 0.0
+	wall_n = wall_n.normalized()
+	carter.global_position = Vector3(wall_pt.x, entry.y + 0.05, wall_pt.z) + wall_n * 0.45
+	carter.rotation.y = atan2(wall_n.x, wall_n.z)
 	await frames(3)
 	var before_shields := carter.deployable_shields_count
 	carter.deploy_shield()

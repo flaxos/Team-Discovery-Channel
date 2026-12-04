@@ -12,6 +12,7 @@ signal wormhole_closed()
 signal player_extracted(player: Node)
 signal iris_state_changed(closed: bool)
 signal travel_blocked(player: Node, reason: String)
+signal iris_safety_lock_changed(locked: bool, reason: String)
 
 enum GateState { INACTIVE, DIALING, KAWOOSH, ACTIVE }
 enum GateDirection { NONE, INBOUND, OUTBOUND }
@@ -21,6 +22,8 @@ var extraction_authorized: bool = false
 var activation_id: int = 0
 var kawoosh_tween: Tween = null
 var is_iris_closed: bool = false
+var iris_safety_locked: bool = false
+var iris_safety_reason: String = ""
 var is_encoding_chevron: bool = false
 var encoding_chevron_index: int = 0
 var encoding_elapsed_s: float = 0.0
@@ -122,17 +125,36 @@ func _process(delta: float) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func request_gate_snapshot() -> void:
 	if multiplayer.is_server():
-		sync_gate_snapshot.rpc_id(multiplayer.get_remote_sender_id(), current_state, direction, locked_chevrons_count, extraction_authorized, is_iris_closed)
+		sync_gate_snapshot.rpc_id(
+			multiplayer.get_remote_sender_id(),
+			current_state,
+			direction,
+			locked_chevrons_count,
+			extraction_authorized,
+			is_iris_closed,
+			iris_safety_locked,
+			iris_safety_reason
+		)
 
 
 @rpc("authority", "call_remote", "reliable")
-func sync_gate_snapshot(state: int, connection: int, chevrons: int, authorized: bool, iris_closed: bool = false) -> void:
+func sync_gate_snapshot(
+	state: int,
+	connection: int,
+	chevrons: int,
+	authorized: bool,
+	iris_closed: bool = false,
+	safety_locked: bool = false,
+	safety_reason: String = ""
+) -> void:
 	activation_id += 1
 	current_state = state as GateState
 	direction = connection as GateDirection
 	locked_chevrons_count = chevrons
 	extraction_authorized = authorized
 	is_iris_closed = iris_closed
+	iris_safety_locked = safety_locked
+	iris_safety_reason = safety_reason if safety_locked else ""
 	is_encoding_chevron = false
 	encoding_chevron_index = 0
 	if event_horizon_mesh != null:
@@ -141,6 +163,35 @@ func sync_gate_snapshot(state: int, connection: int, chevrons: int, authorized: 
 		gate_light.light_energy = 2.5 if current_state == GateState.ACTIVE else 0.0
 	_update_barriers()
 	iris_state_changed.emit(is_iris_closed)
+	iris_safety_lock_changed.emit(iris_safety_locked, iris_safety_reason)
+
+
+func can_remote_gdo_open_iris() -> bool:
+	return not iris_safety_locked
+
+
+func iris_lockout_message() -> String:
+	var reason_text: String = iris_safety_reason.strip_edges()
+	if reason_text.is_empty():
+		reason_text = "UNSAFE CONDITIONS IN GATE ROOM"
+	return "SGC IRIS SAFETY LOCKED (%s) — WAIT FOR ALL-CLEAR OR DIAL ALPHA SITE" % reason_text
+
+
+func set_iris_safety_lock(locked: bool, reason: String = "") -> void:
+	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
+		return
+	var clean_reason: String = reason if locked else ""
+	if iris_safety_locked == locked and iris_safety_reason == clean_reason:
+		return
+	SGCNetworkManager.mission_rpc(self, &"sync_iris_safety_lock", [locked, clean_reason])
+	sync_iris_safety_lock(locked, clean_reason)
+
+
+@rpc("authority", "call_local", "reliable")
+func sync_iris_safety_lock(locked: bool, reason: String) -> void:
+	iris_safety_locked = locked
+	iris_safety_reason = reason if locked else ""
+	iris_safety_lock_changed.emit(iris_safety_locked, iris_safety_reason)
 
 
 func set_iris_closed(closed: bool) -> bool:
@@ -273,7 +324,8 @@ func _on_extraction_entered(body: Node) -> void:
 	if operative.is_emerging_from_wormhole:
 		return
 	if is_iris_closed:
-		travel_blocked.emit(operative, "SGC IRIS CLOSED — OPEN IRIS TO TRANSIT")
+		var msg: String = iris_lockout_message() if iris_safety_locked else "SGC IRIS CLOSED — OPEN IRIS TO TRANSIT"
+		travel_blocked.emit(operative, msg)
 		return
 	if direction == GateDirection.INBOUND:
 		# One-way wormhole: block reverse entry cleanly without damaging or killing the operative.

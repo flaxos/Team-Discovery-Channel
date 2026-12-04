@@ -14,7 +14,7 @@ kind = "reach"
 room = &"exterior"
 marker = &"village_plaza"
 radius = 4.5
-text = "CROSS THE GATE CLEARING AND SECURE THE VILLAGE PLAZA"
+text = "FOLLOW THE FOREST TRAIL AND SECURE THE VILLAGE PLAZA"
 
 [sub_resource type="Resource" id="obj_sabotage_generator"]
 script = ExtResource("2_objective")
@@ -40,7 +40,7 @@ id = &"extract_gate"
 kind = "extract"
 room = &"exterior"
 marker = &"gate_arrival"
-radius = 4.5
+radius = 6.0
 text = "RETURN TO THE EXTERIOR STARGATE — ALL STANDING OPERATIVES"
 
 [sub_resource type="Resource" id="patrol_plaza"]

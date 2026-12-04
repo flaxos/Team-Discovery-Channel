@@ -87,9 +87,10 @@ Write a disposable plan request:
 }
 ```
 
-- **`kind`** is a preset ID (the room gets that preset and its smallest compatible shell) or a structural part: `corridor`, `junction`, `wide_corridor`, `wide_junction`, `adapter`, `ramp`, `chamber`. Corridor and junction pieces are chosen by how many links the room has; a two-link corridor may come out straight or as a corner, whichever lets the map fit.
+- **`kind`** (or alias **`preset_id`**) is a preset ID (the room gets that preset and its smallest compatible shell) or a structural part: `corridor`, `junction`, `wide_corridor`, `wide_junction`, `adapter`, `ramp`, `chamber`. Corridor and junction pieces are chosen by how many links the room has; a two-link corridor may come out straight or as a corner, whichever lets the map fit.
 - **`size`** (`small`, `medium`, `large`) or an explicit **`module_id`** overrides the shell. **`deck`** defaults to `deck0`.
-- **Links** default to the modules' normal door/open choice. `type`, `security_id` and `locked` are optional; only a `security_door` can be locked.
+- **Links** (`a`/`b`, or aliases `from`/`to`) default to the modules' normal door/open choice. `type`, `security_id` and `locked` are optional; only a `security_door` can be locked.
+- **Requirements** in a `plan` request are checked before placement when no clusters/transports expand the graph; if any requirement fails before or after placement, `plan` exits nonzero with `requirements_not_met` and refuses to write `--output`.
 - **Loops** are just links that close a cycle. A room linked to both arms closes the loop.
 - **Decks:** rooms on different decks must be joined through a `ramp` room. Its sockets are bound to the matching deck elevations for you.
 - **Narrow and wide** passages do not join directly; put an `adapter` room between them.
@@ -226,7 +227,7 @@ Only a currently declared attachment can be edited; `reset` also removes a store
 
 ## Themes and visual safety
 
-Recognised initial IDs: `neutral`, `tauri_sgc`, `goauld`, `asgard`, `tokra`, `replicator`. `goauld` has art of its own: a palette on every module and built pieces for `room01` and `room04` ([kit guide](goauld-theme-kit.md)). The other faction definitions contain semantic intent and valid neutral palette/fallback references; their art is absent. Inspect/build results report the requested theme, the effective visual source and its `coverage` of each room (`pieces`, `palette` or `generic`). What each theme slot renders today, and the target for the first Goa'uld pieces, is in the [Goa'uld visual brief](goauld-visual-brief.md).
+Recognised initial IDs: `neutral`, `tauri_sgc`, `goauld`, `asgard`, `tokra`, `replicator`. `goauld` and `tauri_sgc` include authored PBR texture kits and typed `LevelLightingPalette`s (`goauld` also ships structural pieces built by `tools/theme_kit.py`, [kit guide](goauld-theme-kit.md)). `asgard`, `tokra`, and `replicator` remain semantic fallback palettes deferred post-Sprint 53 ([D-033](../DECISIONS.md)). The bottom `Modular Map` Godot editor plugin also exposes default/per-room theme and zone controls alongside live topology and theme coverage summaries. Inspect/build results report the requested theme, the effective visual source and its `coverage` of each room (`pieces`, `palette` or `generic`). What each theme slot renders today is in the [Goa'uld visual brief](goauld-visual-brief.md).
 
 ```json
 {"operations": [
@@ -249,7 +250,12 @@ python3 tools/level_authoring.py validate --layout res://resources/levels/my_ins
 python3 tools/level_authoring.py build --layout res://resources/levels/my_installation.tres --output user://my_installation.tscn --nav-output user://my_installation_navigation.tres
 python3 tools/level_authoring.py preview --scene user://my_installation.tscn
 python3 tools/level_authoring.py preview --scene user://my_installation.tscn --capture /tmp/my_installation.png
+python3 tools/level_authoring.py mission inspect --mission res://resources/missions/alpha_site_rescue.tres
+python3 tools/level_authoring.py mission validate --mission res://resources/missions/alpha_site_rescue.tres
+python3 tools/level_authoring.py mission apply --mission res://resources/missions/alpha_site_rescue.tres --request /tmp/mission.json --output user://edited.tres --overwrite
 ```
+
+`mission validate` checks `MissionDefinition.validate()` plus runtime `spawn_safety` (navmesh clearance and initial patrol exclusion/LOS from entry) and `vista_clearance` (no adjacent room or exterior prop occluding observation vistas).
 
 `preview --layout ...` can build a temporary preview directly. Interactive preview returns its process ID and log path; close the game window when done. Captures require a graphical display, or `xvfb-run` where available. They use the existing player-preview pipeline, with a roof-visual cutaway for the overview and physical ceilings retained. No enemies or missions are started. CLI caches live in `user://`; exported scenes embed their input layout, so discarded request/snapshot files cannot break them.
 

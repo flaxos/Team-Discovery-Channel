@@ -1,0 +1,31 @@
+# Sprint 53 — Owner UAT Feedback Remediation & Automated Verification
+
+**Date:** 3 December 2026  
+**Scope:** Remediate all four owner solo-UAT findings (SGC/Tau'ri lighting, secluded pine-forest offworld village layout and spawn safety, front-of-gate Mothership spawn and DHD extraction checkpoint, and Alpha Site Rescue invader hostage guards without SGC alarms), keep two-player human playtest acceptance (`D-011`) and post-Sprint-53 faction expansion (`D-033`) explicitly gated, and verify the full codebase end-to-end.
+
+## Remediated Owner UAT Items
+
+| UAT Feedback Item | Key Changes | Verification |
+|---|---|---|
+| **1. SGC & Tau'ri lighting too dark** | Boosted `Environment_sgc` ambient (`0.92`, exposure `1.12`) and added `GateAtriumFill`, `ControlRoomWorkLight`, and `BriefingRoomFill` alongside raised `RampWorkLight` under `CeilingFloodlights` in [`GateRoom.tscn`](../../client/scenes/main/GateRoom.tscn); raised all 26 `SGCRegion` lights (`3.2`–`4.2`) in [`sgc.tres`](../../client/resources/maps/sgc.tres) / [`SGCRegion.gd`](../../client/scripts/map/SGCRegion.gd) and expanded fill range/attenuation in [`SGCMap.gd`](../../client/scripts/map/SGCMap.gd); raised Tau'ri palette ambient (`0.78`) and fixture energy (`2.25`) in [`tauri_sgc_lighting.tres`](../../client/resources/level_themes/tauri_sgc_lighting.tres). | Inspected GPU captures `build/sprint53/captures/01..04_sgc_*.png` & `08_alpha_site_checkpoint_lit.png`; `test_sprint53_uat_feedback`, `test_sgc_map_contract`, `test_sprint6_level28_expansion`, `test_sprint7_level27_smoke` PASS. |
+| **2. Offworld Village spawn direct fire & clustered layout** | Expanded `OffworldVillageMission` bounds and relocated `OffworldStargate` (`(0, 3.5, 97)`), `OffworldDHD`, and `gate_arrival` (`(0, 0, 88.5)`) > 60 m south of the spread-out Guardhouse, Storehouse, and Outpost buildings in [`offworld_village.tres`](../../client/resources/levels/offworld_village.tres) and [`OffworldVillageMission.tscn`](../../client/scenes/mission/OffworldVillageMission.tscn); added a curving forest trail lined on both sides with 48 `AlphaPineTree.scn` props (trunk colliders + sightline-blocking berms) so village patrols have zero LOS on `Spawn1..4`. | Inspected GPU captures `build/ow2/captures/01..11_*.png` (`04b_forest_trail_corridor.png`); `test_sprint53_uat_feedback` (360-frame live patrol LOS check), `test_ow2_village_outpost`, `_multiplayer`, `_dedicated` PASS. |
+| **3. Goa'uld Mothership behind-gate spawn & extraction** | Relocated `Markers/entry` in [`Room16HangarShell.tscn`](../../client/scenes/level/modules/Room16HangarShell.tscn) from `(0, 0, 0)` to `(8, 0, 15.5)` facing `+Z` directly in front of the Stargate (`(8, 3.5, 8)`); moved extraction in [`goauld_mothership_boarding.tres`](../../client/resources/missions/goauld_mothership_boarding.tres), [`goauld_mothership_objective.tres`](../../client/resources/missions/goauld_mothership_objective.tres), and [`goauld_infiltration.tres`](../../client/resources/missions/goauld_infiltration.tres) to the DHD (`room = &"gate"`, `attachment = &"dialling"`, `radius = 4.0`) with `"EXTRACTION — DHD"` beacon messaging in [`MissionObjectives.gd`](../../client/scripts/mission/MissionObjectives.gd) and [`ModularMission.gd`](../../client/scripts/mission/ModularMission.gd). | Inspected `build/sprint53/captures/05_mothership_spawn_dhd_extract.png` & `06_mothership_spawn1_perspective.png`; `test_sprint53_uat_feedback`, `test_mothership_boarding`, `test_mothership_objective`, `test_gate_return`, `test_gate_return_multiplayer` PASS. |
+| **4. Alpha Site Rescue alarms & hostage-holding invaders** | Cleared SGC alarms and alarm reinforcements solely in [`alpha_site_rescue.tres`](../../client/resources/missions/alpha_site_rescue.tres) (preserving alarms on all other offworld missions) and converted all 4 Jaffa into 3 stationary hostage guard posts (including a `cmd_observation` Officer near `Lt. Vance`); updated [`JaffaPerception.gd`](../../client/scripts/entities/JaffaPerception.gd), [`JaffaAI.gd`](../../client/scripts/entities/JaffaAI.gd), and [`ModularMission.gd`](../../client/scripts/mission/ModularMission.gd) so uncontacted hostages are held captive rather than shot prior to SG contact. | Inspected `build/sprint53/captures/07_alpha_site_observation_hostage_guard.png`; `test_sprint53_uat_feedback`, `test_alpha_site_rescue`, `_multiplayer`, `_dedicated`, `test_sprint51_authoring_pipeline` PASS. |
+
+## Verification Record
+
+- **Full Godot Headless Suite:** `flock /tmp/tdc-godot-network-tests.lock python3 tools/run_godot_tests.py --profile full` -> **184/184 PASS, 0 FAIL** (`passed: True` in `build/test-results/godot/summary.json`, including `test_sprint53_uat_feedback` and all `_dedicated` / `_multiplayer` suites).
+- **Mission Validation CLI:** `python3 tools/level_authoring.py mission validate --mission res://resources/missions/<m>.tres` -> **5/5 PASS** (`"ok": true`, `"warnings": []` across `goauld_infiltration`, `goauld_mothership_boarding`, `goauld_mothership_objective`, `offworld_village`, and `alpha_site_rescue`).
+- **Python Tooling & Asset/Theme Checks:**
+  - `python3 tools/theme_kit.py --check` -> **PASS (exit 0)**.
+  - `python3 tools/sync_asset_credits.py --check` -> **PASS (`Asset credits: 42 assets, full licence texts included; current`)**.
+  - `python3 -m unittest discover -s tools/tests` -> **PASS (`Ran 68 tests in 32.183s OK`)**.
+- **GPU Performance Checks (`DISPLAY=:0`, `client/scripts/world/world_cost.gd --seconds 5`):**
+  - `sgc_uat`: **132.9 FPS** (`frame_ms=7.52`, `render_gpu_ms=1.65`, `objects_drawn=803`)
+  - `offworld_village`: **151.7 FPS** (`frame_ms=6.59`, `render_gpu_ms=2.56`, `objects_drawn=3693`)
+  - `travel_infiltration` (`worlds=2`): **126.0 FPS** (`frame_ms=7.94`, `render_gpu_ms=1.59`, `objects_drawn=845`)
+
+## Acceptance Boundaries (`D-011` / `D-033`)
+
+- **Completed:** Owner solo UAT feedback is remediated, visually captured on GPU, benchmarked >= 60 FPS, and green across all 184 Godot suites and static validators.
+- **Open (Human Gate):** Owner re-playtest verification of these fixes and dated **two-player co-op playtest sign-off** remain required under [`D-011`](../DECISIONS.md) before promoting `D-033` post-Sprint-53 faction expansions (`Asgard`, `Tok'ra`, `Replicator`).

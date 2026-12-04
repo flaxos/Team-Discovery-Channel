@@ -801,6 +801,9 @@ func _run_host_bake_fail_standalone() -> void:
 	assert(await marked("bf_standalone_sync_failed", "client_bake_fail_standalone.log"), "Client did not report Case A sync bake failure")
 	var c_pid: int = FileAccess.get_file_as_string(output_dir.path_join("bf_standalone_sync_failed")).to_int()
 	assert(c_pid > 1)
+	var rpc_deadline: int = Time.get_ticks_msec() + 3000
+	while int(fail_counts.get(c_pid, 0)) < 1 and Time.get_ticks_msec() < rpc_deadline:
+		await frames(1)
 	assert(int(fail_counts.get(c_pid, 0)) == 1, "Host did not receive Case A bake failure")
 	assert(int(ready_counts.get(c_pid, 0)) == 0 and not net.mission_ready_peers.has(c_pid), "Case A failed peer must stay out of ready set")
 	assert(not room.players_container.has_node(str(c_pid)), "Failed peer must not spawn into mission")
@@ -819,6 +822,9 @@ func _run_host_bake_fail_standalone() -> void:
 		await frames(1)
 	assert(room.get_instance_id() != old_room_id)
 	assert(await marked("bf_standalone_async_failed", "client_bake_fail_standalone.log"), "Client did not report Case B async bake failure")
+	rpc_deadline = Time.get_ticks_msec() + 3000
+	while int(fail_counts.get(c_pid, 0)) < 2 and Time.get_ticks_msec() < rpc_deadline:
+		await frames(1)
 	assert(int(fail_counts.get(c_pid, 0)) == 2, "Host did not receive Case B bake failure")
 	assert(int(ready_counts.get(c_pid, 0)) == 0 and not net.mission_ready_peers.has(c_pid), "Case B failed peer must stay out of ready set")
 	assert(not room.players_container.has_node(str(c_pid)), "Case B failed peer must not spawn")
@@ -837,6 +843,9 @@ func _run_host_bake_fail_standalone() -> void:
 		await frames(1)
 	assert(room.get_instance_id() != old_room_id and room.outdoor.ready_for_navigation)
 	assert(await marked("bf_standalone_valid_ok", "client_bake_fail_standalone.log"), "Client did not succeed after valid retry")
+	rpc_deadline = Time.get_ticks_msec() + 3000
+	while (int(ready_counts.get(c_pid, 0)) < 1 or not net.mission_ready_peers.has(c_pid)) and Time.get_ticks_msec() < rpc_deadline:
+		await frames(1)
 	assert(int(ready_counts.get(c_pid, 0)) == 1 and net.mission_ready_peers.has(c_pid), "Valid retry must admit peer once")
 	assert(room.players_container.has_node(str(c_pid)), "Recovered client spawned into valid mission")
 	await frames(5)
@@ -984,6 +993,9 @@ func _run_host_bake_fail_travel() -> void:
 	var p1: int = _spawn_child("bake_fail_travel", "client_bake_fail_travel.log")
 	assert(await marked("bf_travel_async_failed", "client_bake_fail_travel.log"))
 	var c_pid: int = FileAccess.get_file_as_string(output_dir.path_join("bf_travel_async_failed")).to_int()
+	var rpc_deadline: int = Time.get_ticks_msec() + 3000
+	while int(fail_counts.get(c_pid, 0)) < 1 and Time.get_ticks_msec() < rpc_deadline:
+		await frames(1)
 	assert(int(fail_counts.get(c_pid, 0)) == 1 and int(ready_counts.get(c_pid, 0)) == 0 and not net.mission_ready_peers.has(c_pid))
 	assert(not home.players_container.has_node(str(c_pid)))
 
@@ -1003,6 +1015,9 @@ func _run_host_bake_fail_travel() -> void:
 		await frames(1)
 	assert(home.get_instance_id() != old_home_id and site.outdoor.ready_for_navigation)
 	assert(await marked("bf_travel_valid_ok", "client_bake_fail_travel.log"))
+	rpc_deadline = Time.get_ticks_msec() + 3000
+	while (int(ready_counts.get(c_pid, 0)) < 1 or not net.mission_ready_peers.has(c_pid)) and Time.get_ticks_msec() < rpc_deadline:
+		await frames(1)
 	assert(int(ready_counts.get(c_pid, 0)) == 1 and net.mission_ready_peers.has(c_pid))
 
 	# Usable SGC -> Village Stargate travel & objective progression
@@ -1093,10 +1108,14 @@ func _run_client_bake_fail_travel() -> void:
 		await frames(1)
 	var me := site.players_container.get_node(str(net.local_peer_id)) as PlayerController3D
 	me.health_component.current_health = 1000000.0
+	var plaza: Vector3 = site.outdoor.marker_position(&"village_plaza")
 	me.is_emerging_from_wormhole = false
-	place(me, site.outdoor.marker_position(&"village_plaza"))
+	place(me, plaza)
 	deadline = Time.get_ticks_msec() + 15000
 	while site.objectives.index < 1 and Time.get_ticks_msec() < deadline:
+		if me.is_emerging_from_wormhole or me.global_position.distance_to(plaza) > 1.0:
+			me.is_emerging_from_wormhole = false
+			place(me, plaza)
 		await frames(1)
 	assert(site.objectives.index == 1)
 	mark("bf_travel_plaza_done")

@@ -2,16 +2,33 @@
 
 [ext_resource type="Material" path="res://resources/level_themes/tauri_sgc/door_frame.tres" id="frame_steel"]
 [ext_resource type="Material" path="res://resources/level_themes/tauri_sgc/detail.tres" id="louvre_steel"]
-[ext_resource type="Material" path="res://resources/level_themes/tauri_sgc/wall.tres" id="rock_cliff"]
 [ext_resource type="Material" path="res://resources/level_themes/tauri_sgc/observation_glass.tres" id="tactical_glass"]
+[ext_resource type="PackedScene" path="res://scenes/props/AlphaPineTree.scn" id="pine_tree_scene"]
+[ext_resource type="Texture2D" path="res://assets/materials/goauld/basalt_albedo.png" id="rock_albedo"]
+[ext_resource type="Texture2D" path="res://assets/materials/goauld/basalt_normal.png" id="rock_normal"]
+[ext_resource type="Texture2D" path="res://assets/materials/goauld/basalt_orm.png" id="rock_orm"]
 
-[sub_resource type="StandardMaterial3D" id="conifer_foliage"]
-albedo_color = Color(0.14, 0.24, 0.12, 1)
-roughness = 0.90
+[sub_resource type="StandardMaterial3D" id="mountain_slate"]
+albedo_color = Color(0.46, 0.50, 0.43, 1)
+albedo_texture = ExtResource("rock_albedo")
+metallic = 0.0
+roughness = 0.92
+roughness_texture = ExtResource("rock_orm")
+roughness_texture_channel = 1
+normal_enabled = true
+normal_scale = 0.85
+normal_texture = ExtResource("rock_normal")
+ao_enabled = true
+ao_texture = ExtResource("rock_orm")
+ao_texture_channel = 0
+uv1_scale = Vector3(0.08, 0.08, 0.08)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 5
 
 [sub_resource type="StandardMaterial3D" id="offworld_sky"]
 shading_mode = 0
-albedo_color = Color(0.38, 0.58, 0.74, 1)
+albedo_color = Color(0.56, 0.74, 0.88, 1)
 
 [sub_resource type="StandardMaterial3D" id="interior_shutter"]
 albedo_color = Color(0.14, 0.17, 0.20, 1)
@@ -39,30 +56,23 @@ material = ExtResource("tactical_glass")
 size = Vector3(2.65, 2.05, 0.02)
 
 [sub_resource type="PrismMesh" id="mountain_peak_1"]
-material = ExtResource("rock_cliff")
+material = SubResource("mountain_slate")
 left_to_right = 0.65
 size = Vector3(36.0, 22.0, 16.0)
 
 [sub_resource type="PrismMesh" id="mountain_peak_2"]
-material = ExtResource("rock_cliff")
+material = SubResource("mountain_slate")
 left_to_right = 0.35
 size = Vector3(48.0, 28.0, 20.0)
 
 [sub_resource type="PrismMesh" id="mountain_peak_3"]
-material = ExtResource("rock_cliff")
+material = SubResource("mountain_slate")
 left_to_right = 0.5
 size = Vector3(28.0, 16.0, 12.0)
 
 [sub_resource type="BoxMesh" id="canyon_ground"]
-material = ExtResource("rock_cliff")
-size = Vector3(32.0, 4.0, 32.0)
-
-[sub_resource type="CylinderMesh" id="pine_tree"]
-material = SubResource("conifer_foliage")
-top_radius = 0.05
-bottom_radius = 1.3
-height = 5.5
-radial_segments = 6
+material = SubResource("mountain_slate")
+size = Vector3(44.0, 4.0, 44.0)
 
 [sub_resource type="QuadMesh" id="sky_backdrop"]
 material = SubResource("offworld_sky")
@@ -123,26 +133,28 @@ mesh = SubResource("mountain_peak_2")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.0, 42.0)
 mesh = SubResource("mountain_peak_3")
 
-[node name="Pine01" type="MeshInstance3D" parent="ExteriorVista"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 0.85, 8.5)
-mesh = SubResource("pine_tree")
+[node name="Pine01" parent="ExteriorVista" instance=ExtResource("pine_tree_scene")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -4.5, -2.05, 9.5)
 
-[node name="Pine02" type="MeshInstance3D" parent="ExteriorVista"]
-transform = Transform3D(1.2, 0, 0, 0, 1.2, 0, 0, 0, 1.2, 5.2, 1.35, 11.0)
-mesh = SubResource("pine_tree")
+[node name="Pine02" parent="ExteriorVista" instance=ExtResource("pine_tree_scene")]
+transform = Transform3D(1.15, 0, 0.22, 0, 1.15, 0, -0.22, 0, 1.15, 5.2, -2.05, 11.5)
 
-[node name="Pine03" type="MeshInstance3D" parent="ExteriorVista"]
-transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, -1.8, 0.65, 14.5)
-mesh = SubResource("pine_tree")
+[node name="Pine03" parent="ExteriorVista" instance=ExtResource("pine_tree_scene")]
+transform = Transform3D(0.88, 0, -0.28, 0, 0.88, 0, 0.28, 0, 0.88, -1.6, -2.05, 14.5)
 
-[node name="Pine04" type="MeshInstance3D" parent="ExteriorVista"]
-transform = Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -9.0, 2.2, 18.0)
-mesh = SubResource("pine_tree")
+[node name="Pine04" parent="ExteriorVista" instance=ExtResource("pine_tree_scene")]
+transform = Transform3D(1.25, 0, 0.34, 0, 1.25, 0, -0.34, 0, 1.25, -8.8, -2.05, 18.0)
 
-[node name="Pine05" type="MeshInstance3D" parent="ExteriorVista"]
-transform = Transform3D(1.1, 0, 0, 0, 1.1, 0, 0, 0, 1.1, 8.5, 2.0, 20.5)
-mesh = SubResource("pine_tree")
+[node name="Pine05" parent="ExteriorVista" instance=ExtResource("pine_tree_scene")]
+transform = Transform3D(1.08, 0, -0.18, 0, 1.08, 0, 0.18, 0, 1.08, 8.5, -2.05, 20.5)
 
 [node name="SkyBackdrop" type="MeshInstance3D" parent="ExteriorVista"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 16.0, 52.0)
 mesh = SubResource("sky_backdrop")
+
+[node name="VistaDaylight" type="OmniLight3D" parent="ExteriorVista"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 14.0, 18.0)
+light_color = Color(0.95, 0.97, 1.0, 1)
+light_energy = 2.6
+omni_range = 36.0
+omni_attenuation = 0.85

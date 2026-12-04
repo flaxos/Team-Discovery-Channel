@@ -49,17 +49,85 @@ MODULES = {
 }
 
 # name: (albedo, metallic, roughness). Values and contrast checks: brief, section 2.3.
-# Nothing is metallic: a mission has no sky or reflection probe, so a metallic surface
-# loses its albedo and gold renders the same dull brown as bronze. Sheen is roughness only.
+# Runtime missions spawn ReflectionProbes and ACES tonemapping (Sprint 50 V3), so
+# metallic ORM channels are driven through MATERIAL_SPECS below while PALETTE
+# tracks the reference diffuse values used for static readability/contrast checks.
 PALETTE = {
     "basalt": ((0.16, 0.13, 0.11), 0.0, 0.85),
-    "bronze": ((0.30, 0.22, 0.13), 0.0, 0.5),
-    "gold": ((0.66, 0.49, 0.18), 0.0, 0.35),
-    "floor_margin": ((0.11, 0.10, 0.10), 0.0, 0.45),
-    "floor_runner": ((0.21, 0.18, 0.14), 0.0, 0.6),
-    "ceiling": ((0.08, 0.07, 0.07), 0.0, 0.9),
-    "portal": ((0.13, 0.11, 0.10), 0.0, 0.7),
-    "prop": ((0.50, 0.43, 0.32), 0.0, 0.8),
+    "bronze": ((0.30, 0.22, 0.13), 1.0, 0.5),
+    "gold": ((0.66, 0.49, 0.18), 1.0, 0.35),
+    "floor_margin": ((0.11, 0.10, 0.10), 1.0, 0.45),
+    "floor_runner": ((0.21, 0.18, 0.14), 1.0, 0.6),
+    "ceiling": ((0.08, 0.07, 0.07), 1.0, 0.9),
+    "portal": ((0.13, 0.11, 0.10), 1.0, 0.7),
+    "prop": ((0.50, 0.43, 0.32), 1.0, 0.8),
+}
+MATERIAL_SPECS = {
+    "basalt": {
+        "resource_name": "Goa'uld Carved Basalt",
+        "tex_prefix": "basalt",
+        "albedo_color": "Color(0.88, 0.84, 0.80, 1)",
+        "metallic": False,
+        "normal_scale": "0.72",
+        "uv1_scale": "Vector3(0.32, 0.32, 0.32)",
+    },
+    "bronze": {
+        "resource_name": "Goa'uld Anodized Bronze",
+        "tex_prefix": "bronze",
+        "albedo_color": "Color(0.96, 0.88, 0.78, 1)",
+        "metallic": True,
+        "normal_scale": "0.65",
+        "uv1_scale": "Vector3(0.45, 0.45, 0.45)",
+    },
+    "gold": {
+        "resource_name": "Goa'uld Engraved Gold Frieze",
+        "tex_prefix": "gold",
+        "albedo_color": "Color(1.0, 0.94, 0.82, 1)",
+        "metallic": True,
+        "normal_scale": "0.78",
+        "uv1_scale": "Vector3(0.65, 0.65, 0.65)",
+        "emission": ("Color(1, 0.72, 0.3, 1)", "0.55"),
+    },
+    "floor_margin": {
+        "resource_name": "Goa'uld Honed Basalt Floor Margin",
+        "tex_prefix": "floor_margin",
+        "albedo_color": "Color(0.92, 0.88, 0.84, 1)",
+        "metallic": True,
+        "normal_scale": "0.50",
+        "uv1_scale": "Vector3(0.32, 0.32, 0.32)",
+    },
+    "floor_runner": {
+        "resource_name": "Goa'uld Ceremonial Aisle Runner",
+        "tex_prefix": "floor_runner",
+        "albedo_color": "Color(0.95, 0.90, 0.82, 1)",
+        "metallic": True,
+        "normal_scale": "0.55",
+        "uv1_scale": "Vector3(0.35, 0.35, 0.35)",
+    },
+    "ceiling": {
+        "resource_name": "Goa'uld Ribbed Vault Ceiling",
+        "tex_prefix": "ceiling",
+        "albedo_color": "Color(0.92, 0.88, 0.84, 1)",
+        "metallic": True,
+        "normal_scale": "0.58",
+        "uv1_scale": "Vector3(0.30, 0.30, 0.30)",
+    },
+    "portal": {
+        "resource_name": "Goa'uld Sealed Bulkhead Portal",
+        "tex_prefix": "bronze",
+        "albedo_color": "Color(0.54, 0.46, 0.38, 1)",
+        "metallic": True,
+        "normal_scale": "0.55",
+        "uv1_scale": "Vector3(0.45, 0.45, 0.45)",
+    },
+    "prop": {
+        "resource_name": "Goa'uld Supply Cover Block",
+        "tex_prefix": "bronze",
+        "albedo_color": "Color(0.82, 0.72, 0.58, 1)",
+        "metallic": True,
+        "normal_scale": "0.52",
+        "uv1_scale": "Vector3(0.55, 0.55, 0.55)",
+    },
 }
 # Resolver slot -> material used on slabs that have no built piece.
 SLOT_MATERIALS = {
@@ -559,12 +627,60 @@ def vector(values) -> str:
 
 
 def material_text(name: str) -> str:
-    colour, metallic, roughness = PALETTE[name]
-    return (
-        '[gd_resource type="StandardMaterial3D" format=3]\n\n[resource]\n'
-        "albedo_color = Color(%s, 1)\nmetallic = %s\nroughness = %s\n"
-        % (", ".join(number(c) for c in colour), number(metallic), number(roughness))
-    )
+    spec = MATERIAL_SPECS[name]
+    prefix = spec["tex_prefix"]
+    has_emission = "emission" in spec
+    load_steps = 5 if has_emission else 4
+    lines = [
+        f'[gd_resource type="StandardMaterial3D" load_steps={load_steps} format=3]',
+        "",
+        f'[ext_resource type="Texture2D" path="res://assets/materials/goauld/{prefix}_albedo.png" id="albedo"]',
+        f'[ext_resource type="Texture2D" path="res://assets/materials/goauld/{prefix}_normal.png" id="normal"]',
+        f'[ext_resource type="Texture2D" path="res://assets/materials/goauld/{prefix}_orm.png" id="orm"]',
+    ]
+    if has_emission:
+        lines.append(f'[ext_resource type="Texture2D" path="res://assets/materials/goauld/{prefix}_emission.png" id="emission"]')
+    lines += [
+        "",
+        "[resource]",
+        f'resource_name = "{spec["resource_name"]}"',
+        f'albedo_color = {spec["albedo_color"]}',
+        'albedo_texture = ExtResource("albedo")',
+    ]
+    if spec["metallic"]:
+        lines += [
+            "metallic = 1.0",
+            'metallic_texture = ExtResource("orm")',
+            "metallic_texture_channel = 2",
+        ]
+    else:
+        lines.append("metallic = 0.0")
+    lines += [
+        "roughness = 1.0",
+        'roughness_texture = ExtResource("orm")',
+        "roughness_texture_channel = 1",
+        "normal_enabled = true",
+        f'normal_scale = {spec["normal_scale"]}',
+        'normal_texture = ExtResource("normal")',
+        "ao_enabled = true",
+        'ao_texture = ExtResource("orm")',
+        "ao_texture_channel = 0",
+    ]
+    if has_emission:
+        em_color, em_energy = spec["emission"]
+        lines += [
+            "emission_enabled = true",
+            f"emission = {em_color}",
+            f"emission_energy_multiplier = {em_energy}",
+            'emission_texture = ExtResource("emission")',
+        ]
+    lines += [
+        f'uv1_scale = {spec["uv1_scale"]}',
+        "uv1_triplanar = true",
+        "uv1_world_triplanar = true",
+        "texture_filter = 5",
+    ]
+    return "\n".join(lines) + "\n"
 
 
 def scene_text(root: str, boxes: list[Box]) -> str:
@@ -599,7 +715,7 @@ def theme_text(variants: list[dict]) -> str:
         '[gd_resource type="Resource" script_class="LevelVisualTheme" format=3]',
         "",
         '[ext_resource type="Script" path="res://scripts/level/LevelVisualTheme.gd" id="1"]',
-        '[ext_resource type="Resource" path="res://resources/level_themes/neutral_lighting.tres" id="2"]',
+        '[ext_resource type="Resource" path="res://resources/level_themes/goauld_lighting.tres" id="2"]',
         '[ext_resource type="Script" path="res://scripts/level/LevelThemeVariant.gd" id="3"]',
     ]
     for name in sorted(set(SLOT_MATERIALS.values())):

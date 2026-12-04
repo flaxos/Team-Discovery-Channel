@@ -110,6 +110,22 @@ var _last_ammo_color: Color = Color(-1.0, -1.0, -1.0, -1.0)
 var _heat_fill_stylebox: StyleBoxFlat = null
 var current_iris_console: SGCIrisConsoleScript = null
 
+## Sprint 56: Expedition briefing / debrief overlay and compact moving recap card.
+var expedition_panel: PanelContainer = null
+var expedition_title_label: Label = null
+var expedition_status_label: Label = null
+var expedition_body_label: Label = null
+var expedition_primary_btn: Button = null
+var expedition_secondary_btn: Button = null
+var expedition_retry_btn: Button = null
+var expedition_lobby_btn: Button = null
+var expedition_close_btn: Button = null
+var _expedition_session: Node = null
+var _expedition_terminal: Node = null
+var _expedition_player: PlayerController3D = null
+var brief_recap_panel: PanelContainer = null
+var brief_recap_label: Label = null
+
 
 func _ready() -> void:
 	dhd_panel.visible = false
@@ -157,8 +173,14 @@ func _ready() -> void:
 	_create_boss_bar_ui()
 	_create_shock_flash_ui()
 	_create_wormhole_transit_ui()
+	_create_expedition_briefing_ui()
+	_create_brief_recap_ui()
 
-	objective_label.text = "DEFEND SGC LEVEL 28 - HOLD THE RAMP"
+	if wave_label != null:
+		wave_label.text = "CHEYENNE MOUNTAIN — SGC"
+	if enemies_label != null:
+		enemies_label.text = "STANDBY"
+	objective_label.text = ""
 
 	if restart_btn != null:
 		restart_btn.pressed.connect(_on_restart_pressed)
@@ -196,6 +218,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.echo:
 		return
 	var escape: bool = event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE
+	if escape and expedition_panel != null and expedition_panel.visible:
+		close_expedition_briefing()
+		get_viewport().set_input_as_handled()
+		return
 	if escape or event.is_action_pressed("toggle_pause"):
 		if keybindings_modal != null and keybindings_modal.visible:
 			keybindings_modal.close_modal()
@@ -204,6 +230,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			toggle_keybindings_modal()
 		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventKey and event.pressed and (event.keycode == KEY_TAB or event.keycode == KEY_O):
+		if (pause_menu == null or not pause_menu.visible) and (keybindings_modal == null or not keybindings_modal.visible) and (expedition_panel == null or not expedition_panel.visible) and (dhd_panel == null or not dhd_panel.visible):
+			toggle_brief_recap()
+			get_viewport().set_input_as_handled()
 
 
 func toggle_keybindings_modal() -> void:
@@ -412,10 +443,10 @@ func _create_ammo_share_ui() -> void:
 	ammo_share_label = Label.new()
 	ammo_share_label.name = "AmmoSharePrompt"
 	ammo_share_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	ammo_share_label.offset_left = -360
-	ammo_share_label.offset_right = 360
-	ammo_share_label.offset_top = -176
-	ammo_share_label.offset_bottom = -144
+	ammo_share_label.offset_left = -280
+	ammo_share_label.offset_right = 280
+	ammo_share_label.offset_top = -228
+	ammo_share_label.offset_bottom = -196
 	ammo_share_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ammo_share_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ammo_share_label.add_theme_font_size_override("font_size", 17)
@@ -1268,6 +1299,8 @@ func bind_dhd(dhd: DHDDialer) -> void:
 		current_dhd.dialing_cancelled.connect(_on_dhd_cancelled)
 		current_dhd.dialing_denied.connect(func(reason: String) -> void:
 			update_objective(reason, Color(1.0, 0.7, 0.2))
+			if not is_mission_ended:
+				show_squad_order_toast(reason, 3.2)
 		)
 
 	var sgc := current_dhd as SGCDialingConsoleScript
@@ -1562,6 +1595,8 @@ func set_mission_banner(title: String, detail: String) -> void:
 
 ## Keys: title, subtitle, time, kills, objectives, squad, status, leave. Call after show_victory/show_defeat.
 func set_debrief(text: Dictionary) -> void:
+	if expedition_panel != null:
+		expedition_panel.visible = false
 	var targets := {
 		"title": debrief_title, "subtitle": debrief_subtitle, "time": stat_time,
 		"kills": stat_kills, "objectives": stat_waves,
@@ -1570,6 +1605,318 @@ func set_debrief(text: Dictionary) -> void:
 	for key: String in text:
 		if targets.get(key) != null:
 			targets[key].set("text", str(text[key]))
+	if text.has("evidence_recovered") and debrief_subtitle != null:
+		var ev_arr: Array = text.get("evidence_recovered", []) as Array
+		var ev_str: String = "NONE" if ev_arr.is_empty() else "; ".join(ev_arr)
+		var home_only: String = str(text.get("home_only_text", "NONE"))
+		var impact: String = str(text.get("next_assignment_impact", ""))
+		debrief_subtitle.text = "%s\nSTAYED AT SGC: %s | EVIDENCE: %s\nNEXT ASSIGNMENT: %s" % [
+			str(text.get("subtitle", debrief_subtitle.text)),
+			home_only,
+			ev_str,
+			impact,
+		]
+
+
+func _create_expedition_briefing_ui() -> void:
+	if expedition_panel != null:
+		return
+	var panel := PanelContainer.new()
+	panel.name = "ExpeditionBriefingModal"
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.offset_left = -410.0
+	panel.offset_right = 410.0
+	panel.offset_top = -270.0
+	panel.offset_bottom = 220.0
+	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	panel.process_mode = Node.PROCESS_MODE_ALWAYS
+
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.03, 0.06, 0.10, 0.98)
+	sb.border_width_left = 2
+	sb.border_width_top = 2
+	sb.border_width_right = 2
+	sb.border_width_bottom = 2
+	sb.border_color = Color(0.25, 0.78, 0.95, 0.92)
+	sb.content_margin_left = 18.0
+	sb.content_margin_right = 18.0
+	sb.content_margin_top = 14.0
+	sb.content_margin_bottom = 14.0
+	sb.corner_radius_top_left = 6
+	sb.corner_radius_top_right = 6
+	sb.corner_radius_bottom_left = 6
+	sb.corner_radius_bottom_right = 6
+	panel.add_theme_stylebox_override("panel", sb)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 10)
+	panel.add_child(vbox)
+
+	expedition_title_label = Label.new()
+	expedition_title_label.name = "ExpeditionTitle"
+	expedition_title_label.add_theme_font_size_override("font_size", 20)
+	expedition_title_label.add_theme_color_override("font_color", Color(0.35, 0.9, 1.0))
+	vbox.add_child(expedition_title_label)
+
+	expedition_status_label = Label.new()
+	expedition_status_label.name = "ExpeditionStatus"
+	expedition_status_label.add_theme_font_size_override("font_size", 14)
+	expedition_status_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
+	expedition_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vbox.add_child(expedition_status_label)
+
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(760.0, 340.0)
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vbox.add_child(scroll)
+
+	expedition_body_label = Label.new()
+	expedition_body_label.name = "ExpeditionBody"
+	expedition_body_label.custom_minimum_size = Vector2(740.0, 0.0)
+	expedition_body_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	expedition_body_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	expedition_body_label.add_theme_font_size_override("font_size", 14)
+	expedition_body_label.add_theme_color_override("font_color", Color(0.9, 0.94, 0.98))
+	scroll.add_child(expedition_body_label)
+
+	var btn_row := HBoxContainer.new()
+	btn_row.add_theme_constant_override("separation", 10)
+	vbox.add_child(btn_row)
+
+	expedition_primary_btn = Button.new()
+	expedition_primary_btn.name = "ExpeditionPrimaryBtn"
+	expedition_primary_btn.text = "AUTHORIZE ORDERS"
+	expedition_primary_btn.pressed.connect(_on_expedition_primary_pressed)
+	btn_row.add_child(expedition_primary_btn)
+
+	expedition_secondary_btn = Button.new()
+	expedition_secondary_btn.name = "ExpeditionSecondaryBtn"
+	expedition_secondary_btn.text = "HOLD / REVISE ORDERS"
+	expedition_secondary_btn.pressed.connect(_on_expedition_secondary_pressed)
+	btn_row.add_child(expedition_secondary_btn)
+
+	expedition_retry_btn = Button.new()
+	expedition_retry_btn.name = "ExpeditionRetryBtn"
+	expedition_retry_btn.text = "RETRY EXPEDITION"
+	expedition_retry_btn.pressed.connect(_on_restart_pressed)
+	btn_row.add_child(expedition_retry_btn)
+
+	expedition_lobby_btn = Button.new()
+	expedition_lobby_btn.name = "ExpeditionLobbyBtn"
+	expedition_lobby_btn.text = "RETURN TO LOBBY"
+	expedition_lobby_btn.pressed.connect(_on_return_pressed)
+	btn_row.add_child(expedition_lobby_btn)
+
+	expedition_close_btn = Button.new()
+	expedition_close_btn.name = "ExpeditionCloseBtn"
+	expedition_close_btn.text = "CLOSE [ESC]"
+	expedition_close_btn.pressed.connect(close_expedition_briefing)
+	btn_row.add_child(expedition_close_btn)
+
+	add_child(panel)
+	expedition_panel = panel
+	expedition_panel.visible = false
+
+
+func _create_brief_recap_ui() -> void:
+	if brief_recap_panel != null:
+		return
+	var panel := PanelContainer.new()
+	panel.name = "BriefRecapPanel"
+	panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	panel.offset_left = -390.0
+	panel.offset_right = -16.0
+	panel.offset_top = 136.0
+	panel.offset_bottom = 350.0
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.04, 0.08, 0.12, 0.88)
+	sb.border_width_left = 1
+	sb.border_width_top = 1
+	sb.border_width_right = 1
+	sb.border_width_bottom = 1
+	sb.border_color = Color(0.25, 0.78, 0.95, 0.75)
+	sb.content_margin_left = 12.0
+	sb.content_margin_right = 12.0
+	sb.content_margin_top = 10.0
+	sb.content_margin_bottom = 10.0
+	sb.corner_radius_top_left = 4
+	sb.corner_radius_top_right = 4
+	sb.corner_radius_bottom_left = 4
+	sb.corner_radius_bottom_right = 4
+	panel.add_theme_stylebox_override("panel", sb)
+
+	brief_recap_label = Label.new()
+	brief_recap_label.name = "BriefRecapLabel"
+	brief_recap_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	brief_recap_label.custom_minimum_size = Vector2(350.0, 0.0)
+	brief_recap_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	brief_recap_label.add_theme_font_size_override("font_size", 12)
+	brief_recap_label.add_theme_color_override("font_color", Color(0.82, 0.94, 1.0))
+	panel.add_child(brief_recap_label)
+
+	add_child(panel)
+	brief_recap_panel = panel
+	brief_recap_panel.visible = false
+
+
+func open_expedition_briefing(sess: Node, terminal: Node = null, player: PlayerController3D = null) -> void:
+	if expedition_panel == null:
+		_create_expedition_briefing_ui()
+	_expedition_session = sess
+	_expedition_terminal = terminal
+	_expedition_player = player if is_instance_valid(player) else local_player
+	refresh_expedition_ui()
+	if expedition_panel != null:
+		expedition_panel.visible = true
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func close_expedition_briefing() -> void:
+	if expedition_panel != null:
+		expedition_panel.visible = false
+	if local_player != null and local_player.has_method("_update_mouse_mode"):
+		local_player._update_mouse_mode()
+	elif not is_mission_ended:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func toggle_brief_recap(force_state: int = -1) -> void:
+	if brief_recap_panel == null:
+		_create_brief_recap_ui()
+	if _expedition_session == null:
+		var world: Node = get_parent()
+		if world != null and world.get(&"session") != null:
+			_expedition_session = world.get(&"session") as Node
+	if _expedition_session == null or not _expedition_session.has_method(&"is_sgc_expedition_enabled") or not bool(_expedition_session.call(&"is_sgc_expedition_enabled")):
+		return
+	var next_vis: bool = (not brief_recap_panel.visible) if force_state < 0 else (force_state > 0)
+	brief_recap_panel.visible = next_vis
+	if next_vis:
+		refresh_expedition_ui()
+
+
+func refresh_expedition_ui() -> void:
+	var sess: Node = _expedition_session
+	if sess == null or not is_instance_valid(sess):
+		var world: Node = get_parent()
+		if world != null and world.get(&"session") != null:
+			sess = world.get(&"session") as Node
+			_expedition_session = sess
+	if sess == null or not sess.has_method(&"get_expedition_brief"):
+		return
+	var brief: Dictionary = sess.call(&"get_expedition_brief") as Dictionary
+	var phase: int = int(brief.get("phase", 0))
+	var auth: bool = bool(brief.get("orders_authorized", false))
+	var rev: int = int(brief.get("orders_revision", 0))
+	var viewer_id: int = _expedition_player.peer_id if is_instance_valid(_expedition_player) else (local_player.peer_id if is_instance_valid(local_player) else 1)
+	var is_commander: bool = bool(sess.call(&"can_authorize_orders", viewer_id))
+	var arm: Dictionary = brief.get("armoury_readiness", {}) as Dictionary
+	var arm_lines: Array[String] = []
+	for pid_v: Variant in arm.keys():
+		var row: Dictionary = arm[pid_v] as Dictionary
+		arm_lines.append("%s: kit=%s | munitions=%s | armor=%s | GDO=%s" % [
+			str(row.get("callsign", "OPERATIVE")),
+			str(row.get("kit_choice", "issued")).to_upper(),
+			"READY" if bool(row.get("resupplied", false)) else "STANDARD",
+			"CHECKED" if bool(row.get("armor_checked", false)) else "STANDARD",
+			"READY" if bool(row.get("gdo_ready", true)) else "PENDING",
+		])
+	var arm_summary: String = "No custom armoury checks logged yet (standard issued loadout viable)." if arm_lines.is_empty() else "\n".join(arm_lines)
+
+	if brief_recap_label != null:
+		brief_recap_label.text = "ORDERS RECAP [TAB] — %s\nSTATUS: %s (REV %d)\nROUTE: %s\nBRING BACK: %s\nRETURN: %s" % [
+			str(brief.get("target_code", "P3X-421")),
+			"AUTHORIZED" if auth else ("DEBRIEF READY" if phase >= 3 else "AWAITING ORDERS"),
+			rev,
+			str(brief.get("route_cue", "")),
+			str(brief.get("must_bring_back", "")),
+			str(brief.get("how_to_return", "")),
+		]
+
+	if expedition_title_label == null:
+		return
+	var debrief: Dictionary = brief.get("debrief", {}) as Dictionary
+	if phase >= 3 and not debrief.is_empty():
+		expedition_title_label.text = "%s — SGC DEBRIEF" % str(brief.get("title", "EXPEDITION"))
+		expedition_status_label.text = str(debrief.get("status", "DEBRIEF READY"))
+		var ret_list: Array = debrief.get("returned_operatives", []) as Array
+		var home_only: Array = debrief.get("home_only_operatives", []) as Array
+		var lost_list: Array = debrief.get("lost_operatives", []) as Array
+		var ev_list: Array = debrief.get("evidence_recovered", []) as Array
+		expedition_body_label.text = "OPERATIVE DISPOSITION\n- Returned to SGC: %s\n- Stayed Home-Only (SGC): %s\n- Lost / Compromised: %s\n\nEVIDENCE THAT REACHED EARTH\n- %s\n\nCOMBAT & OBJECTIVES\n- %s\n- %s | %s\n\nHOW NEXT ASSIGNMENT CHANGES\n%s" % [
+			"NONE" if ret_list.is_empty() else ", ".join(ret_list),
+			"NONE" if home_only.is_empty() else ", ".join(home_only),
+			"NONE" if lost_list.is_empty() else ", ".join(lost_list),
+			"NONE" if ev_list.is_empty() else "\n- ".join(ev_list),
+			str(debrief.get("objectives", "")),
+			str(debrief.get("kills", "")),
+			str(debrief.get("time", "")),
+			str(debrief.get("next_assignment_impact", "")),
+		]
+		expedition_primary_btn.visible = true
+		expedition_primary_btn.text = "FILE DEBRIEF & CONCLUDE"
+		expedition_primary_btn.disabled = not (is_commander or phase == 3)
+		expedition_secondary_btn.visible = false
+		var net_inst: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
+		expedition_retry_btn.visible = (net_inst == null or net_inst.is_server)
+		expedition_lobby_btn.visible = true
+		return
+
+	expedition_title_label.text = str(brief.get("title", "EXPEDITION BRIEFING"))
+	expedition_status_label.text = "STATUS: %s (REV %d) | %s" % [
+		"ORDERS AUTHORIZED" if auth else "AWAITING COMMANDER AUTHORIZATION",
+		rev,
+		str(brief.get("route_cue", "")),
+	]
+	expedition_body_label.text = "1. WHAT HAPPENED\n%s\n\n2. WHAT THE SQUAD MUST BRING BACK\n%s\n\n3. WHAT REMAINS UNKNOWN\n%s\n\n4. PRECAUTIONS & ARMOURY OPTIONS\n%s\n\n5. HOW TO RETURN SAFELY\n%s\n\nSQUAD ARMOURY & GDO LOG\n%s" % [
+		str(brief.get("what_happened", "")),
+		str(brief.get("must_bring_back", "")),
+		str(brief.get("unknowns", "")),
+		str(brief.get("precautions", "")),
+		str(brief.get("how_to_return", "")),
+		arm_summary,
+	]
+	expedition_retry_btn.visible = false
+	expedition_lobby_btn.visible = false
+	if phase == 0:
+		expedition_primary_btn.visible = true
+		expedition_primary_btn.text = "AUTHORIZE ORDERS" if is_commander else "AWAITING HOST AUTHORIZATION"
+		expedition_primary_btn.disabled = not is_commander
+		expedition_secondary_btn.visible = false
+	elif phase == 1:
+		expedition_primary_btn.visible = false
+		expedition_secondary_btn.visible = is_commander
+		expedition_secondary_btn.text = "HOLD / REVISE ORDERS"
+		expedition_secondary_btn.disabled = not is_commander
+	else:
+		expedition_primary_btn.visible = false
+		expedition_secondary_btn.visible = false
+
+
+func _on_expedition_primary_pressed() -> void:
+	if _expedition_session == null or not is_instance_valid(_expedition_session):
+		return
+	var brief: Dictionary = _expedition_session.call(&"get_expedition_brief") as Dictionary
+	var phase: int = int(brief.get("phase", 0))
+	var actor_id: int = _expedition_player.peer_id if is_instance_valid(_expedition_player) else (local_player.peer_id if is_instance_valid(local_player) else 1)
+	if phase == 0:
+		_expedition_session.call(&"request_authorize_orders", actor_id)
+		refresh_expedition_ui()
+	elif phase == 3:
+		_expedition_session.call(&"request_conclude_debrief", actor_id)
+		if expedition_panel != null:
+			expedition_panel.visible = false
+
+
+func _on_expedition_secondary_pressed() -> void:
+	if _expedition_session == null or not is_instance_valid(_expedition_session):
+		return
+	var actor_id: int = _expedition_player.peer_id if is_instance_valid(_expedition_player) else (local_player.peer_id if is_instance_valid(local_player) else 1)
+	_expedition_session.call(&"request_revise_orders", actor_id)
+	refresh_expedition_ui()
 
 
 func show_victory() -> void:

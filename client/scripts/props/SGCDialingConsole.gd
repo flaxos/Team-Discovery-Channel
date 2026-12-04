@@ -22,6 +22,7 @@ var uploader_player: PlayerController3D = null
 var is_encoding_chevron: bool = false
 var encoding_chevron_index: int = 0
 var encoding_elapsed_s: float = 0.0
+var _abort_arm_until_msec: int = 0
 
 @onready var status_readout := get_node_or_null("CRTScreenCenter/StatusReadout") as Label3D
 @onready var status_light: OmniLight3D = get_node_or_null("StatusLight")
@@ -35,6 +36,7 @@ func _ready() -> void:
 	super._ready()
 	dialing_engaged.connect(func(_player: Node) -> void: _update_screen_visuals())
 	dialing_cancelled.connect(_update_screen_visuals)
+	dialing_denied.connect(func(_reason: String) -> void: _update_screen_visuals())
 	phase_changed.connect(func(_phase: DialPhase) -> void: _update_screen_visuals())
 	chevron_advanced.connect(func(_locked: int, _total: int) -> void: _update_screen_visuals())
 	gdo_beat_advanced.connect(func(_entered: int, _total: int) -> void: _update_screen_visuals())
@@ -270,6 +272,18 @@ func cancel_dialing() -> void:
 	super.cancel_dialing()
 
 
+## Server-side recovery for order revisions, gate closure, or interrupted dialers.
+func release_stale_dial(reason: String = "") -> void:
+	_clear_chevron_encoding()
+	if current_phase in [DialPhase.CHEVRONS, DialPhase.GDO_AUTH]:
+		_cancel_authoritative()
+	elif target_stargate != null and target_stargate.current_state == StargateRing.GateState.DIALING:
+		target_stargate.close_wormhole()
+	if not reason.is_empty():
+		_send_denial(reason)
+	_update_screen_visuals()
+
+
 ## Non-defense SGC iris manual control (UAT, travel, campaign).
 func can_toggle_manual_iris() -> bool:
 	if target_stargate == null:
@@ -353,15 +367,50 @@ func _update_screen_visuals() -> void:
 		status_light.light_color = Color(0.2, 0.65, 1.0)
 		status_light.light_energy = 1.2
 	elif current_phase == DialPhase.COMPLETE:
-		message = "OUTBOUND READY"
-		status_light.light_color = Color(0.1, 0.9, 0.3)
-		status_light.light_energy = 2.5
+		if Time.get_ticks_msec() <= _abort_arm_until_msec:
+			message = "CONFIRM ABORT [E]"
+			status_light.light_color = Color(1.0, 0.25, 0.15)
+			status_light.light_energy = 3.2
+		else:
+			message = "OUTBOUND READY"
+			status_light.light_color = Color(0.1, 0.9, 0.3)
+			status_light.light_energy = 2.5
 	else:
-		status_light.light_color = Color(0.3, 0.8, 0.4)
-		status_light.light_energy = 1.2
+		var world: Node = MissionWorld.of(self)
+		var sess: Variant = world.get(&"session") if world != null else null
+		if sess != null and sess.has_method(&"is_sgc_expedition_enabled") and bool(sess.call(&"is_sgc_expedition_enabled")):
+			if int(sess.get(&"expedition_phase")) >= 3:
+				message = "DEBRIEF — LVL 27"
+				status_light.light_color = Color(0.35, 1.0, 0.55)
+				status_light.light_energy = 1.6
+			elif not bool(sess.call(&"are_orders_authorized")):
+				message = "ORDERS REQ — LVL 27"
+				status_light.light_color = Color(1.0, 0.72, 0.2)
+				status_light.light_energy = 1.8
+			else:
+				status_light.light_color = Color(0.3, 0.8, 0.4)
+				status_light.light_energy = 1.2
+		else:
+			status_light.light_color = Color(0.3, 0.8, 0.4)
+			status_light.light_energy = 1.2
 	if status_readout != null:
 		status_readout.text = message
 		status_readout.modulate = status_light.light_color.lerp(Color.WHITE, 0.45)
+
+
+## Requires two [E] presses within 3.5s so operatives leaving an open outbound wormhole do not abort accidentally.
+func request_or_confirm_abort_mission(player: PlayerController3D) -> bool:
+	if player == null or current_phase != DialPhase.COMPLETE:
+		return false
+	var now_ms: int = Time.get_ticks_msec()
+	if now_ms > _abort_arm_until_msec:
+		_abort_arm_until_msec = now_ms + 3500
+		_update_screen_visuals()
+		dialing_denied.emit("PRESS [E] AGAIN WITHIN 3.5s TO CONFIRM MISSION ABORT")
+		return false
+	_abort_arm_until_msec = 0
+	request_abort_mission()
+	return true
 
 
 func request_abort_mission() -> void:

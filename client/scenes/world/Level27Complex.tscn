@@ -87,8 +87,8 @@ height = 2.0
 radius = 2.4
 
 [sub_resource type="StandardMaterial3D" id="Mat_ObservationBoard"]
-albedo_color = Color(0.09, 0.13, 0.16, 1)
-roughness = 0.82
+albedo_color = Color(0.06, 0.09, 0.12, 1)
+roughness = 0.96
 
 [sub_resource type="BoxMesh" id="Mesh_ObservationBoard"]
 material = SubResource("Mat_ObservationBoard")
@@ -168,7 +168,7 @@ outline_size = 3
 script = ExtResource("23_readout")
 
 [node name="ConferenceTable" type="CSGBox3D" parent="BriefingRoom" groups=["camera_fade_prop"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.9, 15)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.15, 5.9, 15)
 use_collision = true
 size = Vector3(2.4, 0.8, 5.5)
 material = ExtResource("21_wood")
@@ -178,7 +178,7 @@ script = ExtResource("22_furniture")
 form = 1
 
 [node name="ChairWest1" type="CSGBox3D" parent="BriefingRoom" groups=["camera_fade_prop"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 5.8, 13.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 5.8, 13.5)
 use_collision = true
 size = Vector3(0.6, 0.6, 0.6)
 material = SubResource("Mat_LeatherBlack")
@@ -188,7 +188,7 @@ rotation = Vector3(0, 1.5707963, 0)
 script = ExtResource("22_furniture")
 
 [node name="ChairWest2" type="CSGBox3D" parent="BriefingRoom" groups=["camera_fade_prop"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 5.8, 15)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 5.8, 15)
 use_collision = true
 size = Vector3(0.6, 0.6, 0.6)
 material = SubResource("Mat_LeatherBlack")
@@ -198,7 +198,7 @@ rotation = Vector3(0, 1.5707963, 0)
 script = ExtResource("22_furniture")
 
 [node name="ChairWest3" type="CSGBox3D" parent="BriefingRoom" groups=["camera_fade_prop"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 5.8, 16.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 5.8, 16.5)
 use_collision = true
 size = Vector3(0.6, 0.6, 0.6)
 material = SubResource("Mat_LeatherBlack")
@@ -208,7 +208,7 @@ rotation = Vector3(0, 1.5707963, 0)
 script = ExtResource("22_furniture")
 
 [node name="ChairEast1" type="CSGBox3D" parent="BriefingRoom" groups=["camera_fade_prop"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 5.8, 13.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.75, 5.8, 13.5)
 use_collision = true
 size = Vector3(0.6, 0.6, 0.6)
 material = SubResource("Mat_LeatherBlack")
@@ -218,7 +218,7 @@ rotation = Vector3(0, -1.5707963, 0)
 script = ExtResource("22_furniture")
 
 [node name="ChairEast2" type="CSGBox3D" parent="BriefingRoom" groups=["camera_fade_prop"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 5.8, 15)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.75, 5.8, 15)
 use_collision = true
 size = Vector3(0.6, 0.6, 0.6)
 material = SubResource("Mat_LeatherBlack")
@@ -228,7 +228,7 @@ rotation = Vector3(0, -1.5707963, 0)
 script = ExtResource("22_furniture")
 
 [node name="ChairEast3" type="CSGBox3D" parent="BriefingRoom" groups=["camera_fade_prop"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 5.8, 16.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.75, 5.8, 16.5)
 use_collision = true
 size = Vector3(0.6, 0.6, 0.6)
 material = SubResource("Mat_LeatherBlack")
@@ -238,14 +238,85 @@ rotation = Vector3(0, -1.5707963, 0)
 script = ExtResource("22_furniture")
 
 [node name="SignBriefing" type="Label3D" parent="BriefingRoom"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8.2, 21.9)
+transform = Transform3D(-1, 0, -8.74228e-08, 0, 1, 0, 8.74228e-08, 0, -1, 0, 8.92, 25.78)
 text = "SGC BRIEFING ROOM - SUBLEVEL 27"
-font_size = 18
+font_size = 20
 outline_size = 4
 modulate = Color(0.9, 0.95, 1, 1)
 
 [node name="SGCBriefingTerminal" parent="BriefingRoom" instance=ExtResource("25_briefing_terminal")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.5, 11.2)
+transform = Transform3D(-1, 0, -8.74228e-08, 0, 1, 0, 8.74228e-08, 0, -1, 0, 5.5, 24.3)
+
+[node name="BriefingBayFill" type="OmniLight3D" parent="BriefingRoom"]
+position = Vector3(0, 8.85, 22.8)
+light_color = Color(0.92, 0.94, 0.97, 1)
+light_energy = 1.6
+omni_range = 12.0
+omni_attenuation = 0.9
+
+[node name="BriefingMapEvidenceWall" type="Node3D" parent="BriefingRoom"]
+
+[node name="MapWallBoard" type="CSGBox3D" parent="BriefingRoom/BriefingMapEvidenceWall"]
+position = Vector3(0, 7.72, 25.72)
+use_collision = false
+size = Vector3(3.8, 1.9, 0.12)
+material = SubResource("Mat_ObservationBoard")
+
+[node name="MapWallLabel" type="Label3D" parent="BriefingRoom/BriefingMapEvidenceWall"]
+transform = Transform3D(-1, 0, -8.74228e-08, 0, 1, 0, 8.74228e-08, 0, -1, 0, 7.72, 25.63)
+text = "SGC EXPEDITION MAP BOARD
+STARGATE NETWORK STANDBY"
+font_size = 22
+line_spacing = 6.0
+pixel_size = 0.003
+outline_size = 3
+modulate = Color(0.55, 0.9, 1, 1)
+
+[node name="IntelWallBoard" type="CSGBox3D" parent="BriefingRoom/BriefingMapEvidenceWall"]
+position = Vector3(-4.2, 7.72, 25.72)
+use_collision = false
+size = Vector3(3.5, 1.85, 0.12)
+material = SubResource("Mat_ObservationBoard")
+
+[node name="IntelWallLabel" type="Label3D" parent="BriefingRoom/BriefingMapEvidenceWall"]
+transform = Transform3D(-1, 0, -8.74228e-08, 0, 1, 0, 8.74228e-08, 0, -1, -4.2, 7.72, 25.63)
+text = "EVIDENCE & RECOVERY LOG
+STANDBY"
+font_size = 22
+line_spacing = 6.0
+pixel_size = 0.003
+outline_size = 3
+modulate = Color(1, 0.88, 0.45, 1)
+
+[node name="PrecautionsWallBoard" type="CSGBox3D" parent="BriefingRoom/BriefingMapEvidenceWall"]
+position = Vector3(4.2, 7.72, 25.72)
+use_collision = false
+size = Vector3(3.5, 1.85, 0.12)
+material = SubResource("Mat_ObservationBoard")
+
+[node name="PrecautionsWallLabel" type="Label3D" parent="BriefingRoom/BriefingMapEvidenceWall"]
+transform = Transform3D(-1, 0, -8.74228e-08, 0, 1, 0, 8.74228e-08, 0, -1, 4.2, 7.72, 25.63)
+text = "PRECAUTIONS & RETURN PROTOCOL
+STANDBY"
+font_size = 22
+line_spacing = 6.0
+pixel_size = 0.003
+outline_size = 3
+modulate = Color(0.45, 0.98, 0.68, 1)
+
+[node name="BriefingSpawns" type="Node3D" parent="BriefingRoom"]
+
+[node name="BriefingSpawn1" type="Marker3D" parent="BriefingRoom/BriefingSpawns"]
+transform = Transform3D(0.707107, 0, 0.707107, 0, 1, 0, -0.707107, 0, 0.707107, 4.5, 5.55, 19)
+
+[node name="BriefingSpawn2" type="Marker3D" parent="BriefingRoom/BriefingSpawns"]
+transform = Transform3D(0.707107, 0, 0.707107, 0, 1, 0, -0.707107, 0, 0.707107, 5.7, 5.55, 19)
+
+[node name="BriefingSpawn3" type="Marker3D" parent="BriefingRoom/BriefingSpawns"]
+transform = Transform3D(0.707107, 0, 0.707107, 0, 1, 0, -0.707107, 0, 0.707107, 4.5, 5.55, 20.6)
+
+[node name="BriefingSpawn4" type="Marker3D" parent="BriefingRoom/BriefingSpawns"]
+transform = Transform3D(0.707107, 0, 0.707107, 0, 1, 0, -0.707107, 0, 0.707107, 5.7, 5.55, 20.6)
 
 [node name="GeneralsOffice" type="Node3D" parent="."]
 

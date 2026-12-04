@@ -498,6 +498,8 @@ func format_carryover_summary(peer_id: int = -1) -> String:
 			supply_bits.append("CLAYMORE %d" % int(state.get("claymore_charges", 0)))
 		if state.has("smoke_grenades_count"):
 			supply_bits.append("SMOKE %d" % int(state.get("smoke_grenades_count", 0)))
+		if state.has("throwing_knives_count"):
+			supply_bits.append("KNIVES %d" % int(state.get("throwing_knives_count", 0)))
 		if state.has("medkit_charges") and int(state.get("medkit_charges", 0)) > 0:
 			supply_bits.append("MEDKIT %d" % int(state.get("medkit_charges", 0)))
 		parts.append("%s (%s)" % [callsign, ", ".join(supply_bits)])
@@ -550,8 +552,14 @@ func apply_carryover(player: PlayerController3D) -> bool:
 	player.claymore_charges = state.get("claymore_charges", player.claymore_charges)
 	player.c4_charges_remaining = state.get("c4_charges_remaining", player.c4_charges_remaining)
 	player.smoke_grenades_count = state.get("smoke_grenades_count", player.smoke_grenades_count)
+	player.throwing_knives_count = clampi(
+		int(state.get("throwing_knives_count", player.throwing_knives_count)),
+		0,
+		player.MAX_THROWING_KNIVES
+	)
 	player.deployable_shields_count = state.get("deployable_shields_count", player.deployable_shields_count)
 	player.medkit_charges = state.get("medkit_charges", player.medkit_charges)
+	player.is_carrying_patch_rom = bool(state.get("is_carrying_patch_rom", false))
 	return true
 
 

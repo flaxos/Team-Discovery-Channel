@@ -1,7 +1,8 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/entities/MissionSurvivor.gd" id="1_survivor"]
 [ext_resource type="Script" path="res://scripts/entities/HealthComponent.gd" id="2_health"]
+[ext_resource type="Script" path="res://scripts/entities/MissionSurvivorVisual.gd" id="3_visual"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_Body"]
 radius = 0.42
@@ -84,10 +85,13 @@ mesh = SubResource("CapsuleMesh_Torso")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.62, -0.02)
 mesh = SubResource("SphereMesh_Head")
 
+[node name="RigVisual" type="Node3D" parent="Visuals"]
+script = ExtResource("3_visual")
+
 [node name="Nameplate" type="Label3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.15, 0)
 billboard = 1
-no_depth_test = true
+no_depth_test = false
 text = "[E] LT. VANCE\nAWAITING CONTACT"
 font_size = 18
 outline_size = 5

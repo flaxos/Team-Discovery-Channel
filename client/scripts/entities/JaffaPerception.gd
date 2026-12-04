@@ -104,6 +104,10 @@ func calm() -> void:
 	unseen = 0.0
 
 
+static func is_uncontacted_hostage(body: Node) -> bool:
+	return body != null and body.is_in_group(&"mission_survivor") and not bool(body.get(&"is_contacted"))
+
+
 ## Nearest operative in sight. A downed one only counts when no standing one is seen.
 func visible_target() -> Node3D:
 	var standing: Array[Node3D] = []
@@ -111,6 +115,8 @@ func visible_target() -> Node3D:
 	for container in _operative_containers():
 		for child in container.get_children():
 			var body := child as Node3D
+			if is_uncontacted_hostage(body):
+				continue
 			var health := child.get_node_or_null("HealthComponent") as HealthComponent
 			if body != null and health != null and not health.is_dead:
 				(downed if health.is_downed else standing).append(body)

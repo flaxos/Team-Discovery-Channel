@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="MissionDefinition" load_steps=13 format=3]
+[gd_resource type="Resource" script_class="MissionDefinition" load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/mission/MissionDefinition.gd" id="1_definition"]
 [ext_resource type="Script" path="res://scripts/mission/MissionObjective.gd" id="2_objective"]
@@ -26,40 +26,28 @@ radius = 3.8
 require_survivor = true
 text = "ESCORT LT. VANCE TO EXTRACTION POINT (ALL STANDING OPERATIVES + SURVIVOR)"
 
-[sub_resource type="Resource" id="patrol_checkpoint"]
+[sub_resource type="Resource" id="guard_hostage_observation"]
 script = ExtResource("3_patrol")
-rooms = PackedStringArray("checkpoint", "inner_hub")
-size = 2
+rooms = PackedStringArray("cmd_observation")
+size = 1
 lead_role = "officer"
 
-[sub_resource type="Resource" id="patrol_flank"]
+[sub_resource type="Resource" id="guard_command"]
 script = ExtResource("3_patrol")
-rooms = PackedStringArray("west_hall", "cargo_bay", "barracks")
-size = 1
+rooms = PackedStringArray("cmd_command")
+size = 2
 
-[sub_resource type="Resource" id="patrol_command"]
+[sub_resource type="Resource" id="guard_antechamber"]
 script = ExtResource("3_patrol")
-rooms = PackedStringArray("cmd_antechamber", "cmd_command")
+rooms = PackedStringArray("cmd_antechamber")
 size = 1
-
-[sub_resource type="Resource" id="alarm_checkpoint"]
-script = ExtResource("5_alarm")
-room = &"checkpoint"
-attachment = &"console"
-
-[sub_resource type="Resource" id="reinforce_barracks"]
-script = ExtResource("6_reinforcement")
-room = &"barracks"
-attachment = &"squad_01"
-count = 2
-delay = 6.0
 
 [resource]
 script = ExtResource("1_definition")
 title = "ALPHA SITE — OPERATIVE RESCUE"
 layout = ExtResource("4_layout")
 objectives = Array[ExtResource("2_objective")]([SubResource("contact_survivor"), SubResource("extract_with_survivor")])
-patrols = Array[ExtResource("3_patrol")]([SubResource("patrol_checkpoint"), SubResource("patrol_flank"), SubResource("patrol_command")])
-alarms = Array[ExtResource("5_alarm")]([SubResource("alarm_checkpoint")])
-reinforcements = Array[ExtResource("6_reinforcement")]([SubResource("reinforce_barracks")])
+patrols = Array[ExtResource("3_patrol")]([SubResource("guard_hostage_observation"), SubResource("guard_command"), SubResource("guard_antechamber")])
+alarms = Array[ExtResource("5_alarm")]([])
+reinforcements = Array[ExtResource("6_reinforcement")]([])
 airman_support = false

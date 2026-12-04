@@ -21,4 +21,5 @@ func _init() -> void:
 	max_spread_deg = 4.5
 	spread_recovery_rate = 22.0
 	max_range_m = 35.0
+	fire_sound_path = "res://audio/sfx_m9.wav"
 	noise_radius = 25.0

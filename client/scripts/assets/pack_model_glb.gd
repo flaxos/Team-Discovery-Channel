@@ -41,13 +41,14 @@ func resolve(base: String, path: String) -> String:
 	return path if path.is_absolute_path() else base.path_join(path).simplify_path()
 
 
-func load_map(base: String, path: String, max_size: int) -> Image:
+func load_map(base: String, path: String, max_size: int, preserve_alpha: bool = false) -> Image:
 	var image := Image.load_from_file(resolve(base, path))
 	if image == null or image.is_empty():
 		return null
 	image.decompress()
-	if image.get_format() != Image.FORMAT_RGB8:
-		image.convert(Image.FORMAT_RGB8)
+	var target_format := Image.FORMAT_RGBA8 if preserve_alpha else Image.FORMAT_RGB8
+	if image.get_format() != target_format:
+		image.convert(target_format)
 	var longest := maxi(image.get_width(), image.get_height())
 	if max_size > 0 and longest > max_size:
 		var scale := float(max_size) / longest
@@ -87,8 +88,23 @@ func pack_orm(base: String, spec: Dictionary, max_size: int) -> Image:
 func build_material(base: String, spec: Dictionary, max_size: int, name: String) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.resource_name = name
+	var alpha_mode := str(spec.get("alpha_mode", "opaque")).to_lower()
+	var preserve_alpha := bool(spec.get("preserve_alpha", alpha_mode != "opaque"))
 	if spec.has("albedo"):
-		material.albedo_texture = ImageTexture.create_from_image(load_map(base, spec.albedo, max_size))
+		material.albedo_texture = ImageTexture.create_from_image(
+			load_map(base, spec.albedo, max_size, preserve_alpha)
+		)
+	if preserve_alpha:
+		match alpha_mode:
+			"blend":
+				material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			"hash":
+				material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_HASH
+			_:
+				material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+				material.alpha_scissor_threshold = float(spec.get("alpha_scissor_threshold", 0.5))
+	if bool(spec.get("cull_disabled", false)):
+		material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	if spec.has("normal"):
 		var normal := load_map(base, spec.normal, max_size)
 		if str(spec.get("normal_convention", "opengl")) == "directx":

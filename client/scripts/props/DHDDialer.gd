@@ -106,7 +106,7 @@ func _refresh_prompt() -> void:
 		next_text = "DIALING EARTH %d/%d — WASD/ARROWS ([E] CANCEL)" % [current_chevron_index, TOTAL_CHEVRONS]
 		next_color = Color(0.35, 0.92, 1.0)
 	elif current_phase == DialPhase.GDO_AUTH:
-		next_text = "TRANSMIT GDO IDC %d/%d — WASD/ARROWS" % [gdo_index, GDO_CODE_LENGTH]
+		next_text = "TRANSMIT GDO IDC %d/%d — WASD/ARROWS ([E] CANCEL)" % [gdo_index, GDO_CODE_LENGTH]
 		next_color = Color(1.0, 0.82, 0.25)
 	elif current_phase == DialPhase.COMPLETE or gate_open_home:
 		next_text = "EARTH WORMHOLE OPEN — STEP THROUGH"
@@ -133,7 +133,7 @@ func _refresh_prompt() -> void:
 func _physics_process(_delta: float) -> void:
 	if not multiplayer.is_server() or current_phase not in [DialPhase.CHEVRONS, DialPhase.GDO_AUTH]:
 		return
-	if not is_instance_valid(active_dialer):
+	if not is_instance_valid(active_dialer) or not active_dialer.is_inside_tree():
 		_cancel_authoritative()
 		return
 	var health: HealthComponent = active_dialer.health_component
@@ -204,10 +204,8 @@ func _request_player(path: NodePath) -> PlayerController3D:
 
 func _send_denial(reason: String) -> void:
 	denial_reason = reason
-	if multiplayer.has_multiplayer_peer():
-		sync_denial.rpc(denial_reason)
-	else:
-		sync_denial(denial_reason)
+	SGCNetworkManager.mission_rpc(self, &"sync_denial", [denial_reason])
+	sync_denial(denial_reason)
 
 
 @rpc("any_peer", "call_local", "reliable")
@@ -225,6 +223,25 @@ func request_start_dialing(player_path: NodePath) -> void:
 	var world: Node = MissionWorld.of(self)
 	if world != null and world.get(&"mission_result") is int and int(world.get(&"mission_result")) >= 0:
 		_send_denial("MISSION ENDED")
+		return
+	if not require_gdo_auth and world != null and world.get(&"session") != null:
+		var sess: Variant = world.get(&"session")
+		if sess != null and sess.has_method(&"is_sgc_expedition_enabled") and bool(sess.call(&"is_sgc_expedition_enabled")):
+			if int(sess.get(&"expedition_phase")) >= 3:
+				_trigger_error_feedback()
+				_send_denial("EXPEDITION RETURNED — REPORT TO LEVEL 27 BRIEFING TERMINAL FOR DEBRIEF")
+				return
+			if not bool(sess.call(&"are_orders_authorized")):
+				_trigger_error_feedback()
+				_send_denial("ORDERS NOT AUTHORIZED — AUTHORIZE EXPEDITION AT LEVEL 27 BRIEFING TERMINAL FIRST")
+				return
+	if (
+		target_stargate != null
+		and target_stargate.direction == StargateRing.GateDirection.OUTBOUND
+		and target_stargate.extraction_authorized
+		and target_stargate.current_state in [StargateRing.GateState.KAWOOSH, StargateRing.GateState.ACTIVE]
+	):
+		_send_denial("STARGATE ALREADY ACTIVE — STEP THROUGH EVENT HORIZON")
 		return
 	var objectives: Variant = world.get(&"objectives") if world != null else null
 	if objectives != null and not bool(objectives.call(&"is_complete")):
@@ -260,10 +277,32 @@ func request_start_dialing(player_path: NodePath) -> void:
 	_broadcast_state()
 
 
-@rpc("authority", "call_local", "reliable")
+@rpc("authority", "call_remote", "reliable")
 func sync_denial(reason: String) -> void:
 	denial_reason = reason
 	dialing_denied.emit(reason)
+
+
+@rpc("authority", "call_remote", "reliable")
+func sync_glyph_error() -> void:
+	_trigger_error_feedback()
+	glyph_error.emit()
+
+
+func _broadcast_glyph_error() -> void:
+	if multiplayer.has_multiplayer_peer() and multiplayer.is_server() and not multiplayer.get_peers().is_empty():
+		sync_glyph_error.rpc()
+
+
+func _home_stargate() -> StargateRing:
+	var world: Node = MissionWorld.of(self)
+	var session: Variant = world.get(&"session") if world != null else null
+	if session == null or not session.has_method(&"home"):
+		return null
+	var home_world: Node = session.call(&"home") as Node
+	if home_world == null:
+		return null
+	return home_world.get(&"stargate_mesh") as StargateRing
 
 
 func _broadcast_state() -> void:
@@ -342,6 +381,7 @@ func _apply_glyph(direction: String) -> bool:
 			if target_stargate != null:
 				target_stargate.reset_chevrons()
 			_trigger_error_feedback()
+			_broadcast_glyph_error()
 			glyph_error.emit()
 			chevron_advanced.emit(0, TOTAL_CHEVRONS)
 			return false
@@ -355,6 +395,17 @@ func _apply_glyph(direction: String) -> bool:
 			gdo_beat_advanced.emit(gdo_index, GDO_CODE_LENGTH)
 
 			if gdo_index >= GDO_CODE_LENGTH:
+				var home_gate: StargateRing = _home_stargate()
+				if home_gate != null and not home_gate.can_remote_gdo_open_iris():
+					var lockout_msg: String = home_gate.iris_lockout_message()
+					print("DHD: GDO IDC received but %s" % lockout_msg)
+					gdo_index = 0
+					_trigger_error_feedback()
+					_broadcast_glyph_error()
+					glyph_error.emit()
+					gdo_beat_advanced.emit(0, GDO_CODE_LENGTH)
+					_send_denial(lockout_msg)
+					return false
 				gdo_verified.emit()
 				_complete_dial_sequence()
 			return true
@@ -362,6 +413,7 @@ func _apply_glyph(direction: String) -> bool:
 			print("DHD: GDO code mismatch! (expected '%s')! RESETTING GDO CODE!" % expected_gdo)
 			gdo_index = 0
 			_trigger_error_feedback()
+			_broadcast_glyph_error()
 			glyph_error.emit()
 			gdo_beat_advanced.emit(0, GDO_CODE_LENGTH)
 			return false
@@ -370,6 +422,20 @@ func _apply_glyph(direction: String) -> bool:
 
 
 func _complete_dial_sequence() -> void:
+	if require_gdo_auth and (not multiplayer.has_multiplayer_peer() or multiplayer.is_server()):
+		var home_gate: StargateRing = _home_stargate()
+		if home_gate != null:
+			if not home_gate.can_remote_gdo_open_iris():
+				var lockout_msg: String = home_gate.iris_lockout_message()
+				gdo_index = 0
+				_trigger_error_feedback()
+				_broadcast_glyph_error()
+				glyph_error.emit()
+				gdo_beat_advanced.emit(0, GDO_CODE_LENGTH)
+				_send_denial(lockout_msg)
+				return
+			if home_gate.is_iris_closed:
+				home_gate.set_iris_closed(false)
 	if target_stargate != null:
 		target_stargate.authorize_extraction()
 	current_phase = DialPhase.COMPLETE

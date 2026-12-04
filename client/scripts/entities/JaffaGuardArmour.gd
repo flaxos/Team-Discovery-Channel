@@ -4,6 +4,8 @@ extends RefCounted
 const CACHE := &"serpent_armour_resources"
 const HORUS_CACHE := &"horus_armour_resources"
 const HELMET_CACHE := &"serpent_helmet_review_scene"
+const PAULDRON_PATH := "res://assets/characters/jaffa_pauldron.glb"
+const PAULDRON_CACHE := &"jaffa_pauldron_scene_cache"
 const HorusHelmet := preload("res://scripts/entities/JaffaHorusHelmet.gd")
 const ANCHORS: Array[StringName] = [
 	&"Head", &"Chest", &"Hips", &"LeftUpperArm", &"RightUpperArm",
@@ -101,13 +103,21 @@ func fit_body(skeleton: Skeleton3D, indices: Dictionary) -> void:
 	part(waist, kit.round, kit.iron, Vector3(0, -0.004, 0.005), Vector3(0.47, 0.19, 0.34))
 	part(waist, kit.round, kit.trim, Vector3(0, -0.004, 0.166), Vector3(0.106, 0.087, 0.064))
 
+	var pauldron_parts := _cached_pauldron_parts(skeleton.get_tree().root)
 	for side: String in ["Left", "Right"]:
 		var outward := 1.0 if side == "Left" else -1.0
 		var shoulder := attach(skeleton, indices[StringName(side + "UpperArm")], StringName(side + "Pauldron"))
-		var cap := part(shoulder, kit.round, kit.bronze, Vector3(outward * 0.018, 0.006, 0.012), Vector3(0.226, 0.143, 0.245))
-		cap.rotation.z = -outward * 0.20
-		var edge := part(shoulder, kit.round, kit.trim, Vector3(outward * 0.033, -0.039, 0.035), Vector3(0.210, 0.056, 0.21))
-		edge.rotation.z = cap.rotation.z
+		if not pauldron_parts.is_empty():
+			var sculpted := _instantiate_parts(pauldron_parts, "SculptedPauldron")
+			sculpted.position = Vector3(outward * 0.014, 0.010, 0.010)
+			sculpted.rotation.y = PI if outward < 0.0 else 0.0
+			sculpted.rotation.z = -outward * 0.16
+			shoulder.add_child(sculpted)
+		else:
+			var cap := part(shoulder, kit.round, kit.bronze, Vector3(outward * 0.018, 0.006, 0.012), Vector3(0.226, 0.143, 0.245))
+			cap.rotation.z = -outward * 0.20
+			var edge := part(shoulder, kit.round, kit.trim, Vector3(outward * 0.033, -0.039, 0.035), Vector3(0.210, 0.056, 0.21))
+			edge.rotation.z = cap.rotation.z
 		var arm := attach(skeleton, indices[StringName(side + "LowerArm")], StringName(side + "Vambrace"))
 		part(arm, kit.round, kit.iron, Vector3(0, -0.047, 0.025), Vector3(0.135, 0.164, 0.147))
 		var leg := attach(skeleton, indices[StringName(side + "LowerLeg")], StringName(side + "Greave"))
@@ -144,30 +154,71 @@ func make_kit(horus: bool) -> Dictionary:
 		return {
 			"round": round,
 			"helmet": HorusHelmet.build(),
-			"bronze": finish(Color(0.19, 0.27, 0.32), 0.45),
-			"trim": finish(Color(0.47, 0.37, 0.23), 0.46),
-			"iron": finish(Color(0.11, 0.16, 0.20), 0.28),
+			"bronze": finish(Color(0.24, 0.34, 0.42), 0.86, 0.32),
+			"trim": finish(Color(0.76, 0.60, 0.26), 0.92, 0.24),
+			"iron": finish(Color(0.14, 0.20, 0.25), 0.72, 0.38),
 		}
-	var eyes := finish(Color(0.51, 0.063, 0.024), 0.15)
+	var eyes := finish(Color(0.51, 0.063, 0.024), 0.15, 0.25)
 	eyes.emission_enabled = true
 	eyes.emission = Color(0.82, 0.108, 0.034)
 	eyes.emission_energy_multiplier = 0.72
 	return {
 		"round": round,
 		"hood": make_hood(),
-		"bronze": finish(Color(0.27, 0.19, 0.107), 0.33),
-		"trim": finish(Color(0.43, 0.31, 0.173), 0.31),
-		"iron": finish(Color(0.092, 0.092, 0.087), 0.26),
+		"bronze": finish(Color(0.56, 0.39, 0.20), 0.84, 0.34),
+		"trim": finish(Color(0.80, 0.62, 0.24), 0.92, 0.24),
+		"iron": finish(Color(0.14, 0.13, 0.12), 0.68, 0.40),
 		"eyes": eyes,
 	}
 
 
-func finish(tint: Color, metallic: float) -> StandardMaterial3D:
+func finish(tint: Color, metallic: float, roughness_val: float = 0.42) -> StandardMaterial3D:
 	var result := StandardMaterial3D.new()
 	result.albedo_color = tint
 	result.metallic = metallic
-	result.roughness = 0.65
+	result.roughness = roughness_val
 	return result
+
+
+static func _cached_pauldron_parts(root: Window) -> Array[Dictionary]:
+	if not root.has_meta(PAULDRON_CACHE):
+		var parts: Array[Dictionary] = []
+		var scene := RuntimeGLB.load_scene(PAULDRON_PATH)
+		if scene != null:
+			for part_node: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
+				if part_node.mesh == null:
+					continue
+				for s in range(part_node.mesh.get_surface_count()):
+					var mat := part_node.get_active_material(s) as BaseMaterial3D
+					if mat != null:
+						RuntimeGLB.add_mipmaps(mat)
+						part_node.mesh.surface_set_material(s, mat)
+				parts.append({
+					"name": String(part_node.name),
+					"mesh": part_node.mesh,
+					"transform": part_node.transform,
+				})
+			scene.free()
+		root.set_meta(PAULDRON_CACHE, parts)
+	var typed: Array[Dictionary] = []
+	var stored: Variant = root.get_meta(PAULDRON_CACHE)
+	if stored is Array:
+		for item: Variant in stored:
+			if item is Dictionary:
+				typed.append(item)
+	return typed
+
+
+static func _instantiate_parts(parts: Array[Dictionary], holder_name: String) -> Node3D:
+	var holder := Node3D.new()
+	holder.name = holder_name
+	for spec: Dictionary in parts:
+		var mi := MeshInstance3D.new()
+		mi.name = str(spec.get("name", "Part"))
+		mi.mesh = spec.get("mesh") as Mesh
+		mi.transform = spec.get("transform", Transform3D.IDENTITY) as Transform3D
+		holder.add_child(mi)
+	return holder
 
 
 func make_hood() -> ArrayMesh:

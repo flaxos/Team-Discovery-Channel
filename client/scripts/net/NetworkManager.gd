@@ -62,9 +62,9 @@ const MISSION_ALPHA_SITE_RESCUE: String = "alpha_site_rescue"
 ## MainGameCoordinator). "hidden" keeps an entry out of the lobby.
 const MISSIONS: Dictionary = {
 	MISSION_SGC_DEFENSE: {"name": "SGC Defense — Levels 28/27/26", "description": "Refactored three-level SGC. Defend against incoming Jaffa, complete objectives and extract.", "scene": "res://scenes/main/GateRoom.tscn"},
-	MISSION_SGC_UAT: {"name": "SGC UAT Base — No Hostile Activation", "description": "Explore the same three-level SGC with lifts, stairs, props and friendly personnel. No automatic hostile gate activations or enemy waves.", "scene": "res://scenes/main/SGCUATBase.tscn"},
-	MISSION_MODULAR_EXTRACTION: {"name": "Modular Extraction UAT — Development", "description": "Development slice on the modular test facility: reach the command room, download data from the main console and return to the insertion point. Jaffa patrols are active.", "scene": "res://scenes/mission/ModularExtractionMission.tscn"},
-	MISSION_GOAULD_INFILTRATION: {"name": "Goa'uld Infiltration — Greybox", "description": "Greybox stealth mission in a two-deck Goa'uld compound: sabotage the generator, download the command records upstairs and return to the Stargate. Sentries see by sight and raise suspicion before an alert; take the guarded checkpoint or the quiet service route.", "scene": "res://scenes/mission/GoauldInfiltrationMission.tscn"},
+	MISSION_SGC_UAT: {"name": "SGC UAT Base — No Hostile Activation", "description": "Explore the same three-level SGC with lifts, stairs, props and friendly personnel. No automatic hostile gate activations or enemy waves.", "scene": "res://scenes/main/SGCUATBase.tscn", "uat": true},
+	MISSION_MODULAR_EXTRACTION: {"name": "Modular Extraction UAT — Development", "description": "Development slice on the modular test facility: reach the command room, download data from the main console and return to the insertion point. Jaffa patrols are active.", "scene": "res://scenes/mission/ModularExtractionMission.tscn", "uat": true},
+	MISSION_GOAULD_INFILTRATION: {"name": "Goa'uld Outpost — Stealth Infiltration", "description": "Stealth mission in a two-deck Goa'uld compound: sabotage the generator, download the command records upstairs and return to the Stargate. Sentries see by sight and raise suspicion before an alert; take the guarded checkpoint or the quiet service route.", "scene": "res://scenes/mission/GoauldInfiltrationMission.tscn"},
 	MISSION_TWO_WORLDS_DEV: {"name": "Two worlds — development", "description": "Development only: the quiet SGC and the Goa'uld compound running side by side. There is no gate travel yet, so operatives stay in the SGC.", "scene": "res://scenes/main/SGCUATBase.tscn", "site": "res://scenes/mission/GoauldInfiltrationMission.tscn", "hidden": true},
 	MISSION_TRAVEL_INFILTRATION: {"name": "Operation Infiltration — SGC to Offworld", "description": "Travel mission: Gear up in SGC Sublevel 28, dial the Stargate to the Goa'uld compound, and deploy the away team. Complete objectives offworld.", "scene": "res://scenes/main/SGCUATBase.tscn", "site": "res://scenes/mission/GoauldInfiltrationMission.tscn"},
 	MISSION_TIMED_EXTRACTION: {"name": "Goa'uld Infiltration — Timed Extraction", "description": "Sabotage the generator, then download the command records. Downloading starts a three-minute extraction window: get every standing operative back to the Stargate before it expires. The countdown continues while menus are open.", "scene": "res://scenes/mission/TimedExtractionMission.tscn"},
@@ -898,7 +898,16 @@ func is_player_paused_for_transfer(actor: Node) -> bool:
 
 
 func pause_player_for_transfer(actor: Node) -> bool:
-	return (await _begin_player_transfer(actor)) >= 0
+	return (await begin_player_transfer(actor)) >= 0
+
+
+func begin_player_transfer(actor: Node) -> int:
+	return await _begin_player_transfer(actor)
+
+
+func abort_player_transfer(owner: int, token: int) -> void:
+	if token > 0 and is_server and owner in multiplayer.get_peers():
+		resume_player_transfer.rpc_id(owner, token)
 
 
 ## Drain the owner's reliable movement stream before changing its position or world.

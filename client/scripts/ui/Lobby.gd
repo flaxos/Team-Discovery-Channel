@@ -18,6 +18,11 @@ extends Control
 @onready var roster_list: ItemList = %RosterList
 @onready var difficulty_option_button: OptionButton = %DifficultyOptionButton
 @onready var difficulty_description_label: Label = %DifficultyDescriptionLabel
+@onready var show_dev_missions_check: CheckBox = %ShowDevMissionsCheck if has_node("%ShowDevMissionsCheck") else null
+@onready var variation_section: Control = %VariationSection if has_node("%VariationSection") else null
+@onready var run_seed_edit: LineEdit = %RunSeedEdit if has_node("%RunSeedEdit") else null
+@onready var roll_seed_button: Button = %RollSeedButton if has_node("%RollSeedButton") else null
+@onready var clear_seed_button: Button = %ClearSeedButton if has_node("%ClearSeedButton") else null
 @onready var keybindings_button: Button = %KeybindingsButton if has_node("%KeybindingsButton") else null
 @onready var keybindings_modal: KeybindingsModal = $KeybindingsModal if has_node("KeybindingsModal") else null
 
@@ -25,10 +30,17 @@ extends Control
 var _network_manager: SGCNetworkManager = null
 var _campaign_manager: Node = null
 var _asset_credits: AssetCreditsDialog = null
+var _modifier_checks: Dictionary = {}
 
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var initial_net := get_node_or_null("/root/NetworkManager") as SGCNetworkManager
+	if show_dev_missions_check != null and initial_net != null:
+		var init_meta: Dictionary = SGCNetworkManager.MISSIONS.get(initial_net.selected_mission_id, {}) as Dictionary
+		if bool(init_meta.get("uat", false)):
+			show_dev_missions_check.set_pressed_no_signal(true)
+	_init_modifier_checks()
 	_setup_class_options()
 	_setup_difficulty_options()
 	_setup_mission_options()
@@ -44,6 +56,15 @@ func _ready() -> void:
 	class_option_button.item_selected.connect(_on_class_selected)
 	mission_option_button.item_selected.connect(_on_mission_selected)
 	difficulty_option_button.item_selected.connect(_on_difficulty_selected)
+	if show_dev_missions_check != null:
+		show_dev_missions_check.toggled.connect(_on_show_dev_missions_toggled)
+	if roll_seed_button != null:
+		roll_seed_button.pressed.connect(_on_roll_seed_pressed)
+	if clear_seed_button != null:
+		clear_seed_button.pressed.connect(_on_clear_seed_pressed)
+	if run_seed_edit != null:
+		run_seed_edit.text_submitted.connect(func(_text: String) -> void: _commit_variation_from_ui())
+		run_seed_edit.focus_exited.connect(_commit_variation_from_ui)
 	player_name_edit.text_changed.connect(_on_name_changed)
 	if keybindings_button != null:
 		keybindings_button.pressed.connect(_on_keybindings_pressed)
@@ -53,6 +74,24 @@ func _ready() -> void:
 	_asset_credits.name = "AssetCreditsDialog"
 	add_child(_asset_credits)
 	%AssetCreditsButton.pressed.connect(_asset_credits.open)
+
+
+func _init_modifier_checks() -> void:
+	_modifier_checks.clear()
+	var mapping := {
+		"shielded_vanguard": "%ModShieldedVanguardCheck",
+		"rapid_response": "%ModRapidResponseCheck",
+		"heightened_watch": "%ModHeightenedWatchCheck",
+		"tight_extraction": "%ModTightExtractionCheck",
+		"iron_discipline": "%ModIronDisciplineCheck",
+	}
+	for mod_id: String in mapping:
+		var node_path: String = mapping[mod_id]
+		if has_node(node_path):
+			var box := get_node(node_path) as CheckBox
+			if box != null:
+				_modifier_checks[mod_id] = box
+				box.toggled.connect(_on_modifier_toggled)
 
 
 func _setup_class_options() -> void:
@@ -130,6 +169,7 @@ func _connect_network_signals() -> void:
 		return
 	_network_manager.mission_selection_changed.connect(_on_mission_selection_changed)
 	_network_manager.mission_settings_changed.connect(_on_mission_settings_changed)
+	_network_manager.run_variation_changed.connect(_on_run_variation_changed)
 	_network_manager.server_started.connect(_on_server_started)
 	_network_manager.connection_succeeded.connect(_on_connection_succeeded)
 	_network_manager.connection_failed.connect(_on_connection_failed)
@@ -161,6 +201,7 @@ func _exit_tree() -> void:
 	var connections: Array[Dictionary] = [
 		{"signal": _network_manager.mission_selection_changed, "callback": _on_mission_selection_changed},
 		{"signal": _network_manager.mission_settings_changed, "callback": _on_mission_settings_changed},
+		{"signal": _network_manager.run_variation_changed, "callback": _on_run_variation_changed},
 		{"signal": _network_manager.server_started, "callback": _on_server_started},
 		{"signal": _network_manager.connection_succeeded, "callback": _on_connection_succeeded},
 		{"signal": _network_manager.connection_failed, "callback": _on_connection_failed},
@@ -330,16 +371,126 @@ func _update_ui_state() -> void:
 	)
 	_sync_mission_selection()
 	_sync_difficulty_selection()
+	_sync_variation_controls(resuming_campaign)
+
+
+func _on_run_variation_changed(_seed_val: int, _mods: PackedStringArray) -> void:
+	_update_ui_state()
+
+
+func _parse_seed_text(raw: String) -> int:
+	var trimmed: String = raw.strip_edges()
+	if trimmed.is_empty():
+		return 0
+	if trimmed.is_valid_int():
+		return maxi(0, mini(trimmed.to_int(), 2147483647))
+	return maxi(1, int(abs(trimmed.hash()) & 0x7fffffff))
+
+
+func _collect_selected_modifiers() -> Array[String]:
+	var mods: Array[String] = []
+	for mod_id: String in SGCNetworkManager.VALID_MODIFIER_IDS:
+		var box := _modifier_checks.get(mod_id) as CheckBox
+		if box != null and box.button_pressed:
+			mods.append(mod_id)
+	return mods
+
+
+func _commit_variation_from_ui() -> void:
+	var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
+	if net == null:
+		return
+	var seed_val: int = _parse_seed_text(run_seed_edit.text) if run_seed_edit != null else net.run_seed
+	var mods: Array[String] = _collect_selected_modifiers()
+	net.set_run_variation(seed_val, mods)
+	_update_ui_state()
+
+
+func _on_modifier_toggled(_pressed: bool) -> void:
+	_commit_variation_from_ui()
+
+
+func _on_roll_seed_pressed() -> void:
+	if run_seed_edit != null:
+		run_seed_edit.text = str(randi_range(100000, 999999))
+	_commit_variation_from_ui()
+
+
+func _on_clear_seed_pressed() -> void:
+	if run_seed_edit != null:
+		run_seed_edit.text = ""
+	_commit_variation_from_ui()
+
+
+func _sync_variation_controls(resuming_campaign: bool) -> void:
+	if variation_section == null:
+		return
+	var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
+	var is_connected: bool = net != null and net.is_in_active_session()
+	var is_server: bool = net != null and net.is_server
+	var mission_id: String = net.selected_mission_id if net != null else SGCNetworkManager.MISSION_SGC_DEFENSE
+	var show_variation: bool = (
+		mission_id != SGCNetworkManager.MISSION_SGC_DEFENSE
+		and MissionDifficulty.supports_difficulty_selection(mission_id)
+	)
+	variation_section.visible = show_variation
+	if not show_variation:
+		return
+	var active_seed: int = net.run_seed if net != null else 0
+	var active_mods: Array = net.selected_modifiers if net != null else []
+	var campaign_mgr: Node = get_node_or_null("/root/CampaignManager")
+	if resuming_campaign and campaign_mgr != null:
+		if bool(campaign_mgr.get("is_campaign_active")):
+			active_seed = int(campaign_mgr.get("run_seed"))
+			var cm_mods: Variant = campaign_mgr.get("active_modifiers")
+			if cm_mods is Array:
+				active_mods = cm_mods as Array
+		elif campaign_mgr.has_method(&"peek_saved_campaign"):
+			var saved: Dictionary = campaign_mgr.call(&"peek_saved_campaign") as Dictionary
+			if not saved.is_empty():
+				active_seed = int(saved.get("run_seed", active_seed))
+				if saved.get("modifiers") is Array:
+					active_mods = saved.get("modifiers") as Array
+	var locked: bool = (is_connected and not is_server) or (net != null and net.mission_started) or resuming_campaign
+	if run_seed_edit != null:
+		if not run_seed_edit.has_focus():
+			run_seed_edit.text = str(active_seed) if active_seed > 0 else ""
+		run_seed_edit.editable = not locked
+	if roll_seed_button != null:
+		roll_seed_button.disabled = locked
+	if clear_seed_button != null:
+		clear_seed_button.disabled = locked
+	var clean_mods: Array[String] = MissionDifficulty.sanitize_modifiers(active_mods)
+	for mod_id: String in _modifier_checks:
+		var box := _modifier_checks[mod_id] as CheckBox
+		if box != null:
+			box.set_pressed_no_signal(clean_mods.has(mod_id))
+			box.disabled = locked
+
+
+func _on_show_dev_missions_toggled(pressed: bool) -> void:
+	var net := get_node_or_null("/root/NetworkManager") as SGCNetworkManager
+	if not pressed and net != null:
+		var meta: Dictionary = SGCNetworkManager.MISSIONS.get(net.selected_mission_id, {}) as Dictionary
+		if bool(meta.get("uat", false)):
+			net.set_mission(SGCNetworkManager.MISSION_SGC_DEFENSE)
+	_setup_mission_options()
+	_update_ui_state()
 
 
 func _setup_mission_options() -> void:
 	mission_option_button.clear()
 	var net := get_node_or_null("/root/NetworkManager") as SGCNetworkManager
+	var show_uat: bool = show_dev_missions_check != null and show_dev_missions_check.button_pressed
 	for mission_id: String in SGCNetworkManager.MISSIONS:
-		# A development mission is offered only when it was chosen with --mission.
-		if SGCNetworkManager.MISSIONS[mission_id].get("hidden", false) and (net == null or net.selected_mission_id != mission_id):
+		var meta: Dictionary = SGCNetworkManager.MISSIONS[mission_id] as Dictionary
+		var is_selected: bool = net != null and net.selected_mission_id == mission_id
+		# Hidden dev missions require --mission; UAT/dev maps sit behind the UAT toggle unless chosen.
+		if bool(meta.get("hidden", false)) and not is_selected:
 			continue
-		mission_option_button.add_item(SGCNetworkManager.MISSIONS[mission_id]["name"])
+		if bool(meta.get("uat", false)) and not show_uat and not is_selected:
+			continue
+		mission_option_button.add_item(meta["name"])
 		mission_option_button.set_item_metadata(mission_option_button.item_count - 1, mission_id)
 	_sync_mission_selection()
 
@@ -404,9 +555,23 @@ func _sync_mission_selection() -> void:
 				clears, str(rec.get("best_rating", "A")), str(rec.get("highest_difficulty_name", "Easy"))
 			]
 
+func select_mission_by_id(mission_id: String) -> bool:
+	var meta: Dictionary = SGCNetworkManager.MISSIONS.get(mission_id, {}) as Dictionary
+	if bool(meta.get("uat", false)) and show_dev_missions_check != null and not show_dev_missions_check.button_pressed:
+		show_dev_missions_check.set_pressed_no_signal(true)
+		_setup_mission_options()
+	for i: int in range(mission_option_button.item_count):
+		if str(mission_option_button.get_item_metadata(i)) == mission_id:
+			mission_option_button.select(i)
+			_on_mission_selected(i)
+			return true
+	return false
+
+
 func _on_mission_selected(index: int) -> void:
 	if _network_manager != null: _network_manager.set_mission(str(mission_option_button.get_item_metadata(index)))
 	_update_ui_state()
 
 func _on_mission_selection_changed(_mission_id: String) -> void:
+	_setup_mission_options()
 	_update_ui_state()

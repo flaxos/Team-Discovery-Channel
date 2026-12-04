@@ -2,6 +2,7 @@
 
 [ext_resource type="PackedScene" path="res://scenes/props/MothershipExteriorSilhouette.tscn" id="1_silhouette"]
 [ext_resource type="Material" path="res://resources/level_themes/goauld/bronze.tres" id="2_bronze"]
+[ext_resource type="Material" path="res://resources/materials/space/starfield_nebula.tres" id="3_starfield"]
 
 [sub_resource type="StandardMaterial3D" id="mat_forcefield"]
 transparency = 1
@@ -11,14 +12,10 @@ emission_enabled = true
 emission = Color(0.1, 0.4, 0.7, 1)
 emission_energy_multiplier = 0.8
 
-[sub_resource type="StandardMaterial3D" id="mat_space_void"]
-shading_mode = 0
-albedo_color = Color(0.015, 0.02, 0.04, 1)
-
 [sub_resource type="StandardMaterial3D" id="mat_nebula"]
 transparency = 1
 shading_mode = 0
-albedo_color = Color(0.4, 0.18, 0.65, 0.75)
+albedo_color = Color(0.45, 0.20, 0.72, 0.28)
 
 [sub_resource type="StandardMaterial3D" id="mat_star"]
 shading_mode = 0
@@ -36,8 +33,8 @@ material = ExtResource("2_bronze")
 size = Vector3(0.6, 6.2, 0.6)
 
 [sub_resource type="QuadMesh" id="mesh_space_backdrop"]
-material = SubResource("mat_space_void")
-size = Vector2(80, 45)
+material = ExtResource("3_starfield")
+size = Vector2(180, 100)
 
 [sub_resource type="QuadMesh" id="mesh_nebula"]
 material = SubResource("mat_nebula")
@@ -67,10 +64,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.1, 3, 0)
 mesh = SubResource("mesh_emitter_post")
 
 [node name="SpaceBackdrop" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5, 60)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 5, 60)
 mesh = SubResource("mesh_space_backdrop")
 
 [node name="Nebula" type="MeshInstance3D" parent="."]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 8, 55)
 mesh = SubResource("mesh_nebula")
 

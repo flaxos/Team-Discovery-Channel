@@ -40,9 +40,9 @@ script = ExtResource("2_objective")
 id = &"extract"
 kind = "extract"
 room = &"gate"
-marker = &"entry"
+attachment = &"dialling"
 radius = 4.0
-text = "RETURN TO THE STARGATE — ALL STANDING OPERATIVES"
+text = "RETURN TO THE STARGATE DHD — ALL STANDING OPERATIVES"
 
 [sub_resource type="Resource" id="patrol_checkpoint"]
 script = ExtResource("3_patrol")
@@ -137,7 +137,7 @@ bonus_objectives = Array[ExtResource("2_objective")]([SubResource("obj_sweep_obs
 
 [resource]
 script = ExtResource("1_definition")
-title = "GOA'ULD INFILTRATION — GREYBOX"
+title = "GOA'ULD OUTPOST — STEALTH INFILTRATION"
 airman_support = true
 layout = ExtResource("4_layout")
 objectives = Array[ExtResource("2_objective")]([SubResource("sabotage"), SubResource("download"), SubResource("extract")])

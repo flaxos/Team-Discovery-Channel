@@ -296,6 +296,7 @@ func _ready() -> void:
 			sector_adjacency[str(c.from_region)].append(str(c.to_region))
 			sector_adjacency[str(c.to_region)].append(str(c.from_region))
 	_setup_sector_shrouds()
+	_setup_ambience()
 	if mission_id == SGCNetworkManager.MISSION_SGC_UAT:
 		_campaign_manager = get_node_or_null("/root/CampaignManager")
 		if _campaign_manager != null:
@@ -690,8 +691,8 @@ func get_current_sector(pos: Vector3) -> String:
 		if pos.x >= 7.0 and pos.x <= 19.5 and pos.z >= 7.5 and pos.z <= 22.5:
 			return SECTOR_GENERALS_OFFICE
 
-		# Briefing Room & Gate Overlook (X: -7.5 to 7.0, Z: 7.5 to 22.5)
-		if pos.x >= -7.5 and pos.x <= 7.0 and pos.z >= 7.5 and pos.z <= 22.5:
+		# Briefing Room & Gate Overlook (X: -7.5 to 7.0, Z: 7.5 to 26.5)
+		if pos.x >= -7.5 and pos.x <= 7.0 and pos.z >= 7.5 and pos.z <= 26.5:
 			return SECTOR_BRIEFING_ROOM
 
 		# Security Operations Station (X: -19.5 to -7.5, Z: 7.5 to 22.5)
@@ -1153,6 +1154,26 @@ func sync_observation_shutters(force_closed: bool) -> void:
 	)
 
 
+func _is_sgc_expedition_active() -> bool:
+	if session != null and session.has_method(&"is_sgc_expedition_enabled"):
+		return bool(session.call(&"is_sgc_expedition_enabled"))
+	var net_chk: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
+	if net_chk == null or net_chk.selected_mission_id != SGCNetworkManager.MISSION_TRAVEL_INFILTRATION:
+		return false
+	var campaign_mgr: Node = _campaign_manager if is_instance_valid(_campaign_manager) else get_node_or_null("/root/CampaignManager")
+	if campaign_mgr != null and bool(campaign_mgr.get("is_campaign_active")):
+		return false
+	return mission_id == SGCNetworkManager.MISSION_SGC_UAT
+
+
+func _active_spawn_points() -> Array[Node]:
+	if _is_sgc_expedition_active():
+		var brief_spawns := find_child("BriefingSpawns", true, false)
+		if brief_spawns != null and brief_spawns.get_child_count() > 0:
+			return brief_spawns.get_children()
+	return spawns_container.get_children() if spawns_container != null else []
+
+
 func _is_travel_mission_selected() -> bool:
 	var net_chk: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
 	if net_chk == null or net_chk.selected_mission_id == SGCNetworkManager.MISSION_TWO_WORLDS_DEV:
@@ -1184,9 +1205,30 @@ func _update_home_briefing_hud() -> void:
 		)
 		hud.update_objective(deploy_brief, Color(0.4, 0.9, 1.0))
 		return
+	if _is_sgc_expedition_active():
+		var phase: int = int(session.get(&"expedition_phase")) if session != null else 0
+		match phase:
+			0: # AWAITING_ORDERS
+				hud.set_mission_banner("SGC EXPEDITION — OPERATION OUTPOST RECON", "ORDERS PENDING | LEVEL 27 BRIEFING ROOM")
+				hud.update_objective("LEVEL 27 BRIEFING TERMINAL: REVIEW BRIEF & AUTHORIZE ORDERS ([TAB] RECAP)", Color(1.0, 0.82, 0.25))
+			1: # ORDERS_AUTHORIZED
+				hud.set_mission_banner("SGC EXPEDITION — ORDERS AUTHORIZED", "ARMOURY PREP & CONTROL ROOM DIAL | LVL 28")
+				hud.update_objective("ORDERS AUTHORIZED: KIT UP AT LVL 28 ARMOURY & DIAL STARGATE AT CONTROL ROOM ([TAB] RECAP)", Color(0.4, 0.9, 1.0))
+			2: # DEPLOYED
+				hud.set_mission_banner("SGC EXPEDITION — AWAY TEAM DEPLOYED", "STARGATE OPERATIONS ACTIVE")
+				hud.update_objective("AWAY TEAM OFFWORLD — SUPPORT FROM SGC OR CROSS RAMP TO JOIN ([TAB] RECAP)", Color(0.35, 0.95, 0.65))
+			3: # DEBRIEF_READY
+				hud.set_mission_banner("SGC EXPEDITION — RETURNED TO EARTH", "DEBRIEF READY | LEVEL 27 BRIEFING ROOM")
+				hud.update_objective("RETURNED TO SGC — WALK TO LEVEL 27 BRIEFING TERMINAL FOR DEBRIEF ([TAB] RECAP)", Color(0.3, 1.0, 0.5))
+		return
 	if _is_travel_mission_selected():
+		var net_chk: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
+		var target_id: String = net_chk.selected_mission_id if net_chk != null else mission_id
+		var m_title: String = str(SGCNetworkManager.MISSIONS.get(target_id, {}).get("name", "OFFWORLD DEPLOYMENT")).to_upper()
+		hud.set_mission_banner("SGC EMBARKATION — %s" % m_title, "STARGATE STANDBY | CONTROL ROOM: MEZZANINE")
 		hud.update_objective("TRAVEL MISSION: DIAL STARGATE AT CONTROL ROOM TO DEPLOY AWAY TEAM", Color(0.4, 0.9, 1.0))
 	else:
+		hud.set_mission_banner("SGC FREE ROAM — SUBLEVELS 28 / 27 / 26", "NO HOSTILE ACTIVATION")
 		hud.update_objective("UAT BASE: EXPLORE SUBLEVELS 28 / 27 / 26 — NO HOSTILE ACTIVATION", Color(0.4, 0.9, 1.0))
 
 
@@ -1201,6 +1243,7 @@ func _start_foothold_defense() -> void:
 	_defense_staging_started = true
 	print("GateRoom: STAGING PHASE: Operatives resupply at Armory before incursion...")
 	if hud != null:
+		hud.set_mission_banner("SGC DEFENSE — STAGING PHASE", "INCURSIONS: 0 / %d | ARMORY RESUPPLY ACTIVE" % wave_manager.target_activations)
 		hud.update_objective("STAGE AT ARMORY: COLLECT MUNITIONS & TACTICAL GEAR", Color(0.4, 0.9, 1.0))
 
 	# 6.0-second Armory staging period for operatives to gather munitions
@@ -1236,7 +1279,7 @@ func _trigger_base_scramble() -> void:
 
 
 func _spawn_all_players() -> void:
-	var spawn_points := spawns_container.get_children()
+	var spawn_points: Array[Node] = _active_spawn_points()
 	var spawn_index: int = 0
 	var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
 
@@ -1245,7 +1288,8 @@ func _spawn_all_players() -> void:
 		var host_class: String = SGCNetworkManager.CLASS_SG3_HEAVY
 		if net != null and net.peers.has(1):
 			host_class = net.peers[1].get("class_id", net.selected_class_id)
-		_spawn_player(1, host_class, spawn_points[spawn_index % spawn_points.size()].global_position)
+		var host_sp: Node3D = spawn_points[spawn_index % spawn_points.size()] as Node3D
+		_spawn_player(1, host_class, host_sp.global_position, host_sp.global_rotation.y if _is_sgc_expedition_active() else 0.0)
 		spawn_index += 1
 
 	# Spawn connected client peers
@@ -1255,12 +1299,14 @@ func _spawn_all_players() -> void:
 				continue
 			var peer_data: Dictionary = net.peers[peer_id]
 			var p_class: String = peer_data.get("class_id", SGCNetworkManager.CLASS_SG3_HEAVY)
-			var spawn_pos: Vector3 = spawn_points[spawn_index % spawn_points.size()].global_position
-			_spawn_player(peer_id, p_class, spawn_pos)
+			var peer_sp: Node3D = spawn_points[spawn_index % spawn_points.size()] as Node3D
+			_spawn_player(peer_id, p_class, peer_sp.global_position, peer_sp.global_rotation.y if _is_sgc_expedition_active() else 0.0)
+			if session != null and session.has_method(&"on_peer_joined_expedition"):
+				session.call(&"on_peer_joined_expedition", peer_id)
 			spawn_index += 1
 
 
-func _spawn_player(peer_id: int, p_class_id: String, spawn_pos: Vector3) -> void:
+func _spawn_player(peer_id: int, p_class_id: String, spawn_pos: Vector3, spawn_yaw: float = 0.0) -> void:
 	if players_container.has_node(str(peer_id)):
 		return
 	var player_scene := load(PLAYER_SCENE_PATH) as PackedScene
@@ -1271,6 +1317,8 @@ func _spawn_player(peer_id: int, p_class_id: String, spawn_pos: Vector3) -> void
 	var player_instance := player_scene.instantiate() as PlayerController3D
 	player_instance.name = str(peer_id)
 	player_instance.position = MissionWorld.local(players_container, spawn_pos)
+	if absf(spawn_yaw) > 0.001:
+		player_instance.rotation.y = spawn_yaw
 	player_instance.class_id = p_class_id
 
 	players_container.add_child(player_instance, true)
@@ -1453,11 +1501,17 @@ func _on_peer_connected_during_mission(peer_id: int) -> void:
 	_poll_waiters = maxi(0, _poll_waiters - 1)
 	if _poll_waiters == 0:
 		set_physics_process(false)
-	var points: Array[Node] = spawns_container.get_children()
+	var points: Array[Node] = _active_spawn_points()
 	var profile: String = net.peers[peer_id].get("class_id", SGCNetworkManager.CLASS_SG3_HEAVY)
-	_spawn_player(peer_id, profile, (points[peer_id % points.size()] as Node3D).global_position)
-	if session != null and session.has_method(&"sync_withdrawal_to_peer"):
-		session.call(&"sync_withdrawal_to_peer", peer_id)
+	var chosen_sp: Node3D = points[peer_id % points.size()] as Node3D
+	_spawn_player(peer_id, profile, chosen_sp.global_position, chosen_sp.global_rotation.y if _is_sgc_expedition_active() else 0.0)
+	if session != null:
+		if session.has_method(&"on_peer_joined_expedition"):
+			session.call(&"on_peer_joined_expedition", peer_id)
+		if session.has_method(&"sync_expedition_to_peer"):
+			session.call(&"sync_expedition_to_peer", peer_id)
+		if session.has_method(&"sync_withdrawal_to_peer"):
+			session.call(&"sync_withdrawal_to_peer", peer_id)
 	if net.is_dedicated_server and wave_manager != null and not wave_manager.defense_started:
 		_start_foothold_defense()
 
@@ -1492,8 +1546,14 @@ func play_field_kit_burst(origin: Vector3, satchel: bool) -> void:
 func request_room_snapshot() -> void:
 	if not multiplayer.is_server():
 		return
+	var sender_id: int = multiplayer.get_remote_sender_id()
+	if session != null:
+		if session.has_method(&"on_peer_joined_expedition"):
+			session.call(&"on_peer_joined_expedition", sender_id)
+		if session.has_method(&"is_sgc_expedition_enabled") and bool(session.call(&"is_sgc_expedition_enabled")):
+			session.rpc_id(sender_id, &"sync_expedition_state", session.call(&"export_expedition_payload"))
 	sync_room_snapshot.rpc_id(
-		multiplayer.get_remote_sender_id(),
+		sender_id,
 		is_blast_doors_closed,
 		is_observation_shutters_closed,
 		is_emergency_active,
@@ -1537,3 +1597,22 @@ func sync_control_window(closed: bool) -> void:
 	if shutter != null:
 		tween.tween_property(shutter, "position:y", 1.9 if closed else -0.8, 1.2)
 	tween.tween_callback(func() -> void: is_control_window_animating = false)
+
+
+func _setup_ambience() -> void:
+	if DisplayServer.get_name() == "headless" or not ResourceLoader.exists("res://audio/amb_sgc_hum.wav"):
+		return
+	var stream := load("res://audio/amb_sgc_hum.wav") as AudioStreamWAV
+	if stream == null:
+		return
+	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	stream.loop_begin = 0
+	stream.loop_end = maxi(1, int(roundi(stream.get_length() * float(stream.mix_rate))))
+	var amb := AudioStreamPlayer.new()
+	amb.name = "SGCAmbience"
+	amb.stream = stream
+	amb.volume_db = -10.0
+	if AudioServer.get_bus_index("Ambience") != -1:
+		amb.bus = &"Ambience"
+	amb.autoplay = true
+	add_child(amb)

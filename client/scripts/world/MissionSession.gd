@@ -7,6 +7,11 @@ extends Node
 ##
 ## Worlds are untyped here so that this script and GateRoom do not name each other.
 signal presented_changed(world: Node)
+signal expedition_state_changed(state: Dictionary)
+
+enum ExpeditionPhase { AWAITING_ORDERS, ORDERS_AUTHORIZED, DEPLOYED, DEBRIEF_READY, CONCLUDED }
+
+const EXPEDITION_TARGET_CODE: String = "P3X-421"
 
 ## Home first. A world's operatives start at home unless placed elsewhere.
 var worlds: Array[Node] = []
@@ -28,6 +33,17 @@ const SHADOW_SETTLE_S := 1.5
 var _settling := false
 var _traveling: Dictionary = {}
 
+## Sprint 56: SGC mission-start expedition state (standalone travel_infiltration).
+var expedition_phase: int = ExpeditionPhase.AWAITING_ORDERS
+var orders_authorized: bool = false
+var orders_revision: int = 0
+var authorized_by_peer_id: int = 0
+var dedicated_commander_peer_id: int = 0
+var is_dedicated_session: bool = false
+var armoury_readiness: Dictionary = {}
+var was_aborted: bool = false
+var debrief_ready_payload: Dictionary = {}
+
 
 func _ready() -> void:
 	mission_start_msec = Time.get_ticks_msec()
@@ -35,6 +51,11 @@ func _ready() -> void:
 		if worlds.size() >= 2 and world_of(id) != home():
 			disconnected_offworld[id] = true
 		placement.erase(id)
+		if id == dedicated_commander_peer_id:
+			dedicated_commander_peer_id = 0
+			_refresh_dedicated_commander()
+			if multiplayer.is_server() and is_sgc_expedition_enabled():
+				broadcast_expedition_state()
 	)
 
 
@@ -128,6 +149,8 @@ func evaluate_outcome() -> void:
 		operatives += state.x
 		standing += state.y
 	if operatives > 0 and standing == 0:
+		if is_sgc_expedition_enabled():
+			expedition_phase = ExpeditionPhase.CONCLUDED
 		finish(false)
 		return
 	if worlds.size() >= 2:
@@ -135,10 +158,52 @@ func evaluate_outcome() -> void:
 		var site_objectives: Variant = site.get(&"objectives")
 		var objectives_done: bool = site_objectives != null and bool(site_objectives.call(&"is_complete"))
 		var site_squad: Vector2i = site.call(&"squad_state")
-		if objectives_done and site_squad.y == 0 and not returned_home.is_empty():
+		if objectives_done and site_squad.y == 0 and _has_living_returned_operative():
+			if is_sgc_expedition_enabled():
+				if expedition_phase < ExpeditionPhase.DEBRIEF_READY:
+					_enter_debrief_ready_phase()
+				return
 			finish(true)
 			return
+		if is_sgc_expedition_enabled() and expedition_phase >= ExpeditionPhase.DEBRIEF_READY:
+			return
 		publish_withdrawal_status()
+
+
+func _enter_debrief_ready_phase() -> void:
+	expedition_phase = ExpeditionPhase.DEBRIEF_READY
+	for world: Node in worlds:
+		var dialer: Variant = world.get(&"dialing_console")
+		if dialer == null and world.has_method(&"find_child"):
+			dialer = world.call(&"find_child", "SGCDialingConsole", true, false)
+		if dialer != null and dialer.has_method(&"release_stale_dial"):
+			dialer.call(&"release_stale_dial", "")
+		var gate: StargateRing = world.get(&"stargate_mesh") as StargateRing
+		if gate != null and gate.current_state != StargateRing.GateState.INACTIVE:
+			gate.close_wormhole()
+	debrief_ready_payload = _build_debrief(true)
+	last_debrief = debrief_ready_payload
+	if home() != null:
+		present(home())
+	broadcast_expedition_state()
+
+
+func _has_living_returned_operative() -> bool:
+	if returned_home.is_empty():
+		return false
+	var home_world: Node = home()
+	if home_world == null:
+		return false
+	var players_node: Node = home_world.get(&"players_container") as Node
+	if players_node == null:
+		return true
+	for child: Node in players_node.get_children():
+		var operative := child as PlayerController3D
+		if operative != null and returned_home.has(operative.peer_id):
+			var hc: HealthComponent = operative.health_component
+			if hc == null or not hc.is_dead:
+				return true
+	return false
 
 
 ## Server: broadcast clear shared withdrawal / rescue status to both home and offworld HUDs
@@ -227,6 +292,8 @@ func publish_withdrawal_status(force: bool = false) -> void:
 func sync_withdrawal_to_peer(peer_id: int) -> void:
 	if result >= 0 or not multiplayer.is_server():
 		return
+	if is_sgc_expedition_enabled():
+		sync_expedition_to_peer(peer_id)
 	if last_withdrawal_home_text.is_empty() and last_withdrawal_site_text.is_empty():
 		return
 	if multiplayer.has_multiplayer_peer() and multiplayer.get_peers().has(peer_id):
@@ -317,6 +384,7 @@ func _build_debrief(victory: bool) -> Dictionary:
 	var site_players: Node = site_world.get(&"players_container") as Node
 
 	var returned_names: Array[String] = []
+	var home_only_names: Array[String] = []
 	var lost_names: Array[String] = []
 	var pids: Array = participants.keys()
 	pids.sort()
@@ -331,6 +399,8 @@ func _build_debrief(victory: bool) -> Dictionary:
 				lost_names.append(label)
 			elif returned_home.get(pid, false):
 				returned_names.append(label)
+			else:
+				home_only_names.append(label)
 		elif sp != null:
 			var sc: HealthComponent = sp.health_component
 			if (sc != null and (sc.is_dead or sc.is_downed)) or not victory:
@@ -348,7 +418,8 @@ func _build_debrief(victory: bool) -> Dictionary:
 
 	var ret_text: String = "NONE" if returned_names.is_empty() else "%d (%s)" % [returned_names.size(), ", ".join(returned_names)]
 	var lost_text: String = "NONE" if lost_names.is_empty() else "%d (%s)" % [lost_names.size(), ", ".join(lost_names)]
-	var outcome: String = ("ALL AWAY TEAM RETURNED" if lost_names.is_empty() else "RETURNED WITH LOSSES") if victory else "SQUAD LOST"
+	var home_only_text: String = "NONE" if home_only_names.is_empty() else "%d (%s)" % [home_only_names.size(), ", ".join(home_only_names)]
+	var outcome: String = ("ALL AWAY TEAM RETURNED" if lost_names.is_empty() else "RETURNED WITH LOSSES") if victory else ("OPERATION ABORTED" if was_aborted else "SQUAD LOST")
 
 	var tier: int = SGCNetworkManager.DIFFICULTY_EASY
 	var run_seed: int = 0
@@ -376,13 +447,47 @@ func _build_debrief(victory: bool) -> Dictionary:
 		outcome, stealth, challenge_summary, stage_rating
 	]
 
-	var title_text: String = "EXTRACTION SUCCESSFUL" if victory else "MISSION FAILED"
+	var title_text: String = "EXTRACTION SUCCESSFUL" if victory else ("OPERATION ABORTED" if was_aborted else "MISSION FAILED")
 	var subtitle_text: String = (
 		"AWAY TEAM DEBRIEF — RETURNED TO SGC"
 		if victory
-		else "OFFWORLD OPERATION FAILED — SGC DEBRIEF"
+		else ("OPERATION ABORTED — SGC FOLLOW-UP DEBRIEF" if was_aborted else "OFFWORLD OPERATION FAILED — SGC DEBRIEF")
 	)
 	var leave_text: String = "RETURN TO SGC BRIEFING"
+
+	var evidence_items: Array[String] = []
+	if victory and not returned_names.is_empty():
+		if obj_done >= 1:
+			evidence_items.append("Goa'uld Outpost Power Grid Schematic")
+		if obj_done >= 2:
+			evidence_items.append("P3X-421 Naquadah Logistics & Command Ledger")
+		if evidence_items.is_empty():
+			evidence_items.append("Minimal Stargate Telemetry")
+	else:
+		evidence_items.append("NONE — offworld data never reached Earth")
+
+	var next_impact: String = ""
+	if victory:
+		if lost_names.is_empty() and stealth == "UNDETECTED":
+			next_impact = "Goa'uld garrison remains unaware of SGC reconnaissance; full outpost routes and Ha'tak orbital staging intel unlocked."
+		elif lost_names.is_empty():
+			next_impact = "P3X-421 intel secured despite alert contact; next Goa'uld sector alerts elevated (+patrol readiness)."
+		else:
+			next_impact = "Intel reached Earth with away-team losses (%s); SGC CSAR & Command review required before next deployment." % ", ".join(lost_names)
+	elif was_aborted:
+		if not went_offworld.is_empty():
+			next_impact = "Operation aborted before extraction; offworld team lost and P3X-421 target remains unresolved — re-brief at Level 27 to retry."
+		else:
+			next_impact = "Operation aborted prior to deployment; gate address held in SGC standby — re-brief at Level 27 when ready to retry."
+	else:
+		next_impact = "Entire active element lost on %s; SGC lockdown protocols active until re-briefing and retry on Level 27." % EXPEDITION_TARGET_CODE
+
+	if is_sgc_expedition_enabled() and not victory:
+		subtitle_text = "%s | STAYED SGC: %s | EVIDENCE: %s" % [
+			"ABORT FOLLOW-UP" if was_aborted else "FAILURE FOLLOW-UP",
+			home_only_text,
+			"; ".join(evidence_items)
+		]
 
 	var next_stage_title: String = ""
 	var carried_summary: String = ""
@@ -437,6 +542,13 @@ func _build_debrief(victory: bool) -> Dictionary:
 		"duration_seconds": duration_s,
 		"stealth": stealth,
 		"lost_count": lost_names.size(),
+		"returned_operatives": returned_names,
+		"home_only_operatives": home_only_names,
+		"lost_operatives": lost_names,
+		"home_only_text": home_only_text,
+		"evidence_recovered": evidence_items,
+		"next_assignment_impact": next_impact,
+		"was_aborted": was_aborted,
 		"difficulty": tier,
 		"challenge_summary": challenge_summary,
 		"rating": stage_rating,
@@ -574,6 +686,10 @@ func apply_state(player: PlayerController3D, state: Dictionary) -> void:
 				w.current_heat = w_data.get("current_heat", w.current_heat)
 				w.is_overheated = w_data.get("is_overheated", false)
 				w.is_reloading = false
+	if state.has("primary_weapon_id"):
+		player.primary_weapon_id = str(state["primary_weapon_id"])
+	if state.has("secondary_weapon_id"):
+		player.secondary_weapon_id = str(state["secondary_weapon_id"])
 	if state.has("active_slot"):
 		player._equip_slot_local(state["active_slot"])
 	if player.current_weapon != null:
@@ -610,16 +726,27 @@ func travel_player(player: PlayerController3D, from_world: Node = null) -> void:
 	if to_gate != null and to_gate.is_iris_closed:
 		var from_gate_check: StargateRing = from_world.get(&"stargate_mesh") as StargateRing
 		if from_gate_check != null:
-			from_gate_check.travel_blocked.emit(player, "DESTINATION IRIS CLOSED — TRANSIT BLOCKED")
+			var block_msg: String = to_gate.iris_lockout_message() if to_gate.iris_safety_locked else "DESTINATION IRIS CLOSED — TRANSIT BLOCKED"
+			from_gate_check.travel_blocked.emit(player, block_msg)
 		return
 	if _traveling.has(peer_id):
 		return
 	var net: Node = get_node_or_null("/root/NetworkManager")
 	if net != null and net.is_in_active_session() and multiplayer == net.multiplayer:
 		_traveling[peer_id] = true
-		var paused: bool = await net.pause_player_for_transfer(player)
+		var transfer_token: int = await net.begin_player_transfer(player)
 		_traveling.erase(peer_id)
-		if not paused or not is_instance_valid(player) or result >= 0:
+		if transfer_token < 0 or not is_instance_valid(player) or result >= 0:
+			if transfer_token > 0 and is_instance_valid(player):
+				net.abort_player_transfer(player.get_multiplayer_authority(), transfer_token)
+			return
+		var post_to_gate: StargateRing = to_world.get(&"stargate_mesh") as StargateRing
+		if post_to_gate != null and post_to_gate.is_iris_closed:
+			net.abort_player_transfer(player.get_multiplayer_authority(), transfer_token)
+			var post_from_gate: StargateRing = from_world.get(&"stargate_mesh") as StargateRing
+			if post_from_gate != null:
+				var post_msg: String = post_to_gate.iris_lockout_message() if post_to_gate.iris_safety_locked else "DESTINATION IRIS CLOSED — TRANSIT BLOCKED"
+				post_from_gate.travel_blocked.emit(player, post_msg)
 			return
 	if not participants.has(peer_id):
 		var label: String = player.player_callsign
@@ -647,6 +774,9 @@ func travel_player(player: PlayerController3D, from_world: Node = null) -> void:
 	place(peer_id, to_world)
 	if to_world != home():
 		went_offworld[peer_id] = true
+		if is_sgc_expedition_enabled() and expedition_phase < ExpeditionPhase.DEPLOYED:
+			expedition_phase = ExpeditionPhase.DEPLOYED
+			broadcast_expedition_state()
 	elif from_world != home():
 		returned_home[peer_id] = true
 
@@ -715,4 +845,290 @@ func _play_transit_hud(world: Node, duration_s: float) -> void:
 func abort_mission() -> void:
 	if not multiplayer.is_server():
 		return
+	was_aborted = true
+	if is_sgc_expedition_enabled():
+		expedition_phase = ExpeditionPhase.CONCLUDED
 	finish(false)
+
+
+## Sprint 56: SGC Expedition Mission-Start Helpers & Synchronization
+func is_sgc_expedition_enabled() -> bool:
+	if worlds.size() < 2:
+		return false
+	var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
+	if net == null or net.selected_mission_id != SGCNetworkManager.MISSION_TRAVEL_INFILTRATION:
+		return false
+	var campaign_mgr: Node = get_node_or_null("/root/CampaignManager")
+	if campaign_mgr != null and bool(campaign_mgr.get("is_campaign_active")):
+		return false
+	return true
+
+
+func _refresh_dedicated_commander() -> void:
+	var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
+	if net == null or not net.is_dedicated_server:
+		return
+	if dedicated_commander_peer_id > 0 and multiplayer.get_peers().has(dedicated_commander_peer_id):
+		return
+	var peer_ids: Array = []
+	for pid: int in multiplayer.get_peers():
+		if pid != 1:
+			peer_ids.append(pid)
+	peer_ids.sort()
+	dedicated_commander_peer_id = int(peer_ids[0]) if not peer_ids.is_empty() else 0
+
+
+func on_peer_joined_expedition(peer_id: int) -> void:
+	if not multiplayer.is_server() or not is_sgc_expedition_enabled():
+		return
+	var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
+	if net != null and net.is_dedicated_server and peer_id != 1:
+		if dedicated_commander_peer_id == 0 or not multiplayer.get_peers().has(dedicated_commander_peer_id):
+			dedicated_commander_peer_id = peer_id
+			broadcast_expedition_state()
+
+
+func commander_peer_id() -> int:
+	var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
+	if (net != null and net.is_dedicated_server) or is_dedicated_session:
+		if dedicated_commander_peer_id > 0:
+			return dedicated_commander_peer_id
+		if multiplayer.is_server():
+			_refresh_dedicated_commander()
+		return dedicated_commander_peer_id
+	return 1
+
+
+func can_authorize_orders(peer_id: int) -> bool:
+	var cmd_id: int = commander_peer_id()
+	return cmd_id > 0 and peer_id == cmd_id
+
+
+func are_orders_authorized() -> bool:
+	if not is_sgc_expedition_enabled():
+		return true
+	return orders_authorized
+
+
+func get_expedition_brief() -> Dictionary:
+	var route_cue: String = "Report to Level 27 Briefing Terminal for host orders."
+	match expedition_phase:
+		ExpeditionPhase.ORDERS_AUTHORIZED:
+			route_cue = "Orders authorized: Verify gear at Level 28 Armoury, then dial Gate at Control Room."
+		ExpeditionPhase.DEPLOYED:
+			route_cue = "Away team deployed to %s; complete objectives & dial Earth with GDO IDC." % EXPEDITION_TARGET_CODE
+		ExpeditionPhase.DEBRIEF_READY:
+			route_cue = "Returned to SGC: Move from ramp up to Level 27 Briefing Terminal for full debrief."
+		ExpeditionPhase.CONCLUDED:
+			route_cue = "Expedition concluded."
+	return {
+		"title": "OPERATION OUTPOST RECON (%s)" % EXPEDITION_TARGET_CODE,
+		"target_code": EXPEDITION_TARGET_CODE,
+		"what_happened": "UAV telemetry detected sudden Goa'uld excavation and supply traffic around an abandoned outpost on %s." % EXPEDITION_TARGET_CODE,
+		"must_bring_back": "Sabotage outpost power/command telemetry, recover Goa'uld logistics ledgers, and bring live intelligence back across the Stargate.",
+		"unknowns": "Active patrol density, commander presence, and whether offworld Naquadah generators feed secondary defense emplacements.",
+		"precautions": "Check Level 28 Armoury readiness before embarkation: issued kit works out of the box, suppressed MP5SD lowers alert spread, P90/M249 supports heavy contact, and armor plating cushions plasma hits.",
+		"how_to_return": "Objectives offworld unlock the P3X-421 DHD; dial Earth's 7-chevron address and transmit your 4-beat GDO Iris Code (IDC) before stepping back through the event horizon to Level 27 debrief.",
+		"route_cue": route_cue,
+		"phase": expedition_phase,
+		"orders_authorized": orders_authorized,
+		"orders_revision": orders_revision,
+		"authorized_by_peer_id": authorized_by_peer_id,
+		"commander_peer_id": commander_peer_id(),
+		"armoury_readiness": armoury_readiness.duplicate(true),
+		"debrief": last_debrief.duplicate(true),
+		"was_aborted": was_aborted,
+	}
+
+
+func export_expedition_payload() -> Dictionary:
+	var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
+	var dedicated_flag: bool = is_dedicated_session or (net != null and net.is_dedicated_server)
+	return {
+		"phase": expedition_phase,
+		"orders_authorized": orders_authorized,
+		"orders_revision": orders_revision,
+		"authorized_by_peer_id": authorized_by_peer_id,
+		"commander_peer_id": commander_peer_id(),
+		"is_dedicated_session": dedicated_flag,
+		"armoury_readiness": armoury_readiness.duplicate(true),
+		"was_aborted": was_aborted,
+		"debrief": last_debrief.duplicate(true),
+	}
+
+
+func broadcast_expedition_state() -> void:
+	if not multiplayer.is_server():
+		return
+	var payload: Dictionary = export_expedition_payload()
+	SGCNetworkManager.mission_rpc(self, &"sync_expedition_state", [payload])
+	sync_expedition_state(payload)
+
+
+func sync_expedition_to_peer(peer_id: int) -> void:
+	if not multiplayer.is_server() or not is_sgc_expedition_enabled():
+		return
+	var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
+	if net != null and net.is_in_active_session() and not net.mission_ready_peers.has(peer_id):
+		return
+	var payload: Dictionary = export_expedition_payload()
+	if multiplayer.has_multiplayer_peer() and multiplayer.get_peers().has(peer_id):
+		sync_expedition_state.rpc_id(peer_id, payload)
+
+
+@rpc("authority", "call_remote", "reliable")
+func sync_expedition_state(payload: Dictionary) -> void:
+	expedition_phase = int(payload.get("phase", ExpeditionPhase.AWAITING_ORDERS))
+	orders_authorized = bool(payload.get("orders_authorized", false))
+	orders_revision = int(payload.get("orders_revision", 0))
+	authorized_by_peer_id = int(payload.get("authorized_by_peer_id", 0))
+	is_dedicated_session = bool(payload.get("is_dedicated_session", false))
+	var cmd_id: int = int(payload.get("commander_peer_id", 0))
+	if cmd_id > 0:
+		dedicated_commander_peer_id = cmd_id
+	var arm: Variant = payload.get("armoury_readiness", {})
+	if arm is Dictionary:
+		armoury_readiness = (arm as Dictionary).duplicate(true)
+	was_aborted = bool(payload.get("was_aborted", false))
+	var db: Variant = payload.get("debrief", {})
+	if db is Dictionary and not (db as Dictionary).is_empty():
+		last_debrief = (db as Dictionary).duplicate(true)
+	var home_world: Node = home()
+	if home_world != null:
+		if expedition_phase == ExpeditionPhase.DEBRIEF_READY and not was_aborted and presented != home_world:
+			present(home_world)
+		if home_world.has_method(&"_update_home_briefing_hud"):
+			home_world.call(&"_update_home_briefing_hud")
+		var terminal := home_world.find_child("SGCBriefingTerminal", true, false)
+		if terminal != null and terminal.has_method(&"_update_display"):
+			terminal.call(&"_update_display")
+		var console := home_world.find_child("SGCDialingConsole", true, false)
+		if console != null and console.has_method(&"_update_screen_visuals"):
+			console.call(&"_update_screen_visuals")
+	for world: Node in worlds:
+		var world_hud: Variant = world.get(&"hud")
+		if world_hud != null and world_hud.has_method(&"refresh_expedition_ui"):
+			world_hud.call(&"refresh_expedition_ui")
+	expedition_state_changed.emit(get_expedition_brief())
+
+
+func request_authorize_orders(peer_id: int = 0) -> bool:
+	if not is_sgc_expedition_enabled():
+		return false
+	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
+		server_authorize_orders.rpc_id(1)
+		return true
+	var actor_id: int = peer_id if peer_id > 0 else commander_peer_id()
+	return _execute_authorize_orders(actor_id)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func server_authorize_orders() -> void:
+	if not multiplayer.is_server():
+		return
+	var sender: int = multiplayer.get_remote_sender_id()
+	_execute_authorize_orders(sender)
+
+
+func _execute_authorize_orders(actor_id: int) -> bool:
+	if not is_sgc_expedition_enabled() or result >= 0:
+		return false
+	if not can_authorize_orders(actor_id):
+		return false
+	if expedition_phase >= ExpeditionPhase.DEPLOYED:
+		return false
+	orders_authorized = true
+	orders_revision += 1
+	authorized_by_peer_id = actor_id
+	expedition_phase = ExpeditionPhase.ORDERS_AUTHORIZED
+	broadcast_expedition_state()
+	return true
+
+
+func request_revise_orders(peer_id: int = 0) -> bool:
+	if not is_sgc_expedition_enabled():
+		return false
+	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
+		server_revise_orders.rpc_id(1)
+		return true
+	var actor_id: int = peer_id if peer_id > 0 else commander_peer_id()
+	return _execute_revise_orders(actor_id)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func server_revise_orders() -> void:
+	if not multiplayer.is_server():
+		return
+	var sender: int = multiplayer.get_remote_sender_id()
+	_execute_revise_orders(sender)
+
+
+func _execute_revise_orders(actor_id: int) -> bool:
+	if not is_sgc_expedition_enabled() or result >= 0:
+		return false
+	if not can_authorize_orders(actor_id):
+		return false
+	if expedition_phase >= ExpeditionPhase.DEPLOYED:
+		return false
+	orders_authorized = false
+	orders_revision += 1
+	expedition_phase = ExpeditionPhase.AWAITING_ORDERS
+	var home_world: Node = home()
+	if home_world != null:
+		var dialer: Variant = home_world.get(&"dialing_console")
+		if dialer == null and home_world.has_method(&"find_child"):
+			dialer = home_world.call(&"find_child", "SGCDialingConsole", true, false)
+		if dialer != null and dialer.has_method(&"release_stale_dial"):
+			dialer.call(&"release_stale_dial", "ORDERS HELD/REVISED — RE-AUTHORIZE AT LEVEL 27 BRIEFING")
+	broadcast_expedition_state()
+	return true
+
+
+func record_armoury_check(peer_id: int, action: String, weapon_id: String = "") -> void:
+	if not multiplayer.is_server() or not is_sgc_expedition_enabled() or peer_id <= 0:
+		return
+	var entry: Dictionary = (armoury_readiness.get(peer_id, {}) as Dictionary).duplicate()
+	var callsign: String = str(participants.get(peer_id, {}).get("callsign", "OPERATIVE %d" % peer_id))
+	entry["callsign"] = callsign
+	entry["gdo_ready"] = true
+	if action == "resupply":
+		entry["resupplied"] = true
+		if not weapon_id.is_empty():
+			entry["kit_choice"] = weapon_id
+	elif action == "weapon":
+		if not weapon_id.is_empty():
+			entry["kit_choice"] = weapon_id
+	elif action == "armor":
+		entry["armor_checked"] = true
+	armoury_readiness[peer_id] = entry
+	broadcast_expedition_state()
+
+
+func request_conclude_debrief(peer_id: int = 0) -> bool:
+	if not is_sgc_expedition_enabled():
+		return false
+	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
+		server_conclude_debrief.rpc_id(1)
+		return true
+	var actor_id: int = peer_id if peer_id > 0 else commander_peer_id()
+	return _execute_conclude_debrief(actor_id)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func server_conclude_debrief() -> void:
+	if not multiplayer.is_server():
+		return
+	var sender: int = multiplayer.get_remote_sender_id()
+	_execute_conclude_debrief(sender)
+
+
+func _execute_conclude_debrief(actor_id: int) -> bool:
+	if not is_sgc_expedition_enabled() or result >= 0:
+		return false
+	if expedition_phase != ExpeditionPhase.DEBRIEF_READY:
+		return false
+	if not (can_authorize_orders(actor_id) or returned_home.has(actor_id)):
+		return false
+	expedition_phase = ExpeditionPhase.CONCLUDED
+	finish(not was_aborted)
+	return true

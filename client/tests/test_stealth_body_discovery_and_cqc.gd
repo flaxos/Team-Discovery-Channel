@@ -59,8 +59,8 @@ func _spawn_sentry(pos: Vector3, facing: Vector3, shielded: bool = false) -> Jaf
 	jaffa.has_personal_shield = shielded
 	jaffa.position = room.enemies.to_local(pos + Vector3(0.0, 0.05, 0.0))
 	room.enemies.add_child(jaffa, true)
-	jaffa.start_patrol([pos])
 	_face_dir(jaffa, facing)
+	jaffa.start_patrol([pos])
 	return jaffa
 
 
@@ -90,10 +90,11 @@ func _find_open_lane() -> Dictionary:
 	for dir: Vector3 in [Vector3.FORWARD, Vector3.BACK, Vector3.LEFT, Vector3.RIGHT]:
 		var a := NavigationServer3D.map_get_closest_point(room.level.navigation_map, base)
 		var b := NavigationServer3D.map_get_closest_point(room.level.navigation_map, base + dir * 6.5)
-		if a.distance_to(b) < 5.5:
+		if a.distance_to(b) < 5.5 or absf(b.y - a.y) > 0.15:
 			continue
-		var ray := PhysicsRayQueryParameters3D.create(a + Vector3.UP * 1.1, b + Vector3.UP * 1.1, 1 | 128)
-		if space.intersect_ray(ray).is_empty():
+		var ray_hi := PhysicsRayQueryParameters3D.create(a + Vector3.UP * 1.1, b + Vector3.UP * 1.1, 1 | 128)
+		var ray_lo := PhysicsRayQueryParameters3D.create(a + Vector3.UP * 0.45, b + Vector3.UP * 0.45, 1 | 128)
+		if space.intersect_ray(ray_hi).is_empty() and space.intersect_ray(ray_lo).is_empty():
 			return {"a": a, "b": b, "dir": (b - a).normalized()}
 	assert(false, "Could not find clear 6m lane in gate room")
 	return {}
@@ -225,10 +226,11 @@ func _run() -> void:
 	var witness := _spawn_sentry(lane_b + lane_dir * 4.0, lane_dir)  # ahead facing away
 	_place(player, lane_a)
 	_face_toward(player, target_guard)
-	player.current_aim_target = Vector3.ZERO
 	player.throwing_knives_count = player.MAX_THROWING_KNIVES
 	player.knife_throw_cooldown = 0.0
 	await _frames(4)
+	_face_toward(player, target_guard)
+	player.current_aim_target = Vector3.ZERO
 
 	assert(player.try_throw_knife(), "Operative throws combat knife")
 	assert(player.throwing_knives_count == 1, "Throwing knife decrements count to 1")

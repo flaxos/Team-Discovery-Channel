@@ -265,7 +265,7 @@ func _update_prompt() -> void:
 
 ## Initiates the transport ring drop sequence
 func trigger_ring_drop() -> void:
-	if _player_transport or not multiplayer.is_server():
+	if _player_transport or not multiplayer.is_server() or current_state != RingState.INACTIVE:
 		return
 	rpc("sync_trigger_ring_drop")
 
@@ -355,10 +355,14 @@ func _discharge_tactical_payload() -> void:
 		var players := MissionWorld.of(self).find_children("", "PlayerController3D", true, false)
 		for p in players:
 			var player := p as PlayerController3D
-			if player != null and global_position.distance_to(player.global_position) <= 2.2:
-				var dest: Vector3 = paired_rings.global_position + Vector3(0, 0.1, 0)
-				player.apply_transport_arrival(dest)
-				print("Transport Rings: Operative %s beamed to paired rings at %s!" % [player.name, str(dest)])
+			if player == null or global_position.distance_to(player.global_position) > 2.2:
+				continue
+			var hc := player.health_component
+			if hc != null and (hc.is_dead or hc.is_downed or hc.is_stunned):
+				continue
+			var dest: Vector3 = paired_rings.global_position + Vector3(0, 0.1, 0)
+			player.apply_transport_arrival(dest)
+			print("Transport Rings: Operative %s beamed to paired rings at %s!" % [player.name, str(dest)])
 
 	# 3. If server and not intercepted, spawn reinforcements
 	if spawn_enemies_on_beam and not intercepted_explosive:

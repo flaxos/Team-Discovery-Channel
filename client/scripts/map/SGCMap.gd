@@ -101,6 +101,9 @@ func _box(
 	for existing in definition.asset_slots:
 		if existing.id == StringName(label):
 			slot = existing
+			if "--bake-sgc" in OS.get_cmdline_user_args():
+				slot.style_id = style
+				slot.dimensions = size
 			break
 	if slot == null:
 		slot = SGCAssetSlot.new()
@@ -190,20 +193,20 @@ func _build_region(r: SGCRegion) -> void:
 	light.position = r.anchor + Vector3(0, 3.3, 0)
 	if r.id == &"GATE_ROOM":
 		light.position.y = 10.5
-		light.omni_range = 24.0
 	light.light_energy = r.light_energy
 	light.light_color = r.light_color
-	light.omni_range = 24.0 if r.id == &"GATE_ROOM" else 10.0
+	light.omni_range = 34.0 if r.id == &"GATE_ROOM" else maxf(16.0, maxf(r.footprint.size.x, r.footprint.size.y) * 0.95)
+	light.omni_attenuation = 0.85
 	light.distance_fade_enabled = true
 	if r.id == &"GATE_ROOM":
 		light.distance_fade_begin = 36.0
 		light.distance_fade_shadow = 28.0
-		light.distance_fade_length = 10.0
+		light.distance_fade_length = 12.0
 		light.shadow_enabled = true
 	else:
-		light.distance_fade_begin = 20.0
+		light.distance_fade_begin = 32.0
 		light.distance_fade_shadow = 14.0
-		light.distance_fade_length = 8.0
+		light.distance_fade_length = 12.0
 		light.shadow_enabled = false
 	region_lights[str(r.id)] = light
 	add_child(light)

@@ -152,7 +152,7 @@ func validate() -> PackedStringArray:
 			var item := layout.instance(objective.room)
 			if item == null:
 				errors.append("Unknown objective room: %s/%s" % [objective.id, objective.room])
-			elif objective.kind == "interact" and attachment(objective) == null:
+			elif (objective.kind == "interact" or objective.attachment != &"") and attachment(objective) == null:
 				errors.append(
 					"Unknown objective attachment: %s/%s" % [objective.room, objective.attachment]
 				)

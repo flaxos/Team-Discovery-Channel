@@ -1,19 +1,44 @@
-[gd_scene load_steps=14 format=3 uid="uid://csgcdialing01"]
+[gd_scene load_steps=19 format=3 uid="uid://csgcdialing01"]
 
 [ext_resource type="Script" path="res://scripts/props/SGCDialingConsole.gd" id="1_sgcdial"]
+[ext_resource type="Texture2D" path="res://assets/materials/sgc/console_housing_albedo.png" id="2_con_albedo"]
+[ext_resource type="Texture2D" path="res://assets/materials/sgc/console_housing_normal.png" id="3_con_normal"]
+[ext_resource type="Texture2D" path="res://assets/materials/sgc/console_housing_orm.png" id="4_con_orm"]
+[ext_resource type="Texture2D" path="res://assets/materials/sgc/console_crt_albedo.png" id="5_crt_albedo"]
+[ext_resource type="Texture2D" path="res://assets/materials/sgc/console_crt_emission.png" id="6_crt_emit"]
 
 [sub_resource type="StandardMaterial3D" id="Mat_DeskSteel"]
-albedo_color = Color(0.19, 0.23, 0.27, 1)
-metallic = 0.12
-roughness = 0.62
+albedo_color = Color(0.95, 0.97, 1.0, 1)
+albedo_texture = ExtResource("2_con_albedo")
+metallic = 0.72
+metallic_texture = ExtResource("4_con_orm")
+metallic_texture_channel = 2
+roughness = 1.0
+roughness_texture = ExtResource("4_con_orm")
+roughness_texture_channel = 1
+normal_enabled = true
+normal_scale = 0.65
+normal_texture = ExtResource("3_con_normal")
+ao_enabled = true
+ao_texture = ExtResource("4_con_orm")
+ao_texture_channel = 0
+uv1_triplanar = true
+texture_filter = 5
 
 [sub_resource type="BoxMesh" id="BoxMesh_Desk"]
 material = SubResource("Mat_DeskSteel")
 size = Vector3(2.6, 0.9, 1.2)
 
 [sub_resource type="StandardMaterial3D" id="Mat_CRTGreen"]
-shading_mode = 0
-albedo_color = Color(0.018, 0.057, 0.035, 1)
+albedo_color = Color(0.24, 0.30, 0.26, 1)
+albedo_texture = ExtResource("5_crt_albedo")
+metallic = 0.0
+roughness = 0.82
+emission_enabled = true
+emission = Color(0.28, 0.74, 0.44, 1)
+emission_energy_multiplier = 0.26
+emission_texture = ExtResource("6_crt_emit")
+texture_filter = 5
 
 [sub_resource type="BoxMesh" id="BoxMesh_Screen"]
 material = SubResource("Mat_CRTGreen")
@@ -88,16 +113,17 @@ position = Vector3(0, 0.901, 0)
 mesh = SubResource("BoxMesh_DeskTrim")
 
 [node name="StatusReadout" type="Label3D" parent="CRTScreenCenter"]
-position = Vector3(0, 0, 0.102)
+position = Vector3(0, 0, 0.104)
 text = "GATE STANDBY"
 font_size = 34
-outline_size = 0
+outline_size = 8
+outline_modulate = Color(0.02, 0.07, 0.04, 1)
 pixel_size = 0.00175
-modulate = Color(0.63, 1, 0.77, 1)
+modulate = Color(0.75, 1, 0.85, 1)
 cast_shadow = 0
 
 [node name="StatusLight" type="OmniLight3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.65, 0.35)
 light_color = Color(0.2, 0.9, 0.4, 1)
 light_energy = 1.2
 omni_range = 3.5

@@ -480,7 +480,11 @@ func register_operative_shot(origin: Vector3, hit: Vector3, impact: Node) -> voi
 ## changes, not every frame.
 func _show_hostiles() -> void:
 	if hud != null and not hud.is_mission_ended:
-		var state := "HOSTILE PATROLS ACTIVE"
+		var state := (
+			"HOSTILE CAPTORS HOLDING SITE"
+			if (definition != null and definition.has_rescue_survivor() and definition.alarms.is_empty())
+			else "HOSTILE PATROLS ACTIVE"
+		)
 		if alert.alert_level == MissionAlert.Level.SEARCHING:
 			if not alert.runner_name.is_empty():
 				var room_id: String = alert.runner_console_room_name()
@@ -554,12 +558,36 @@ func _on_alarm_disabled(_index: int) -> void:
 	)
 
 
+func _resolve_hostage_guard_post(base_spot: Vector3, hostage_spots: Array[Vector3]) -> Vector3:
+	for h_pos: Vector3 in hostage_spots:
+		var flat := Vector2(base_spot.x - h_pos.x, base_spot.z - h_pos.z)
+		if flat.length() >= 1.8:
+			continue
+		for off: Vector3 in [
+			Vector3(2.2, 0.0, 1.0),
+			Vector3(-2.2, 0.0, 1.0),
+			Vector3(0.0, 0.0, 2.2),
+			Vector3(0.0, 0.0, -2.2),
+			Vector3(2.2, 0.0, 0.0),
+			Vector3(-2.2, 0.0, 0.0),
+		]:
+			var cand := base_spot + off
+			var snap := NavigationServer3D.map_get_closest_point(level.navigation_map, cand)
+			if snap.distance_to(cand) <= 0.55 and Vector2(snap.x - h_pos.x, snap.z - h_pos.z).length() >= 1.6:
+				return snap
+	return base_spot
+
+
 func _spawn_patrols() -> void:
 	var campaign_mgr: Node = get_node_or_null("/root/CampaignManager")
 	var stage_idx: int = int(campaign_mgr.get("current_stage_index")) if (campaign_mgr != null and campaign_mgr.get("is_campaign_active")) else 0
 	active_patrol_plans = MissionDifficulty.resolve_patrol_plans(
 		definition, active_difficulty, active_run_seed, stage_idx, active_modifiers
 	)
+	var hostage_spots: Array[Vector3] = []
+	for obj: MissionObjective in definition.objectives:
+		if obj != null and obj.kind == "rescue_contact":
+			hostage_spots.append(objectives.position_of(obj))
 	var notice_scale: float = MissionDifficulty.sight_notice_scale(active_difficulty, active_modifiers)
 	for p: int in range(active_patrol_plans.size()):
 		var plan: Dictionary = active_patrol_plans[p]
@@ -579,6 +607,9 @@ func _spawn_patrols() -> void:
 					home = level.get_node(room) as Node3D
 		if home == null:
 			home = self
+		var is_guard_post: bool = route.size() == 1
+		if is_guard_post and not hostage_spots.is_empty():
+			route[0] = _resolve_hostage_guard_post(route[0], hostage_spots)
 		var p_size: int = int(plan["size"])
 		var base_size: int = int(plan["base_size"])
 		var use_shock_all: bool = bool(plan["shock_guard"])
@@ -605,15 +636,30 @@ func _spawn_patrols() -> void:
 				jaffa.notice_time_near *= notice_scale
 				jaffa.notice_time_far *= notice_scale
 			var world_spot: Vector3
-			if n < base_size:
+			if is_guard_post:
+				var lateral := (float(n) - float(p_size - 1) * 0.5) * 1.9 if p_size > 1 else 0.0
+				var cand := route[0] + home.global_basis.x * lateral
+				var snap := NavigationServer3D.map_get_closest_point(level.navigation_map, cand)
+				world_spot = snap if snap.distance_to(cand) <= 0.6 else route[0]
+			elif n < base_size:
 				world_spot = route[0] + home.global_basis.z * -1.2 * n
 			else:
 				var candidate := route[0] + home.global_basis.x * (1.15 if n % 2 == 0 else -1.15) + home.global_basis.z * -0.9
 				world_spot = NavigationServer3D.map_get_closest_point(level.navigation_map, candidate)
 			jaffa.position = enemies.to_local(world_spot)
 			jaffa.position.y += 0.05
+			if is_guard_post:
+				var watch_dir := -home.global_basis.z
+				watch_dir.y = 0.0
+				if watch_dir.length_squared() > 0.01:
+					jaffa.rotation.y = atan2(-watch_dir.x, -watch_dir.z) - global_rotation.y
 			enemies.add_child(jaffa, true)
-			jaffa.start_patrol(route)
+			var guard_route: Array[Vector3] = []
+			if is_guard_post:
+				guard_route.append(world_spot)
+			else:
+				guard_route = route
+			jaffa.start_patrol(guard_route)
 
 
 func _show_objective(_index: int) -> void:
@@ -628,7 +674,7 @@ func _show_objective(_index: int) -> void:
 		var text: String = objective.text
 		if objective.kind == "extract":
 			if session != null:
-				text = "RALLY AT SITE STARGATE TO UNLOCK OFFWORLD DHD (ALL STANDING OFFWORLD)"
+				text = "RALLY AT SITE STARGATE DHD TO UNLOCK RETURN DIAL (ALL STANDING OFFWORLD)"
 			else:
 				text = "%s (STANDALONE — RALLY ENDS MISSION)" % objective.text
 		hud.update_objective(
@@ -851,13 +897,98 @@ func _add_presentation() -> void:
 		if palette != null:
 			settings.ambient_light_color = palette.ambient_color
 			settings.ambient_light_energy = palette.ambient_energy
-	if level.find_child("Rings", true, false) is TransportRings:
-		settings.glow_enabled = true
-		settings.glow_hdr_threshold = 2.2
-		settings.glow_intensity = 0.38
+	settings.tonemap_mode = Environment.TONE_MAPPER_ACES
+	settings.tonemap_white = 4.0
+	settings.glow_enabled = true
+	settings.glow_hdr_threshold = 2.2 if level.find_child("Rings", true, false) is TransportRings else 1.45
+	settings.glow_intensity = 0.38
 	var environment := WorldEnvironment.new()
 	environment.environment = settings
 	add_child(environment)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-55, -25, 0)
+	if outdoor != null:
+		sun.shadow_enabled = true
+		sun.light_energy = 1.05
+	else:
+		sun.light_energy = 0.36
+		var sun_palette := LevelThemeResolver.lighting(level.layout)
+		if sun_palette != null and level.layout.default_theme == &"goauld":
+			sun.light_color = Color(0.95, 0.84, 0.68)
 	add_child(sun)
+	_spawn_v3_lights_and_probes()
+	_setup_ambience()
+
+
+func _spawn_v3_lights_and_probes() -> void:
+	if level == null or level.layout == null or level.layout.instances.is_empty():
+		return
+	var lights_root := Node3D.new()
+	lights_root.name = "PresentationLights"
+	add_child(lights_root)
+	var min_pt := Vector3(INF, INF, INF)
+	var max_pt := Vector3(-INF, -INF, -INF)
+	var shadow_count := 0
+	for item: LevelModuleInstance in level.layout.instances:
+		if item == null or item.module == null or not level.layout.decks.has(str(item.deck)):
+			continue
+		var deck_y := float(level.layout.decks[str(item.deck)])
+		var xform := item.placement(deck_y)
+		var size := item.module.occupied.size
+		var world_aabb := xform * item.module.occupied
+		var center := Vector3(world_aabb.get_center().x, deck_y + 2.72, world_aabb.get_center().z)
+		min_pt = min_pt.min(world_aabb.position)
+		max_pt = max_pt.max(world_aabb.end)
+		var palette := LevelThemeResolver.lighting(level.layout, item)
+		var fixture := OmniLight3D.new()
+		fixture.name = "Fixture_%s" % str(item.id)
+		fixture.position = center
+		fixture.light_color = palette.fixture_color if palette != null else Color(0.95, 0.94, 0.90)
+		fixture.light_energy = palette.fixture_energy if palette != null else 1.25
+		fixture.omni_range = clampf(maxf(size.x, size.z) * 0.95 + 3.0, 9.0, 18.0)
+		fixture.omni_attenuation = 1.25
+		var is_chamber := ("chamber" in item.module.tags) or maxf(size.x, size.z) >= 7.5
+		if is_chamber and shadow_count < 4:
+			fixture.shadow_enabled = true
+			fixture.shadow_bias = 0.08
+			shadow_count += 1
+		lights_root.add_child(fixture)
+	if not is_finite(min_pt.x):
+		return
+	var span := max_pt - min_pt
+	var probe := ReflectionProbe.new()
+	probe.name = "MissionReflectionProbe"
+	probe.position = (min_pt + max_pt) * 0.5
+	probe.size = Vector3(maxf(span.x + 12.0, 28.0), maxf(span.y + 8.0, 14.0), maxf(span.z + 12.0, 28.0))
+	probe.interior = outdoor == null
+	probe.box_projection = outdoor == null
+	probe.update_mode = ReflectionProbe.UPDATE_ONCE
+	probe.ambient_mode = ReflectionProbe.AMBIENT_ENVIRONMENT
+	probe.intensity = 0.95
+	add_child(probe)
+
+
+func _setup_ambience() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var amb_path := "res://audio/amb_sgc_hum.wav"
+	if outdoor != null:
+		amb_path = "res://audio/amb_offworld_wind.wav"
+	elif level != null and level.layout != null and level.layout.default_theme == &"goauld":
+		amb_path = "res://audio/amb_goauld_drone.wav"
+	if not ResourceLoader.exists(amb_path):
+		return
+	var stream := load(amb_path) as AudioStreamWAV
+	if stream == null:
+		return
+	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	stream.loop_begin = 0
+	stream.loop_end = maxi(1, int(roundi(stream.get_length() * float(stream.mix_rate))))
+	var amb := AudioStreamPlayer.new()
+	amb.name = "MissionAmbience"
+	amb.stream = stream
+	amb.volume_db = -10.0
+	if AudioServer.get_bus_index("Ambience") != -1:
+		amb.bus = &"Ambience"
+	amb.autoplay = true
+	add_child(amb)

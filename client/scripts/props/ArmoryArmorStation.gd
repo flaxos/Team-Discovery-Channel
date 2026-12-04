@@ -115,6 +115,28 @@ func _apply_interaction(player: PlayerController3D) -> void:
 	if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
 		SGCNetworkManager.mission_rpc(self, &"sync_feedback", [])
 	rearmored.emit(player)
+	var world: Node = MissionWorld.of(self)
+	if world != null and world.get(&"session") != null:
+		var sess: Variant = world.get(&"session")
+		if sess != null and sess.has_method(&"is_sgc_expedition_enabled") and bool(sess.call(&"is_sgc_expedition_enabled")):
+			if multiplayer.is_server() and sess.has_method(&"record_armoury_check"):
+				sess.call(&"record_armoury_check", player.peer_id, "armor", player.primary_weapon_id)
+			var armor_note: String = "ARMOR & GDO VERIFIED: BALLISTIC PLATES CHECKED FOR P3X-421"
+			if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
+				notify_armor_note.rpc(player.peer_id, armor_note)
+			else:
+				notify_armor_note(player.peer_id, armor_note)
+
+
+@rpc("authority", "call_local", "reliable")
+func notify_armor_note(peer_id: int, message: String) -> void:
+	var world: Node = MissionWorld.of(self)
+	var hud: Variant = world.get(&"hud") if world != null else null
+	if hud == null:
+		return
+	var local_id: int = multiplayer.get_unique_id() if multiplayer.has_multiplayer_peer() else 1
+	if peer_id == local_id and hud.has_method(&"show_squad_order_toast"):
+		hud.call(&"show_squad_order_toast", message, 3.2)
 
 
 @rpc("authority", "call_local", "reliable")

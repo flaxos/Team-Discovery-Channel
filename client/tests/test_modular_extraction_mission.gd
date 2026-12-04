@@ -145,13 +145,14 @@ func run() -> void:
 	var far := Vector3.ZERO
 	var clearance := 0.0
 	for item in level.layout.instances:
-		var spot := level.marker(item.id, &"entry")
-		var nearest := INF
-		for enemy: Node3D in room.enemies.get_children():
-			nearest = minf(nearest, enemy.global_position.distance_to(spot))
-		if nearest > clearance:
-			clearance = nearest
-			far = spot
+		for m_name: StringName in [&"entry", &"destination"]:
+			var spot := level.marker(item.id, m_name)
+			var nearest := INF
+			for enemy: Node3D in room.enemies.get_children():
+				nearest = minf(nearest, enemy.global_position.distance_to(spot))
+			if nearest > clearance:
+				clearance = nearest
+				far = spot
 	assert(clearance > lead.combat_range * 1.5 + 2.0, "Fixture has a room beyond perception")
 	place(player, far)
 	for i in range(60 * 30):

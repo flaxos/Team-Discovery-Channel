@@ -230,9 +230,9 @@ static func create_default() -> SGCMapDefinition:
 	m._region(
 		"BRIEFING_ROOM",
 		27,
-		Rect2(-7, 8, 14, 14),
-		Vector3(3, 5.5, 18),
-		"Briefing room above control; corner spiral stair.",
+		Rect2(-7, 8, 14, 18),
+		Vector3(3.6, 5.5, 19.5),
+		"Briefing room above control; corner spiral stair and recessed map/evidence wall.",
 		true,
 		"briefing"
 	)

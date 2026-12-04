@@ -11,7 +11,7 @@ The game is the Godot project in `client/`. Multiplayer uses native Godot high-l
 | [`GateRoom`](../client/scripts/world/GateRoom.gd) | Shared world assembly, players, doors, independent window shutters and room snapshots. `SGCUATBase.tscn` inherits this map. |
 | [`WaveManager`](../client/scripts/world/WaveManager.gd) | Defense progression, incoming scheduling, cleared incursions, objective eligibility and mission snapshots. Guards hostile startup/update paths for UAT. |
 | [`StargateRing`](../client/scripts/props/StargateRing.gd) | Gate reservation, direction, chevrons, kawoosh/horizon lifecycle and authorized extraction. |
-| [`DHDDialer`](../client/scripts/props/DHDDialer.gd), [`SGCDialingConsole`](../client/scripts/props/SGCDialingConsole.gd) | Approved dialing input and session cancellation; SGC buffer corruption and ROM upload. |
+| [`DHDDialer`](../client/scripts/props/DHDDialer.gd), [`SGCDialingConsole`](../client/scripts/props/SGCDialingConsole.gd), [`SGCIrisConsole`](../client/scripts/props/SGCIrisConsole.gd) | Directional 7-glyph DHD dialing (offworld requires 4-beat GDO IDC; auto-opens SGC Iris unless `iris_safety_locked`, [D-029](DECISIONS.md)), 4-beat directional SGC Iris override, and SGC buffer corruption/ROM upload. |
 | [`SGCMapDefinition`](../client/scripts/map/SGCMapDefinition.gd), [`SGCMap`](../client/scripts/map/SGCMap.gd) | Region/connection data, floor offsets, ceilings, geometry, art slots and baked navigation. |
 | [`SGCNavigator`](../client/scripts/map/SGCNavigator.gd) | Shared friendly/hostile routing, local paths, physical stair following, passage reservation and lift actions. |
 | [`SGCEnclosureValidator`](../client/scripts/map/SGCEnclosureValidator.gd) | Physical exterior-shell checks used by map baking and automated acceptance. |
@@ -23,13 +23,13 @@ A second mission path runs on modular levels. It shares the player, weapon, heal
 
 | Component | Responsibility |
 | --- | --- |
-| [`ModularMission`](../client/scripts/mission/ModularMission.gd) | Mission host for a modular level. Extends `GateRoom` for spawning, late join, squad-down failure, result and retry; SGC-only behaviour is stubbed ([decision D-008](DECISIONS.md)). |
-| [`MissionDefinition`](../client/scripts/mission/MissionDefinition.gd), [`MissionObjectives`](../client/scripts/mission/MissionObjectives.gd) | Mission data (layout, ordered `reach` / `interact` / `extract` objectives, patrols) and server-decided sequential progression with a join snapshot. |
-| [`MissionEvents`](../client/scripts/mission/MissionEvents.gd), [`MissionTrigger`](../client/scripts/mission/MissionTrigger.gd) | Host-owned one-shot objective/alarm conditions: named security-door releases and a real-time extraction countdown. Versioned remaining-time snapshots, deadline admission before objective completion, and existing result/retry paths. [Contract](maps/mission-events.md). |
-| [`LevelAssembly`](../client/scripts/level/LevelAssembly.gd) | Builds a `LevelLayout` into rooms, doors and attachments, validates it and bakes one navigation map. |
+| [`ModularMission`](../client/scripts/mission/ModularMission.gd) | Mission host for a modular level. Extends `GateRoom` for spawning, late join, squad-down failure, result and retry; configures V3 lighting/ACES/ReflectionProbes and `Ambience` audio; SGC-only behaviour is stubbed ([decision D-008](DECISIONS.md)). |
+| [`MissionDefinition`](../client/scripts/mission/MissionDefinition.gd), [`MissionObjectives`](../client/scripts/mission/MissionObjectives.gd) | Mission data (layout, ordered `reach` / `interact` / `extract` / `rescue_contact` objectives, patrols) and server-decided sequential progression with a join snapshot. |
+| [`MissionEvents`](../client/scripts/mission/MissionEvents.gd), [`MissionTrigger`](../client/scripts/mission/MissionTrigger.gd) | Host-owned one-shot objective/alarm conditions: named security-door releases/locks, objective enabling, HUD notices, and a real-time extraction countdown. [Contract](maps/mission-events.md). |
+| [`LevelAssembly`](../client/scripts/level/LevelAssembly.gd) | Builds a `LevelLayout` into rooms, doors and attachments, validates it, sanitizes observation vistas, tags cover, and bakes one navigation map. |
 | [`LevelNavigator`](../client/scripts/level/LevelNavigator.gd) | Navigation-mesh route following for both factions on modular levels; `SGCNavigator` delegates to it when no `SGCMap` is present. Server-owned alternate-entrance flanks commit socket/navmesh routes with live locks and bounded cancellation ([contract](maps/modular-flanking.md)). |
-| [`ModularDoor`](../client/scripts/level/ModularDoor.gd) | Server-validated doors and security locks with snapshots; AI opens them through `open_for`. |
-| [`LevelPlanner`](../client/scripts/level/LevelPlanner.gd), [`LevelTopology`](../client/scripts/level/LevelTopology.gd), [`LevelAuthoring`](../client/scripts/level/LevelAuthoring.gd) | Authoring-time only: graph planning, connectivity checks and transactional layout edits behind `tools/level_authoring.py`. Not used at run time. |
+| [`ModularDoor`](../client/scripts/level/ModularDoor.gd) | Server-validated doors and security locks with snapshots and `SFX` audio; AI opens them through `open_for`. |
+| [`LevelPlanner`](../client/scripts/level/LevelPlanner.gd), [`LevelTopology`](../client/scripts/level/LevelTopology.gd), [`LevelAuthoring`](../client/scripts/level/LevelAuthoring.gd), [`MissionAuthoring`](../client/scripts/mission/MissionAuthoring.gd) | Authoring-time only: graph planning with alias & precheck support, connectivity checks, transactional layout/mission edits, and `mission validate` (`spawn_safety`, `vista_clearance`) behind `tools/level_authoring.py`. Not used at run time. |
 
 ## Worlds and the session
 

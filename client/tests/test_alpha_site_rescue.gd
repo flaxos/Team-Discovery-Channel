@@ -68,8 +68,19 @@ func run() -> void:
 	assert(obs_vista != null)
 	var exterior := obs_vista.get_node_or_null(^"ExteriorVista") as Node3D
 	var backing := obs_vista.get_node_or_null(^"InteriorAperture/InteriorBacking") as MeshInstance3D
-	assert(exterior != null and not exterior.visible, "Interior-facing Alpha Site Rescue observation vista hides ExteriorVista so trees/ground cannot clip into adjacent hallways")
-	assert(backing != null and backing.visible, "Interior-facing Alpha Site Rescue observation vista shows sealed InteriorBacking panel")
+	assert(exterior != null and exterior.visible, "Outward-facing Alpha Site Rescue observation vista shows ExteriorVista canyon panorama")
+	assert(backing != null and not backing.visible, "Outward-facing Alpha Site Rescue observation vista keeps InteriorBacking hidden")
+	for child: Node in exterior.find_children("*", "MeshInstance3D", true, false):
+		var mi := child as MeshInstance3D
+		if mi == null or not mi.visible or mi.mesh == null:
+			continue
+		var m_aabb: AABB = mi.global_transform * mi.mesh.get_aabb()
+		for item: LevelModuleInstance in room.level.layout.instances:
+			if item.id == &"cmd_observation":
+				continue
+			var other_mod := room.level.get_node(str(item.id)) as Node3D
+			var o_aabb := other_mod.global_transform * AABB(Vector3(-3.8, -0.1, -3.8), Vector3(7.6, 3.6, 7.6))
+			assert(not o_aabb.intersects(m_aabb), "Visible vista %s must not clip room %s" % [mi.name, item.id])
 	_park_enemies(room)
 
 	var p1 := room.players_container.get_node("1") as PlayerController3D

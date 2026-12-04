@@ -15,6 +15,8 @@ var _last_ai_actor: Node3D = null
 var _waiting_navigation := false
 var _pending_open := false
 var _pending_locked := false
+var _audio_player: AudioStreamPlayer3D = null
+var _audio_ready: bool = false
 
 
 func _ready() -> void:
@@ -43,6 +45,17 @@ func _ready() -> void:
 	prompt.font_size = 20
 	add_child(prompt)
 	_apply_open(false)
+	if DisplayServer.get_name() != "headless" and ResourceLoader.exists("res://audio/sfx_modular_door.wav"):
+		_audio_player = AudioStreamPlayer3D.new()
+		_audio_player.name = "DoorSlideAudio"
+		_audio_player.stream = load("res://audio/sfx_modular_door.wav")
+		if AudioServer.get_bus_index("SFX") != -1:
+			_audio_player.bus = &"SFX"
+		_audio_player.max_distance = 22.0
+		_audio_player.unit_size = 5.0
+		_audio_player.volume_db = -3.0
+		add_child(_audio_player)
+	_audio_ready = true
 	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
 		# In full NetworkManager sessions, GateRoom pushes door snapshots from the server once
 		# both sides have finished baking (avoiding premature RPCs before ExteriorDoor_* exist).
@@ -86,6 +99,9 @@ func _has_nearby_npc(radius: float) -> bool:
 		for child in container.get_children():
 			var npc := child as CharacterBody3D
 			if npc != null and npc.collision_layer != 0 and global_position.distance_to(npc.global_position) <= radius:
+				var npc_health := npc.get_node_or_null("HealthComponent") as HealthComponent
+				if npc_health != null and npc_health.is_dead:
+					continue
 				return true
 	return false
 
@@ -140,6 +156,20 @@ func _can_close() -> bool:
 	query.shape = shape
 	query.transform = global_transform * Transform3D(Basis.IDENTITY, Vector3(0, height / 2, 0))
 	query.collision_mask = 6
+	var exclude_dead: Array[RID] = []
+	var world := MissionWorld.of(self)
+	for group_name: String in ["Enemies", "Allies"]:
+		var container := world.get_node_or_null(group_name) if (world != null and world.is_in_group(MissionWorld.GROUP)) else MissionWorld.find(self, group_name)
+		if container == null:
+			continue
+		for child in container.get_children():
+			var npc := child as CollisionObject3D
+			if npc != null:
+				var npc_health := npc.get_node_or_null("HealthComponent") as HealthComponent
+				if npc_health != null and npc_health.is_dead:
+					exclude_dead.append(npc.get_rid())
+	if not exclude_dead.is_empty():
+		query.exclude = exclude_dead
 	return get_world_3d().direct_space_state.intersect_shape(query).is_empty()
 
 
@@ -215,7 +245,11 @@ func _apply_pending_security() -> void:
 func _apply_open(open: bool) -> void:
 	if locked and open:
 		return
+	var state_changed := open != is_open
 	is_open = open
+	if _audio_ready and state_changed and _audio_player != null:
+		_audio_player.pitch_scale = 1.05 if open else 0.90
+		_audio_player.play()
 	if not open:
 		_ai_auto_close_timer = 0.0
 		_last_ai_actor = null

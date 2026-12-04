@@ -152,10 +152,15 @@ func run() -> void:
 	assert(mission.objectives.complete_interaction(mission.objectives.current()), "Download manifest complete")
 	assert(mission.objectives.index == 4, "Advanced to objective 4 (extract)")
 
-	# Objective 4: extract at gate
+	# Objective 4: extract at DHD (in front of Stargate, never behind gate)
 	var gate_mod := mission.level.get_node(^"gate") as LevelModule
+	var dhd_node := gate_mod.get_node(^"Attachments/RoomContent/DHD") as Node3D
+	var extract_pos := mission.objectives.position_of(mission.objectives.current())
+	assert(extract_pos.distance_to(dhd_node.global_position) < 2.5, "Extraction checkpoint sits at the DHD")
 	dummy_operative.global_position = gate_mod.global_position
-	assert(mission.objectives.inside(dummy_operative, mission.objectives.current()), "Inside gate extraction radius")
+	assert(not mission.objectives.inside(dummy_operative, mission.objectives.current()), "Behind the gate (0,0,0) must not trigger extraction")
+	dummy_operative.global_position = extract_pos
+	assert(mission.objectives.inside(dummy_operative, mission.objectives.current()), "Inside DHD extraction radius")
 	assert(mission.objectives._advance(4), "Extraction complete")
 	assert(mission.objectives.is_complete(), "All mission objectives complete")
 

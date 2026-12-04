@@ -53,29 +53,15 @@ func run() -> void:
 	var hero_ship := scn_silhouette.instantiate() as Node3D
 	root.add_child(hero_ship)
 
-	# Background nebula for shot 01 & 02
+	# Background starfield & nebula for shot 01 & 02
 	var backdrop_quad := MeshInstance3D.new()
 	var qm := QuadMesh.new()
-	qm.size = Vector2(250, 150)
-	var qm_mat := StandardMaterial3D.new()
-	qm_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	qm_mat.albedo_color = Color(0.015, 0.02, 0.035, 1.0)
-	qm.material = qm_mat
+	qm.size = Vector2(960, 540)
+	qm.material = load("res://resources/materials/space/starfield_nebula.tres")
 	backdrop_quad.mesh = qm
-	backdrop_quad.position = Vector3(0, 10, -120)
+	backdrop_quad.position = Vector3(-90, -33, -112.5)
 	root.add_child(backdrop_quad)
-
-	var nebula_quad := MeshInstance3D.new()
-	var nm := QuadMesh.new()
-	nm.size = Vector2(120, 70)
-	var nm_mat := StandardMaterial3D.new()
-	nm_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	nm_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	nm_mat.albedo_color = Color(0.45, 0.20, 0.70, 0.7)
-	nm.material = nm_mat
-	nebula_quad.mesh = nm
-	nebula_quad.position = Vector3(20, 15, -110)
-	root.add_child(nebula_quad)
+	backdrop_quad.look_at(Vector3(60.0, 32.0, 75.0), Vector3.UP, true)
 
 	camera.global_position = Vector3(60.0, 32.0, 75.0)
 	camera.look_at(Vector3(0, 6.0, 0), Vector3.UP)
@@ -94,7 +80,6 @@ func run() -> void:
 
 	hero_ship.queue_free()
 	backdrop_quad.queue_free()
-	nebula_quad.queue_free()
 	for f in range(5):
 		await process_frame
 

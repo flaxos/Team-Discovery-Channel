@@ -11,6 +11,7 @@ extends Node3D
 
 var active_player: PlayerController3D = null
 var _campaign_manager: Node = null
+var _session_bound: Node = null
 
 
 func _ready() -> void:
@@ -30,9 +31,33 @@ func _ready() -> void:
 			_campaign_manager.connect(&"campaign_reset_event", _update_display)
 
 	_update_display()
+	call_deferred("_bind_session")
+
+
+func _bind_session() -> void:
+	var sess: Node = _resolve_session()
+	if sess != null and sess != _session_bound:
+		_session_bound = sess
+		if sess.has_signal(&"expedition_state_changed") and not sess.is_connected(&"expedition_state_changed", _on_expedition_state_changed):
+			sess.connect(&"expedition_state_changed", _on_expedition_state_changed)
+	_update_display()
+
+
+func _resolve_session() -> Node:
+	var world: Node = MissionWorld.of(self)
+	if world != null and world.get(&"session") != null:
+		return world.get(&"session") as Node
+	return null
+
+
+func _on_expedition_state_changed(_state: Dictionary) -> void:
+	_update_display()
 
 
 func _exit_tree() -> void:
+	if is_instance_valid(_session_bound) and _session_bound.has_signal(&"expedition_state_changed") and _session_bound.is_connected(&"expedition_state_changed", _on_expedition_state_changed):
+		_session_bound.disconnect(&"expedition_state_changed", _on_expedition_state_changed)
+	_session_bound = null
 	if not is_instance_valid(_campaign_manager):
 		_campaign_manager = null
 		return
@@ -73,14 +98,159 @@ func _on_body_exited(body: Node3D) -> void:
 func interact(player: PlayerController3D) -> void:
 	if not is_instance_valid(player):
 		return
-	_update_display()
+	_bind_session()
+	var sess: Node = _resolve_session()
+	if sess != null and sess.has_method(&"is_sgc_expedition_enabled") and bool(sess.call(&"is_sgc_expedition_enabled")):
+		if player.is_local_authority:
+			var world: Node = MissionWorld.of(self)
+			var hud: Variant = world.get(&"hud") if world != null else null
+			if hud != null and hud.has_method(&"open_expedition_briefing"):
+				hud.call(&"open_expedition_briefing", sess, self, player)
 	print("SGCBriefingTerminal: Accessed by operative %s" % player.name)
+
+
+func authorize_orders(player: PlayerController3D) -> bool:
+	var sess: Node = _resolve_session()
+	if sess == null or not sess.has_method(&"request_authorize_orders"):
+		return false
+	var peer_id: int = player.peer_id if is_instance_valid(player) else 0
+	return bool(sess.call(&"request_authorize_orders", peer_id))
+
+
+func revise_orders(player: PlayerController3D) -> bool:
+	var sess: Node = _resolve_session()
+	if sess == null or not sess.has_method(&"request_revise_orders"):
+		return false
+	var peer_id: int = player.peer_id if is_instance_valid(player) else 0
+	return bool(sess.call(&"request_revise_orders", peer_id))
+
+
+func file_debrief(player: PlayerController3D) -> bool:
+	var sess: Node = _resolve_session()
+	if sess == null or not sess.has_method(&"request_conclude_debrief"):
+		return false
+	var peer_id: int = player.peer_id if is_instance_valid(player) else 0
+	return bool(sess.call(&"request_conclude_debrief", peer_id))
+
+
+func _update_wall_boards(map_text: String, map_col: Color, intel_text: String, intel_col: Color, prec_text: String, prec_col: Color) -> void:
+	var wall := get_parent().get_node_or_null("BriefingMapEvidenceWall") if get_parent() != null else null
+	if wall == null:
+		return
+	var map_lbl := wall.get_node_or_null("MapWallLabel") as Label3D
+	if map_lbl != null:
+		map_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		map_lbl.font_size = 24
+		map_lbl.pixel_size = 0.0032
+		map_lbl.width = 1050.0
+		map_lbl.text = map_text
+		map_lbl.modulate = map_col
+	var intel_lbl := wall.get_node_or_null("IntelWallLabel") as Label3D
+	if intel_lbl != null:
+		intel_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		intel_lbl.font_size = 22
+		intel_lbl.pixel_size = 0.003
+		intel_lbl.width = 1000.0
+		intel_lbl.text = intel_text
+		intel_lbl.modulate = intel_col
+	var prec_lbl := wall.get_node_or_null("PrecautionsWallLabel") as Label3D
+	if prec_lbl != null:
+		prec_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		prec_lbl.font_size = 22
+		prec_lbl.pixel_size = 0.003
+		prec_lbl.width = 1000.0
+		prec_lbl.text = prec_text
+		prec_lbl.modulate = prec_col
+
+
+func _update_expedition_display(sess: Node) -> void:
+	var brief: Dictionary = sess.call(&"get_expedition_brief") as Dictionary
+	var phase: int = int(brief.get("phase", 0))
+	var auth: bool = bool(brief.get("orders_authorized", false))
+	var rev: int = int(brief.get("orders_revision", 0))
+	var arm: Dictionary = brief.get("armoury_readiness", {}) as Dictionary
+	var readiness_line: String = "%d OPERATIVE(S) LOGGED AT ARMOURY" % arm.size()
+	if not arm.is_empty():
+		var parts: Array[String] = []
+		for pid_v: Variant in arm.keys():
+			var row: Dictionary = arm[pid_v] as Dictionary
+			var kit: String = str(row.get("kit_choice", "ISSUED")).to_upper()
+			var ok_tag: String = "READY" if bool(row.get("resupplied", false)) or bool(row.get("armor_checked", false)) else "KIT"
+			parts.append("%s:%s/%s" % [str(row.get("callsign", "OP")), kit, ok_tag])
+		readiness_line = " | ".join(parts)
+
+	var debrief: Dictionary = brief.get("debrief", {}) as Dictionary
+	if phase >= 3 and not debrief.is_empty():
+		var ev_arr: Array = debrief.get("evidence_recovered", []) as Array
+		var ev_text: String = "NONE" if ev_arr.is_empty() else "\n- ".join(ev_arr)
+		var ret_list: Array = debrief.get("returned_operatives", []) as Array
+		var home_only: Array = debrief.get("home_only_operatives", []) as Array
+		var lost_list: Array = debrief.get("lost_operatives", []) as Array
+		screen_label.text = "%s — SGC DEBRIEF READY\n=================================\nRETURNED: %s\nSTAYED SGC: %s | LOST: %s\nPRESS [E] TO FILE FINAL DEBRIEF REPORT" % [
+			str(brief.get("title", "EXPEDITION")),
+			"NONE" if ret_list.is_empty() else ", ".join(ret_list),
+			"NONE" if home_only.is_empty() else ", ".join(home_only),
+			"NONE" if lost_list.is_empty() else ", ".join(lost_list),
+		]
+		screen_label.modulate = Color(0.3, 1.0, 0.55)
+		if status_light != null:
+			status_light.light_color = Color(0.2, 1.0, 0.45)
+		if prompt_label != null:
+			prompt_label.text = "[E] OPEN SGC DEBRIEF & EVIDENCE LOG"
+		_update_wall_boards(
+			"P3X-421 DEBRIEF MAP\nRETURNED: %d | STAYED SGC: %d | LOST: %d\nNEXT: %s" % [
+				ret_list.size(), home_only.size(), lost_list.size(), str(debrief.get("next_assignment_impact", ""))
+			],
+			Color(0.35, 1.0, 0.55),
+			"EVIDENCE REACHED EARTH:\n- %s\n%s | %s" % [ev_text, str(debrief.get("objectives", "")), str(debrief.get("kills", ""))],
+			Color(1.0, 0.9, 0.4),
+			"MISSION DISPOSITION\n%s\n%s" % [str(debrief.get("status", "")), "PRESS [E] AT TERMINAL TO CONCLUDE"],
+			Color(0.45, 0.95, 1.0)
+		)
+		return
+
+	var status_tag: String = "AUTHORIZED (REV %d)" % rev if auth else "PENDING HOST AUTHORIZATION (REV %d)" % rev
+	screen_label.text = "%s\n=================================\nSTATUS: %s\nROUTE: %s\nARMOURY: %s\n\nPRESS [E] FOR FULL BRIEF & AUTHORIZATION" % [
+		str(brief.get("title", "EXPEDITION")),
+		status_tag,
+		str(brief.get("route_cue", "")),
+		readiness_line,
+	]
+	screen_label.modulate = Color(0.35, 0.95, 0.65) if auth else Color(1.0, 0.85, 0.3)
+	if status_light != null:
+		status_light.light_color = Color(0.2, 0.95, 0.45) if auth else Color(1.0, 0.72, 0.2)
+	if prompt_label != null:
+		prompt_label.text = "[E] REVIEW ORDERS / TERMINAL" if auth else "[E] REVIEW BRIEF & AUTHORIZE ORDERS"
+	_update_wall_boards(
+		"SGC EXPEDITION MAP — %s\nSTATUS: %s\nWHAT HAPPENED:\n%s" % [
+			str(brief.get("target_code", "P3X-421")),
+			status_tag,
+			str(brief.get("what_happened", "")),
+		],
+		Color(0.35, 0.98, 0.65) if auth else Color(0.55, 0.9, 1.0),
+		"OBJECTIVE & UNKNOWNS (%s)\nBRING BACK:\n%s\nUNKNOWNS:\n%s" % [
+			str(brief.get("target_code", "P3X-421")),
+			str(brief.get("must_bring_back", "")),
+			str(brief.get("unknowns", "")),
+		],
+		Color(1.0, 0.88, 0.45),
+		"PRECAUTIONS, KIT & RETURN\n%s\nRETURN PROTOCOL:\n%s\nARMOURY: %s" % [
+			str(brief.get("precautions", "")),
+			str(brief.get("how_to_return", "")),
+			readiness_line,
+		],
+		Color(0.45, 0.98, 0.68)
+	)
 
 
 func _update_display() -> void:
 	if not is_inside_tree() or screen_label == null:
 		return
 	var campaign_mgr: Node = _campaign_manager if is_instance_valid(_campaign_manager) else get_node_or_null("/root/CampaignManager")
+	var sess: Node = _resolve_session()
+	if (campaign_mgr == null or not campaign_mgr.get("is_campaign_active")) and sess != null and sess.has_method(&"is_sgc_expedition_enabled") and bool(sess.call(&"is_sgc_expedition_enabled")):
+		_update_expedition_display(sess)
+		return
 
 	if campaign_mgr == null or not campaign_mgr.get("is_campaign_active"):
 		var standby := "SGC MISSION BRIEFING TERMINAL\n=================================\nSTATUS: STANDBY — ALL QUIET\nNO ACTIVE CAMPAIGN OPERATION\n\nAccess lobby or select Campaign Mode\nto initiate an expeditionary directive."

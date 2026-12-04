@@ -23,7 +23,7 @@ func run() -> void:
 	main = load("res://scenes/main/Main.tscn").instantiate() as MainGameCoordinator
 	root.add_child(main)
 	assert(net.host_game(0) == OK)
-	(main.current_lobby as LobbyUI)._on_mission_selected(6)
+	assert((main.current_lobby as LobbyUI).select_mission_by_id(SGCNetworkManager.MISSION_ALARM_ESCAPE))
 	await shot("1-selected")
 	net.request_start_game()
 	var room := await mission()

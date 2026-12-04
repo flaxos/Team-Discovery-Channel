@@ -42,7 +42,7 @@ func run_test() -> void:
 
 	var lobby := main.current_lobby as LobbyUI
 	assert(lobby != null, "LobbyUI must be present")
-	lobby._on_mission_selected(3)
+	assert(lobby.select_mission_by_id(MISSION))
 	assert(net.selected_mission_id == MISSION)
 	assert(net.host_game(0) == OK, "Host game on ephemeral port must succeed")
 	lobby._on_start_game_pressed()

@@ -3,6 +3,7 @@
 [ext_resource type="Material" path="res://resources/level_themes/goauld/basalt.tres" id="basalt"]
 [ext_resource type="Material" path="res://resources/level_themes/goauld/bronze.tres" id="bronze"]
 [ext_resource type="Material" path="res://resources/level_themes/goauld/gold.tres" id="gold"]
+[ext_resource type="Material" path="res://resources/materials/space/starfield_nebula.tres" id="starfield"]
 [ext_resource type="PackedScene" path="res://scenes/props/MothershipExteriorSilhouette.tscn" id="silhouette"]
 
 [sub_resource type="BoxShape3D" id="collision_boundary"]
@@ -14,14 +15,10 @@ albedo_color = Color(0.12, 0.25, 0.32, 0.22)
 roughness = 0.12
 refraction_enabled = false
 
-[sub_resource type="StandardMaterial3D" id="deep_space_void"]
-shading_mode = 0
-albedo_color = Color(0.02, 0.03, 0.06, 1)
-
 [sub_resource type="StandardMaterial3D" id="nebula_glow"]
 transparency = 1
 shading_mode = 0
-albedo_color = Color(0.45, 0.22, 0.70, 0.8)
+albedo_color = Color(0.48, 0.24, 0.72, 0.32)
 
 [sub_resource type="StandardMaterial3D" id="star_light"]
 shading_mode = 0
@@ -55,7 +52,7 @@ material = SubResource("viewport_glass")
 size = Vector3(3.1, 1.95, 0.04)
 
 [sub_resource type="QuadMesh" id="mesh_space_backdrop"]
-material = SubResource("deep_space_void")
+material = ExtResource("starfield")
 size = Vector2(3.6, 2.4)
 
 [sub_resource type="QuadMesh" id="mesh_nebula"]
@@ -64,8 +61,8 @@ size = Vector2(2.2, 1.4)
 
 [sub_resource type="SphereMesh" id="mesh_star"]
 material = SubResource("star_light")
-radius = 0.04
-height = 0.08
+radius = 0.015
+height = 0.03
 radial_segments = 8
 rings = 6
 
@@ -127,6 +124,7 @@ position = Vector3(0, 0, -0.12)
 mesh = SubResource("mesh_space_backdrop")
 
 [node name="Nebula" type="MeshInstance3D" parent="SpaceVista"]
+visible = false
 position = Vector3(0.5, 0.2, -0.115)
 mesh = SubResource("mesh_nebula")
 

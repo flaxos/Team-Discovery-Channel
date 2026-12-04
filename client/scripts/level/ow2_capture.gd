@@ -141,36 +141,44 @@ func run() -> void:
 		camera,
 		output_dir,
 		"01_aerial_village_overview.png",
-		Vector3(-34.0, 38.0, 44.0),
-		Vector3(0.0, 1.0, 2.0),
-		65.0
+		Vector3(-42.0, 46.0, 102.0),
+		Vector3(0.0, 1.0, 32.0),
+		68.0
 	)
 	ok = ok and await _capture_view(
 		camera,
 		output_dir,
 		"02_aerial_plaza_reverse.png",
-		Vector3(32.0, 34.0, -34.0),
+		Vector3(38.0, 38.0, -42.0),
 		Vector3(0.0, 1.0, 10.0),
 		65.0
 	)
 
-	# (b) gate_arrival sightline & Stargate/DHD pad
+	# (b) gate_arrival sightline, forest trail corridor & Stargate/DHD clearing
 	var arrival: Node3D = mission.outdoor.marker_node(&"gate_arrival")
-	var arrival_pos: Vector3 = arrival.global_position if arrival != null else Vector3(0.0, 0.0, 31.0)
+	var arrival_pos: Vector3 = arrival.global_position if arrival != null else Vector3(0.0, 0.0, 88.5)
 	ok = ok and await _capture_view(
 		camera,
 		output_dir,
 		"03_gate_arrival_sightline.png",
 		arrival_pos + Vector3(0.0, 1.65, 0.0),
-		Vector3(0.0, 2.2, -16.0),
+		Vector3(-3.0, 2.0, 56.0),
 		70.0
 	)
 	ok = ok and await _capture_view(
 		camera,
 		output_dir,
 		"04_stargate_dhd_pad.png",
-		Vector3(11.5, 4.2, 27.5),
-		Vector3(1.5, 2.0, 38.5),
+		Vector3(10.5, 4.4, 80.5),
+		Vector3(1.0, 2.0, 94.0),
+		70.0
+	)
+	ok = ok and await _capture_view(
+		camera,
+		output_dir,
+		"04b_forest_trail_corridor.png",
+		Vector3(-7.0, 2.4, 66.0),
+		Vector3(4.0, 1.6, 36.0),
 		70.0
 	)
 
@@ -179,8 +187,8 @@ func run() -> void:
 		camera,
 		output_dir,
 		"05_plaza_props_and_cover.png",
-		Vector3(9.0, 3.2, 23.0),
-		Vector3(-2.5, 1.1, 10.5),
+		Vector3(12.0, 3.8, 22.0),
+		Vector3(-3.0, 1.2, 6.0),
 		70.0
 	)
 
@@ -234,32 +242,32 @@ func run() -> void:
 		camera,
 		output_dir,
 		"08_perimeter_nw_corner.png",
-		Vector3(-24.0, 14.0, -24.0),
-		Vector3(-42.0, 3.0, -40.0),
+		Vector3(-34.0, 16.0, -30.0),
+		Vector3(-56.0, 3.0, -52.0),
 		70.0
 	)
 	ok = ok and await _capture_view(
 		camera,
 		output_dir,
 		"09_perimeter_ne_corner.png",
-		Vector3(24.0, 14.0, -24.0),
-		Vector3(42.0, 3.0, -40.0),
+		Vector3(34.0, 16.0, -30.0),
+		Vector3(56.0, 3.0, -52.0),
 		70.0
 	)
 	ok = ok and await _capture_view(
 		camera,
 		output_dir,
 		"10_perimeter_sw_corner.png",
-		Vector3(-24.0, 14.0, 32.0),
-		Vector3(-42.0, 3.0, 48.0),
+		Vector3(-34.0, 16.0, 86.0),
+		Vector3(-56.0, 3.0, 106.0),
 		70.0
 	)
 	ok = ok and await _capture_view(
 		camera,
 		output_dir,
 		"11_perimeter_se_corner.png",
-		Vector3(24.0, 14.0, 32.0),
-		Vector3(42.0, 3.0, 48.0),
+		Vector3(34.0, 16.0, 86.0),
+		Vector3(56.0, 3.0, 106.0),
 		70.0
 	)
 

@@ -75,7 +75,7 @@ func run() -> void:
 	root.add_child(main)
 	assert(net.host_game(0) == OK)
 	var menu := main.current_lobby as LobbyUI
-	menu._on_mission_selected(6)
+	assert(menu.select_mission_by_id(SGCNetworkManager.MISSION_ALARM_ESCAPE))
 	assert(net.selected_mission_id == SGCNetworkManager.MISSION_ALARM_ESCAPE)
 	assert(menu.start_game_button.text == "LAUNCH ALARM ESCAPE" and not menu.difficulty_option_button.get_parent().visible)
 	menu._on_start_game_pressed()

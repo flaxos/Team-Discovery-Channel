@@ -84,7 +84,18 @@ func run() -> void:
 			return
 		var planned := LevelPlanner.plan(wanted)
 		if not planned.ok:
-			await failed(planned.errors)
+			if planned.has("requirements"):
+				await respond(
+					{
+						"ok": false,
+						"version": 1,
+						"errors": planned.errors,
+						"requirements": planned.requirements
+					},
+					1
+				)
+			else:
+				await failed(planned.errors)
 			return
 		var planned_layout: LevelLayout = planned.layout
 		var report: Dictionary = {
@@ -95,7 +106,32 @@ func run() -> void:
 			"topology": LevelTopology.summary(planned_layout)
 		}
 		if wanted.has("requirements"):
-			report["requirements"] = LevelTopology.evaluate(planned_layout, wanted.requirements)
+			var req_eval := LevelTopology.evaluate(planned_layout, wanted.requirements)
+			report["requirements"] = req_eval
+			if not req_eval.ok:
+				var failed_checks: Array[String] = []
+				for item: Variant in req_eval.get("results", []):
+					if item is Dictionary and not bool(item.get("ok", false)):
+						failed_checks.append(str(item.get("check", "")))
+				await respond(
+					{
+						"ok": false,
+						"version": 1,
+						"errors": [
+							LevelAuthoring.issue(
+								"requirements_not_met",
+								"Planned layout failed topology requirements: " + ", ".join(failed_checks),
+								[],
+								[],
+								"Adjust rooms, links, or clusters to satisfy all listed requirements."
+							)
+						],
+						"topology": report.topology,
+						"requirements": req_eval
+					},
+					1
+				)
+				return
 		if request.has("output"):
 			var save_errors := LevelAuthoring.save(
 				planned_layout, str(request.output), bool(request.get("overwrite", false))
@@ -105,6 +141,81 @@ func run() -> void:
 				return
 			report["layout"] = str(request.output)
 		await respond(report)
+		return
+	if command in ["mission_inspect", "mission_validate", "mission_apply"]:
+		var m_path := str(request.get("mission", ""))
+		var mission_source: MissionDefinition = null
+		var m_digest := ""
+		if not m_path.is_empty():
+			if not ResourceLoader.exists(m_path):
+				await failed([LevelAuthoring.issue("missing_mission", "Mission does not exist: " + m_path)])
+				return
+			m_digest = FileAccess.get_sha256(m_path)
+			mission_source = load(m_path) as MissionDefinition
+			if mission_source == null:
+				await failed(
+					[LevelAuthoring.issue("invalid_mission_resource", "Input must be a MissionDefinition .tres resource")]
+				)
+				return
+		if command == "mission_inspect":
+			if mission_source == null:
+				await failed([LevelAuthoring.issue("missing_mission", "Provide --mission")])
+				return
+			await respond(
+				{
+					"ok": true,
+					"version": 1,
+					"mission": MissionAuthoring.inspect_mission(mission_source, m_path, m_digest)
+				}
+			)
+			return
+		if command == "mission_validate":
+			if mission_source == null:
+				await failed([LevelAuthoring.issue("missing_mission", "Provide --mission")])
+				return
+			var val: Dictionary = await MissionAuthoring.validate_runtime(mission_source, root)
+			var payload := {
+				"ok": bool(val.ok),
+				"version": 1,
+				"mission": m_path,
+				"checks": val.checks,
+				"warnings": val.warnings
+			}
+			if not bool(val.ok):
+				payload["errors"] = val.errors
+			await respond(payload, 0 if bool(val.ok) else 1)
+			return
+		var transaction: Variant = request.get("transaction")
+		if not transaction is Dictionary:
+			await failed([LevelAuthoring.issue("invalid_transaction", "mission apply requires a JSON request object")])
+			return
+		var applied := MissionAuthoring.apply_mission(mission_source, transaction)
+		if not applied.ok:
+			await failed(applied.errors)
+			return
+		var out_path := str(request.get("output", m_path))
+		if out_path.is_empty():
+			await failed([LevelAuthoring.issue("missing_output", "Provide --output or --mission")])
+			return
+		if out_path == m_path and not m_path.is_empty() and m_digest != FileAccess.get_sha256(m_path):
+			await failed([LevelAuthoring.issue("mission_changed", "Input mission changed during the transaction")])
+			return
+		var save_errs := MissionAuthoring.save_mission(
+			applied.mission as MissionDefinition,
+			out_path,
+			bool(request.get("overwrite", false))
+		)
+		if not save_errs.is_empty():
+			await failed(save_errs)
+			return
+		await respond(
+			{
+				"ok": true,
+				"version": 1,
+				"mission": out_path,
+				"sha256": FileAccess.get_sha256(out_path)
+			}
+		)
 		return
 	var path := str(request.get("layout", ""))
 	var source: LevelLayout

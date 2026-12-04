@@ -25,7 +25,7 @@ func run() -> void:
 	root.add_child(main)
 	await shot("0-lobby-default", 10)
 	var lobby := main.current_lobby as LobbyUI
-	lobby._on_mission_selected(2)
+	assert(lobby.select_mission_by_id(SGCNetworkManager.MISSION_MODULAR_EXTRACTION))
 	await shot("1-lobby-selected", 10)
 	assert(net.host_game(0) == OK)
 	lobby._on_start_game_pressed()

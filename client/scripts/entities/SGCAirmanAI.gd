@@ -476,7 +476,12 @@ func play_mp5_fx(from: Vector3, to: Vector3) -> void:
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.albedo_color = Color(1.0, 0.95, 0.4, 0.9)
 	tracer.material_override = mat
-	get_tree().root.add_child(tracer)
+	var fx_host := MissionWorld.fx_parent(self)
+	if fx_host == null:
+		tracer.free()
+		return
+	tracer.top_level = true
+	fx_host.add_child(tracer)
 
 	imm.clear_surfaces()
 	imm.surface_begin(Mesh.PRIMITIVE_LINES)

@@ -117,6 +117,17 @@ def parser() -> argparse.ArgumentParser:
     source.add_argument('--scene', help='Previously built scene; avoids a redundant rebuild.')
     preview.add_argument('--capture', help='Save PNG and exit; requires a working graphical display.')
     preview.add_argument('--timeout', type=float, default=45)
+    mission = sub.add_parser('mission', help='Inspect, validate or transactionally edit native MissionDefinition (.tres) resources.')
+    mission_sub = mission.add_subparsers(dest='mission_command', required=True)
+    m_inspect = mission_sub.add_parser('inspect', help='Inspect a MissionDefinition resource.')
+    m_inspect.add_argument('--mission', required=True)
+    m_validate = mission_sub.add_parser('validate', help='Validate MissionDefinition, spawn safety and vista clearance.')
+    m_validate.add_argument('--mission', required=True)
+    m_apply = mission_sub.add_parser('apply', help='Create or update a MissionDefinition from a JSON transaction.')
+    m_apply.add_argument('--mission', help='Existing input mission .tres; omit when request includes create.')
+    m_apply.add_argument('--request', required=True)
+    m_apply.add_argument('--output', help='Output mission .tres; defaults to --mission when updating.')
+    m_apply.add_argument('--overwrite', action='store_true')
     return result
 
 
@@ -151,6 +162,15 @@ def main(argv: list[str] | None = None) -> int:
             if args.command == 'apply':
                 request['transaction'] = json.loads(Path(args.request).read_text(encoding='utf-8'))
                 request['overwrite'] = args.overwrite
+            if args.command == 'mission':
+                request['command'] = f'mission_{args.mission_command}'
+                if getattr(args, 'mission', None):
+                    request['mission'] = resource_path(args.mission)
+                if getattr(args, 'output', None):
+                    request['output'] = resource_path(args.output)
+                if args.mission_command == 'apply':
+                    request['transaction'] = json.loads(Path(args.request).read_text(encoding='utf-8'))
+                    request['overwrite'] = args.overwrite
             if args.command == 'preview':
                 if args.layout:
                     tag = uuid.uuid4().hex
