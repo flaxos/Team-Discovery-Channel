@@ -39,18 +39,43 @@ enum State {
 		if nameplate != null:
 			nameplate.text = value
 @export var move_speed: float = 5.2
-@export var weapon_damage: float = 22.0
+@export var weapon_damage: float = 9.0
 @export var fire_rate_rpm: float = 600.0
 @export var combat_range: float = 22.0
 @export var tactical_reach_turret_dist: float = 8.0
 @export var peeking_burst_duration: float = 1.2
 @export var peeking_cooldown_duration: float = 0.8
+@export var mp5_spread_deg: float = 4.8
+@export var mp5_moving_spread_bonus_deg: float = 2.2
+@export var mp5_suppressive_spread_bonus_deg: float = 1.8
+@export var burst_rounds_min: int = 3
+@export var burst_rounds_max: int = 5
+@export var burst_pause_min_s: float = 0.75
+@export var burst_pause_max_s: float = 1.25
+@export var mp5_magazine_size: int = 24
+@export var mp5_reload_duration_s: float = 2.4
+@export var turret_aim_slew_deg_per_s: float = 52.0
+@export var turret_spread_deg: float = 6.5
+@export var turret_burst_min_s: float = 0.7
+@export var turret_burst_max_s: float = 1.1
+@export var turret_cooldown_min_s: float = 1.6
+@export var turret_cooldown_max_s: float = 2.4
+@export var turret_ai_damage_scale: float = 0.42
 
 var current_state: State = State.STAGING
 var fire_cooldown: float = 0.0
 var revive_channel_time: float = 0.0
 const REVIVE_DURATION_S: float = 2.5
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)
+var mp5_ammo_in_mag: int = 24
+var is_reloading_mp5: bool = false
+var _reload_timer: float = 0.0
+var _burst_shots_left: int = 0
+var _burst_pause_timer: float = 0.0
+var _turret_burst_timer: float = 0.0
+var _turret_cooldown_timer: float = 0.0
+var _turret_aim_dir: Vector3 = Vector3.ZERO
+var _fallback_cooldown: float = 0.0
 
 var is_in_cover: bool = false
 var is_crouching: bool = false
@@ -175,6 +200,19 @@ func _physics_process(delta: float) -> void:
 
 	if fire_cooldown > 0.0:
 		fire_cooldown -= delta
+	if _reload_timer > 0.0:
+		_reload_timer = maxf(0.0, _reload_timer - delta)
+		if _reload_timer <= 0.0:
+			is_reloading_mp5 = false
+			mp5_ammo_in_mag = mp5_magazine_size
+	if _burst_pause_timer > 0.0:
+		_burst_pause_timer = maxf(0.0, _burst_pause_timer - delta)
+	if _turret_burst_timer > 0.0:
+		_turret_burst_timer = maxf(0.0, _turret_burst_timer - delta)
+	if _turret_cooldown_timer > 0.0:
+		_turret_cooldown_timer = maxf(0.0, _turret_cooldown_timer - delta)
+	if _fallback_cooldown > 0.0:
+		_fallback_cooldown = maxf(0.0, _fallback_cooldown - delta)
 	if suppress_timer > 0.0:
 		suppress_timer -= delta
 		if suppress_timer <= 0.0:
@@ -405,6 +443,9 @@ func _process_combat(delta: float) -> void:
 	if current_state != State.COMBAT:
 		return
 
+	if _maybe_fall_back_under_pressure():
+		return
+
 	# Acquire target Jaffa (filtered by line of sight)
 	_find_nearest_jaffa()
 	if current_target_jaffa == null or not _has_line_of_sight(current_target_jaffa):
@@ -434,21 +475,67 @@ func _process_combat(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, 0.0, 15.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, 15.0 * delta)
 
-	# Fire MP5 bursts at Jaffa
-	if fire_cooldown <= 0.0 and dist <= combat_range and _has_line_of_sight(current_target_jaffa):
-		fire_cooldown = 60.0 / fire_rate_rpm
-		_fire_mp5(aim_dir.normalized())
+	# Fire supportive MP5 bursts with realistic spread and reloads
+	if dist <= combat_range and _has_line_of_sight(current_target_jaffa) and aim_dir.length_squared() > 0.01:
+		_try_fire_mp5_burst(aim_dir.normalized())
 
 
-func _fire_mp5(dir: Vector3) -> void:
+func _apply_cone_spread(dir: Vector3, spread_deg: float) -> Vector3:
+	var forward: Vector3 = dir.normalized()
+	if forward.is_zero_approx():
+		forward = Vector3.FORWARD
+	if spread_deg <= 0.0:
+		return forward
+	var ref_up: Vector3 = Vector3.UP if absf(forward.dot(Vector3.UP)) < 0.98 else Vector3.RIGHT
+	var right: Vector3 = forward.cross(ref_up).normalized()
+	var up: Vector3 = right.cross(forward).normalized()
+	var angle: float = randf_range(0.0, TAU)
+	var radius: float = tan(deg_to_rad(spread_deg)) * sqrt(randf())
+	return (forward + right * (cos(angle) * radius) + up * (sin(angle) * radius)).normalized()
+
+
+func _try_fire_mp5_burst(aim_dir: Vector3, suppressive_blind: bool = false) -> bool:
+	if is_reloading_mp5 or _burst_pause_timer > 0.0 or fire_cooldown > 0.0 or aim_dir.is_zero_approx():
+		return false
+	if mp5_ammo_in_mag <= 0:
+		is_reloading_mp5 = true
+		_reload_timer = mp5_reload_duration_s
+		_burst_shots_left = 0
+		return false
+	if _burst_shots_left <= 0:
+		_burst_shots_left = randi_range(burst_rounds_min, maxi(burst_rounds_min, burst_rounds_max))
+
+	var effective_spread: float = mp5_spread_deg
+	if Vector2(velocity.x, velocity.z).length() > 0.5:
+		effective_spread += mp5_moving_spread_bonus_deg
+	if suppressive_blind:
+		effective_spread += mp5_suppressive_spread_bonus_deg
+
+	_fire_mp5(aim_dir.normalized(), effective_spread)
+	fire_cooldown = 60.0 / fire_rate_rpm
+	mp5_ammo_in_mag = maxi(0, mp5_ammo_in_mag - 1)
+	_burst_shots_left = maxi(0, _burst_shots_left - 1)
+
+	if mp5_ammo_in_mag <= 0:
+		is_reloading_mp5 = true
+		_reload_timer = mp5_reload_duration_s
+		_burst_shots_left = 0
+	elif _burst_shots_left <= 0:
+		_burst_pause_timer = randf_range(burst_pause_min_s, maxf(burst_pause_min_s, burst_pause_max_s))
+	return true
+
+
+func _fire_mp5(dir: Vector3, spread_deg: float = -1.0) -> void:
 	var origin: Vector3 = global_position + Vector3(0.0, 1.2, 0.0)
+	var effective_spread: float = mp5_spread_deg if spread_deg < 0.0 else spread_deg
+	var shot_dir: Vector3 = _apply_cone_spread(dir, effective_spread)
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
-	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(origin, origin + dir * combat_range)
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(origin, origin + shot_dir * combat_range)
 	query.collision_mask = 1 | 4  # World and Jaffa
 	query.exclude = [get_rid()]
 
 	var result: Dictionary = space.intersect_ray(query)
-	var hit_pos: Vector3 = origin + dir * combat_range
+	var hit_pos: Vector3 = origin + shot_dir * combat_range
 	if not result.is_empty():
 		hit_pos = result["position"] as Vector3
 		var col: Node = result["collider"] as Node
@@ -456,6 +543,16 @@ func _fire_mp5(dir: Vector3) -> void:
 			var health: HealthComponent = col.get_node_or_null("HealthComponent") as HealthComponent
 			if health != null:
 				health.take_damage(weapon_damage, self, "bullet")
+			if col.has_method(&"apply_defensive_suppression"):
+				col.call(&"apply_defensive_suppression", 0.9)
+	elif current_target_jaffa != null and is_instance_valid(current_target_jaffa) and current_target_jaffa.is_inside_tree():
+		var seg := hit_pos - origin
+		var seg_len_sq := seg.length_squared()
+		if seg_len_sq > 0.01:
+			var target_center := current_target_jaffa.global_position + Vector3(0.0, 1.0, 0.0)
+			var t := clampf((target_center - origin).dot(seg) / seg_len_sq, 0.0, 1.0)
+			if (origin + seg * t).distance_to(target_center) <= 2.2 and current_target_jaffa.has_method(&"apply_defensive_suppression"):
+				current_target_jaffa.call(&"apply_defensive_suppression", 0.75)
 
 	play_mp5_fx(origin, hit_pos)
 	SGCNetworkManager.mission_rpc(self, &"play_mp5_fx", [origin, hit_pos], health_component)
@@ -512,25 +609,109 @@ func _process_turret(delta: float) -> void:
 					dismount_turret()
 					return
 
-	# Acquire target down the ramp or corridor
+	# Dismount if overwhelmed in close quarters (>= 2 Jaffa within 4.5m)
+	if not _modular_tactics and _count_nearby_hostiles(mounted_turret.global_position, 4.5) >= 2:
+		dismount_turret()
+		_maybe_fall_back_under_pressure()
+		return
+
+	var base_forward: Vector3 = -mounted_turret.global_transform.basis.z
+	if mounted_turret.turret_head != null:
+		base_forward = -mounted_turret.turret_head.global_basis.z
+	if _turret_aim_dir.length_squared() < 0.01:
+		_turret_aim_dir = base_forward.normalized()
+
+	# Acquire target down the ramp or corridor with slew limit and suppressive bursts
 	_find_nearest_jaffa()
 	if current_target_jaffa != null and _has_line_of_sight(current_target_jaffa):
 		var target_pos: Vector3 = current_target_jaffa.global_position + Vector3(0.0, 1.0, 0.0)
-		var aim_dir: Vector3 = (target_pos - mounted_turret.global_position).normalized()
+		var head_origin: Vector3 = mounted_turret.turret_head.global_position if mounted_turret.turret_head != null else mounted_turret.global_position
+		var desired_dir: Vector3 = (target_pos - head_origin).normalized()
 		current_aim_target = target_pos
+		_turret_aim_dir = _slew_direction_toward(_turret_aim_dir, desired_dir, deg_to_rad(turret_aim_slew_deg_per_s) * delta)
 		if mounted_turret.turret_head != null:
-			mounted_turret.turret_head.look_at(target_pos, Vector3.UP)
-		var fired: bool = mounted_turret.try_manual_fire(aim_dir)
-		if fired:
-			hallway_suppressed.emit(self, aim_dir)
+			mounted_turret.turret_head.look_at(head_origin + _turret_aim_dir * 10.0, Vector3.UP)
+		if _try_fire_turret_burst(_turret_aim_dir):
+			hallway_suppressed.emit(self, _turret_aim_dir)
 	elif is_suppressing and suppress_timer > 0.0:
 		var sup_dir: Vector3 = -mounted_turret.global_transform.basis.z
 		current_aim_target = mounted_turret.global_position + sup_dir * 20.0
+		_turret_aim_dir = _slew_direction_toward(_turret_aim_dir, sup_dir, deg_to_rad(turret_aim_slew_deg_per_s) * delta)
 		if mounted_turret.turret_head != null:
-			mounted_turret.turret_head.look_at(mounted_turret.global_position + sup_dir * 10.0, Vector3.UP)
-		var fired: bool = mounted_turret.try_manual_fire(sup_dir)
-		if fired:
-			hallway_suppressed.emit(self, sup_dir)
+			mounted_turret.turret_head.look_at(mounted_turret.turret_head.global_position + _turret_aim_dir * 10.0, Vector3.UP)
+		if _try_fire_turret_burst(_turret_aim_dir):
+			hallway_suppressed.emit(self, _turret_aim_dir)
+
+
+func _slew_direction_toward(from_dir: Vector3, to_dir: Vector3, max_rad: float) -> Vector3:
+	var a: Vector3 = from_dir.normalized()
+	var b: Vector3 = to_dir.normalized()
+	if a.is_zero_approx():
+		return b
+	if b.is_zero_approx():
+		return a
+	var angle: float = a.angle_to(b)
+	if angle <= max_rad or angle < 0.0001:
+		return b
+	var axis: Vector3 = a.cross(b)
+	if axis.length_squared() < 0.00001:
+		axis = Vector3.UP
+	return a.rotated(axis.normalized(), max_rad).normalized()
+
+
+func _try_fire_turret_burst(aim_dir: Vector3) -> bool:
+	if mounted_turret == null or not is_instance_valid(mounted_turret) or _turret_cooldown_timer > 0.0:
+		return false
+	if _turret_burst_timer <= 0.0:
+		_turret_burst_timer = randf_range(turret_burst_min_s, maxf(turret_burst_min_s, turret_burst_max_s))
+	var shot_dir: Vector3 = _apply_cone_spread(aim_dir, turret_spread_deg)
+	var fired: bool = mounted_turret.try_manual_fire(shot_dir, turret_ai_damage_scale)
+	if _turret_burst_timer <= 0.03:
+		_turret_cooldown_timer = randf_range(turret_cooldown_min_s, maxf(turret_cooldown_min_s, turret_cooldown_max_s))
+	return fired
+
+
+func _count_nearby_hostiles(origin: Vector3, radius: float) -> int:
+	var count: int = 0
+	var enemies_container: Node = MissionWorld.find(self, "Enemies")
+	if enemies_container == null:
+		return 0
+	for child: Node in enemies_container.get_children():
+		var jaffa: JaffaAI = child as JaffaAI
+		if jaffa != null and jaffa.health_component != null and not jaffa.health_component.is_dead:
+			if jaffa.global_position.distance_to(origin) <= radius:
+				count += 1
+	return count
+
+
+func _maybe_fall_back_under_pressure() -> bool:
+	if _modular_tactics or _explicit_hold_order or _fallback_cooldown > 0.0:
+		return false
+	if current_state in [State.DEAD, State.DOWNED, State.REVIVE_PLAYER, State.ORDER_MOVE, State.ORDER_REGROUP]:
+		return false
+	var sec: String = _get_current_sector()
+	if sec != "GATE_ROOM":
+		return false
+	var low_hp: bool = health_component != null and health_component.current_health < 45.0
+	var swarmed: bool = _count_nearby_hostiles(global_position, 5.5) >= 2
+	if not low_hp and not swarmed:
+		return false
+	var fallback_anchor: Dictionary = find_best_tactical_anchor("CONTROL_ROOM")
+	if fallback_anchor.is_empty():
+		fallback_anchor = find_best_tactical_anchor("FALLBACK_HALLWAY")
+	if fallback_anchor.is_empty():
+		return false
+	_fallback_cooldown = 8.0
+	if mounted_turret != null:
+		dismount_turret()
+	target_advance_position = fallback_anchor["pos"] as Vector3
+	target_advance_facing = fallback_anchor["dir"] as Vector3
+	target_advance_type = str(fallback_anchor.get("type", "corner"))
+	current_state = State.LEAPFROG_ADVANCE
+	is_leapfrogging_advancing = true
+	is_in_cover = false
+	is_crouching = false
+	return true
 
 
 func mount_turret(turret: DeployableTurret) -> void:
@@ -539,6 +720,9 @@ func mount_turret(turret: DeployableTurret) -> void:
 	turret.mount_airman(self)
 	if mounted_turret != turret:
 		return
+	_turret_aim_dir = -turret.turret_head.global_basis.z if turret.turret_head != null else -turret.global_transform.basis.z
+	_turret_burst_timer = 0.0
+	_turret_cooldown_timer = 0.0
 	current_state = State.MAN_TURRET
 	is_in_cover = true
 	is_crouching = false
@@ -719,13 +903,13 @@ func _process_order_move(delta: float) -> void:
 	_find_nearest_jaffa()
 	if current_target_jaffa != null and _has_line_of_sight(current_target_jaffa):
 		var jaffa_dist: float = global_position.distance_to(current_target_jaffa.global_position)
-		if jaffa_dist <= combat_range and fire_cooldown <= 0.0:
+		if jaffa_dist <= combat_range:
 			var aim_dir: Vector3 = (current_target_jaffa.global_position - global_position)
 			aim_dir.y = 0.0
 			if aim_dir.length_squared() > 0.01 and dist <= arrival_radius:
 				rotation.y = atan2(-aim_dir.x, -aim_dir.z)
-			fire_cooldown = 60.0 / fire_rate_rpm
-			_fire_mp5(aim_dir.normalized())
+			if aim_dir.length_squared() > 0.01:
+				_try_fire_mp5_burst(aim_dir.normalized())
 	elif velocity.length_squared() > 0.05:
 		rotation.y = atan2(-velocity.x, -velocity.z)
 
@@ -755,15 +939,15 @@ func _process_order_regroup(delta: float) -> void:
 
 	# Cover fire only when clear line of sight is confirmed
 	_find_nearest_jaffa()
-	if current_target_jaffa != null and _has_line_of_sight(current_target_jaffa) and fire_cooldown <= 0.0:
+	if current_target_jaffa != null and _has_line_of_sight(current_target_jaffa):
 		var jaffa_dist: float = global_position.distance_to(current_target_jaffa.global_position)
 		if jaffa_dist <= combat_range:
 			var aim_dir: Vector3 = (current_target_jaffa.global_position - global_position)
 			aim_dir.y = 0.0
 			if dist <= 2.5 and aim_dir.length_squared() > 0.01:
 				rotation.y = atan2(-aim_dir.x, -aim_dir.z)
-			fire_cooldown = 60.0 / fire_rate_rpm
-			_fire_mp5(aim_dir.normalized())
+			if aim_dir.length_squared() > 0.01:
+				_try_fire_mp5_burst(aim_dir.normalized())
 
 
 func _process_downed_crawl(delta: float) -> void:
@@ -809,6 +993,19 @@ func _process_hold_corner(delta: float) -> void:
 	if current_state != State.HOLD_CORNER:
 		return
 
+	if _maybe_fall_back_under_pressure():
+		return
+
+	# Duck behind cover while reloading MP5
+	if is_reloading_mp5:
+		is_peeking = false
+		is_crouching = true
+		if body_mesh != null:
+			body_mesh.scale.y = 0.65
+			body_mesh.position.y = 0.15
+		rotation.y = atan2(-current_anchor_facing.x, -current_anchor_facing.z)
+		return
+
 	# Scan for Jaffa
 	_find_nearest_jaffa()
 	if current_target_jaffa != null and _has_line_of_sight(current_target_jaffa):
@@ -827,9 +1024,7 @@ func _process_hold_corner(delta: float) -> void:
 				body_mesh.scale.y = 1.0
 				body_mesh.position.y = 0.0
 			rotation.y = atan2(-aim_dir.x, -aim_dir.z)
-			if fire_cooldown <= 0.0 and dist <= combat_range:
-				fire_cooldown = 60.0 / fire_rate_rpm
-				_fire_mp5(aim_dir)
+			if dist <= combat_range and _try_fire_mp5_burst(aim_dir):
 				hallway_suppressed.emit(self, aim_dir)
 		elif peek_timer < peeking_burst_duration + peeking_cooldown_duration:
 			# DUCKED BEHIND CORNER / BARRICADE: Protected crouch
@@ -849,9 +1044,7 @@ func _process_hold_corner(delta: float) -> void:
 			body_mesh.scale.y = 1.0
 			body_mesh.position.y = 0.0
 		rotation.y = atan2(-current_anchor_facing.x, -current_anchor_facing.z)
-		if fire_cooldown <= 0.0:
-			fire_cooldown = 60.0 / fire_rate_rpm
-			_fire_mp5(current_anchor_facing)
+		if _try_fire_mp5_burst(current_anchor_facing, true):
 			hallway_suppressed.emit(self, current_anchor_facing)
 	else:
 		# Resting crouched behind corner, holding hallway angle
@@ -902,10 +1095,9 @@ func _process_leapfrog_advance(delta: float) -> void:
 
 	# Return fire if hostiles engage during sprint
 	_find_nearest_jaffa()
-	if current_target_jaffa != null and _has_line_of_sight(current_target_jaffa) and fire_cooldown <= 0.0:
+	if current_target_jaffa != null and _has_line_of_sight(current_target_jaffa):
 		var aim_dir: Vector3 = (current_target_jaffa.global_position - global_position).normalized()
-		fire_cooldown = 60.0 / fire_rate_rpm
-		_fire_mp5(aim_dir)
+		_try_fire_mp5_burst(aim_dir)
 
 
 func _process_cover_fire(delta: float) -> void:
@@ -937,18 +1129,15 @@ func _process_cover_fire(delta: float) -> void:
 		aim_dir.y = 0.0
 		if not aim_dir.is_zero_approx():
 			rotation.y = atan2(-aim_dir.x, -aim_dir.z)
-		if fire_cooldown <= 0.0:
-			fire_cooldown = 60.0 / fire_rate_rpm
-			_fire_mp5(aim_dir)
+		if _try_fire_mp5_burst(aim_dir):
 			hallway_suppressed.emit(self, aim_dir)
 	else:
 		# Train weapon down the hallway facing direction
 		if not current_anchor_facing.is_zero_approx():
 			rotation.y = atan2(-current_anchor_facing.x, -current_anchor_facing.z)
 		if fire_cooldown <= 0.0 and randf() < 0.15:
-			fire_cooldown = (60.0 / fire_rate_rpm) * 1.5
-			_fire_mp5(current_anchor_facing)
-			hallway_suppressed.emit(self, current_anchor_facing)
+			if _try_fire_mp5_burst(current_anchor_facing, true):
+				hallway_suppressed.emit(self, current_anchor_facing)
 
 	# Coordinate with partner: stay in cover fire while partner revives, otherwise follow leapfrog or stand down
 	var partner: SGCAirmanAI = _find_fireteam_partner()
@@ -1050,12 +1239,10 @@ func suppress_hallway(hallway_dir: Vector3, duration: float = 2.0) -> void:
 		body_mesh.position.y = 0.0
 	rotation.y = atan2(-hallway_dir.x, -hallway_dir.z)
 	hallway_suppressed.emit(self, hallway_dir)
-	if fire_cooldown <= 0.0:
-		fire_cooldown = 60.0 / fire_rate_rpm
-		if mounted_turret != null:
-			mounted_turret.try_manual_fire(hallway_dir)
-		else:
-			_fire_mp5(hallway_dir)
+	if mounted_turret != null:
+		_try_fire_turret_burst(hallway_dir)
+	else:
+		_try_fire_mp5_burst(hallway_dir, true)
 
 
 func on_player_secured_hallway(secured_sector: String = "") -> void:

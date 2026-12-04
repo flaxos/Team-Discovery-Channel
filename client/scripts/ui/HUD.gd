@@ -83,6 +83,10 @@ var flash_alpha: float = 0.0
 var mission_seconds: float = 0.0
 var total_kills: int = 0
 var is_mission_ended: bool = false
+var _base_compromise_progress: float = 0.0
+var _contested_sectors: PackedStringArray = PackedStringArray()
+var _control_room_contested: bool = false
+var _last_reported_wave_enemies: int = -1
 var toast_tween: Tween = null
 var ammo_share_label: Label
 var boss_panel: PanelContainer = null
@@ -1223,40 +1227,79 @@ func _on_player_recovered() -> void:
 
 
 # --- Wave Manager Signals ---
+func _wave_header_text(wave_num: int) -> String:
+	var target_waves: int = 3
+	var world: Node = get_parent()
+	if world != null and world.get("wave_manager") != null:
+		target_waves = int(world.wave_manager.target_activations)
+	if wave_num > target_waves:
+		return "ENDLESS WAVE %d | EVAC READY (OR HOLD)" % wave_num
+	return "INCURSION %d | MINIMUM %d" % [wave_num, target_waves]
+
+
+func _enemies_status_suffix() -> String:
+	if _base_compromise_progress <= 0.01 and _contested_sectors.is_empty():
+		return ""
+	var pct: int = int(round(_base_compromise_progress * 100.0))
+	if _control_room_contested:
+		return " | BREACH: CONTROL ROOM (%d%%)" % pct
+	if not _contested_sectors.is_empty():
+		return " | BASE BREACH: %s (%d%%)" % [_contested_sectors[0].replace("_", " "), pct]
+	return " | BASE COMPROMISE: %d%%" % pct
+
+
+func on_base_compromise_changed(progress: float, sectors: PackedStringArray, control_room: bool) -> void:
+	_base_compromise_progress = clampf(progress, 0.0, 1.0)
+	_contested_sectors = sectors.duplicate()
+	_control_room_contested = control_room
+	if enemies_label == null:
+		return
+	var base_text: String = enemies_label.text.split(" | ")[0]
+	enemies_label.text = base_text + _enemies_status_suffix()
+
+
 func on_wave_started(wave_num: int, enemy_count: int) -> void:
-	wave_label.text = "INCURSION %d | MINIMUM 3" % wave_num
-	var hostile_type := "JAFFA SHOCK GUARDS" if (wave_num == 3 or wave_num == 4) else "JAFFA GUARDS"
-	enemies_label.text = "HOSTILES: %d %s" % [enemy_count, hostile_type]
+	_last_reported_wave_enemies = enemy_count
+	wave_label.text = _wave_header_text(wave_num)
+	var hostile_type := "JAFFA SHOCK GUARDS" if wave_num >= 3 else "JAFFA GUARDS"
+	enemies_label.text = ("HOSTILES: %d %s" % [enemy_count, hostile_type]) + _enemies_status_suffix()
 	match wave_num:
 		1:
-			objective_label.text = "FOOTHOLD IN PROGRESS - REPEL STARGATE RAMP INVASION!"
+			objective_label.text = "FOOTHOLD IN PROGRESS - HOLD GATE ROOM & STOP BASE INCURSION!"
 		2:
-			objective_label.text = "FLANKING ASSAULT DETECTED - WATCH TRANSPORT RINGS!"
+			objective_label.text = "ESCALATING ASSAULT - GUARD CONTROL ROOM & CORRIDOR FLANKS!"
 		3:
-			objective_label.text = "⚠️ OVERWHELMING ASSAULT! FALL BACK BEHIND BLAST DOORS & SEAL CHOKE POINT!"
+			objective_label.text = "⚠️ OVERWHELMING SHOCK ASSAULT! HOLD CONTROL ROOM TO UNLOCK EVAC!"
 		4:
-			objective_label.text = "🚨 MULTI-SECTOR CLIMAX INCURSION! DEFEND GATE ROOM, ARMORY & LEVEL 27!"
+			objective_label.text = "🚨 ENDLESS FOOTHOLD BREACH! HOLD SGC FOR SCORE OR DIAL ALPHA SITE!"
 		_:
-			objective_label.text = "DEFEND SGC LEVEL 28 - HOLD THE RAMP"
+			objective_label.text = "ENDLESS BREACH WAVE %d — RESIST TAKEOVER OR EVACUATE TO ALPHA SITE!" % wave_num
 
 
 func on_jaffa_count_changed(enemies_remaining: int, wave_num: int) -> void:
-	total_kills += 1
-	wave_label.text = "INCURSION %d | MINIMUM 3" % wave_num
-	var hostile_type := "JAFFA SHOCK GUARDS" if (wave_num == 3 or wave_num == 4) else "JAFFA GUARDS"
-	enemies_label.text = "HOSTILES: %d %s" % [enemies_remaining, hostile_type]
+	var world: Node = get_parent()
+	if world != null and world.get("wave_manager") != null:
+		var wm: Node = world.get("wave_manager")
+		total_kills = maxi(total_kills, int(wm.get("total_hostiles_eliminated")))
+	elif _last_reported_wave_enemies >= 0 and enemies_remaining < _last_reported_wave_enemies:
+		total_kills += _last_reported_wave_enemies - enemies_remaining
+	_last_reported_wave_enemies = enemies_remaining
+	wave_label.text = _wave_header_text(wave_num)
+	var hostile_type := "JAFFA SHOCK GUARDS" if wave_num >= 3 else "JAFFA GUARDS"
+	enemies_label.text = ("HOSTILES: %d %s" % [enemies_remaining, hostile_type]) + _enemies_status_suffix()
 
 
 func on_wave_cleared(wave_num: int, intermission_s: float) -> void:
+	_last_reported_wave_enemies = 0
 	wave_label.text = "WAVE %d CLEARED!" % wave_num
-	enemies_label.text = "HOSTILES ELIMINATED"
+	enemies_label.text = "HOSTILES ELIMINATED" + _enemies_status_suffix()
 	objective_label.text = "INTERMISSION: %.0fs UNTIL NEXT ASSAULT" % intermission_s
 
 
 func on_all_waves_defeated() -> void:
-	wave_label.text = "ALL WAVES CLEARED!"
-	enemies_label.text = "SGC LEVEL 28 SECURED"
-	objective_label.text = "OUTBOUND READY! DIAL BEFORE THE NEXT INCOMING ACTIVATION!"
+	wave_label.text = "ALL WAVES CLEARED! ENDLESS HOLD AVAILABLE"
+	enemies_label.text = "EVAC AUTHORIZED" + _enemies_status_suffix()
+	objective_label.text = "OUTBOUND READY! DIAL ALPHA SITE BEFORE NEXT WAVE (OR HOLD ENDLESS)!"
 
 
 func on_wormhole_timer_tick(seconds_left: float, _total_duration: float) -> void:
