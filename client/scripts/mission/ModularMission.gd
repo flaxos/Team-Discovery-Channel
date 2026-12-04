@@ -126,6 +126,7 @@ func _ready() -> void:
 	objectives.setup(definition, level, players_container)
 	objectives.extraction_allowed = _can_extract_objective
 	objectives.objective_changed.connect(_show_objective)
+	objectives.objective_changed.connect(_record_objective_timeline)
 	objectives.completed.connect(_on_objectives_completed)
 	_show_objective(objectives.index)
 	_show_hostiles()
@@ -510,6 +511,8 @@ func _show_hostiles() -> void:
 func _on_alert_changed(value: int) -> void:
 	if value == MissionAlert.Level.ALARM:
 		_had_active_runner = false
+	if multiplayer.is_server() and session != null and session.has_method(&"record_timeline_event"):
+		session.call(&"record_timeline_event", "alarm_changed", {"level": value, "summary": alert_summary()})
 	_show_hostiles()
 	if hud == null or hud.is_mission_ended:
 		return
@@ -683,10 +686,24 @@ func _show_objective(_index: int) -> void:
 		)
 
 
+func _record_objective_timeline(new_index: int) -> void:
+	if multiplayer.is_server() and session != null and session.has_method(&"record_timeline_event"):
+		session.call(&"record_timeline_event", "objective_progress", {
+			"index": new_index,
+			"completed": objectives.completed_count(),
+			"total": objectives.enabled_count()
+		})
+
+
 func _on_objectives_completed() -> void:
 	if mission_result >= 0:
 		return
 	if session != null:
+		if multiplayer.is_server() and session.has_method(&"record_timeline_event"):
+			session.call(&"record_timeline_event", "objectives_completed", {
+				"completed": objectives.completed_count(),
+				"total": objectives.enabled_count()
+			})
 		_bind_dialing_and_gate()
 		if dialing_console != null:
 			if hud != null:
@@ -696,6 +713,15 @@ func _on_objectives_completed() -> void:
 				)
 			if multiplayer.is_server() and session.has_method(&"publish_withdrawal_status"):
 				session.call(&"publish_withdrawal_status", true)
+			return
+		if stargate_mesh == null and definition != null and definition.return_mode == "direct_extract":
+			if hud != null:
+				hud.update_objective(
+					"OBJECTIVES & EXTRACTION COMPLETE — RETURNING TO SGC DEBRIEF",
+					Color(0.3, 1.0, 0.5)
+				)
+			if multiplayer.is_server() and session.has_method(&"complete_direct_extract_return"):
+				session.call(&"complete_direct_extract_return", self)
 			return
 		if hud != null:
 			hud.update_objective(

@@ -253,9 +253,20 @@ python3 tools/level_authoring.py preview --scene user://my_installation.tscn --c
 python3 tools/level_authoring.py mission inspect --mission res://resources/missions/alpha_site_rescue.tres
 python3 tools/level_authoring.py mission validate --mission res://resources/missions/alpha_site_rescue.tres
 python3 tools/level_authoring.py mission apply --mission res://resources/missions/alpha_site_rescue.tres --request /tmp/mission.json --output user://edited.tres --overwrite
+python3 tools/level_authoring.py mission run --mission user://edited.tres --seed 5701 --output-timeline build/sprint57/cli_timeline.json
 ```
 
-`mission validate` checks `MissionDefinition.validate()` plus runtime `spawn_safety` (navmesh clearance and initial patrol exclusion/LOS from entry) and `vista_clearance` (no adjacent room or exterior prop occluding observation vistas).
+`mission validate` checks `MissionDefinition.validate_issues()` (`operation`, `return_contract`, and core mission structure) plus runtime `spawn_safety` (navmesh clearance and initial patrol exclusion/LOS from entry) and `vista_clearance` (no adjacent room or exterior prop occluding observation vistas).
+
+### Sprint 57 SGC Operation & Mission Authoring
+
+- **Operation & Return Contract operations (`mission apply`)**:
+  - `set_operation`: updates `title`, `operation_id`, `draft_only`, `target_code`, `short_brief`, `brief_what_happened`, `brief_must_bring_back`, `brief_unknowns`, `brief_precautions`, `brief_how_to_return`, and `kit_suggestions`.
+  - `set_return_rule`: updates `return_mode` (`stargate_dhd` or `direct_extract`), `require_host_orders`, `require_gdo_idc`, `return_gate_room`, `return_dhd_attachment`, `require_survivor_home`, `debrief_evidence`, `next_assignment_victory`, `next_assignment_alerted`, `next_assignment_failure`, and `campaign_next_stage_id`.
+  - `update_objective`: patches an existing objective (`id`/`index`, `kind`, `room`, `marker`, `attachment_id`, `required_count`, `summary`) cleanly alongside room/layout edits.
+  - Set `"allow_invalid_draft": true` in a `mission apply` request JSON when saving a work-in-progress broken draft so `validation_errors` are returned without aborting the save.
+- **Deterministic SGC draft execution (`mission run`)**: launches `res://scenes/mission/DraftModularMission.tscn` via `res://scripts/mission/run_mission_draft.gd` inside the real SGC Level 27 -> Armoury -> Gate -> Offworld -> Return -> Level 27 Debrief loop (add `--gui` to launch visibly instead of headless).
+- **Godot Editor (`Modular Map` -> `Mission Operation` tab)**: edits the exact same `MissionDefinition` fields via `MissionModel` + `MissionAuthoring` with Undo/Redo, live `validate_issues()` diagnostics, SGC Orders Preview, and `Run Draft from SGC`.
 
 `preview --layout ...` can build a temporary preview directly. Interactive preview returns its process ID and log path; close the game window when done. Captures require a graphical display, or `xvfb-run` where available. They use the existing player-preview pipeline, with a roof-visual cutaway for the overview and physical ceilings retained. No enemies or missions are started. CLI caches live in `user://`; exported scenes embed their input layout, so discarded request/snapshot files cannot break them.
 

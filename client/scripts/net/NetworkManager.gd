@@ -22,6 +22,7 @@ signal run_variation_changed(run_seed: int, modifiers: PackedStringArray)
 signal mission_restart_preparing()
 signal mission_restart_released()
 signal mission_selection_changed(mission_id: String)
+signal draft_mission_changed(path: String)
 signal _player_transfer_changed()
 
 const DEFAULT_PORT: int = 7777
@@ -58,6 +59,7 @@ const MISSION_TRAVEL_OUTDOOR_SITE: String = "travel_outdoor_site"
 const MISSION_OFFWORLD_VILLAGE: String = "offworld_village"
 const MISSION_TRAVEL_OFFWORLD_VILLAGE: String = "travel_offworld_village"
 const MISSION_ALPHA_SITE_RESCUE: String = "alpha_site_rescue"
+const MISSION_DRAFT_OPERATION: String = "mission_draft"
 ## "scene" is the mission's world. "site" adds a second world beside it (see
 ## MainGameCoordinator). "hidden" keeps an entry out of the lobby.
 const MISSIONS: Dictionary = {
@@ -77,7 +79,8 @@ const MISSIONS: Dictionary = {
 	MISSION_TRAVEL_OUTDOOR_SITE: {"name": "Operation Gatehead — SGC to Exterior Site", "description": "Travel mission: Dial from SGC to an exterior offworld Stargate clearing, breach the outpost bunker, recover telemetry, and return through the exterior Stargate.", "scene": "res://scenes/main/SGCUATBase.tscn", "site": "res://scenes/mission/OutdoorGateSiteMission.tscn", "hidden": true},
 	MISSION_OFFWORLD_VILLAGE: {"name": "Offworld Village — Goa'uld Outpost", "description": "Arrive at an active exterior Stargate clearing, cross the village plaza to disable the generator relay, download outpost dispatches, and extract at the Stargate.", "scene": "res://scenes/mission/OffworldVillageMission.tscn"},
 	MISSION_TRAVEL_OFFWORLD_VILLAGE: {"name": "Operation Village — SGC to Offworld", "description": "Travel mission: Gear up in SGC Sublevel 28, dial the Stargate to the offworld village outpost, complete objectives across the settlement, and return through the gate.", "scene": "res://scenes/main/SGCUATBase.tscn", "site": "res://scenes/mission/OffworldVillageMission.tscn"},
-	MISSION_ALPHA_SITE_RESCUE: {"name": "Alpha Site — Operative Rescue", "description": "Rescue mission: Locate stranded Lt. Vance on the Alpha Site observation deck ([E] to make contact & transfer lead if downed), choose the guarded checkpoint or storage flank back to insertion, and extract together alive.", "scene": "res://scenes/mission/AlphaSiteRescueMission.tscn"}
+	MISSION_ALPHA_SITE_RESCUE: {"name": "Alpha Site — Operative Rescue", "description": "Rescue mission: Locate stranded Lt. Vance on the Alpha Site observation deck ([E] to make contact & transfer lead if downed), choose the guarded checkpoint or storage flank back to insertion, and extract together alive.", "scene": "res://scenes/mission/AlphaSiteRescueMission.tscn"},
+	MISSION_DRAFT_OPERATION: {"name": "Draft Operation — SGC Authoring Preview", "description": "Authoring draft mission launched deterministically from the SGC hub.", "scene": "res://scenes/main/SGCUATBase.tscn", "site": "res://scenes/mission/DraftModularMission.tscn", "hidden": true}
 }
 
 const CLASS_SG3_HEAVY: String = "sg3_heavy"
@@ -144,6 +147,7 @@ const VALID_MODIFIER_IDS: PackedStringArray = [
 ]
 
 var selected_mission_id: String = MISSION_SGC_DEFENSE
+var draft_mission_path: String = ""
 var mission_difficulty: int = DIFFICULTY_EASY
 var run_seed: int = 0
 var selected_modifiers: Array[String] = []
@@ -275,6 +279,12 @@ func parse_cli_arguments(custom_args: PackedStringArray = PackedStringArray()) -
 					if MISSIONS.has(args[i]):
 						selected_mission_id = args[i]
 						result["mission"] = selected_mission_id
+			"--mission-draft":
+				if i + 1 < args.size() and not args[i + 1].begins_with("--"):
+					i += 1
+					if set_draft_mission(args[i]):
+						result["mission_draft"] = draft_mission_path
+						result["mission"] = selected_mission_id
 			"--difficulty":
 				if i + 1 < args.size() and not args[i + 1].begins_with("--"):
 					i += 1
@@ -404,8 +414,10 @@ func disconnect_game(reset_settings: bool = true) -> void:
 	if reset_settings:
 		mission_difficulty = DIFFICULTY_EASY
 		selected_mission_id = MISSION_SGC_DEFENSE
+		draft_mission_path = ""
 		run_seed = 0
 		selected_modifiers.clear()
+		draft_mission_changed.emit(draft_mission_path)
 		mission_selection_changed.emit(selected_mission_id)
 		run_variation_changed.emit(run_seed, PackedStringArray(selected_modifiers))
 	mission_settings_changed.emit(mission_difficulty)
@@ -675,6 +687,8 @@ func register_player(p_name: String, p_class_id: String, p_identity: String = ""
 		sync_peer_info.rpc(sender_id, p_name, p_class_id)
 		if multiplayer.has_multiplayer_peer() and sender_id != multiplayer.get_unique_id():
 			sync_mission_settings.rpc_id(sender_id, mission_difficulty)
+			if not draft_mission_path.is_empty():
+				sync_draft_mission_path.rpc_id(sender_id, draft_mission_path)
 			sync_mission_selection.rpc_id(sender_id, selected_mission_id)
 			if run_seed > 0 or not selected_modifiers.is_empty():
 				sync_run_variation.rpc_id(sender_id, run_seed, PackedStringArray(selected_modifiers))
@@ -1023,10 +1037,49 @@ static func mission_rpc(node: Node, method: StringName, args: Array = [], actor:
 func set_mission(mission_id: String) -> bool:
 	if not MISSIONS.has(mission_id) or mission_started: return false
 	if is_in_active_session() and not is_server: return false
+	if mission_id != MISSION_DRAFT_OPERATION and not draft_mission_path.is_empty():
+		draft_mission_path = ""
+		draft_mission_changed.emit(draft_mission_path)
+		if is_in_active_session() and is_server:
+			sync_draft_mission_path.rpc("")
 	selected_mission_id = mission_id
 	mission_selection_changed.emit(mission_id)
 	if is_in_active_session() and is_server: sync_mission_selection.rpc(mission_id)
 	return true
+
+
+func set_draft_mission(path: String) -> bool:
+	if mission_started or (is_in_active_session() and not is_server):
+		return false
+	var clean_path: String = path.strip_edges().simplify_path()
+	if not (clean_path.begins_with("res://") or clean_path.begins_with("user://")) or not clean_path.ends_with(".tres"):
+		return false
+	if not ResourceLoader.exists(clean_path):
+		return false
+	var loaded: Resource = ResourceLoader.load(clean_path, "", ResourceLoader.CACHE_MODE_IGNORE_DEEP)
+	if loaded == null or not loaded.has_method(&"validate") or loaded.get(&"layout") == null:
+		return false
+	var errors: PackedStringArray = loaded.call(&"validate") as PackedStringArray
+	if not errors.is_empty():
+		push_warning("NetworkManager: Refused invalid draft mission '%s': %s" % [clean_path, "; ".join(errors)])
+		return false
+	draft_mission_path = clean_path
+	selected_mission_id = MISSION_DRAFT_OPERATION
+	draft_mission_changed.emit(draft_mission_path)
+	mission_selection_changed.emit(selected_mission_id)
+	if is_in_active_session() and is_server:
+		sync_draft_mission_path.rpc(draft_mission_path)
+		sync_mission_selection.rpc(selected_mission_id)
+	return true
+
+
+@rpc("authority", "call_remote", "reliable")
+func sync_draft_mission_path(path: String) -> void:
+	if mission_started:
+		return
+	draft_mission_path = path
+	draft_mission_changed.emit(draft_mission_path)
+
 
 @rpc("authority", "call_remote", "reliable")
 func sync_mission_selection(mission_id: String) -> void:

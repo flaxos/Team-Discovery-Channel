@@ -4,9 +4,13 @@ const Model = preload("model.gd")
 const Canvas = preload("canvas.gd")
 const RoomControls = preload("room_controls.gd")
 const Toolbar = preload("toolbar.gd")
+const MissionPanel = preload("mission_panel.gd")
 var room_controls: HFlowContainer
 var model := Model.new()
 var panel: VBoxContainer
+var tabs: TabContainer
+var layout_tab: VBoxContainer
+var mission_panel: MissionPanel
 var canvas: Control
 var results: RichTextLabel
 var path: LineEdit
@@ -22,9 +26,20 @@ var default_theme_picker: OptionButton
 func _enter_tree() -> void:
 	panel = VBoxContainer.new()
 	panel.name = "ModularMap"
+	tabs = TabContainer.new()
+	tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	panel.add_child(tabs)
+
+	layout_tab = VBoxContainer.new()
+	layout_tab.name = "Layout"
+	layout_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	layout_tab.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	tabs.add_child(layout_tab)
+
 	var toolbar := Toolbar.new()
 	toolbar.shortcut_scope = panel
-	panel.add_child(toolbar)
+	layout_tab.add_child(toolbar)
 	toolbar.build()
 	path = toolbar.path
 	deck_picker = toolbar.deck_picker
@@ -40,20 +55,50 @@ func _enter_tree() -> void:
 	toolbar.prefab_selected.connect(choose)
 	canvas = Canvas.new()
 	canvas.model = model
-	panel.add_child(canvas)
+	layout_tab.add_child(canvas)
 	canvas.edit_requested.connect(commit)
 	canvas.selection_changed.connect(refresh)
 	model.changed.connect(refresh)
 	room_controls = RoomControls.new()
 	room_controls.model = model
 	room_controls.canvas = canvas
-	panel.add_child(room_controls)
+	layout_tab.add_child(room_controls)
 	room_controls.edit_requested.connect(commit)
 	results = RichTextLabel.new()
 	results.custom_minimum_size.y = 85
-	panel.add_child(results)
+	layout_tab.add_child(results)
+
+	mission_panel = MissionPanel.new()
+	mission_panel.name = "Mission Operation"
+	tabs.add_child(mission_panel)
+	mission_panel.edit_requested.connect(commit_mission)
+	mission_panel.run_draft_requested.connect(_run_mission_draft_in_sgc)
+
 	add_control_to_bottom_panel(panel, "Modular Map")
 	refresh()
+
+
+func commit_mission(candidate: MissionDefinition, title: String) -> void:
+	if busy or candidate == null or mission_panel == null:
+		return
+	var before: MissionDefinition = MissionAuthoring._copy_mission(mission_panel.model.mission)
+	var undo := get_undo_redo()
+	undo.create_action(title, UndoRedo.MERGE_DISABLE, panel)
+	undo.add_do_method(mission_panel.model, "restore", candidate)
+	undo.add_undo_method(mission_panel.model, "restore", before)
+	undo.commit_action()
+
+
+func _run_mission_draft_in_sgc(draft_path: String) -> void:
+	if busy or draft_path.strip_edges().is_empty():
+		return
+	get_editor_interface().get_resource_filesystem().scan()
+	var args := PackedStringArray([
+		"--windowed", "--resolution", "1280x720",
+		"--path", ProjectSettings.globalize_path("res://"),
+		"--", "--mission-draft", draft_path, "--listen", "--auto-start"
+	])
+	OS.create_process(OS.get_executable_path(), args)
 
 
 func _exit_tree() -> void:

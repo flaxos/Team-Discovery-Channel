@@ -2,12 +2,52 @@ class_name MissionAuthoring
 extends RefCounted
 ## Shared JSON authoring and validation helpers for native MissionDefinition (.tres) resources.
 
-const REQUEST_FIELDS := ["version", "create", "operations"]
+const REQUEST_FIELDS := ["version", "create", "operations", "allow_invalid_draft"]
 const CREATE_FIELDS := [
 	"title", "layout", "airman_support", "exterior_markers", "exterior_portals"
 ]
 const OP_FIELDS := {
 	"set_meta": ["op", "title", "layout", "airman_support", "exterior_markers", "exterior_portals"],
+	"set_operation": [
+		"op",
+		"operation_id",
+		"draft_only",
+		"target_code",
+		"short_brief",
+		"brief_what_happened",
+		"brief_must_bring_back",
+		"brief_unknowns",
+		"brief_precautions",
+		"brief_how_to_return",
+		"kit_suggestions",
+		"debrief_evidence",
+		"next_assignment_victory",
+		"next_assignment_alerted",
+		"next_assignment_failure",
+		"campaign_next_stage_id"
+	],
+	"set_return_rule": [
+		"op",
+		"return_mode",
+		"require_host_orders",
+		"require_gdo_idc",
+		"return_gate_room",
+		"return_dhd_attachment",
+		"require_survivor_home"
+	],
+	"update_objective": [
+		"op",
+		"id",
+		"kind",
+		"room",
+		"marker",
+		"attachment",
+		"radius",
+		"initially_enabled",
+		"require_survivor",
+		"text",
+		"prompt"
+	],
 	"set_objectives": ["op", "objectives"],
 	"set_patrols": ["op", "patrols"],
 	"set_alarms": ["op", "alarms"],
@@ -49,6 +89,7 @@ static func inspect_mission(
 	for v: MissionObjectiveVariant in mission.objective_variants:
 		if v != null:
 			vars.append(_encode_variant(v))
+	var issues: Array[Dictionary] = mission.validate_issues()
 	return {
 		"resource": path,
 		"sha256": digest,
@@ -57,6 +98,34 @@ static func inspect_mission(
 		"airman_support": mission.airman_support,
 		"exterior_markers": Array(mission.exterior_markers),
 		"exterior_portals": Array(mission.exterior_portals),
+		"operation": {
+			"operation_id": str(mission.operation_id),
+			"draft_only": mission.draft_only,
+			"target_code": mission.target_code,
+			"short_brief": mission.short_brief,
+			"brief_what_happened": mission.brief_what_happened,
+			"brief_must_bring_back": mission.brief_must_bring_back,
+			"brief_unknowns": mission.brief_unknowns,
+			"brief_precautions": mission.brief_precautions,
+			"brief_how_to_return": mission.brief_how_to_return,
+			"kit_suggestions": Array(mission.kit_suggestions),
+			"return_mode": mission.return_mode,
+			"require_host_orders": mission.require_host_orders,
+			"require_gdo_idc": mission.require_gdo_idc,
+			"return_gate_room": str(mission.return_gate_room),
+			"return_dhd_attachment": str(mission.return_dhd_attachment),
+			"require_survivor_home": mission.require_survivor_home,
+			"debrief_evidence": Array(mission.debrief_evidence),
+			"next_assignment_victory": mission.next_assignment_victory,
+			"next_assignment_alerted": mission.next_assignment_alerted,
+			"next_assignment_failure": mission.next_assignment_failure,
+			"campaign_next_stage_id": str(mission.campaign_next_stage_id)
+		},
+		"orders_preview": mission.build_orders_preview(),
+		"validation": {
+			"ok": issues.is_empty(),
+			"issues": issues
+		},
 		"objectives": objs,
 		"patrols": pats,
 		"alarms": alms,
@@ -156,6 +225,27 @@ static func _copy_mission(source: MissionDefinition) -> MissionDefinition:
 	copy.airman_support = source.airman_support
 	copy.exterior_markers = source.exterior_markers.duplicate()
 	copy.exterior_portals = source.exterior_portals.duplicate()
+	copy.operation_id = source.operation_id
+	copy.draft_only = source.draft_only
+	copy.target_code = source.target_code
+	copy.short_brief = source.short_brief
+	copy.brief_what_happened = source.brief_what_happened
+	copy.brief_must_bring_back = source.brief_must_bring_back
+	copy.brief_unknowns = source.brief_unknowns
+	copy.brief_precautions = source.brief_precautions
+	copy.brief_how_to_return = source.brief_how_to_return
+	copy.kit_suggestions = source.kit_suggestions.duplicate()
+	copy.return_mode = source.return_mode
+	copy.require_host_orders = source.require_host_orders
+	copy.require_gdo_idc = source.require_gdo_idc
+	copy.return_gate_room = source.return_gate_room
+	copy.return_dhd_attachment = source.return_dhd_attachment
+	copy.require_survivor_home = source.require_survivor_home
+	copy.debrief_evidence = source.debrief_evidence.duplicate()
+	copy.next_assignment_victory = source.next_assignment_victory
+	copy.next_assignment_alerted = source.next_assignment_alerted
+	copy.next_assignment_failure = source.next_assignment_failure
+	copy.campaign_next_stage_id = source.campaign_next_stage_id
 	for obj: MissionObjective in source.objectives:
 		if obj != null:
 			copy.objectives.append(obj.duplicate() as MissionObjective)
@@ -395,19 +485,123 @@ static func apply_mission(source: MissionDefinition, request: Dictionary) -> Dic
 			err[0]["operation_index"] = index
 			return {"ok": false, "errors": err}
 
-	var val_errors := mission.validate()
-	if not val_errors.is_empty():
-		var issues: Array = []
-		for msg: String in val_errors:
-			issues.append(LevelAuthoring.issue("invalid_mission", msg))
+	var issues: Array[Dictionary] = mission.validate_issues()
+	var allow_invalid: bool = bool(request.get("allow_invalid_draft", false))
+	if not issues.is_empty():
+		if allow_invalid and mission.draft_only:
+			return {"ok": true, "mission": mission, "validation_errors": issues}
 		return {"ok": false, "errors": issues}
 	return {"ok": true, "mission": mission}
+
+
+static func _apply_operation_fields(mission: MissionDefinition, data: Dictionary) -> Array:
+	if data.has("operation_id"):
+		if not data.operation_id is String:
+			return [LevelAuthoring.issue("invalid_field_type", "operation_id must be a string")]
+		mission.operation_id = StringName(str(data.operation_id))
+	if data.has("draft_only"):
+		if not data.draft_only is bool:
+			return [LevelAuthoring.issue("invalid_field_type", "draft_only must be a boolean")]
+		mission.draft_only = bool(data.draft_only)
+	for str_field: String in [
+		"target_code",
+		"short_brief",
+		"brief_what_happened",
+		"brief_must_bring_back",
+		"brief_unknowns",
+		"brief_precautions",
+		"brief_how_to_return",
+		"next_assignment_victory",
+		"next_assignment_alerted",
+		"next_assignment_failure"
+	]:
+		if data.has(str_field):
+			if not data[str_field] is String:
+				return [LevelAuthoring.issue("invalid_field_type", "%s must be a string" % str_field)]
+			mission.set(StringName(str_field), str(data[str_field]))
+	if data.has("campaign_next_stage_id"):
+		if not data.campaign_next_stage_id is String:
+			return [LevelAuthoring.issue("invalid_field_type", "campaign_next_stage_id must be a string")]
+		mission.campaign_next_stage_id = StringName(str(data.campaign_next_stage_id))
+	for arr_field: String in ["kit_suggestions", "debrief_evidence"]:
+		if data.has(arr_field):
+			if not data[arr_field] is Array:
+				return [LevelAuthoring.issue("invalid_field_type", "%s must be an array" % arr_field)]
+			var packed := PackedStringArray()
+			for entry: Variant in data[arr_field]:
+				if not entry is String:
+					return [LevelAuthoring.issue("invalid_field_type", "%s entries must be strings" % arr_field)]
+				packed.append(str(entry))
+			mission.set(StringName(arr_field), packed)
+	return []
+
+
+static func _apply_return_rule(mission: MissionDefinition, data: Dictionary) -> Array:
+	if data.has("return_mode"):
+		if not data.return_mode is String:
+			return [LevelAuthoring.issue("invalid_field_type", "return_mode must be a string")]
+		mission.return_mode = str(data.return_mode)
+	for bool_field: String in ["require_host_orders", "require_gdo_idc", "require_survivor_home"]:
+		if data.has(bool_field):
+			if not data[bool_field] is bool:
+				return [LevelAuthoring.issue("invalid_field_type", "%s must be a boolean" % bool_field)]
+			mission.set(StringName(bool_field), bool(data[bool_field]))
+	if data.has("return_gate_room"):
+		if not data.return_gate_room is String:
+			return [LevelAuthoring.issue("invalid_field_type", "return_gate_room must be a string")]
+		mission.return_gate_room = StringName(str(data.return_gate_room))
+	if data.has("return_dhd_attachment"):
+		if not data.return_dhd_attachment is String:
+			return [LevelAuthoring.issue("invalid_field_type", "return_dhd_attachment must be a string")]
+		mission.return_dhd_attachment = StringName(str(data.return_dhd_attachment))
+	return []
+
+
+static func _update_objective_entry(mission: MissionDefinition, data: Dictionary) -> Array:
+	var target_id := StringName(str(data.get("id", "")))
+	if target_id == &"":
+		return [LevelAuthoring.issue("missing_objective", "update_objective requires objective id")]
+	var found: MissionObjective = null
+	for obj: MissionObjective in mission.objectives:
+		if obj != null and obj.id == target_id:
+			found = obj
+			break
+	if found == null:
+		return [LevelAuthoring.issue("missing_objective", "Unknown objective id: " + str(target_id))]
+	if data.has("kind"):
+		var kind := str(data.kind)
+		if not kind in OBJECTIVE_KINDS:
+			return [LevelAuthoring.issue("invalid_objective", "Unknown objective kind: " + kind)]
+		found.kind = kind
+	if data.has("room"):
+		found.room = StringName(str(data.room))
+	if data.has("marker"):
+		found.marker = StringName(str(data.marker))
+	if data.has("attachment"):
+		found.attachment = StringName(str(data.attachment))
+	if data.has("radius"):
+		found.radius = float(data.radius)
+	if data.has("initially_enabled"):
+		found.initially_enabled = bool(data.initially_enabled)
+	if data.has("require_survivor"):
+		found.require_survivor = bool(data.require_survivor)
+	if data.has("text"):
+		found.text = str(data.text)
+	if data.has("prompt"):
+		found.prompt = str(data.prompt)
+	return []
 
 
 static func _run_operation(mission: MissionDefinition, op: String, data: Dictionary) -> Array:
 	match op:
 		"set_meta":
 			return _apply_meta(mission, data)
+		"set_operation":
+			return _apply_operation_fields(mission, data)
+		"set_return_rule":
+			return _apply_return_rule(mission, data)
+		"update_objective":
+			return _update_objective_entry(mission, data)
 		"set_objectives":
 			if not data.get("objectives") is Array:
 				return [LevelAuthoring.issue("invalid_field_type", "objectives must be an array")]
@@ -501,6 +695,8 @@ static func validate_runtime(mission: MissionDefinition, root: Node) -> Dictiona
 	var warnings: Array = []
 	var checks: Dictionary = {
 		"definition": true,
+		"operation": true,
+		"return_contract": true,
 		"navigation": true,
 		"spawn_safety": true,
 		"vista_clearance": true
@@ -512,9 +708,19 @@ static func validate_runtime(mission: MissionDefinition, root: Node) -> Dictiona
 			"warnings": warnings,
 			"checks": checks
 		}
-	for msg: String in mission.validate():
+	for issue: Dictionary in mission.validate_issues():
 		checks.definition = false
-		errors.append(LevelAuthoring.issue("invalid_mission", msg))
+		var code_str: String = str(issue.get("code", ""))
+		var scope_str: String = str(issue.get("scope", ""))
+		if code_str in ["incomplete_operation_brief"] or scope_str == "operation":
+			checks.operation = false
+		if (
+			"return" in code_str
+			or "survivor" in code_str
+			or code_str == "unreachable_return_room"
+		):
+			checks.return_contract = false
+		errors.append(issue)
 	if mission.layout == null or not errors.is_empty():
 		return {
 			"ok": errors.is_empty(),

@@ -62,6 +62,64 @@ class LevelAuthoringCliContract(unittest.TestCase):
             self.assertFalse(payload["ok"])
             self.assertEqual(payload["errors"][0]["code"], "requirements_not_met")
 
+    def test_mission_run_validates_before_running_and_supports_headless_and_gui(self):
+        with mock.patch.object(cli, "prepare", return_value={"ok": True, "version": 1}):
+            with mock.patch.object(
+                cli,
+                "run_engine",
+                return_value={"ok": False, "version": 1, "errors": [{"code": "missing_return_gate_anchor"}]},
+            ):
+                with mock.patch.object(cli, "run_draft_engine") as mock_draft:
+                    with mock.patch("sys.stdout", new_callable=io.StringIO) as buf:
+                        rc = cli.main(["mission", "run", "--mission", "user://broken.tres"])
+                self.assertEqual(rc, 1)
+                mock_draft.assert_not_called()
+                self.assertEqual(json.loads(buf.getvalue())["errors"][0]["code"], "missing_return_gate_anchor")
+
+            seen_draft = {}
+
+            def fake_draft(_godot, mission, seed, output_timeline=None, timeout=120):
+                seen_draft.update(mission=mission, seed=seed, output_timeline=output_timeline, timeout=timeout)
+                return {"ok": True, "version": 1, "timeline": [{"seq": 1, "kind": "orders_authorized"}]}
+
+            with mock.patch.object(cli, "run_engine", return_value={"ok": True, "version": 1}):
+                with mock.patch.object(cli, "run_draft_engine", side_effect=fake_draft):
+                    with mock.patch("sys.stdout", new_callable=io.StringIO) as buf:
+                        rc_ok = cli.main([
+                            "mission", "run",
+                            "--mission", "client/resources/missions/goauld_infiltration.tres",
+                            "--seed", "57",
+                            "--output-timeline", "build/sprint57/tl.json",
+                        ])
+                self.assertEqual(rc_ok, 0)
+                self.assertEqual(seen_draft["mission"], "res://resources/missions/goauld_infiltration.tres")
+                self.assertEqual(seen_draft["seed"], 57)
+                self.assertTrue(json.loads(buf.getvalue())["ok"])
+
+            popen_calls = []
+
+            class DummyProc:
+                pid = 43210
+
+            def fake_popen(cmd, stdout=None, stderr=None):
+                popen_calls.append(cmd)
+                return DummyProc()
+
+            with mock.patch.object(cli, "run_engine", return_value={"ok": True, "version": 1}):
+                with mock.patch.object(cli.subprocess, "Popen", side_effect=fake_popen):
+                    with mock.patch("sys.stdout", new_callable=io.StringIO) as buf:
+                        rc_gui = cli.main([
+                            "mission", "run",
+                            "--mission", "client/resources/missions/alpha_site_rescue.tres",
+                            "--seed", "99",
+                            "--gui",
+                        ])
+                self.assertEqual(rc_gui, 0)
+                self.assertEqual(json.loads(buf.getvalue())["pid"], 43210)
+                self.assertIn("--mission-draft", popen_calls[0])
+                self.assertIn("res://resources/missions/alpha_site_rescue.tres", popen_calls[0])
+                self.assertIn("--auto-start", popen_calls[0])
+
 
 if __name__ == "__main__":
     unittest.main()

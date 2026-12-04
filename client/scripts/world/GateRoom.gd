@@ -1167,7 +1167,7 @@ func _is_sgc_expedition_active() -> bool:
 	if session != null and session.has_method(&"is_sgc_expedition_enabled"):
 		return bool(session.call(&"is_sgc_expedition_enabled"))
 	var net_chk: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
-	if net_chk == null or net_chk.selected_mission_id != SGCNetworkManager.MISSION_TRAVEL_INFILTRATION:
+	if net_chk == null or net_chk.selected_mission_id not in [SGCNetworkManager.MISSION_TRAVEL_INFILTRATION, SGCNetworkManager.MISSION_DRAFT_OPERATION]:
 		return false
 	var campaign_mgr: Node = _campaign_manager if is_instance_valid(_campaign_manager) else get_node_or_null("/root/CampaignManager")
 	if campaign_mgr != null and bool(campaign_mgr.get("is_campaign_active")):
@@ -1216,18 +1216,22 @@ func _update_home_briefing_hud() -> void:
 		return
 	if _is_sgc_expedition_active():
 		var phase: int = int(session.get(&"expedition_phase")) if session != null else 0
+		var brief_info: Dictionary = session.call(&"get_expedition_brief") as Dictionary if session != null and session.has_method(&"get_expedition_brief") else {}
+		var is_draft: bool = bool(brief_info.get("draft_only", false))
+		var op_title: String = str(brief_info.get("title", "OPERATION OUTPOST RECON")).to_upper()
+		var op_prefix: String = "SGC DRAFT EXPEDITION" if is_draft else "SGC EXPEDITION"
 		match phase:
 			0: # AWAITING_ORDERS
-				hud.set_mission_banner("SGC EXPEDITION — OPERATION OUTPOST RECON", "ORDERS PENDING | LEVEL 27 BRIEFING ROOM")
+				hud.set_mission_banner("%s — %s" % [op_prefix, op_title], "ORDERS PENDING | LEVEL 27 BRIEFING ROOM")
 				hud.update_objective("LEVEL 27 BRIEFING TERMINAL: REVIEW BRIEF & AUTHORIZE ORDERS ([TAB] RECAP)", Color(1.0, 0.82, 0.25))
 			1: # ORDERS_AUTHORIZED
-				hud.set_mission_banner("SGC EXPEDITION — ORDERS AUTHORIZED", "ARMOURY PREP & CONTROL ROOM DIAL | LVL 28")
+				hud.set_mission_banner("%s — ORDERS AUTHORIZED" % op_prefix, "ARMOURY PREP & CONTROL ROOM DIAL | LVL 28")
 				hud.update_objective("ORDERS AUTHORIZED: KIT UP AT LVL 28 ARMOURY & DIAL STARGATE AT CONTROL ROOM ([TAB] RECAP)", Color(0.4, 0.9, 1.0))
 			2: # DEPLOYED
-				hud.set_mission_banner("SGC EXPEDITION — AWAY TEAM DEPLOYED", "STARGATE OPERATIONS ACTIVE")
+				hud.set_mission_banner("%s — AWAY TEAM DEPLOYED" % op_prefix, "STARGATE OPERATIONS ACTIVE")
 				hud.update_objective("AWAY TEAM OFFWORLD — SUPPORT FROM SGC OR CROSS RAMP TO JOIN ([TAB] RECAP)", Color(0.35, 0.95, 0.65))
 			3: # DEBRIEF_READY
-				hud.set_mission_banner("SGC EXPEDITION — RETURNED TO EARTH", "DEBRIEF READY | LEVEL 27 BRIEFING ROOM")
+				hud.set_mission_banner("%s — RETURNED TO EARTH" % op_prefix, "DEBRIEF READY | LEVEL 27 BRIEFING ROOM")
 				hud.update_objective("RETURNED TO SGC — WALK TO LEVEL 27 BRIEFING TERMINAL FOR DEBRIEF ([TAB] RECAP)", Color(0.3, 1.0, 0.5))
 		return
 	if _is_travel_mission_selected():

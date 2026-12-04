@@ -151,7 +151,7 @@ func run() -> void:
 				await failed([LevelAuthoring.issue("missing_mission", "Mission does not exist: " + m_path)])
 				return
 			m_digest = FileAccess.get_sha256(m_path)
-			mission_source = load(m_path) as MissionDefinition
+			mission_source = ResourceLoader.load(m_path, "", ResourceLoader.CACHE_MODE_IGNORE_DEEP) as MissionDefinition
 			if mission_source == null:
 				await failed(
 					[LevelAuthoring.issue("invalid_mission_resource", "Input must be a MissionDefinition .tres resource")]
@@ -179,7 +179,8 @@ func run() -> void:
 				"version": 1,
 				"mission": m_path,
 				"checks": val.checks,
-				"warnings": val.warnings
+				"warnings": val.warnings,
+				"orders_preview": mission_source.build_orders_preview()
 			}
 			if not bool(val.ok):
 				payload["errors"] = val.errors
@@ -208,14 +209,16 @@ func run() -> void:
 		if not save_errs.is_empty():
 			await failed(save_errs)
 			return
-		await respond(
-			{
-				"ok": true,
-				"version": 1,
-				"mission": out_path,
-				"sha256": FileAccess.get_sha256(out_path)
-			}
-		)
+		var apply_payload := {
+			"ok": true,
+			"version": 1,
+			"mission": out_path,
+			"sha256": FileAccess.get_sha256(out_path),
+			"orders_preview": (applied.mission as MissionDefinition).build_orders_preview()
+		}
+		if applied.has("validation_errors"):
+			apply_payload["validation_errors"] = applied.validation_errors
+		await respond(apply_payload)
 		return
 	var path := str(request.get("layout", ""))
 	var source: LevelLayout

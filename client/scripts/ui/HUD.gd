@@ -1838,18 +1838,24 @@ func refresh_expedition_ui() -> void:
 
 	if expedition_title_label == null:
 		return
+	var is_draft: bool = bool(brief.get("draft_only", false))
+	var raw_title: String = str(brief.get("title", "EXPEDITION BRIEFING"))
+	var modal_title: String = ("[DRAFT] " + raw_title) if is_draft else raw_title
 	var debrief: Dictionary = brief.get("debrief", {}) as Dictionary
 	if phase >= 3 and not debrief.is_empty():
-		expedition_title_label.text = "%s — SGC DEBRIEF" % str(brief.get("title", "EXPEDITION"))
+		expedition_title_label.text = "%s — SGC DEBRIEF" % modal_title
 		expedition_status_label.text = str(debrief.get("status", "DEBRIEF READY"))
 		var ret_list: Array = debrief.get("returned_operatives", []) as Array
 		var home_only: Array = debrief.get("home_only_operatives", []) as Array
 		var lost_list: Array = debrief.get("lost_operatives", []) as Array
 		var ev_list: Array = debrief.get("evidence_recovered", []) as Array
-		expedition_body_label.text = "OPERATIVE DISPOSITION\n- Returned to SGC: %s\n- Stayed Home-Only (SGC): %s\n- Lost / Compromised: %s\n\nEVIDENCE THAT REACHED EARTH\n- %s\n\nCOMBAT & OBJECTIVES\n- %s\n- %s | %s\n\nHOW NEXT ASSIGNMENT CHANGES\n%s" % [
+		var surv_status: String = str(debrief.get("survivor_status", ""))
+		var surv_line: String = ("\n- Survivor Disposition: %s" % surv_status) if not surv_status.is_empty() else ""
+		expedition_body_label.text = "OPERATIVE DISPOSITION\n- Returned to SGC: %s\n- Stayed Home-Only (SGC): %s\n- Lost / Compromised: %s%s\n\nEVIDENCE THAT REACHED EARTH\n- %s\n\nCOMBAT & OBJECTIVES\n- %s\n- %s | %s\n\nHOW NEXT ASSIGNMENT CHANGES\n%s" % [
 			"NONE" if ret_list.is_empty() else ", ".join(ret_list),
 			"NONE" if home_only.is_empty() else ", ".join(home_only),
 			"NONE" if lost_list.is_empty() else ", ".join(lost_list),
+			surv_line,
 			"NONE" if ev_list.is_empty() else "\n- ".join(ev_list),
 			str(debrief.get("objectives", "")),
 			str(debrief.get("kills", "")),
@@ -1865,17 +1871,20 @@ func refresh_expedition_ui() -> void:
 		expedition_lobby_btn.visible = true
 		return
 
-	expedition_title_label.text = str(brief.get("title", "EXPEDITION BRIEFING"))
+	expedition_title_label.text = modal_title
 	expedition_status_label.text = "STATUS: %s (REV %d) | %s" % [
 		"ORDERS AUTHORIZED" if auth else "AWAITING COMMANDER AUTHORIZATION",
 		rev,
 		str(brief.get("route_cue", "")),
 	]
-	expedition_body_label.text = "1. WHAT HAPPENED\n%s\n\n2. WHAT THE SQUAD MUST BRING BACK\n%s\n\n3. WHAT REMAINS UNKNOWN\n%s\n\n4. PRECAUTIONS & ARMOURY OPTIONS\n%s\n\n5. HOW TO RETURN SAFELY\n%s\n\nSQUAD ARMOURY & GDO LOG\n%s" % [
+	var kits: Array = brief.get("kit_suggestions", []) as Array
+	var kit_line: String = "" if kits.is_empty() else "\nSuggested Loadout: " + " · ".join(kits)
+	expedition_body_label.text = "1. WHAT HAPPENED\n%s\n\n2. WHAT THE SQUAD MUST BRING BACK\n%s\n\n3. WHAT REMAINS UNKNOWN\n%s\n\n4. PRECAUTIONS & ARMOURY OPTIONS\n%s%s\n\n5. HOW TO RETURN SAFELY\n%s\n\nSQUAD ARMOURY & GDO LOG\n%s" % [
 		str(brief.get("what_happened", "")),
 		str(brief.get("must_bring_back", "")),
 		str(brief.get("unknowns", "")),
 		str(brief.get("precautions", "")),
+		kit_line,
 		str(brief.get("how_to_return", "")),
 		arm_summary,
 	]

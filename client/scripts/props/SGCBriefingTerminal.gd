@@ -168,6 +168,9 @@ func _update_expedition_display(sess: Node) -> void:
 	var phase: int = int(brief.get("phase", 0))
 	var auth: bool = bool(brief.get("orders_authorized", false))
 	var rev: int = int(brief.get("orders_revision", 0))
+	var is_draft: bool = bool(brief.get("draft_only", false))
+	var display_title: String = ("[DRAFT] " + str(brief.get("title", "EXPEDITION"))) if is_draft else str(brief.get("title", "EXPEDITION"))
+	var target_label: String = str(brief.get("target_code", "P3X-421"))
 	var arm: Dictionary = brief.get("armoury_readiness", {}) as Dictionary
 	var readiness_line: String = "%d OPERATIVE(S) LOGGED AT ARMOURY" % arm.size()
 	if not arm.is_empty():
@@ -187,7 +190,7 @@ func _update_expedition_display(sess: Node) -> void:
 		var home_only: Array = debrief.get("home_only_operatives", []) as Array
 		var lost_list: Array = debrief.get("lost_operatives", []) as Array
 		screen_label.text = "%s — SGC DEBRIEF READY\n=================================\nRETURNED: %s\nSTAYED SGC: %s | LOST: %s\nPRESS [E] TO FILE FINAL DEBRIEF REPORT" % [
-			str(brief.get("title", "EXPEDITION")),
+			display_title,
 			"NONE" if ret_list.is_empty() else ", ".join(ret_list),
 			"NONE" if home_only.is_empty() else ", ".join(home_only),
 			"NONE" if lost_list.is_empty() else ", ".join(lost_list),
@@ -198,8 +201,8 @@ func _update_expedition_display(sess: Node) -> void:
 		if prompt_label != null:
 			prompt_label.text = "[E] OPEN SGC DEBRIEF & EVIDENCE LOG"
 		_update_wall_boards(
-			"P3X-421 DEBRIEF MAP\nRETURNED: %d | STAYED SGC: %d | LOST: %d\nNEXT: %s" % [
-				ret_list.size(), home_only.size(), lost_list.size(), str(debrief.get("next_assignment_impact", ""))
+			"%s DEBRIEF MAP\nRETURNED: %d | STAYED SGC: %d | LOST: %d\nNEXT: %s" % [
+				target_label, ret_list.size(), home_only.size(), lost_list.size(), str(debrief.get("next_assignment_impact", ""))
 			],
 			Color(0.35, 1.0, 0.55),
 			"EVIDENCE REACHED EARTH:\n- %s\n%s | %s" % [ev_text, str(debrief.get("objectives", "")), str(debrief.get("kills", ""))],
@@ -211,7 +214,7 @@ func _update_expedition_display(sess: Node) -> void:
 
 	var status_tag: String = "AUTHORIZED (REV %d)" % rev if auth else "PENDING HOST AUTHORIZATION (REV %d)" % rev
 	screen_label.text = "%s\n=================================\nSTATUS: %s\nROUTE: %s\nARMOURY: %s\n\nPRESS [E] FOR FULL BRIEF & AUTHORIZATION" % [
-		str(brief.get("title", "EXPEDITION")),
+		display_title,
 		status_tag,
 		str(brief.get("route_cue", "")),
 		readiness_line,
@@ -222,14 +225,15 @@ func _update_expedition_display(sess: Node) -> void:
 	if prompt_label != null:
 		prompt_label.text = "[E] REVIEW ORDERS / TERMINAL" if auth else "[E] REVIEW BRIEF & AUTHORIZE ORDERS"
 	_update_wall_boards(
-		"SGC EXPEDITION MAP — %s\nSTATUS: %s\nWHAT HAPPENED:\n%s" % [
-			str(brief.get("target_code", "P3X-421")),
+		"SGC EXPEDITION MAP — %s%s\nSTATUS: %s\nWHAT HAPPENED:\n%s" % [
+			target_label,
+			" [DRAFT]" if is_draft else "",
 			status_tag,
 			str(brief.get("what_happened", "")),
 		],
 		Color(0.35, 0.98, 0.65) if auth else Color(0.55, 0.9, 1.0),
 		"OBJECTIVE & UNKNOWNS (%s)\nBRING BACK:\n%s\nUNKNOWNS:\n%s" % [
-			str(brief.get("target_code", "P3X-421")),
+			target_label,
 			str(brief.get("must_bring_back", "")),
 			str(brief.get("unknowns", "")),
 		],

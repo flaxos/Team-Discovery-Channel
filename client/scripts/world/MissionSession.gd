@@ -33,7 +33,7 @@ const SHADOW_SETTLE_S := 1.5
 var _settling := false
 var _traveling: Dictionary = {}
 
-## Sprint 56: SGC mission-start expedition state (standalone travel_infiltration).
+## Sprint 56: SGC mission-start expedition state (standalone travel_infiltration & drafts).
 var expedition_phase: int = ExpeditionPhase.AWAITING_ORDERS
 var orders_authorized: bool = false
 var orders_revision: int = 0
@@ -43,6 +43,25 @@ var is_dedicated_session: bool = false
 var armoury_readiness: Dictionary = {}
 var was_aborted: bool = false
 var debrief_ready_payload: Dictionary = {}
+var timeline: Array[Dictionary] = []
+
+
+func record_timeline_event(kind: String, detail: Dictionary = {}) -> void:
+	var elapsed_ms: int = maxi(0, Time.get_ticks_msec() - mission_start_msec)
+	var entry: Dictionary = {
+		"seq": timeline.size() + 1,
+		"elapsed_ms": elapsed_ms,
+		"kind": kind
+	}
+	for k: Variant in detail.keys():
+		entry[k] = detail[k]
+	timeline.append(entry)
+
+
+func active_site_definition() -> Resource:
+	if worlds.size() < 2 or not is_instance_valid(worlds[1]):
+		return null
+	return worlds[1].get(&"definition") as Resource
 
 
 func _ready() -> void:
@@ -183,9 +202,53 @@ func _enter_debrief_ready_phase() -> void:
 			gate.close_wormhole()
 	debrief_ready_payload = _build_debrief(true)
 	last_debrief = debrief_ready_payload
+	record_timeline_event("debrief_ready", {
+		"returned": debrief_ready_payload.get("returned_operatives", []),
+		"home_only": debrief_ready_payload.get("home_only_operatives", []),
+		"lost": debrief_ready_payload.get("lost_operatives", []),
+		"survivor_status": debrief_ready_payload.get("survivor_status", "")
+	})
 	if home() != null:
 		present(home())
 	broadcast_expedition_state()
+
+
+func complete_direct_extract_return(site_world: Node) -> void:
+	if result >= 0 or not multiplayer.is_server() or worlds.size() < 2:
+		return
+	var site_def: Resource = active_site_definition()
+	var mode: String = str(site_def.get(&"return_mode")) if site_def != null else "direct_extract"
+	if mode != "direct_extract":
+		return
+	var home_world: Node = home()
+	if home_world != null:
+		var home_gate: StargateRing = home_world.get(&"stargate_mesh") as StargateRing
+		if home_gate != null and home_gate.is_iris_closed and not home_gate.iris_safety_locked:
+			home_gate.set_iris_closed(false)
+	var site_survivors: Array[Node] = MissionWorld.in_group(site_world, &"mission_survivor")
+	var survivor_recovered: bool = site_survivors.is_empty()
+	if not site_survivors.is_empty():
+		survivor_recovered = true
+		for s: Node in site_survivors:
+			if not is_instance_valid(s) or bool(s.get(&"is_incapacitated")) or not bool(s.get(&"is_contacted")):
+				survivor_recovered = false
+				break
+	record_timeline_event("return_authorized", {
+		"mode": "direct_extract",
+		"survivor_recovered": survivor_recovered
+	})
+	var p_container: Node = site_world.get(&"players_container") as Node
+	if p_container == null:
+		return
+	var to_return: Array[PlayerController3D] = []
+	for child: Node in p_container.get_children():
+		var operative := child as PlayerController3D
+		if operative != null and operative.health_component != null:
+			if not operative.health_component.is_dead and not operative.health_component.is_downed:
+				to_return.append(operative)
+	for operative: PlayerController3D in to_return:
+		if is_instance_valid(operative) and operative.get_parent() == p_container:
+			await travel_player(operative, site_world)
 
 
 func _has_living_returned_operative() -> bool:
@@ -325,6 +388,11 @@ func finish(victory: bool) -> void:
 		return
 	result = 1 if victory else 0
 	var debrief: Dictionary = _build_debrief(victory)
+	record_timeline_event("mission_finished", {
+		"victory": victory,
+		"stealth": str(debrief.get("stealth", "")),
+		"lost_count": int(debrief.get("lost_count", 0))
+	})
 
 	var campaign_mgr: Node = get_node_or_null("/root/CampaignManager")
 	if campaign_mgr != null and campaign_mgr.get("is_campaign_active") and multiplayer.is_server():
@@ -455,12 +523,36 @@ func _build_debrief(victory: bool) -> Dictionary:
 	)
 	var leave_text: String = "RETURN TO SGC BRIEFING"
 
+	var site_target_code: String = EXPEDITION_TARGET_CODE
+	var use_authored_op: bool = site_def != null and site_def.has_method(&"has_operation_brief") and bool(site_def.call(&"has_operation_brief"))
+	if use_authored_op and not str(site_def.get(&"target_code")).strip_edges().is_empty():
+		site_target_code = str(site_def.get(&"target_code")).strip_edges()
+
+	var survivor_status: String = ""
+	var site_survivors: Array[Node] = MissionWorld.in_group(site_world, &"mission_survivor")
+	if not site_survivors.is_empty():
+		var s0: Node = site_survivors[0]
+		if is_instance_valid(s0):
+			if bool(s0.get(&"is_incapacitated")):
+				survivor_status = "INCAPACITATED"
+			elif victory and bool(s0.get(&"is_contacted")):
+				survivor_status = "RECOVERED TO SGC"
+			elif s0.has_method(&"status_summary"):
+				survivor_status = str(s0.call(&"status_summary"))
+			else:
+				survivor_status = "IN FIELD"
+
 	var evidence_items: Array[String] = []
 	if victory and not returned_names.is_empty():
-		if obj_done >= 1:
-			evidence_items.append("Goa'uld Outpost Power Grid Schematic")
-		if obj_done >= 2:
-			evidence_items.append("P3X-421 Naquadah Logistics & Command Ledger")
+		var authored_ev: Variant = site_def.get(&"debrief_evidence") if use_authored_op else null
+		if authored_ev is PackedStringArray and not (authored_ev as PackedStringArray).is_empty():
+			for item_ev: String in (authored_ev as PackedStringArray):
+				evidence_items.append(item_ev)
+		else:
+			if obj_done >= 1:
+				evidence_items.append("Goa'uld Outpost Power Grid Schematic")
+			if obj_done >= 2:
+				evidence_items.append("P3X-421 Naquadah Logistics & Command Ledger")
 		if evidence_items.is_empty():
 			evidence_items.append("Minimal Stargate Telemetry")
 	else:
@@ -469,18 +561,21 @@ func _build_debrief(victory: bool) -> Dictionary:
 	var next_impact: String = ""
 	if victory:
 		if lost_names.is_empty() and stealth == "UNDETECTED":
-			next_impact = "Goa'uld garrison remains unaware of SGC reconnaissance; full outpost routes and Ha'tak orbital staging intel unlocked."
+			var authored_vic: String = str(site_def.get(&"next_assignment_victory")) if use_authored_op else ""
+			next_impact = authored_vic if not authored_vic.strip_edges().is_empty() else "Goa'uld garrison remains unaware of SGC reconnaissance; full outpost routes and Ha'tak orbital staging intel unlocked."
 		elif lost_names.is_empty():
-			next_impact = "P3X-421 intel secured despite alert contact; next Goa'uld sector alerts elevated (+patrol readiness)."
+			var authored_alt: String = str(site_def.get(&"next_assignment_alerted")) if use_authored_op else ""
+			next_impact = authored_alt if not authored_alt.strip_edges().is_empty() else "%s intel secured despite alert contact; next Goa'uld sector alerts elevated (+patrol readiness)." % site_target_code
 		else:
 			next_impact = "Intel reached Earth with away-team losses (%s); SGC CSAR & Command review required before next deployment." % ", ".join(lost_names)
 	elif was_aborted:
 		if not went_offworld.is_empty():
-			next_impact = "Operation aborted before extraction; offworld team lost and P3X-421 target remains unresolved — re-brief at Level 27 to retry."
+			next_impact = "Operation aborted before extraction; offworld team lost and %s target remains unresolved — re-brief at Level 27 to retry." % site_target_code
 		else:
 			next_impact = "Operation aborted prior to deployment; gate address held in SGC standby — re-brief at Level 27 when ready to retry."
 	else:
-		next_impact = "Entire active element lost on %s; SGC lockdown protocols active until re-briefing and retry on Level 27." % EXPEDITION_TARGET_CODE
+		var authored_fail: String = str(site_def.get(&"next_assignment_failure")) if use_authored_op else ""
+		next_impact = authored_fail if not authored_fail.strip_edges().is_empty() else "Entire active element lost on %s; SGC lockdown protocols active until re-briefing and retry on Level 27." % site_target_code
 
 	if is_sgc_expedition_enabled() and not victory:
 		subtitle_text = "%s | STAYED SGC: %s | EVIDENCE: %s" % [
@@ -549,6 +644,8 @@ func _build_debrief(victory: bool) -> Dictionary:
 		"is_sgc_expedition": is_sgc_expedition_enabled(),
 		"evidence_recovered": evidence_items,
 		"next_assignment_impact": next_impact,
+		"survivor_status": survivor_status,
+		"target_code": site_target_code,
 		"was_aborted": was_aborted,
 		"difficulty": tier,
 		"challenge_summary": challenge_summary,
@@ -776,11 +873,13 @@ func travel_player(player: PlayerController3D, from_world: Node = null) -> void:
 	place(peer_id, to_world)
 	if to_world != home():
 		went_offworld[peer_id] = true
+		record_timeline_event("deploy_transit", {"peer_id": peer_id})
 		if is_sgc_expedition_enabled() and expedition_phase < ExpeditionPhase.DEPLOYED:
 			expedition_phase = ExpeditionPhase.DEPLOYED
 			broadcast_expedition_state()
 	elif from_world != home():
 		returned_home[peer_id] = true
+		record_timeline_event("return_transit", {"peer_id": peer_id})
 
 	# Compute destination landing spot and event-horizon emergence point
 	var landing_pos: Vector3
@@ -853,12 +952,12 @@ func abort_mission() -> void:
 	finish(false)
 
 
-## Sprint 56: SGC Expedition Mission-Start Helpers & Synchronization
+## Sprint 56/57: SGC Expedition Mission-Start Helpers & Synchronization
 func is_sgc_expedition_enabled() -> bool:
 	if worlds.size() < 2:
 		return false
 	var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
-	if net == null or net.selected_mission_id != SGCNetworkManager.MISSION_TRAVEL_INFILTRATION:
+	if net == null or net.selected_mission_id not in [SGCNetworkManager.MISSION_TRAVEL_INFILTRATION, SGCNetworkManager.MISSION_DRAFT_OPERATION]:
 		return false
 	var campaign_mgr: Node = get_node_or_null("/root/CampaignManager")
 	if campaign_mgr != null and bool(campaign_mgr.get("is_campaign_active")):
@@ -913,24 +1012,48 @@ func are_orders_authorized() -> bool:
 
 
 func get_expedition_brief() -> Dictionary:
+	var site_def: Resource = active_site_definition()
+	var use_authored: bool = site_def != null and site_def.has_method(&"has_operation_brief") and bool(site_def.call(&"has_operation_brief"))
+	var preview: Dictionary = site_def.call(&"build_orders_preview") as Dictionary if use_authored and site_def.has_method(&"build_orders_preview") else {}
+	var target_label: String = str(preview.get("target_code", EXPEDITION_TARGET_CODE))
+	if target_label.strip_edges().is_empty():
+		target_label = EXPEDITION_TARGET_CODE
+	var ret_mode: String = str(preview.get("return_mode", "stargate_dhd"))
 	var route_cue: String = "Report to Level 27 Briefing Terminal for host orders."
 	match expedition_phase:
 		ExpeditionPhase.ORDERS_AUTHORIZED:
 			route_cue = "Orders authorized: Verify gear at Level 28 Armoury, then dial Gate at Control Room."
 		ExpeditionPhase.DEPLOYED:
-			route_cue = "Away team deployed to %s; complete objectives & dial Earth with GDO IDC." % EXPEDITION_TARGET_CODE
+			route_cue = (
+				"Away team deployed to %s; complete objectives & assemble at extraction zone." % target_label
+				if ret_mode == "direct_extract"
+				else "Away team deployed to %s; complete objectives & dial Earth with GDO IDC." % target_label
+			)
 		ExpeditionPhase.DEBRIEF_READY:
 			route_cue = "Returned to SGC: Move from ramp up to Level 27 Briefing Terminal for full debrief."
 		ExpeditionPhase.CONCLUDED:
 			route_cue = "Expedition concluded."
+	var raw_title: String = str(preview.get("title", "OPERATION OUTPOST RECON (%s)" % target_label))
+	if raw_title.strip_edges().is_empty():
+		raw_title = "OPERATION OUTPOST RECON (%s)" % target_label
+	elif use_authored and not raw_title.contains(target_label):
+		raw_title = "%s (%s)" % [raw_title, target_label]
+	var kit_arr: Array = preview.get("kit_suggestions", []) as Array if use_authored else []
 	return {
-		"title": "OPERATION OUTPOST RECON (%s)" % EXPEDITION_TARGET_CODE,
-		"target_code": EXPEDITION_TARGET_CODE,
-		"what_happened": "UAV telemetry detected sudden Goa'uld excavation and supply traffic around an abandoned outpost on %s." % EXPEDITION_TARGET_CODE,
-		"must_bring_back": "Sabotage outpost power/command telemetry, recover Goa'uld logistics ledgers, and bring live intelligence back across the Stargate.",
-		"unknowns": "Active patrol density, commander presence, and whether offworld Naquadah generators feed secondary defense emplacements.",
-		"precautions": "Check Level 28 Armoury readiness before embarkation: issued kit works out of the box, suppressed MP5SD lowers alert spread, P90/M249 supports heavy contact, and armor plating cushions plasma hits.",
-		"how_to_return": "Objectives offworld unlock the P3X-421 DHD; dial Earth's 7-chevron address and transmit your 4-beat GDO Iris Code (IDC) before stepping back through the event horizon to Level 27 debrief.",
+		"title": raw_title,
+		"operation_id": str(preview.get("operation_id", "")),
+		"draft_only": bool(preview.get("draft_only", false)),
+		"target_code": target_label,
+		"short_brief": str(preview.get("short_brief", "")),
+		"what_happened": str(preview.get("what_happened", "UAV telemetry detected sudden Goa'uld excavation and supply traffic around an abandoned outpost on %s." % target_label)) if use_authored else "UAV telemetry detected sudden Goa'uld excavation and supply traffic around an abandoned outpost on %s." % target_label,
+		"must_bring_back": str(preview.get("must_bring_back", "Sabotage outpost power/command telemetry, recover Goa'uld logistics ledgers, and bring live intelligence back across the Stargate.")) if use_authored else "Sabotage outpost power/command telemetry, recover Goa'uld logistics ledgers, and bring live intelligence back across the Stargate.",
+		"unknowns": str(preview.get("unknowns", "Active patrol density, commander presence, and whether offworld Naquadah generators feed secondary defense emplacements.")) if use_authored else "Active patrol density, commander presence, and whether offworld Naquadah generators feed secondary defense emplacements.",
+		"precautions": str(preview.get("precautions", "Check Level 28 Armoury readiness before embarkation: issued kit works out of the box, suppressed MP5SD lowers alert spread, P90/M249 supports heavy contact, and armor plating cushions plasma hits.")) if use_authored else "Check Level 28 Armoury readiness before embarkation: issued kit works out of the box, suppressed MP5SD lowers alert spread, P90/M249 supports heavy contact, and armor plating cushions plasma hits.",
+		"how_to_return": str(preview.get("how_to_return", "Objectives offworld unlock the DHD; dial Earth's 7-chevron address and transmit your 4-beat GDO Iris Code (IDC) before stepping back through the event horizon to Level 27 debrief.")) if use_authored else "Objectives offworld unlock the P3X-421 DHD; dial Earth's 7-chevron address and transmit your 4-beat GDO Iris Code (IDC) before stepping back through the event horizon to Level 27 debrief.",
+		"kit_suggestions": kit_arr,
+		"return_mode": ret_mode,
+		"require_gdo_idc": bool(preview.get("require_gdo_idc", true)),
+		"require_survivor_home": bool(preview.get("require_survivor_home", false)),
 		"route_cue": route_cue,
 		"phase": expedition_phase,
 		"orders_authorized": orders_authorized,
@@ -1043,6 +1166,7 @@ func _execute_authorize_orders(actor_id: int) -> bool:
 	orders_revision += 1
 	authorized_by_peer_id = actor_id
 	expedition_phase = ExpeditionPhase.ORDERS_AUTHORIZED
+	record_timeline_event("orders_authorized", {"actor_id": actor_id, "revision": orders_revision})
 	broadcast_expedition_state()
 	return true
 
@@ -1075,6 +1199,7 @@ func _execute_revise_orders(actor_id: int) -> bool:
 	orders_authorized = false
 	orders_revision += 1
 	expedition_phase = ExpeditionPhase.AWAITING_ORDERS
+	record_timeline_event("orders_revised", {"actor_id": actor_id, "revision": orders_revision})
 	var home_world: Node = home()
 	if home_world != null:
 		var dialer: Variant = home_world.get(&"dialing_console")
@@ -1132,5 +1257,6 @@ func _execute_conclude_debrief(actor_id: int) -> bool:
 	if not (can_authorize_orders(actor_id) or returned_home.has(actor_id)):
 		return false
 	expedition_phase = ExpeditionPhase.CONCLUDED
+	record_timeline_event("debrief_concluded", {"actor_id": actor_id, "was_aborted": was_aborted})
 	finish(not was_aborted)
 	return true
