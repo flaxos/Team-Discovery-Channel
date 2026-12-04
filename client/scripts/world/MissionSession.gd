@@ -546,6 +546,7 @@ func _build_debrief(victory: bool) -> Dictionary:
 		"home_only_operatives": home_only_names,
 		"lost_operatives": lost_names,
 		"home_only_text": home_only_text,
+		"is_sgc_expedition": is_sgc_expedition_enabled(),
 		"evidence_recovered": evidence_items,
 		"next_assignment_impact": next_impact,
 		"was_aborted": was_aborted,

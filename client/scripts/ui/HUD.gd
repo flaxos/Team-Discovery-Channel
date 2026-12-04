@@ -1605,7 +1605,7 @@ func set_debrief(text: Dictionary) -> void:
 	for key: String in text:
 		if targets.get(key) != null:
 			targets[key].set("text", str(text[key]))
-	if text.has("evidence_recovered") and debrief_subtitle != null:
+	if bool(text.get("is_sgc_expedition", false)) and text.has("evidence_recovered") and debrief_subtitle != null:
 		var ev_arr: Array = text.get("evidence_recovered", []) as Array
 		var ev_str: String = "NONE" if ev_arr.is_empty() else "; ".join(ev_arr)
 		var home_only: String = str(text.get("home_only_text", "NONE"))
