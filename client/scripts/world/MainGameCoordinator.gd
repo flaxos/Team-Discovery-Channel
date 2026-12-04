@@ -116,6 +116,11 @@ func _resolve_launch_spec(mission_id: String) -> Dictionary:
 func _load_gate_room() -> void:
 	_clear_gate_room()
 	if current_lobby != null:
+		var vp: Viewport = get_viewport()
+		if vp != null:
+			vp.gui_release_focus()
+		if current_lobby.get_parent() != null:
+			current_lobby.get_parent().remove_child(current_lobby)
 		current_lobby.queue_free()
 		current_lobby = null
 

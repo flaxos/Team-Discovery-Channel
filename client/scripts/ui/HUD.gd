@@ -195,6 +195,8 @@ func _ready() -> void:
 	_create_expedition_briefing_ui()
 	_create_brief_recap_ui()
 	_create_qualification_coach_ui()
+	for passive_hud_name: String in ["VitalsPanel", "AmmoPanel", "TopBanner"]:
+		_set_mouse_ignore_recursive(get_node_or_null(passive_hud_name))
 	var km: Node = get_node_or_null("/root/KeybindingManager")
 	if km != null and km.has_signal(&"bindings_changed") and not km.is_connected(&"bindings_changed", _on_keybindings_changed):
 		km.connect(&"bindings_changed", _on_keybindings_changed)
@@ -232,6 +234,15 @@ func _ready() -> void:
 
 	if local_player != null:
 		bind_local_player(local_player)
+
+
+func _set_mouse_ignore_recursive(node: Node) -> void:
+	if node == null:
+		return
+	if node is Control:
+		(node as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for child: Node in node.get_children():
+		_set_mouse_ignore_recursive(child)
 
 
 func _unhandled_input(event: InputEvent) -> void:
