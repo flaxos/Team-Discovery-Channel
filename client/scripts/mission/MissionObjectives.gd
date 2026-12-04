@@ -41,6 +41,22 @@ func setup(mission: MissionDefinition, assembly: LevelAssembly, players_containe
 		request_snapshot.rpc_id(1)
 
 
+func rebind_definition(mission: MissionDefinition) -> void:
+	definition = mission
+	enabled.clear()
+	completed_mask = 0
+	if definition != null:
+		for objective: MissionObjective in definition.objectives:
+			enabled.append(objective != null and objective.initially_enabled)
+			if objective != null and objective.kind == "interact":
+				var att_node: Node3D = _attachment_node(objective)
+				var station := att_node.get_node_or_null("MissionInteract") as MissionInteractable if att_node != null else null
+				if station != null:
+					station.objective = objective
+	index = _resolve_active_index()
+	_show()
+
+
 func is_objective_enabled(idx: int) -> bool:
 	return idx >= 0 and idx < enabled.size() and enabled[idx]
 
@@ -114,7 +130,7 @@ func is_complete() -> bool:
 
 
 func position_of(objective: MissionObjective) -> Vector3:
-	if objective.kind == "interact":
+	if objective.kind == "interact" or objective.attachment != &"":
 		return _attachment_node(objective).global_position
 	if objective.marker == &"":
 		return (level.get_node(str(objective.room)) as Node3D).global_position
@@ -141,7 +157,7 @@ func standing() -> Array[PlayerController3D]:
 
 
 func inside(player: Node3D, objective: MissionObjective) -> bool:
-	if objective.marker == &"":
+	if objective.marker == &"" and objective.attachment == &"":
 		var module := level.get_node(str(objective.room)) as Node3D
 		var bounds := level.layout.instance(objective.room).module.occupied
 		return bounds.has_point(module.to_local(player.global_position))
@@ -262,8 +278,11 @@ func _build_beacon() -> void:
 	beacon_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	beacon_label.font_size = 28
 	beacon_label.outline_size = 6
-	beacon_label.no_depth_test = true
+	beacon_label.no_depth_test = false
 	beacon.add_child(beacon_label)
+	var bindings := get_node_or_null("/root/KeybindingManager")
+	if bindings != null and bindings.has_method(&"bind_waypoint_label"):
+		bindings.call(&"bind_waypoint_label", self, beacon_label)
 
 
 ## Floor ring + through-wall label on the active objective (interact, reach, or extract).
@@ -290,7 +309,7 @@ func _show() -> void:
 	)
 	(beacon.material_override as StandardMaterial3D).albedo_color = Color(colour, 0.3)
 	if extraction:
-		beacon_label.text = "EXTRACTION"
+		beacon_label.text = "EXTRACTION — DHD" if objective.attachment == &"dialling" else "EXTRACTION"
 	elif rescue:
 		beacon_label.text = "RESCUE CONTACT"
 	elif interaction:

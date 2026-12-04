@@ -74,6 +74,11 @@ func stand_down() -> void:
 	set_physics_process(false)
 
 
+func _process(_delta: float) -> void:
+	if is_inside_tree() and is_instance_valid(mounted_player) and mounted_player.is_inside_tree():
+		_place_occupant()
+
+
 func _physics_process(delta: float) -> void:
 	if not multiplayer.is_server():
 		var replica := get_node_or_null(mounted_actor_path) as CharacterBody3D if not mounted_actor_path.is_empty() else null
@@ -216,7 +221,8 @@ func _set_occupant(actor: CharacterBody3D) -> void:
 
 
 func _place_occupant() -> void:
-	if not is_instance_valid(mounted_player) or turret_head == null:
+	if not is_inside_tree() or not is_instance_valid(mounted_player) or not mounted_player.is_inside_tree() \
+			or turret_head == null or not turret_head.is_inside_tree():
 		return
 	var rear := turret_head.global_basis.z
 	rear.y = 0.0
@@ -262,7 +268,8 @@ func _on_interact_entered(body: Node) -> void:
 
 
 func _on_interact_exited(body: Node) -> void:
-	if multiplayer.is_server() and body == mounted_player:
+	# Remote players sync position from client authority; avoid dismounting from stale in-flight sync packets.
+	if multiplayer.is_server() and body == mounted_player and not (body is PlayerController3D):
 		dismount()
 
 

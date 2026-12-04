@@ -186,7 +186,7 @@ func run() -> void:
 	assert(room.objectives.index == 1)
 	await use_console(&"cmd_command")
 	assert(room.objectives.index == 2)
-	place(player, level.marker(level.layout.entry_instance, level.layout.entry_marker))
+	place(player, room.objectives.position_of(room.objectives.current()))
 	assert(await until(func() -> bool: return room.mission_result >= 0, 5.0))
 	assert(room.mission_result == 1 and room.hud.debrief_title.text == "EXTRACTION SUCCESSFUL")
 	assert(room.hud.stat_status.text.ends_with("ALARM RAISED"), room.hud.stat_status.text)

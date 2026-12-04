@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="MissionDefinition" load_steps=19 format=3]
+[gd_resource type="Resource" script_class="MissionDefinition" load_steps=25 format=3]
 
 [ext_resource type="Script" path="res://scripts/mission/MissionDefinition.gd" id="1_definition"]
 [ext_resource type="Script" path="res://scripts/mission/MissionObjective.gd" id="2_objective"]
@@ -6,6 +6,8 @@
 [ext_resource type="Resource" path="res://resources/levels/ai2_goauld_mothership_objective.tres" id="4_layout"]
 [ext_resource type="Script" path="res://scripts/mission/MissionTrigger.gd" id="5_trigger"]
 [ext_resource type="Script" path="res://scripts/mission/MissionObjectiveVariant.gd" id="6_variant"]
+[ext_resource type="Script" path="res://scripts/mission/MissionAlarm.gd" id="7_alarm"]
+[ext_resource type="Script" path="res://scripts/mission/MissionReinforcement.gd" id="8_reinforcement"]
 
 [sub_resource type="Resource" id="reach_checkpoint"]
 script = ExtResource("2_objective")
@@ -37,9 +39,9 @@ script = ExtResource("2_objective")
 id = &"extract"
 kind = "extract"
 room = &"gate"
-marker = &"entry"
+attachment = &"dialling"
 radius = 4.0
-text = "WITHDRAW TO STARGATE AFTER SABOTAGE FOR EXTRACTION"
+text = "WITHDRAW TO THE DHD AFTER SABOTAGE FOR EXTRACTION"
 
 [sub_resource type="Resource" id="trigger_release_bridge"]
 script = ExtResource("5_trigger")
@@ -48,31 +50,85 @@ objective_id = &"sabotage_hyperdrive"
 security_id = &"bridge_blast_door"
 notice = "HYPERDRIVE SABOTAGED — BRIDGE BLAST DOOR RELEASED · OVERRIDE BRIDGE HELM NEXT"
 
+[sub_resource type="Resource" id="trigger_alarm_escape"]
+script = ExtResource("5_trigger")
+id = &"shipboard_alarm_escape"
+condition = "alarm_raised"
+action = "start_timer"
+duration_seconds = 180.0
+timer_label = "MOTHERSHIP ALARM ACTIVE — EXTRACT BEFORE LOCKDOWN"
+notice = "SHIPBOARD ALARM SOUNDED — 180s BEFORE STARGATE BAY LOCKDOWN"
+
+[sub_resource type="Resource" id="stage3_helm_decision"]
+script = ExtResource("5_trigger")
+id = &"stage3_helm_decision_cue"
+condition = "objective_completed"
+objective_id = &"override_bridge_helm"
+action = "show_notice"
+notice = "TRAJECTORY LOCKED — DECIDE NOW: BREAK CONTACT & WITHDRAW TO CARGO BAY DHD BEFORE LOCKDOWN"
+
 [sub_resource type="Resource" id="patrol_cargo"]
 script = ExtResource("3_patrol")
 rooms = PackedStringArray("vestibule", "cargo_bay")
-size = 1
+size = 3
+lead_role = "officer"
+
+[sub_resource type="Resource" id="patrol_rings_lower"]
+script = ExtResource("3_patrol")
+rooms = PackedStringArray("stores_hall", "ring_lower")
+size = 2
+shock_guard = true
 
 [sub_resource type="Resource" id="patrol_upper"]
 script = ExtResource("3_patrol")
-rooms = PackedStringArray("upper_hall", "interior_checkpoint")
-size = 1
-lead_role = "officer"
+rooms = PackedStringArray("ramp", "upper_hall", "interior_checkpoint")
+size = 3
+lead_role = "grenadier"
 
 [sub_resource type="Resource" id="patrol_engineering"]
 script = ExtResource("3_patrol")
-rooms = PackedStringArray("corridor_engineering", "engineering")
-size = 1
+rooms = PackedStringArray("ring_upper", "corridor_engineering", "engineering")
+size = 3
+shock_guard = true
 lead_role = "heavy"
 
 [sub_resource type="Resource" id="patrol_bridge"]
 script = ExtResource("3_patrol")
 rooms = PackedStringArray("bridge")
-size = 1
+size = 2
 shock_guard = true
 personal_shield = true
 lead_role = "goauld_lord"
 boss_name = "GOA'ULD SYSTEM LORD"
+
+[sub_resource type="Resource" id="alarm_cargo"]
+script = ExtResource("7_alarm")
+room = &"cargo_bay"
+attachment = &"console"
+raise_time = 2.5
+
+[sub_resource type="Resource" id="alarm_checkpoint"]
+script = ExtResource("7_alarm")
+room = &"interior_checkpoint"
+attachment = &"console"
+raise_time = 2.5
+
+[sub_resource type="Resource" id="reinforce_checkpoint"]
+script = ExtResource("8_reinforcement")
+room = &"interior_checkpoint"
+attachment = &"guard"
+count = 2
+delay = 5.0
+shock_guard = true
+
+[sub_resource type="Resource" id="reinforce_upper_rings"]
+script = ExtResource("8_reinforcement")
+room = &"ring_upper"
+attachment = &"arrival"
+count = 3
+delay = 14.0
+shock_guard = true
+personal_shield = true
 
 [sub_resource type="Resource" id="obj_sweep_cargo_bay"]
 script = ExtResource("2_objective")
@@ -114,8 +170,30 @@ bonus_objectives = Array[ExtResource("2_objective")]([SubResource("obj_overwatch
 script = ExtResource("1_definition")
 title = "GOA'ULD MOTHERSHIP — BRIDGE & ENGINEERING"
 layout = ExtResource("4_layout")
+operation_id = &"op_hatak_bridge_strike"
+draft_only = false
+target_code = "P9X-884 (HA'TAK UPPER DECKS)"
+short_brief = "Ha'tak Stage 3 Finale: infiltrate upper decks, sabotage the Hyperdrive Reactor Core first to release the Bridge blast door, override the Bridge Helm, and withdraw."
+brief_what_happened = "The captured shipboard manifest pinpoints both Engineering's hyperdrive core and a System Lord commanding the sealed upper Bridge aboard P9X-884."
+brief_must_bring_back = "Reach the upper checkpoint, sabotage the Hyperdrive Reactor Core FIRST to release the locked Bridge blast door, override the Bridge navigation helm, and confirm trajectory lockdown back at the SGC."
+brief_unknowns = "System Lord personal shield strength on the Bridge and exact timing of upper-ring shock-guard counterattacks if an alarm triggers a 3-minute lockdown."
+brief_precautions = "Keep one explosive/heavy breather ready for Engineering before breaching the Bridge; any shipboard alarm starts a strict 180-second extraction countdown to the cargo bay DHD."
+brief_how_to_return = "Once both Engineering and Bridge objectives complete, sprint back down to the cargo bay Stargate DHD, dial Earth + GDO IDC, and return through the event horizon for campaign finale debrief."
+kit_suggestions = PackedStringArray("M249 SAW / Staff Weapon (System Lord Shield Break)", "C4 Satchels / Claymores (Upper Ring Overwatch)", "Carter Field Medic Revives (Final Strike)")
+return_mode = "stargate_dhd"
+require_host_orders = false
+require_gdo_idc = true
+return_gate_room = &"gate"
+return_dhd_attachment = &"dialling"
+require_survivor_home = false
+debrief_evidence = PackedStringArray("Ha'tak Hyperdrive Core Sabotage Telemetry", "Locked Bridge Navigation Helm Trajectory")
+next_assignment_victory = "Ha'tak hyperdrive disabled and navigation locked undetected; Goa'uld System Lord orbital threat neutralized."
+next_assignment_alerted = "Ha'tak neutralized under shipboard alarm countdown and System Lord engagement; fleet threat eliminated."
+next_assignment_failure = "Strike team compromised aboard Ha'tak upper decks; retry Stage 3 from SGC with carried Stage 2 gear intact."
 objectives = Array[ExtResource("2_objective")]([SubResource("reach_checkpoint"), SubResource("sabotage_hyperdrive"), SubResource("override_bridge_helm"), SubResource("extract_gate")])
-patrols = Array[ExtResource("3_patrol")]([SubResource("patrol_cargo"), SubResource("patrol_upper"), SubResource("patrol_engineering"), SubResource("patrol_bridge")])
-triggers = Array[ExtResource("5_trigger")]([SubResource("trigger_release_bridge")])
+patrols = Array[ExtResource("3_patrol")]([SubResource("patrol_cargo"), SubResource("patrol_rings_lower"), SubResource("patrol_upper"), SubResource("patrol_engineering"), SubResource("patrol_bridge")])
+alarms = Array[ExtResource("7_alarm")]([SubResource("alarm_cargo"), SubResource("alarm_checkpoint")])
+reinforcements = Array[ExtResource("8_reinforcement")]([SubResource("reinforce_checkpoint"), SubResource("reinforce_upper_rings")])
+triggers = Array[ExtResource("5_trigger")]([SubResource("trigger_release_bridge"), SubResource("trigger_alarm_escape"), SubResource("stage3_helm_decision")])
 airman_support = false
 objective_variants = Array[ExtResource("6_variant")]([SubResource("variant_standard"), SubResource("variant_cargo_sweep"), SubResource("variant_upper_ring_lockdown")])

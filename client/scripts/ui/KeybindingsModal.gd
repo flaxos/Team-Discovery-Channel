@@ -18,6 +18,7 @@ var binding_buttons: Dictionary = {}
 var awaiting_action: String = ""
 var pending_event: InputEvent = null
 var status_label: Label
+var waypoint_toggle: CheckBox
 var conflict_buttons: HBoxContainer
 var capture_armed: bool = false
 
@@ -52,6 +53,8 @@ func _ready() -> void:
 	_build_ui()
 	_build_remapping_controls()
 	_bindings().bindings_changed.connect(_refresh_bindings)
+	if _bindings().has_signal(&"accessibility_changed"):
+		_bindings().connect(&"accessibility_changed", _refresh_bindings)
 	_refresh_bindings()
 
 
@@ -176,6 +179,19 @@ func _build_remapping_controls() -> void:
 	if footer == null:
 		return
 	var main_box: Node = footer.get_parent()
+	waypoint_toggle = CheckBox.new()
+	waypoint_toggle.name = "ObjectiveWaypointsCheck"
+	waypoint_toggle.text = "Accessibility: Show Through-Wall Objective Waypoint Markers"
+	waypoint_toggle.tooltip_text = "Off by default for diegetic stealth navigation; enable to see objective and prompt labels through walls."
+	waypoint_toggle.button_pressed = bool(_bindings().get("objective_waypoint_markers"))
+	waypoint_toggle.add_theme_font_size_override("font_size", 12)
+	waypoint_toggle.add_theme_color_override("font_color", Color(0.82, 0.92, 0.98))
+	waypoint_toggle.toggled.connect(func(pressed: bool) -> void:
+		if _bindings().has_method(&"set_objective_waypoint_markers"):
+			_bindings().call(&"set_objective_waypoint_markers", pressed)
+	)
+	main_box.add_child(waypoint_toggle)
+	main_box.move_child(waypoint_toggle, footer.get_index())
 	status_label = Label.new()
 	status_label.name = "RebindingStatus"
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -211,6 +227,8 @@ func _refresh_bindings() -> void:
 	for category: String in CONTROLS_DATA:
 		for item: Dictionary in CONTROLS_DATA[category]:
 			item.key = _bindings().binding_text(item.id)
+	if waypoint_toggle != null:
+		waypoint_toggle.set_pressed_no_signal(bool(_bindings().get("objective_waypoint_markers")))
 
 
 func begin_capture(action: String) -> void:

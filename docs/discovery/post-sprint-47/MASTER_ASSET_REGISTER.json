@@ -1,0 +1,1514 @@
+{
+  "schema_version": "1.0",
+  "baseline_sha": "1b02db9a63fb4b90e2fae1ffec89804fe4522189",
+  "generated_at": "2026-12-01T23:22:52.321955+00:00",
+  "summary": {
+    "total_entries": 89,
+    "glb_models": 18,
+    "material_textures": 15,
+    "theme_or_material_resources": 32,
+    "audio_files": 15,
+    "planned_or_missing_assets": 9
+  },
+  "assets": [
+    {
+      "id": "sgc_airman",
+      "category": "character_glb",
+      "path": "client/assets/characters/sgc_airman.glb",
+      "sourcing_status": "integrated_redistributed",
+      "technical_status": "runtime_override_active",
+      "art_acceptance": "pending_human_review",
+      "license": "CC-BY-4.0 (Suit) + CC0-1.0 (UAL1 Standard motion via cktang88)",
+      "provenance_note": "DanlyVostok tactical suit + Gonzalo Furnier / Quaternius clips; normalized vertex fix",
+      "metrics": {
+        "bytes": 10049276,
+        "sha256_prefix": "a6af0b258f34b2c0",
+        "triangles": 31771,
+        "mesh_count": 15,
+        "material_count": 7,
+        "image_count": 19,
+        "animation_count": 18,
+        "width": null,
+        "height": null
+      },
+      "issues": [
+        "10.05 MB / 19 PNGs cause 413-508ms cold load hitch",
+        "RGB role-tint produces green/patchy shoulder discoloration",
+        "Single body shared across O'Neill, Carter, Teal'c, Heavy, Airmen & Jaffa"
+      ]
+    },
+    {
+      "id": "sgc_civilian_head",
+      "category": "character_glb",
+      "path": "client/assets/characters/sgc_civilian_head.glb",
+      "sourcing_status": "integrated_community",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "CC0-1.0",
+      "provenance_note": "MakeHuman base.obj cropped + system Short01 hair & eyes via tools/prepare_sprint26_civilian_head.py",
+      "metrics": {
+        "bytes": 1833468,
+        "sha256_prefix": "4bac552fdb79c2ea",
+        "triangles": 14202,
+        "mesh_count": 3,
+        "material_count": 3,
+        "image_count": 3,
+        "animation_count": 0,
+        "width": null,
+        "height": null
+      },
+      "issues": [
+        "Alpha-tested hair cutout; pairs with glossy flat-shaded clothing suit"
+      ]
+    },
+    {
+      "id": "field_kit_c4",
+      "category": "prop_glb",
+      "path": "client/assets/props/field_kit_c4.glb",
+      "sourcing_status": "integrated_community",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "CC-BY-4.0",
+      "provenance_note": "Blender3D (Sketchfab) owner archive; emissive/specular omitted",
+      "metrics": {
+        "bytes": 2826512,
+        "sha256_prefix": "0d6779fc3eb00a56",
+        "triangles": 4592,
+        "mesh_count": 1,
+        "material_count": 1,
+        "image_count": 3,
+        "animation_count": 0,
+        "width": null,
+        "height": null
+      },
+      "issues": []
+    },
+    {
+      "id": "field_kit_smoke",
+      "category": "prop_glb",
+      "path": "client/assets/props/field_kit_smoke.glb",
+      "sourcing_status": "integrated_community",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "CC-BY-4.0",
+      "provenance_note": "Roman Berezyak (Sketchfab) owner archive",
+      "metrics": {
+        "bytes": 2799968,
+        "sha256_prefix": "88d8e5e232011a65",
+        "triangles": 1394,
+        "mesh_count": 1,
+        "material_count": 1,
+        "image_count": 3,
+        "animation_count": 0,
+        "width": null,
+        "height": null
+      },
+      "issues": []
+    },
+    {
+      "id": "industrial_microscope",
+      "category": "prop_glb",
+      "path": "client/assets/props/industrial_microscope.glb",
+      "sourcing_status": "integrated_community",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "CC0-1.0",
+      "provenance_note": "Lukas Walzer / Poly Haven 1K PNG repacked; cable omitted",
+      "metrics": {
+        "bytes": 5028736,
+        "sha256_prefix": "e2b138b655e15dbe",
+        "triangles": 14568,
+        "mesh_count": 1,
+        "material_count": 1,
+        "image_count": 3,
+        "animation_count": 0,
+        "width": null,
+        "height": null
+      },
+      "issues": []
+    },
+    {
+      "id": "plastic_crate_02_1k",
+      "category": "prop_glb",
+      "path": "client/assets/props/plastic_crate_02_1k.glb",
+      "sourcing_status": "integrated_community",
+      "technical_status": "runtime_override_active",
+      "art_acceptance": "pending_human_review",
+      "license": "CC0-1.0",
+      "provenance_note": "Fabi_G / Poly Haven 1K glTF + runtime plastic_crate_02_lods.res",
+      "metrics": {
+        "bytes": 1837700,
+        "sha256_prefix": "0cbc8be3cca95894",
+        "triangles": 5840,
+        "mesh_count": 1,
+        "material_count": 1,
+        "image_count": 3,
+        "animation_count": 0,
+        "width": null,
+        "height": null
+      },
+      "issues": [
+        "Dark-painted vents (opacity map unused in 1K glTF); stacked armory instances cost ~172k tris wide"
+      ]
+    },
+    {
+      "id": "sprint18_television",
+      "category": "prop_glb",
+      "path": "client/assets/props/sprint18_television.glb",
+      "sourcing_status": "integrated_community",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "CC0-1.0",
+      "provenance_note": "Benny Weimer / Poly Haven 1K PNG repacked; L27 CCTV bank",
+      "metrics": {
+        "bytes": 2355248,
+        "sha256_prefix": "29778a3df53e9658",
+        "triangles": 2310,
+        "mesh_count": 1,
+        "material_count": 1,
+        "image_count": 3,
+        "animation_count": 0,
+        "width": null,
+        "height": null
+      },
+      "issues": []
+    },
+    {
+      "id": "stargate_sg1",
+      "category": "prop_glb",
+      "path": "client/assets/props/stargate_sg1.glb",
+      "sourcing_status": "integrated_community",
+      "technical_status": "runtime_override_active",
+      "art_acceptance": "pending_human_review",
+      "license": "CC-BY-4.0 (uploader-authorship gap accepted 2026-11-17)",
+      "provenance_note": "rossrobotics (Sketchfab) owner download stargate.zip; glyph ring + 7 chevron inserts",
+      "metrics": {
+        "bytes": 1206304,
+        "sha256_prefix": "46f1b660ea0d77fc",
+        "triangles": 6297,
+        "mesh_count": 5,
+        "material_count": 3,
+        "image_count": 6,
+        "animation_count": 0,
+        "width": null,
+        "height": null
+      },
+      "issues": [
+        "Bumps omitted (height maps); static 7-chevron layout; no rotating inner ring; owner authorship exception"
+      ]
+    },
+    {
+      "id": "worn_metal_rack",
+      "category": "prop_glb",
+      "path": "client/assets/props/worn_metal_rack.glb",
+      "sourcing_status": "integrated_community",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "CC0-1.0",
+      "provenance_note": "Luca B / Poly Haven 1K PNG repacked; SGC re-armour station",
+      "metrics": {
+        "bytes": 4365636,
+        "sha256_prefix": "dcbf963a17c170ee",
+        "triangles": 6372,
+        "mesh_count": 1,
+        "material_count": 1,
+        "image_count": 3,
+        "animation_count": 0,
+        "width": null,
+        "height": null
+      },
+      "issues": [
+        "Metallic reduced at runtime for indoor lighting"
+      ]
+    },
+    {
+      "id": "beretta_m9",
+      "category": "weapon_glb",
+      "path": "client/assets/weapons/beretta_m9.glb",
+      "sourcing_status": "integrated_community",
+      "technical_status": "runtime_override_active",
+      "art_acceptance": "pending_human_review",
+      "license": "CC-BY-4.0",
+      "provenance_note": "emran.bayati (Sketchfab) owner archive; JPEG 1K ORM packed; D-015 metallic=0",
+      "metrics": {
+        "bytes": 1070592,
+        "sha256_prefix": "17ce228acc90eb3a",
+        "triangles": 10185,
+        "mesh_count": 2,
+        "material_count": 1,
+        "image_count": 3,
+        "animation_count": 0,
+        "width": null,
+        "height": null
+      },
+      "issues": [
+        "Sidearm inherits loud sfx_p90.wav audio",
+        "Beretta manufacturer markings preserved as-is"
+      ]
+    },
+    {
+      "id": "browning_m2",
+      "category": "weapon_glb",
+      "path": "client/assets/weapons/browning_m2.glb",
+      "sourcing_status": "integrated_community",
+      "technical_status": "runtime_override_active",
+      "art_acceptance": "pending_human_review",
+      "license": "CC-BY-4.0",
+      "provenance_note": "emran.bayati (Sketchfab) owner archive; tripod/gun separated; 1K maps",
+      "metrics": {
+        "bytes": 8510696,
+        "sha256_prefix": "364611bba23b5cb7",
+        "triangles": 49589,
+        "mesh_count": 2,
+        "material_count": 2,
+        "image_count": 6,
+        "animation_count": 0,
+        "width": null,
+        "height": null
+      },
+      "issues": [
+        "High geometry density: 49,589 tris",
+        "8.51 MB GLB"
+      ]
+    },
+    {
+      "id": "loop_frame_zat",
+      "category": "weapon_glb",
+      "path": "client/assets/weapons/loop_frame_zat.glb",
+      "sourcing_status": "integrated_original",
+      "technical_status": "runtime_override_active",
+      "art_acceptance": "pending_human_review",
+      "license": "Original Project Asset",
+      "provenance_note": "Generated via tools/author_zat_visual.py with 4 lossless maps (BiggsProductions source rejected)",
+      "metrics": {
+        "bytes": 2767800,
+        "sha256_prefix": "97d50315c176f6a0",
+        "triangles": 8448,
+        "mesh_count": 1,
+        "material_count": 1,
+        "image_count": 4,
+        "animation_count": 0,
+        "width": null,
+        "height": null
+      },
+      "issues": [
+        "Static closed cobra frame; no draw unfold animation"
+      ]
+    },
+    {
+      "id": "m249",
+      "category": "weapon_glb",
+      "path": "client/assets/weapons/m249.glb",
+      "sourcing_status": "integrated_community",
+      "technical_status": "runtime_override_active",
+      "art_acceptance": "pending_human_review",
+      "license": "CC-BY-4.0",
+      "provenance_note": "AK / skaf13 (Sketchfab) COLLADA intake; D-015 metallic=0",
+      "metrics": {
+        "bytes": 1835876,
+        "sha256_prefix": "d5e6a807aba10cb6",
+        "triangles": 13328,
+        "mesh_count": 1,
+        "material_count": 1,
+        "image_count": 3,
+        "animation_count": 0,
+        "width": null,
+        "height": null
+      },
+      "issues": [
+        "Fused extended bipod",
+        "Part-ID vertex color workaround required"
+      ]
+    },
+    {
+      "id": "mp5_silenced",
+      "category": "weapon_glb",
+      "path": "client/assets/weapons/mp5_silenced.glb",
+      "sourcing_status": "integrated_community",
+      "technical_status": "runtime_override_active",
+      "art_acceptance": "pending_human_review",
+      "license": "CC0-1.0",
+      "provenance_note": "Kenney Weapon Pack fallback stand-in retained & credited",
+      "metrics": {
+        "bytes": 56372,
+        "sha256_prefix": "3fe6340d1fd0f795",
+        "triangles": 838,
+        "mesh_count": 5,
+        "material_count": 2,
+        "image_count": 0,
+        "animation_count": 0,
+        "width": null,
+        "height": null
+      },
+      "issues": [
+        "Superseded by mp5sd.glb in active WeaponBase"
+      ]
+    },
+    {
+      "id": "mp5sd",
+      "category": "weapon_glb",
+      "path": "client/assets/weapons/mp5sd.glb",
+      "sourcing_status": "integrated_community",
+      "technical_status": "runtime_override_active",
+      "art_acceptance": "pending_human_review",
+      "license": "CC-BY-4.0",
+      "provenance_note": "WillyG99 (Sketchfab) owner archive; downscaled to 1K PNG in Milestone 2; D-015 metallic=0",
+      "metrics": {
+        "bytes": 5239264,
+        "sha256_prefix": "23ab1afc2468563c",
+        "triangles": 10669,
+        "mesh_count": 1,
+        "material_count": 2,
+        "image_count": 6,
+        "animation_count": 0,
+        "width": null,
+        "height": null
+      },
+      "issues": [
+        "Shares sfx_p90.wav instead of suppressed fire SFX"
+      ]
+    },
+    {
+      "id": "p90",
+      "category": "weapon_glb",
+      "path": "client/assets/weapons/p90.glb",
+      "sourcing_status": "integrated_community",
+      "technical_status": "runtime_override_active",
+      "art_acceptance": "pending_human_review",
+      "license": "CC-BY-4.0",
+      "provenance_note": "Rotuma (Sketchfab) owner archive; JPEG 1K ORM packed; D-015 metallic=0",
+      "metrics": {
+        "bytes": 2006024,
+        "sha256_prefix": "926ab64ee651ee9b",
+        "triangles": 38083,
+        "mesh_count": 1,
+        "material_count": 1,
+        "image_count": 3,
+        "animation_count": 0,
+        "width": null,
+        "height": null
+      },
+      "issues": [
+        "38,083 tris (~0.5 m scaled)",
+        "Opaque magazine override",
+        "No reload animation"
+      ]
+    },
+    {
+      "id": "p90_smg",
+      "category": "weapon_glb",
+      "path": "client/assets/weapons/p90_smg.glb",
+      "sourcing_status": "integrated_community",
+      "technical_status": "runtime_override_active",
+      "art_acceptance": "pending_human_review",
+      "license": "CC0-1.0",
+      "provenance_note": "Kenney Weapon Pack fallback stand-in retained & credited",
+      "metrics": {
+        "bytes": 32696,
+        "sha256_prefix": "e28b2024f333e04a",
+        "triangles": 486,
+        "mesh_count": 2,
+        "material_count": 4,
+        "image_count": 0,
+        "animation_count": 0,
+        "width": null,
+        "height": null
+      },
+      "issues": [
+        "Superseded by p90.glb in active WeaponBase"
+      ]
+    },
+    {
+      "id": "tri_vane_staff",
+      "category": "weapon_glb",
+      "path": "client/assets/weapons/tri_vane_staff.glb",
+      "sourcing_status": "integrated_original",
+      "technical_status": "runtime_override_active",
+      "art_acceptance": "pending_human_review",
+      "license": "Original Project Asset",
+      "provenance_note": "Generated via tools/author_staff_visual.py with 4 lossless maps",
+      "metrics": {
+        "bytes": 2656000,
+        "sha256_prefix": "181a8a01aff016a6",
+        "triangles": 9216,
+        "mesh_count": 1,
+        "material_count": 1,
+        "image_count": 4,
+        "animation_count": 0,
+        "width": null,
+        "height": null
+      },
+      "issues": [
+        "Closed emitter petals; non-articulated muzzle"
+      ]
+    },
+    {
+      "id": "gate_stone_albedo",
+      "category": "material_texture",
+      "path": "client/assets/materials/offworld/gate_stone_albedo.jpg",
+      "sourcing_status": "integrated_community",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "CC0-1.0",
+      "provenance_note": "Poly Haven Rock 01 1K",
+      "metrics": {
+        "bytes": 688083,
+        "width": 1024,
+        "height": 1024
+      },
+      "issues": []
+    },
+    {
+      "id": "gate_stone_arm",
+      "category": "material_texture",
+      "path": "client/assets/materials/offworld/gate_stone_arm.png",
+      "sourcing_status": "integrated_community",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "CC0-1.0",
+      "provenance_note": "Poly Haven Rock 01 1K",
+      "metrics": {
+        "bytes": 1532309,
+        "width": 1024,
+        "height": 1024
+      },
+      "issues": []
+    },
+    {
+      "id": "gate_stone_normal",
+      "category": "material_texture",
+      "path": "client/assets/materials/offworld/gate_stone_normal.png",
+      "sourcing_status": "integrated_community",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "CC0-1.0",
+      "provenance_note": "Poly Haven Rock 01 1K",
+      "metrics": {
+        "bytes": 1913482,
+        "width": 1024,
+        "height": 1024
+      },
+      "issues": []
+    },
+    {
+      "id": "briefing_wood_albedo",
+      "category": "material_texture",
+      "path": "client/assets/materials/sgc/briefing_wood_albedo.jpg",
+      "sourcing_status": "integrated_community",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "CC0-1.0",
+      "provenance_note": "Poly Haven Wood Table 001 1K",
+      "metrics": {
+        "bytes": 215573,
+        "width": 1024,
+        "height": 1024
+      },
+      "issues": []
+    },
+    {
+      "id": "briefing_wood_normal",
+      "category": "material_texture",
+      "path": "client/assets/materials/sgc/briefing_wood_normal.png",
+      "sourcing_status": "integrated_community",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "CC0-1.0",
+      "provenance_note": "Poly Haven Wood Table 001 1K",
+      "metrics": {
+        "bytes": 1087848,
+        "width": 1024,
+        "height": 1024
+      },
+      "issues": []
+    },
+    {
+      "id": "briefing_wood_orm",
+      "category": "material_texture",
+      "path": "client/assets/materials/sgc/briefing_wood_orm.png",
+      "sourcing_status": "integrated_community",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "CC0-1.0",
+      "provenance_note": "Poly Haven Wood Table 001 1K",
+      "metrics": {
+        "bytes": 1452003,
+        "width": 1024,
+        "height": 1024
+      },
+      "issues": []
+    },
+    {
+      "id": "embarkation_floor_albedo",
+      "category": "material_texture",
+      "path": "client/assets/materials/sgc/embarkation_floor_albedo.jpg",
+      "sourcing_status": "integrated_community",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "CC0-1.0",
+      "provenance_note": "Poly Haven SGC Embarkation 1K (Concrete / Smooth Concrete Floor / Metal Plate)",
+      "metrics": {
+        "bytes": 861674,
+        "width": 1024,
+        "height": 1024
+      },
+      "issues": []
+    },
+    {
+      "id": "embarkation_floor_normal",
+      "category": "material_texture",
+      "path": "client/assets/materials/sgc/embarkation_floor_normal.png",
+      "sourcing_status": "integrated_community",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "CC0-1.0",
+      "provenance_note": "Poly Haven SGC Embarkation 1K (Concrete / Smooth Concrete Floor / Metal Plate)",
+      "metrics": {
+        "bytes": 1442836,
+        "width": 1024,
+        "height": 1024
+      },
+      "issues": []
+    },
+    {
+      "id": "embarkation_floor_orm",
+      "category": "material_texture",
+      "path": "client/assets/materials/sgc/embarkation_floor_orm.png",
+      "sourcing_status": "integrated_community",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "CC0-1.0",
+      "provenance_note": "Poly Haven SGC Embarkation 1K (Concrete / Smooth Concrete Floor / Metal Plate)",
+      "metrics": {
+        "bytes": 1381304,
+        "width": 1024,
+        "height": 1024
+      },
+      "issues": []
+    },
+    {
+      "id": "embarkation_steel_albedo",
+      "category": "material_texture",
+      "path": "client/assets/materials/sgc/embarkation_steel_albedo.jpg",
+      "sourcing_status": "integrated_community",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "CC0-1.0",
+      "provenance_note": "Poly Haven SGC Embarkation 1K (Concrete / Smooth Concrete Floor / Metal Plate)",
+      "metrics": {
+        "bytes": 692234,
+        "width": 1024,
+        "height": 1024
+      },
+      "issues": []
+    },
+    {
+      "id": "embarkation_steel_normal",
+      "category": "material_texture",
+      "path": "client/assets/materials/sgc/embarkation_steel_normal.png",
+      "sourcing_status": "integrated_community",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "CC0-1.0",
+      "provenance_note": "Poly Haven SGC Embarkation 1K (Concrete / Smooth Concrete Floor / Metal Plate)",
+      "metrics": {
+        "bytes": 1574381,
+        "width": 1024,
+        "height": 1024
+      },
+      "issues": []
+    },
+    {
+      "id": "embarkation_steel_orm",
+      "category": "material_texture",
+      "path": "client/assets/materials/sgc/embarkation_steel_orm.png",
+      "sourcing_status": "integrated_community",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "CC0-1.0",
+      "provenance_note": "Poly Haven SGC Embarkation 1K (Concrete / Smooth Concrete Floor / Metal Plate)",
+      "metrics": {
+        "bytes": 2040729,
+        "width": 1024,
+        "height": 1024
+      },
+      "issues": []
+    },
+    {
+      "id": "embarkation_wall_albedo",
+      "category": "material_texture",
+      "path": "client/assets/materials/sgc/embarkation_wall_albedo.jpg",
+      "sourcing_status": "integrated_community",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "CC0-1.0",
+      "provenance_note": "Poly Haven SGC Embarkation 1K (Concrete / Smooth Concrete Floor / Metal Plate)",
+      "metrics": {
+        "bytes": 543902,
+        "width": 1024,
+        "height": 1024
+      },
+      "issues": []
+    },
+    {
+      "id": "embarkation_wall_normal",
+      "category": "material_texture",
+      "path": "client/assets/materials/sgc/embarkation_wall_normal.png",
+      "sourcing_status": "integrated_community",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "CC0-1.0",
+      "provenance_note": "Poly Haven SGC Embarkation 1K (Concrete / Smooth Concrete Floor / Metal Plate)",
+      "metrics": {
+        "bytes": 1487066,
+        "width": 1024,
+        "height": 1024
+      },
+      "issues": []
+    },
+    {
+      "id": "embarkation_wall_orm",
+      "category": "material_texture",
+      "path": "client/assets/materials/sgc/embarkation_wall_orm.png",
+      "sourcing_status": "integrated_community",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "CC0-1.0",
+      "provenance_note": "Poly Haven SGC Embarkation 1K (Concrete / Smooth Concrete Floor / Metal Plate)",
+      "metrics": {
+        "bytes": 1293603,
+        "width": 1024,
+        "height": 1024
+      },
+      "issues": []
+    },
+    {
+      "id": "mat_gate_stone",
+      "category": "material_resource",
+      "path": "client/resources/materials/offworld/gate_stone.tres",
+      "sourcing_status": "integrated_original",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "Original / CC0 texture ref",
+      "provenance_note": "Theme/Material StandardMaterial3D or LevelVisualTheme definition",
+      "metrics": {
+        "bytes": 848
+      },
+      "issues": []
+    },
+    {
+      "id": "mat_briefing_wood",
+      "category": "material_resource",
+      "path": "client/resources/materials/sgc/briefing_wood.tres",
+      "sourcing_status": "integrated_original",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "Original / CC0 texture ref",
+      "provenance_note": "Theme/Material StandardMaterial3D or LevelVisualTheme definition",
+      "metrics": {
+        "bytes": 842
+      },
+      "issues": []
+    },
+    {
+      "id": "mat_embarkation_floor",
+      "category": "material_resource",
+      "path": "client/resources/materials/sgc/embarkation_floor.tres",
+      "sourcing_status": "integrated_original",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "Original / CC0 texture ref",
+      "provenance_note": "Theme/Material StandardMaterial3D or LevelVisualTheme definition",
+      "metrics": {
+        "bytes": 873
+      },
+      "issues": []
+    },
+    {
+      "id": "mat_embarkation_steel",
+      "category": "material_resource",
+      "path": "client/resources/materials/sgc/embarkation_steel.tres",
+      "sourcing_status": "integrated_original",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "Original / CC0 texture ref",
+      "provenance_note": "Theme/Material StandardMaterial3D or LevelVisualTheme definition",
+      "metrics": {
+        "bytes": 914
+      },
+      "issues": []
+    },
+    {
+      "id": "mat_embarkation_wall",
+      "category": "material_resource",
+      "path": "client/resources/materials/sgc/embarkation_wall.tres",
+      "sourcing_status": "integrated_original",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "Original / CC0 texture ref",
+      "provenance_note": "Theme/Material StandardMaterial3D or LevelVisualTheme definition",
+      "metrics": {
+        "bytes": 871
+      },
+      "issues": []
+    },
+    {
+      "id": "mat_service_cabinet_steel",
+      "category": "material_resource",
+      "path": "client/resources/materials/sgc/service_cabinet_steel.tres",
+      "sourcing_status": "integrated_original",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "Original / CC0 texture ref",
+      "provenance_note": "Theme/Material StandardMaterial3D or LevelVisualTheme definition",
+      "metrics": {
+        "bytes": 838
+      },
+      "issues": []
+    },
+    {
+      "id": "mat_service_ceiling",
+      "category": "material_resource",
+      "path": "client/resources/materials/sgc/service_ceiling.tres",
+      "sourcing_status": "integrated_original",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "Original / CC0 texture ref",
+      "provenance_note": "Theme/Material StandardMaterial3D or LevelVisualTheme definition",
+      "metrics": {
+        "bytes": 885
+      },
+      "issues": []
+    },
+    {
+      "id": "mat_service_frame",
+      "category": "material_resource",
+      "path": "client/resources/materials/sgc/service_frame.tres",
+      "sourcing_status": "integrated_original",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "Original / CC0 texture ref",
+      "provenance_note": "Theme/Material StandardMaterial3D or LevelVisualTheme definition",
+      "metrics": {
+        "bytes": 616
+      },
+      "issues": []
+    },
+    {
+      "id": "mat_service_tread",
+      "category": "material_resource",
+      "path": "client/resources/materials/sgc/service_tread.tres",
+      "sourcing_status": "integrated_original",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "Original / CC0 texture ref",
+      "provenance_note": "Theme/Material StandardMaterial3D or LevelVisualTheme definition",
+      "metrics": {
+        "bytes": 872
+      },
+      "issues": []
+    },
+    {
+      "id": "theme_asgard",
+      "category": "theme_resource",
+      "path": "client/resources/level_themes/asgard.tres",
+      "sourcing_status": "fallback_only",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "Original / CC0 texture ref",
+      "provenance_note": "Theme/Material StandardMaterial3D or LevelVisualTheme definition",
+      "metrics": {
+        "bytes": 769
+      },
+      "issues": [
+        "Resolves 100% to neutral fallback; faction art absent"
+      ]
+    },
+    {
+      "id": "theme_basalt",
+      "category": "theme_resource",
+      "path": "client/resources/level_themes/goauld/basalt.tres",
+      "sourcing_status": "integrated_original",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "Original / CC0 texture ref",
+      "provenance_note": "Theme/Material StandardMaterial3D or LevelVisualTheme definition",
+      "metrics": {
+        "bytes": 133
+      },
+      "issues": [
+        "Flat albedo color only (metallic=0, zero PBR textures); missing V3 lighting"
+      ]
+    },
+    {
+      "id": "theme_bronze",
+      "category": "theme_resource",
+      "path": "client/resources/level_themes/goauld/bronze.tres",
+      "sourcing_status": "integrated_original",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "Original / CC0 texture ref",
+      "provenance_note": "Theme/Material StandardMaterial3D or LevelVisualTheme definition",
+      "metrics": {
+        "bytes": 131
+      },
+      "issues": [
+        "Flat albedo color only (metallic=0, zero PBR textures); missing V3 lighting"
+      ]
+    },
+    {
+      "id": "theme_ceiling",
+      "category": "theme_resource",
+      "path": "client/resources/level_themes/goauld/ceiling.tres",
+      "sourcing_status": "integrated_original",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "Original / CC0 texture ref",
+      "provenance_note": "Theme/Material StandardMaterial3D or LevelVisualTheme definition",
+      "metrics": {
+        "bytes": 132
+      },
+      "issues": [
+        "Flat albedo color only (metallic=0, zero PBR textures); missing V3 lighting"
+      ]
+    },
+    {
+      "id": "theme_floor_margin",
+      "category": "theme_resource",
+      "path": "client/resources/level_themes/goauld/floor_margin.tres",
+      "sourcing_status": "integrated_original",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "Original / CC0 texture ref",
+      "provenance_note": "Theme/Material StandardMaterial3D or LevelVisualTheme definition",
+      "metrics": {
+        "bytes": 131
+      },
+      "issues": [
+        "Flat albedo color only (metallic=0, zero PBR textures); missing V3 lighting"
+      ]
+    },
+    {
+      "id": "theme_floor_runner",
+      "category": "theme_resource",
+      "path": "client/resources/level_themes/goauld/floor_runner.tres",
+      "sourcing_status": "integrated_original",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "Original / CC0 texture ref",
+      "provenance_note": "Theme/Material StandardMaterial3D or LevelVisualTheme definition",
+      "metrics": {
+        "bytes": 132
+      },
+      "issues": [
+        "Flat albedo color only (metallic=0, zero PBR textures); missing V3 lighting"
+      ]
+    },
+    {
+      "id": "theme_gold",
+      "category": "theme_resource",
+      "path": "client/resources/level_themes/goauld/gold.tres",
+      "sourcing_status": "integrated_original",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "Original / CC0 texture ref",
+      "provenance_note": "Theme/Material StandardMaterial3D or LevelVisualTheme definition",
+      "metrics": {
+        "bytes": 133
+      },
+      "issues": [
+        "Flat albedo color only (metallic=0, zero PBR textures); missing V3 lighting"
+      ]
+    },
+    {
+      "id": "theme_portal",
+      "category": "theme_resource",
+      "path": "client/resources/level_themes/goauld/portal.tres",
+      "sourcing_status": "integrated_original",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "Original / CC0 texture ref",
+      "provenance_note": "Theme/Material StandardMaterial3D or LevelVisualTheme definition",
+      "metrics": {
+        "bytes": 131
+      },
+      "issues": [
+        "Flat albedo color only (metallic=0, zero PBR textures); missing V3 lighting"
+      ]
+    },
+    {
+      "id": "theme_prop",
+      "category": "theme_resource",
+      "path": "client/resources/level_themes/goauld/prop.tres",
+      "sourcing_status": "integrated_original",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "Original / CC0 texture ref",
+      "provenance_note": "Theme/Material StandardMaterial3D or LevelVisualTheme definition",
+      "metrics": {
+        "bytes": 131
+      },
+      "issues": [
+        "Flat albedo color only (metallic=0, zero PBR textures); missing V3 lighting"
+      ]
+    },
+    {
+      "id": "theme_goauld",
+      "category": "theme_resource",
+      "path": "client/resources/level_themes/goauld.tres",
+      "sourcing_status": "integrated_original",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "Original / CC0 texture ref",
+      "provenance_note": "Theme/Material StandardMaterial3D or LevelVisualTheme definition",
+      "metrics": {
+        "bytes": 82675
+      },
+      "issues": [
+        "Flat albedo color only (metallic=0, zero PBR textures); missing V3 lighting"
+      ]
+    },
+    {
+      "id": "theme_neutral",
+      "category": "theme_resource",
+      "path": "client/resources/level_themes/neutral.tres",
+      "sourcing_status": "integrated_original",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "Original / CC0 texture ref",
+      "provenance_note": "Theme/Material StandardMaterial3D or LevelVisualTheme definition",
+      "metrics": {
+        "bytes": 945
+      },
+      "issues": []
+    },
+    {
+      "id": "theme_neutral_lighting",
+      "category": "theme_resource",
+      "path": "client/resources/level_themes/neutral_lighting.tres",
+      "sourcing_status": "integrated_original",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "Original / CC0 texture ref",
+      "provenance_note": "Theme/Material StandardMaterial3D or LevelVisualTheme definition",
+      "metrics": {
+        "bytes": 319
+      },
+      "issues": []
+    },
+    {
+      "id": "theme_replicator",
+      "category": "theme_resource",
+      "path": "client/resources/level_themes/replicator.tres",
+      "sourcing_status": "fallback_only",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "Original / CC0 texture ref",
+      "provenance_note": "Theme/Material StandardMaterial3D or LevelVisualTheme definition",
+      "metrics": {
+        "bytes": 779
+      },
+      "issues": [
+        "Resolves 100% to neutral fallback; faction art absent"
+      ]
+    },
+    {
+      "id": "theme_ceiling",
+      "category": "theme_resource",
+      "path": "client/resources/level_themes/tauri_sgc/ceiling.tres",
+      "sourcing_status": "integrated_original",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "Original / CC0 texture ref",
+      "provenance_note": "Theme/Material StandardMaterial3D or LevelVisualTheme definition",
+      "metrics": {
+        "bytes": 883
+      },
+      "issues": []
+    },
+    {
+      "id": "theme_detail",
+      "category": "theme_resource",
+      "path": "client/resources/level_themes/tauri_sgc/detail.tres",
+      "sourcing_status": "integrated_original",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "Original / CC0 texture ref",
+      "provenance_note": "Theme/Material StandardMaterial3D or LevelVisualTheme definition",
+      "metrics": {
+        "bytes": 914
+      },
+      "issues": []
+    },
+    {
+      "id": "theme_door_frame",
+      "category": "theme_resource",
+      "path": "client/resources/level_themes/tauri_sgc/door_frame.tres",
+      "sourcing_status": "integrated_original",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "Original / CC0 texture ref",
+      "provenance_note": "Theme/Material StandardMaterial3D or LevelVisualTheme definition",
+      "metrics": {
+        "bytes": 922
+      },
+      "issues": []
+    },
+    {
+      "id": "theme_floor",
+      "category": "theme_resource",
+      "path": "client/resources/level_themes/tauri_sgc/floor.tres",
+      "sourcing_status": "integrated_original",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "Original / CC0 texture ref",
+      "provenance_note": "Theme/Material StandardMaterial3D or LevelVisualTheme definition",
+      "metrics": {
+        "bytes": 882
+      },
+      "issues": []
+    },
+    {
+      "id": "theme_observation_glass",
+      "category": "theme_resource",
+      "path": "client/resources/level_themes/tauri_sgc/observation_glass.tres",
+      "sourcing_status": "integrated_original",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "Original / CC0 texture ref",
+      "provenance_note": "Theme/Material StandardMaterial3D or LevelVisualTheme definition",
+      "metrics": {
+        "bytes": 234
+      },
+      "issues": []
+    },
+    {
+      "id": "theme_portal",
+      "category": "theme_resource",
+      "path": "client/resources/level_themes/tauri_sgc/portal.tres",
+      "sourcing_status": "integrated_original",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "Original / CC0 texture ref",
+      "provenance_note": "Theme/Material StandardMaterial3D or LevelVisualTheme definition",
+      "metrics": {
+        "bytes": 913
+      },
+      "issues": []
+    },
+    {
+      "id": "theme_prop",
+      "category": "theme_resource",
+      "path": "client/resources/level_themes/tauri_sgc/prop.tres",
+      "sourcing_status": "integrated_original",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "Original / CC0 texture ref",
+      "provenance_note": "Theme/Material StandardMaterial3D or LevelVisualTheme definition",
+      "metrics": {
+        "bytes": 851
+      },
+      "issues": []
+    },
+    {
+      "id": "theme_wall",
+      "category": "theme_resource",
+      "path": "client/resources/level_themes/tauri_sgc/wall.tres",
+      "sourcing_status": "integrated_original",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "Original / CC0 texture ref",
+      "provenance_note": "Theme/Material StandardMaterial3D or LevelVisualTheme definition",
+      "metrics": {
+        "bytes": 874
+      },
+      "issues": []
+    },
+    {
+      "id": "theme_tauri_sgc",
+      "category": "theme_resource",
+      "path": "client/resources/level_themes/tauri_sgc.tres",
+      "sourcing_status": "integrated_original",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "Original / CC0 texture ref",
+      "provenance_note": "Theme/Material StandardMaterial3D or LevelVisualTheme definition",
+      "metrics": {
+        "bytes": 2444
+      },
+      "issues": []
+    },
+    {
+      "id": "theme_tokra",
+      "category": "theme_resource",
+      "path": "client/resources/level_themes/tokra.tres",
+      "sourcing_status": "fallback_only",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "Original / CC0 texture ref",
+      "provenance_note": "Theme/Material StandardMaterial3D or LevelVisualTheme definition",
+      "metrics": {
+        "bytes": 771
+      },
+      "issues": [
+        "Resolves 100% to neutral fallback; faction art absent"
+      ]
+    },
+    {
+      "id": "sfx_chevron",
+      "category": "audio_sfx",
+      "path": "client/audio/sfx_chevron.wav",
+      "sourcing_status": "integrated_original",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "Original / Prototype Audio",
+      "provenance_note": "Existing client/audio WAV SFX stem",
+      "metrics": {
+        "bytes": 26504
+      },
+      "issues": []
+    },
+    {
+      "id": "sfx_door_hydraulic",
+      "category": "audio_sfx",
+      "path": "client/audio/sfx_door_hydraulic.wav",
+      "sourcing_status": "integrated_original",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "Original / Prototype Audio",
+      "provenance_note": "Existing client/audio WAV SFX stem",
+      "metrics": {
+        "bytes": 105884
+      },
+      "issues": []
+    },
+    {
+      "id": "sfx_error_buzz",
+      "category": "audio_sfx",
+      "path": "client/audio/sfx_error_buzz.wav",
+      "sourcing_status": "integrated_original",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "Original / Prototype Audio",
+      "provenance_note": "Existing client/audio WAV SFX stem",
+      "metrics": {
+        "bytes": 19448
+      },
+      "issues": []
+    },
+    {
+      "id": "sfx_explosion",
+      "category": "audio_sfx",
+      "path": "client/audio/sfx_explosion.wav",
+      "sourcing_status": "integrated_original",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "Original / Prototype Audio",
+      "provenance_note": "Existing client/audio WAV SFX stem",
+      "metrics": {
+        "bytes": 79424
+      },
+      "issues": []
+    },
+    {
+      "id": "sfx_gdo_beep",
+      "category": "audio_sfx",
+      "path": "client/audio/sfx_gdo_beep.wav",
+      "sourcing_status": "integrated_original",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "Original / Prototype Audio",
+      "provenance_note": "Existing client/audio WAV SFX stem",
+      "metrics": {
+        "bytes": 7100
+      },
+      "issues": []
+    },
+    {
+      "id": "sfx_iris_open",
+      "category": "audio_sfx",
+      "path": "client/audio/sfx_iris_open.wav",
+      "sourcing_status": "integrated_original",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "Original / Prototype Audio",
+      "provenance_note": "Existing client/audio WAV SFX stem",
+      "metrics": {
+        "bytes": 52964
+      },
+      "issues": []
+    },
+    {
+      "id": "sfx_kawoosh",
+      "category": "audio_sfx",
+      "path": "client/audio/sfx_kawoosh.wav",
+      "sourcing_status": "integrated_original",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "Original / Prototype Audio",
+      "provenance_note": "Existing client/audio WAV SFX stem",
+      "metrics": {
+        "bytes": 158804
+      },
+      "issues": []
+    },
+    {
+      "id": "sfx_klaxon",
+      "category": "audio_sfx",
+      "path": "client/audio/sfx_klaxon.wav",
+      "sourcing_status": "integrated_original",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "Original / Prototype Audio",
+      "provenance_note": "Existing client/audio WAV SFX stem",
+      "metrics": {
+        "bytes": 105884
+      },
+      "issues": []
+    },
+    {
+      "id": "sfx_m249",
+      "category": "audio_sfx",
+      "path": "client/audio/sfx_m249.wav",
+      "sourcing_status": "integrated_original",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "Original / Prototype Audio",
+      "provenance_note": "Existing client/audio WAV SFX stem",
+      "metrics": {
+        "bytes": 17684
+      },
+      "issues": []
+    },
+    {
+      "id": "sfx_p90",
+      "category": "audio_sfx",
+      "path": "client/audio/sfx_p90.wav",
+      "sourcing_status": "integrated_original",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "Original / Prototype Audio",
+      "provenance_note": "Existing client/audio WAV SFX stem",
+      "metrics": {
+        "bytes": 10628
+      },
+      "issues": [
+        "Shared by WeaponP90, WeaponM9 and stealth WeaponMP5 (suppressed SMG lacks silent fire audio)"
+      ]
+    },
+    {
+      "id": "sfx_ring_retract",
+      "category": "audio_sfx",
+      "path": "client/audio/sfx_ring_retract.wav",
+      "sourcing_status": "integrated_original",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "Original / Prototype Audio",
+      "provenance_note": "Existing client/audio WAV SFX stem",
+      "metrics": {
+        "bytes": 62666
+      },
+      "issues": []
+    },
+    {
+      "id": "sfx_ring_transfer",
+      "category": "audio_sfx",
+      "path": "client/audio/sfx_ring_transfer.wav",
+      "sourcing_status": "integrated_original",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "Original / Prototype Audio",
+      "provenance_note": "Existing client/audio WAV SFX stem",
+      "metrics": {
+        "bytes": 60020
+      },
+      "issues": []
+    },
+    {
+      "id": "sfx_rings",
+      "category": "audio_sfx",
+      "path": "client/audio/sfx_rings.wav",
+      "sourcing_status": "integrated_original",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "Original / Prototype Audio",
+      "provenance_note": "Existing client/audio WAV SFX stem",
+      "metrics": {
+        "bytes": 105884
+      },
+      "issues": []
+    },
+    {
+      "id": "sfx_staff_fire",
+      "category": "audio_sfx",
+      "path": "client/audio/sfx_staff_fire.wav",
+      "sourcing_status": "integrated_original",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "Original / Prototype Audio",
+      "provenance_note": "Existing client/audio WAV SFX stem",
+      "metrics": {
+        "bytes": 30912
+      },
+      "issues": []
+    },
+    {
+      "id": "sfx_zat",
+      "category": "audio_sfx",
+      "path": "client/audio/sfx_zat.wav",
+      "sourcing_status": "integrated_original",
+      "technical_status": "verified_imported",
+      "art_acceptance": "pending_human_review",
+      "license": "Original / Prototype Audio",
+      "provenance_note": "Existing client/audio WAV SFX stem",
+      "metrics": {
+        "bytes": 39734
+      },
+      "issues": []
+    },
+    {
+      "id": "missing_lt_vance_rig",
+      "category": "missing_or_placeholder",
+      "path": "client/scripts/entities/MissionSurvivor.gd",
+      "sourcing_status": "planned_generation",
+      "technical_status": "placeholder_primitive",
+      "art_acceptance": "rejected_placeholder",
+      "license": "TBD (Playbook Gate)",
+      "provenance_note": "Identified gap in Post-Sprint 47 Discovery Pass 5",
+      "metrics": {
+        "bytes": null
+      },
+      "issues": [
+        "Unrigged blue CapsuleMesh + yellow dome beanie visible in 05_alpha_obs_room_and_vista.png"
+      ]
+    },
+    {
+      "id": "missing_jaffa_armour_pauldrons",
+      "category": "missing_or_placeholder",
+      "path": "client/scripts/entities/JaffaGuardArmour.gd",
+      "sourcing_status": "planned_generation",
+      "technical_status": "placeholder_primitive",
+      "art_acceptance": "rejected_placeholder",
+      "license": "TBD (Playbook Gate)",
+      "provenance_note": "Identified gap in Post-Sprint 47 Discovery Pass 5",
+      "metrics": {
+        "bytes": null
+      },
+      "issues": [
+        "Bright yellow BoxMesh shoulder epaulets + bulbous brown Serpent hood in 09_alpha_corridor_floor_check.png"
+      ]
+    },
+    {
+      "id": "missing_goauld_pbr_trims",
+      "category": "missing_or_placeholder",
+      "path": "client/resources/level_themes/goauld/",
+      "sourcing_status": "planned_generation",
+      "technical_status": "unbuilt",
+      "art_acceptance": "na_planned",
+      "license": "TBD (Playbook Gate)",
+      "provenance_note": "Identified gap in Post-Sprint 47 Discovery Pass 5",
+      "metrics": {
+        "bytes": null
+      },
+      "issues": [
+        "Replace untextured brown/gold clay boxes with stone/bronze PBR + carved hieroglyph trim atlas (GEN-01)"
+      ]
+    },
+    {
+      "id": "missing_sgc_consoles_and_doors",
+      "category": "missing_or_placeholder",
+      "path": "client/scenes/main/GateRoom.tscn",
+      "sourcing_status": "planned_acquisition",
+      "technical_status": "placeholder_primitive",
+      "art_acceptance": "na_planned",
+      "license": "TBD (Playbook Gate)",
+      "provenance_note": "Identified gap in Post-Sprint 47 Discovery Pass 5",
+      "metrics": {
+        "bytes": null
+      },
+      "issues": [
+        "DHD/Iris/shutter console boxes & pure black blast door slabs visible in 02/03"
+      ]
+    },
+    {
+      "id": "missing_hatak_hero_starfield",
+      "category": "missing_or_placeholder",
+      "path": "client/scripts/level/mothership_exterior_capture.gd",
+      "sourcing_status": "planned_generation",
+      "technical_status": "placeholder_primitive",
+      "art_acceptance": "rejected_placeholder",
+      "license": "TBD (Playbook Gate)",
+      "provenance_note": "Identified gap in Post-Sprint 47 Discovery Pass 5",
+      "metrics": {
+        "bytes": null
+      },
+      "issues": [
+        "Flat low-poly gold pyramid beside solid purple nebula rectangle visible in sprint34/01 & 03"
+      ]
+    },
+    {
+      "id": "missing_offworld_village_pbr",
+      "category": "missing_or_placeholder",
+      "path": "client/scenes/mission/OffworldVillageMission.tscn",
+      "sourcing_status": "planned_acquisition",
+      "technical_status": "placeholder_primitive",
+      "art_acceptance": "na_planned",
+      "license": "TBD (Playbook Gate)",
+      "provenance_note": "Identified gap in Post-Sprint 47 Discovery Pass 5",
+      "metrics": {
+        "bytes": null
+      },
+      "issues": [
+        "Untextured plaster/wood/cobble/grass plaza geometry visible in 08_offworld_village_plaza.png"
+      ]
+    },
+    {
+      "id": "missing_foliage_cards",
+      "category": "missing_or_placeholder",
+      "path": "client/scenes/props/AlphaSiteObservationVista.tscn",
+      "sourcing_status": "planned_generation",
+      "technical_status": "placeholder_primitive",
+      "art_acceptance": "rejected_placeholder",
+      "license": "TBD (Playbook Gate)",
+      "provenance_note": "Identified gap in Post-Sprint 47 Discovery Pass 5",
+      "metrics": {
+        "bytes": null
+      },
+      "issues": [
+        "Green CylinderMesh cone trees clipped corridor before PR #140 hid vista; needs RGBA8 alpha_scissor pack_model_glb support (MAT-01)"
+      ]
+    },
+    {
+      "id": "missing_asgard_tokra_replicator_themes",
+      "category": "missing_or_placeholder",
+      "path": "client/resources/level_themes/",
+      "sourcing_status": "planned_generation",
+      "technical_status": "unbuilt",
+      "art_acceptance": "na_planned",
+      "license": "TBD (Playbook Gate)",
+      "provenance_note": "Identified gap in Post-Sprint 47 Discovery Pass 5",
+      "metrics": {
+        "bytes": null
+      },
+      "issues": [
+        "Faction themes resolve to neutral fallback; zero faction architecture built"
+      ]
+    },
+    {
+      "id": "missing_core_audio_suite",
+      "category": "missing_or_placeholder",
+      "path": "client/audio/",
+      "sourcing_status": "planned_generation",
+      "technical_status": "unbuilt",
+      "art_acceptance": "na_planned",
+      "license": "TBD (Playbook Gate)",
+      "provenance_note": "Identified gap in Post-Sprint 47 Discovery Pass 5",
+      "metrics": {
+        "bytes": null
+      },
+      "issues": [
+        "Zero footsteps, zero ModularDoor sound, zero ambient loops, zero music, M9 & MP5-SD share loud sfx_p90"
+      ]
+    }
+  ]
+}

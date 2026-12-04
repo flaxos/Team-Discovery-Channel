@@ -1,16 +1,19 @@
 @tool
 extends VBoxContainer
 ## Presentation and shortcuts only; layout edits remain in the shared editor model.
+const Model = preload("model.gd")
 signal map_action(title: String)
 signal tool_action(title: String)
 signal deck_action(title: String)
 signal deck_selected(index: int)
+signal default_theme_selected(theme_id: StringName)
 signal prefab_selected(asset: String)
 var path: LineEdit
 var deck_picker: OptionButton
 var deck_height: SpinBox
 var new_deck: LineEdit
 var socket_picker: OptionButton
+var default_theme_picker: OptionButton
 var shortcut_scope: Control
 
 
@@ -44,6 +47,16 @@ func build() -> void:
 	maps.add_child(path)
 	for title: String in ["Validate", "Rebuild", "Preview 3D", "Validate room", "Preview room 3D"]:
 		button(maps, title, map_action.emit.bind(title))
+	var theme_label := Label.new()
+	theme_label.text = "Theme"
+	maps.add_child(theme_label)
+	default_theme_picker = OptionButton.new()
+	default_theme_picker.tooltip_text = "Default visual theme for inherited rooms"
+	Model.populate_theme_picker(default_theme_picker, false)
+	default_theme_picker.item_selected.connect(func(index: int) -> void:
+		default_theme_selected.emit(StringName(str(default_theme_picker.get_item_metadata(index))))
+	)
+	maps.add_child(default_theme_picker)
 	var navigation := HFlowContainer.new()
 	navigation.name = "NavigationActions"
 	add_child(navigation)

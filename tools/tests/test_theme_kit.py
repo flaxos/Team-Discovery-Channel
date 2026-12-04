@@ -238,8 +238,17 @@ class GoauldKit(unittest.TestCase):
         for name, value in seen.items():
             self.assertGreaterEqual(contrast(value, colour['basalt']), 4.0, name)
             self.assertGreaterEqual(contrast(value, colour['bronze']), 3.0, name)
-        # Nothing is metallic: without reflections a metallic surface loses its colour.
-        self.assertTrue(all(values[1] == 0.0 for values in kit.PALETTE.values()))
+        # Non-metal stone walls remain dielectric (metallic=0.0), while metallic trim uses ORM maps backed by ReflectionProbes.
+        self.assertEqual(kit.PALETTE['basalt'][1], 0.0)
+        for name in ('bronze', 'gold', 'ceiling', 'floor_margin', 'floor_runner'):
+            prefix = kit.MATERIAL_SPECS[name]['tex_prefix']
+            for suffix in ('albedo', 'normal', 'orm'):
+                self.assertTrue(
+                    (kit.CLIENT / 'assets/materials/goauld' / f'{prefix}_{suffix}.png').is_file(),
+                    f'{name}_{suffix}.png missing',
+                )
+        mission_src = (kit.CLIENT / 'scripts/mission/ModularMission.gd').read_text()
+        self.assertIn('ReflectionProbe', mission_src)
 
     def test_jaffa_armour_is_not_metallic(self):
         # Decision D-015: with nothing to reflect, metallic armour rendered dark olive and

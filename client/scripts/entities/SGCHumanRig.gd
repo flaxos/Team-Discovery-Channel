@@ -135,7 +135,9 @@ func reach_palm(index: int, palm: Vector3, elbow_direction: Vector3) -> void:
 
 
 func activate(clip: StringName) -> void:
-	var blend := 0.12 if pose != &"" and clip != &"shoot" else 0.0
+	var blend := 0.0
+	if pose != &"" and clip != &"shoot":
+		blend = 0.18 if String(pose).begins_with("aim_") and String(clip).begins_with("ready_") else 0.12
 	if pose == clip:
 		animation.stop(true)
 	var playback := 2.4 if clip == &"shoot" else 1.0
@@ -173,7 +175,13 @@ func prepare_model() -> PackedScene:
 		for surface in range(instance.mesh.get_surface_count()):
 			var material := instance.get_active_material(surface) as StandardMaterial3D
 			if material != null and not updated.has(material):
-				material.metallic = minf(material.metallic, 0.22)
+				_repair_swapped_normal_and_orm(material)
+				var is_hardware := material.resource_name.contains("Headphones")
+				material.metallic = minf(material.metallic, 0.35 if is_hardware else 0.03)
+				if not is_hardware:
+					material.roughness = maxf(material.roughness, 0.85)
+					material.metallic_specular = minf(material.metallic_specular, 0.22)
+					material.normal_scale = minf(material.normal_scale, 0.65)
 				RuntimeGLB.add_mipmaps(material)
 				updated[material] = true
 	for node: Node in model.find_children("*", "", true, false):
@@ -190,3 +198,41 @@ func prepare_model() -> PackedScene:
 func find_animation_player(model: Node3D) -> AnimationPlayer:
 	var players := model.find_children("*", "AnimationPlayer", true, false)
 	return players[0] as AnimationPlayer if players.size() == 1 else null
+
+
+## sgc_airman.glb carries tangent normal maps in metallicRoughness/AO and ORM data in normal_texture on
+## suit/pouch/plate/hood surfaces; swap them back to restore crisp matte fabric and clean shading.
+func _repair_swapped_normal_and_orm(material: StandardMaterial3D) -> void:
+	if material.normal_texture == null or material.roughness_texture == null:
+		return
+	var norm_img := material.normal_texture.get_image()
+	var orm_img := material.roughness_texture.get_image()
+	if norm_img == null or orm_img == null or norm_img.is_empty() or orm_img.is_empty():
+		return
+	if _mean_blue_channel(norm_img) >= 0.15 or _mean_blue_channel(orm_img) <= 0.75:
+		return
+	var real_normal := material.roughness_texture
+	var real_orm := material.normal_texture
+	material.normal_texture = real_normal
+	material.normal_enabled = true
+	material.roughness_texture = real_orm
+	material.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+	material.metallic_texture = real_orm
+	material.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
+	material.ao_enabled = true
+	material.ao_texture = real_orm
+	material.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+
+
+static func _mean_blue_channel(img: Image) -> float:
+	if img.is_compressed():
+		img = img.duplicate()
+		img.decompress()
+	var w := img.get_width()
+	var h := img.get_height()
+	if w <= 0 or h <= 0:
+		return 0.5
+	var sum := 0.0
+	for uv: Vector2 in [Vector2(0.5, 0.5), Vector2(0.25, 0.25), Vector2(0.75, 0.75)]:
+		sum += img.get_pixel(clampi(int(w * uv.x), 0, w - 1), clampi(int(h * uv.y), 0, h - 1)).b
+	return sum / 3.0

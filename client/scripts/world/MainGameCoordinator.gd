@@ -46,6 +46,13 @@ func _ready() -> void:
 			_load_gate_room()
 			return
 
+		if net.is_server and not net.is_dedicated_server and net.auto_start_mission:
+			if not net.is_in_active_session():
+				net.host_game(net.server_port)
+			net.mission_started = true
+			_load_gate_room()
+			return
+
 		# Auto-connect flag automatically establishes connection to target server
 		if net.is_auto_connect:
 			print("MainGameCoordinator: Auto-connecting to %s:%d..." % [net.auto_connect_address, net.server_port])
@@ -81,10 +88,28 @@ func _resolve_launch_spec(mission_id: String) -> Dictionary:
 			if stage_entry.has("site"):
 				site_path = str(stage_entry["site"])
 			site_mission_id = stage_mission
+	var spec_draft: Resource = null
+	var draft_error: String = ""
+	var net_mgr := get_node_or_null("/root/NetworkManager") as SGCNetworkManager
+	if mission_id == SGCNetworkManager.MISSION_DRAFT_OPERATION and net_mgr != null:
+		var draft_path: String = str(net_mgr.draft_mission_path).strip_edges()
+		if draft_path.is_empty() or not ResourceLoader.exists(draft_path):
+			draft_error = "Missing draft mission path: " + draft_path
+		else:
+			spec_draft = ResourceLoader.load(draft_path, "", ResourceLoader.CACHE_MODE_IGNORE_DEEP)
+			if spec_draft == null or not spec_draft.has_method(&"validate"):
+				draft_error = "Invalid MissionDefinition draft: " + draft_path
+			else:
+				var errs: PackedStringArray = spec_draft.call(&"validate") as PackedStringArray
+				if not errs.is_empty():
+					draft_error = "Draft failed validation: " + "; ".join(errs)
+					spec_draft = null
 	return {
 		"home_scene": home_path,
 		"site_scene": site_path,
-		"site_mission_id": site_mission_id
+		"site_mission_id": site_mission_id,
+		"draft_definition": spec_draft,
+		"draft_error": draft_error
 	}
 
 
@@ -97,6 +122,10 @@ func _load_gate_room() -> void:
 	var mission_net := get_node_or_null("/root/NetworkManager") as SGCNetworkManager
 	var mission_id := mission_net.selected_mission_id if mission_net != null else SGCNetworkManager.MISSION_SGC_DEFENSE
 	var spec: Dictionary = _resolve_launch_spec(mission_id)
+	var draft_err: String = str(spec.get("draft_error", ""))
+	if not draft_err.is_empty():
+		push_error("MainGameCoordinator: " + draft_err)
+		return
 	var gate_scene := load(str(spec["home_scene"])) as PackedScene
 	if gate_scene != null:
 		current_gate_room = gate_scene.instantiate() as Node3D
@@ -106,7 +135,7 @@ func _load_gate_room() -> void:
 			current_gate_room.set("mission_id", mission_id)
 			world_container.add_child(current_gate_room)
 		else:
-			_add_two_worlds(site_scene, str(spec["site_mission_id"]))
+			_add_two_worlds(site_scene, str(spec["site_mission_id"]), spec.get("draft_definition") as Resource)
 		var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
 		if net != null and net.is_in_active_session() and not net.is_server:
 			net.report_mission_ready.rpc_id(1)
@@ -115,12 +144,17 @@ func _load_gate_room() -> void:
 ## Home keeps the path a single world has; the site goes in a holder beside it, far away.
 ## Each scene keeps its own mission id, which is what selects its rules. Every peer loads
 ## both worlds, so one readiness report covers them.
-func _add_two_worlds(site_scene: PackedScene, site_mission_id: String = "") -> void:
+func _add_two_worlds(site_scene: PackedScene, site_mission_id: String = "", draft_definition: Resource = null) -> void:
 	session = MissionSession.new()
 	session.name = "MissionSession"
 	add_child(session)
 	current_site = site_scene.instantiate() as Node3D
-	if not site_mission_id.is_empty():
+	if draft_definition != null:
+		current_site.set(&"definition", draft_definition)
+		current_site.set(&"base_definition", draft_definition)
+		var op_id: String = str(draft_definition.get(&"operation_id")).strip_edges()
+		current_site.set(&"mission_id", op_id if not op_id.is_empty() else SGCNetworkManager.MISSION_DRAFT_OPERATION)
+	elif not site_mission_id.is_empty():
 		current_site.set("mission_id", site_mission_id)
 	session.add_world(current_gate_room)
 	session.add_world(current_site)

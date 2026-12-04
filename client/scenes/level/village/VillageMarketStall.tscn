@@ -2,11 +2,7 @@
 
 [ext_resource type="Material" path="res://resources/materials/sgc/briefing_wood.tres" id="1_wood"]
 [ext_resource type="Material" path="res://resources/level_themes/goauld/prop.tres" id="2_prop"]
-
-[sub_resource type="StandardMaterial3D" id="MatTerracotta"]
-albedo_color = Color(0.46, 0.24, 0.16, 1)
-metallic = 0.0
-roughness = 0.92
+[ext_resource type="Material" path="res://resources/materials/village/terracotta_cloth.tres" id="3_cloth"]
 
 [sub_resource type="BoxShape3D" id="ShapeStall"]
 size = Vector3(2.6, 1.05, 1.1)
@@ -28,7 +24,7 @@ material = ExtResource("2_prop")
 size = Vector3(0.45, 0.36, 0.45)
 
 [sub_resource type="BoxMesh" id="MeshAwning"]
-material = SubResource("MatTerracotta")
+material = ExtResource("3_cloth")
 size = Vector3(2.85, 0.08, 1.55)
 
 [node name="VillageMarketStall" type="StaticBody3D" groups=["cover", "exterior_cover"]]

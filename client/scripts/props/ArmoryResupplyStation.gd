@@ -156,6 +156,7 @@ func _perform_ammo_resupply(player: PlayerController3D) -> void:
 	if player.has_method("_broadcast_weapon_state"):
 		player.call("_broadcast_weapon_state")
 	resupplied.emit(player)
+	_record_expedition_armoury(player, "resupply", player.primary_weapon_id)
 
 
 func _perform_weapon_swap(player: PlayerController3D) -> void:
@@ -183,6 +184,54 @@ func _perform_weapon_swap(player: PlayerController3D) -> void:
 	if player.has_method("_broadcast_weapon_state"):
 		player.call("_broadcast_weapon_state")
 	weapon_swapped.emit(player, new_weapon_id)
+	_record_expedition_armoury(player, "weapon", new_weapon_id)
+
+
+func _record_expedition_armoury(player: PlayerController3D, action: String, weapon_id: String) -> void:
+	var world: Node = MissionWorld.of(self)
+	if world == null:
+		return
+	var sess: Variant = world.get(&"session")
+	if sess == null or not sess.has_method(&"is_sgc_expedition_enabled") or not bool(sess.call(&"is_sgc_expedition_enabled")):
+		return
+	if multiplayer.is_server() and sess.has_method(&"record_armoury_check"):
+		sess.call(&"record_armoury_check", player.peer_id, action, weapon_id)
+	var brief: Dictionary = sess.call(&"get_expedition_brief") as Dictionary if sess.has_method(&"get_expedition_brief") else {}
+	var target_label: String = str(brief.get("target_code", "P3X-421"))
+	if target_label.strip_edges().is_empty():
+		target_label = "P3X-421"
+	var note: String = ""
+	if action == "resupply":
+		note = "ARMOURY READY: MUNITIONS, GADGETS & GDO TRANSPONDER VERIFIED FOR %s" % target_label
+	elif action == "weapon":
+		match weapon_id:
+			"mp5":
+				note = "KIT CHOICE — MP5SD SUPPRESSED: LOWERS DETECTION ON %s RECON APPROACH" % target_label
+			"m249":
+				note = "KIT CHOICE — M249 SAW: HEAVY SUPPRESSION IF OUTPOST PATROLS ENGAGE"
+			"zat":
+				note = "KIT CHOICE — ZAT'NIK'TEL: SHIELD DISRUPTION & STUN WITHOUT AMMO DRAIN"
+			_:
+				note = "KIT CHOICE — %s EQUIPPED FOR %s DEPLOYMENT" % [weapon_id.to_upper(), target_label]
+	if not note.is_empty():
+		if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
+			notify_armoury_note.rpc(player.peer_id, note)
+		else:
+			notify_armoury_note(player.peer_id, note)
+
+
+@rpc("authority", "call_local", "reliable")
+func notify_armoury_note(peer_id: int, message: String) -> void:
+	var world: Node = MissionWorld.of(self)
+	var hud: Variant = world.get(&"hud") if world != null else null
+	if hud == null:
+		return
+	var local_id: int = multiplayer.get_unique_id() if multiplayer.has_multiplayer_peer() else 1
+	if peer_id == local_id:
+		if hud.has_method(&"mark_qualification_armoury_checked"):
+			hud.call(&"mark_qualification_armoury_checked")
+		if hud.has_method(&"show_squad_order_toast"):
+			hud.call(&"show_squad_order_toast", message, 3.2)
 
 
 func _pulse_indicator(flash_color: Color) -> void:

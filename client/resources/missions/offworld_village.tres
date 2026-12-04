@@ -14,7 +14,7 @@ kind = "reach"
 room = &"exterior"
 marker = &"village_plaza"
 radius = 4.5
-text = "CROSS THE GATE CLEARING AND SECURE THE VILLAGE PLAZA"
+text = "FOLLOW THE FOREST TRAIL AND SECURE THE VILLAGE PLAZA"
 
 [sub_resource type="Resource" id="obj_sabotage_generator"]
 script = ExtResource("2_objective")
@@ -40,7 +40,7 @@ id = &"extract_gate"
 kind = "extract"
 room = &"exterior"
 marker = &"gate_arrival"
-radius = 4.5
+radius = 6.0
 text = "RETURN TO THE EXTERIOR STARGATE — ALL STANDING OPERATIVES"
 
 [sub_resource type="Resource" id="patrol_plaza"]
@@ -87,6 +87,26 @@ lead_role = "heavy"
 script = ExtResource("1_definition")
 title = "OFFWORLD VILLAGE — GOA'ULD OUTPOST"
 layout = ExtResource("4_layout")
+operation_id = &"op_village_recon"
+draft_only = false
+target_code = "P6G-312"
+short_brief = "Village perimeter recon: secure plaza, disable annex power relay, download garrison dispatches, and return via exterior Stargate + GDO IDC."
+brief_what_happened = "SG-7 acoustic buoys on P6G-312 reported Jaffa patrols setting up a power relay and command outpost beside an evacuated forest village."
+brief_must_bring_back = "Follow the forest trail to secure the plaza, disable the Goa'uld power relay in the east annex, download garrison dispatches from north Command, and bring intel home across the Stargate."
+brief_unknowns = "Whether Jaffa grenadier squads sweep the east clearing and how quickly the guardhouse & outpost alarms summon barracks reinforcements."
+brief_precautions = "Scout from forest cover before entering open plaza lanes; silence guardhouse or outpost alarm consoles if possible, and use smoke or armored cover when disengaging back down the gate trail."
+brief_how_to_return = "Completed objectives unlock the exterior P6G-312 DHD; dial Earth's 7-chevron address, transmit your 4-beat GDO IDC, and step through the event horizon back to Level 27 debrief."
+kit_suggestions = PackedStringArray("FN P90 / MP5SD (Forest Trail & Plaza)", "M249 SAW (Open Clearing Overwatch)", "Smoke Grenades & Armor Plating (Armoury)")
+return_mode = "stargate_dhd"
+require_host_orders = true
+require_gdo_idc = true
+return_gate_room = &"exterior"
+return_dhd_attachment = &""
+require_survivor_home = false
+debrief_evidence = PackedStringArray("P6G-312 Goa'uld Garrison Dispatches", "Village Annex Power Relay Telemetry")
+next_assignment_victory = "Village sector intel secured cleanly; Goa'uld staging along P6G-312 trails disrupted without wide planetary alert."
+next_assignment_alerted = "Garrison dispatches recovered under village alarm contact; expect heavier Jaffa perimeter patrols on future deployments."
+next_assignment_failure = "Away team lost on P6G-312 before dispatches reached Earth; SGC standing orders remain open for retry on Level 27."
 airman_support = true
 exterior_markers = PackedStringArray("gate_arrival", "clearing_west", "clearing_east", "village_plaza", "plaza_north", "guardhouse_east_threshold", "guardhouse_south_threshold", "storehouse_threshold", "outpost_west_threshold", "outpost_east_threshold")
 exterior_portals = PackedStringArray("guardhouse_post/east", "guardhouse_post/south", "storehouse_cargo/west", "outpost_command/south_00", "outpost_command/south_01")

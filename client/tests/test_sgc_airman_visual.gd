@@ -201,7 +201,7 @@ func check_moving_weapon(actor: PlayerController3D, rig: Node3D) -> void:
 	assert(fired)
 	assert(emissions.size() == 2 and emissions[0].is_equal_approx(origin) and emissions[1].is_equal_approx(forward))
 	rig._process(1.0 / 60.0)
-	assert(rig.pose == &"shoot" and rig.recoil > 0.0)
+	assert(rig.pose == &"aim_idle" and rig.recoil > 0.0)
 	assert(rig.show_shot(origin, weapon.is_plasma, weapon.is_zat).is_equal_approx(model.to_global(muzzle.origin)))
 	weapon.reload()
 	assert(weapon.is_reloading != weapon.uses_heat)
@@ -387,7 +387,7 @@ func check_recon(room: GateRoom, actor: PlayerController3D, rig: Node3D, airman_
 	var fired := p90.try_fire()
 	assert(fired)
 	rig._process(1.0 / 60.0)
-	assert(rig.pose == &"shoot" and rig.recoil > 0.0)
+	assert(rig.pose == &"aim_walk" and rig.recoil > 0.0, "A shot preserves the gait while coming out of the crouch")
 	p90.reload()
 	assert(p90.is_reloading)
 	for frame in range(16):

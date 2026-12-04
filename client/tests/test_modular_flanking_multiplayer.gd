@@ -32,16 +32,29 @@ func vector(value: Array) -> Vector3:
 func round_positions(room: ModularMission, encounter: Dictionary, round_id: int) -> void:
 	if not is_dedicated:
 		Fixture.place(room.players_container.get_node("1") as PlayerController3D, encounter.park)
+	if room.allies_container != null:
+		for ally: Node in room.allies_container.get_children():
+			if ally is SGCAirmanAI:
+				var airman := ally as SGCAirmanAI
+				airman.stand_down()
+				airman.global_position = encounter.park + Vector3(0.0, 0.05, 0.0)
+				airman.velocity = Vector3.ZERO
 	mark("positions_%d" % round_id, {"target": xyz(encounter.known), "park": xyz(encounter.park), "rooms": Array(encounter.rooms)})
 
 
 func positioned(room: ModularMission, encounter: Dictionary, round_id: int, count: int) -> void:
 	await all_marked("positioned_%d" % round_id, count)
 	var deadline := Time.get_ticks_msec() + 15000
-	var target_id := int(read_mark("ready_1"))
 	while Time.get_ticks_msec() < deadline:
-		var actor := room.players_container.get_node_or_null(str(target_id)) as PlayerController3D
-		if actor != null and actor.global_position.distance_to(encounter.known) < 0.4:
+		var all_ok := true
+		for idx in range(1, count + 1):
+			var peer_id := int(read_mark("ready_%d" % idx))
+			var actor := room.players_container.get_node_or_null(str(peer_id)) as PlayerController3D
+			var expected: Vector3 = encounter.known if idx == 1 else encounter.park
+			if actor == null or actor.global_position.distance_to(expected) >= 0.4:
+				all_ok = false
+				break
+		if all_ok:
 			return
 		await frames(1)
 	require(false, "Owner placement did not reach host")

@@ -188,8 +188,27 @@ func end_mission() -> void:
 		return
 	var gate: StargateRing = _gate()
 	if gate != null and multiplayer.is_server():
+		gate.set_iris_safety_lock(false)
 		gate.close_wormhole()
 	_broadcast_mission_snapshot()
+
+
+func _sync_gate_iris_safety_lock() -> void:
+	if not hostile_gate_activation_enabled or (multiplayer.has_multiplayer_peer() and not multiplayer.is_server()):
+		return
+	var gate: StargateRing = _gate()
+	if gate == null:
+		return
+	if mission_ended:
+		gate.set_iris_safety_lock(false)
+		return
+	if is_wave_active and not is_iris_repaired and (sequence_active or is_wormhole_open or enemies_alive > 0):
+		var reason: String = "IRIS SERVO MALFUNCTION — FOOTHOLD BREACH" if is_wormhole_open else "INCOMING HOSTILE WORMHOLE"
+		gate.set_iris_safety_lock(true, reason)
+	elif not is_wave_active and not is_wormhole_open and enemies_alive == 0:
+		gate.set_iris_safety_lock(false)
+	elif is_iris_repaired and enemies_alive == 0:
+		gate.set_iris_safety_lock(false)
 
 
 func start_wave_defense() -> void:
@@ -292,6 +311,7 @@ func start_next_wave() -> void:
 	_play_klaxon()
 	sequence_token += 1
 	_execute_inbound_gate_sequence(sequence_token)
+	_sync_gate_iris_safety_lock()
 
 
 func _execute_inbound_gate_sequence(token: int = -1) -> void:
@@ -330,6 +350,10 @@ func _advance_inbound_sequence(delta: float) -> void:
 	incursion_established = true
 	inbound_wormhole_timer = wormhole_duration_s
 	wormhole_state_changed.emit(true, "INBOUND_ACTIVE")
+	_sync_gate_iris_safety_lock()
+	if is_iris_repaired:
+		jaffa_count_changed.emit(enemies_alive, current_wave)
+		return
 	var count: int = 4 + mini(current_wave - 1, 4) * 2
 	enemies_alive += count
 	_spawn_wave_jaffa(count)
@@ -372,6 +396,7 @@ func _collapse_inbound_wormhole() -> void:
 	var gate: StargateRing = _gate()
 	if gate != null and gate.direction == StargateRing.GateDirection.INBOUND:
 		gate.close_wormhole()
+	_sync_gate_iris_safety_lock()
 	if enemies_alive == 0 and is_wave_active:
 		_on_all_incursion_enemies_cleared()
 
@@ -474,6 +499,7 @@ func _on_all_incursion_enemies_cleared() -> void:
 	if incursion_established:
 		completed_incursions += 1
 	wave_cleared.emit(current_wave)
+	_sync_gate_iris_safety_lock()
 	_evaluate_mission_completion()
 	# Incoming gates keep competing during resupply, even after the minimum wave objective.
 	is_intermission = true
@@ -516,6 +542,7 @@ func _on_iris_servo_repaired() -> void:
 		pending_column_spawns = 0
 		jaffa_count_changed.emit(enemies_alive, current_wave)
 	_play_sfx("res://audio/sfx_iris_open.wav", 60.0)
+	_sync_gate_iris_safety_lock()
 	_evaluate_mission_completion()
 
 

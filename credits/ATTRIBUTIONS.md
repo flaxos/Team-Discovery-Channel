@@ -213,3 +213,32 @@ The lobby’s **Community Credits & Licences** window displays an exportable res
 | `client/resources/materials/offworld/gate_stone.tres` | Rock 01 | Rob Tuytel for Poly Haven | https://polyhaven.com/a/rock_01 | [CC0 1.0 Universal](licenses/CC0-1.0.txt) | Shared 1.5 m repeat on the original stepped gate dais | S |
 
 - **Changes:** The 1K diffuse JPEG, OpenGL normal and packed AO, roughness and metallic PNG maps retain their source bytes. The native materials add grey tint variation, triplanar mapping and mipmaps. [Source map hashes](../docs/assets/intake/sprint27-gate-stone.json).
+
+### Jaffa armour accents & Offworld foliage — Sprint 50
+
+| Asset file | Title | Creator | Source | Licence | Integration | Effort |
+|---|---|---|---|---|---|---|
+| `client/assets/characters/jaffa_pauldron.glb` | Jaffa Lamellar Shoulder Pauldron | Team Discovery Channel project | [Jaffa armour authoring tool](https://github.com/flaxos/Team-Discovery-Channel/blob/main/tools/author_jaffa_armour.py) | Original project asset | Bone-attached Serpent/Horus/Heavy shoulder armor plates | M |
+| `client/assets/characters/jaffa_crest.glb` | Jaffa Officer Forehead Crest | Team Discovery Channel project | [Jaffa armour authoring tool](https://github.com/flaxos/Team-Discovery-Channel/blob/main/tools/author_jaffa_armour.py) | Original project asset | Head-bone officer/First Prime serpent crest | S |
+| `client/assets/characters/jaffa_pylon.glb` | Jaffa Shock Grenadier Pylon | Team Discovery Channel project | [Jaffa armour authoring tool](https://github.com/flaxos/Team-Discovery-Channel/blob/main/tools/author_jaffa_armour.py) | Original project asset | Hip-mounted grenadier energy canister | S |
+| `client/assets/props/alpha_pine.glb` | Alpha-Cut Conifer Pine Tree | Team Discovery Channel project | [Alpha foliage authoring tool](https://github.com/flaxos/Team-Discovery-Channel/blob/main/tools/author_alpha_foliage.py) | Original project asset | Layered alpha-scissor PNG branch cards on Alpha Site mountain vista | M |
+
+- **Changes:** Original Blender 4.2.23 LTS geometry and lossless RGBA8/ORM maps authored for this fan project, packed via `pack_model_glb.gd` with no third-party downloaded meshes.
+
+### Ha'tak exterior hull, deep-space vista & offworld village PBR — Sprint 52
+
+| Asset file | Title | Creator | Source | Licence | Integration | Effort |
+|---|---|---|---|---|---|---|
+| `client/resources/materials/space/starfield_nebula.tres` | Ha'tak Deep Space Starfield & Nebula | Team Discovery Channel project | [PBR material authoring tool](https://github.com/flaxos/Team-Discovery-Channel/blob/main/tools/author_pbr_materials.py) | Original project asset | Seamless cosmic starfield and nebula backdrop for Ha'tak hangar/bridge vistas | S |
+| `client/resources/materials/space/hatak_hull.tres` | Ha'tak Hull Armor Plating | Team Discovery Channel project | [PBR material authoring tool](https://github.com/flaxos/Team-Discovery-Channel/blob/main/tools/author_pbr_materials.py) | Original project asset | Seamless bronze-slate hull plates and gold inlays on escort Ha'tak exteriors | S |
+| `client/resources/materials/village/meadow.tres` | Offworld Alpine Meadow | Team Discovery Channel project | [PBR material authoring tool](https://github.com/flaxos/Team-Discovery-Channel/blob/main/tools/author_pbr_materials.py) | Original project asset | Triplanar grass turf PBR on offworld village grounds | S |
+| `client/resources/materials/village/packed_dirt.tres` | Offworld Packed Dirt | Team Discovery Channel project | [PBR material authoring tool](https://github.com/flaxos/Team-Discovery-Channel/blob/main/tools/author_pbr_materials.py) | Original project asset | Triplanar packed earth trail PBR in offworld village | S |
+| `client/resources/materials/village/cobble_path.tres` | Offworld Village Cobblestone | Team Discovery Channel project | [PBR material authoring tool](https://github.com/flaxos/Team-Discovery-Channel/blob/main/tools/author_pbr_materials.py) | Original project asset | Triplanar stone flagstone PBR for village avenues and thresholds | S |
+| `client/resources/materials/village/slate_roof.tres` | Offworld Slate Shingle Roof | Team Discovery Channel project | [PBR material authoring tool](https://github.com/flaxos/Team-Discovery-Channel/blob/main/tools/author_pbr_materials.py) | Original project asset | Triplanar slate shingle roof PBR across village buildings and well | S |
+| `client/resources/materials/village/cliff_rock.tres` | Offworld Granite Cliff | Team Discovery Channel project | [PBR material authoring tool](https://github.com/flaxos/Team-Discovery-Channel/blob/main/tools/author_pbr_materials.py) | Original project asset | Triplanar stratified rock PBR on perimeter ridges and cover boulders | S |
+| `client/resources/materials/village/timber_planks.tres` | Offworld Weathered Timber | Team Discovery Channel project | [PBR material authoring tool](https://github.com/flaxos/Team-Discovery-Channel/blob/main/tools/author_pbr_materials.py) | Original project asset | Triplanar weathered timber PBR on village supply carts | S |
+| `client/resources/materials/village/terracotta_cloth.tres` | Offworld Market Canvas | Team Discovery Channel project | [PBR material authoring tool](https://github.com/flaxos/Team-Discovery-Channel/blob/main/tools/author_pbr_materials.py) | Original project asset | Triplanar woven market awning PBR on village stalls | S |
+| `client/resources/materials/village/conifer_bark.tres` | Offworld Conifer Bark | Team Discovery Channel project | [PBR material authoring tool](https://github.com/flaxos/Team-Discovery-Channel/blob/main/tools/author_pbr_materials.py) | Original project asset | Triplanar pine bark PBR on village perimeter trunks | S |
+| `client/resources/materials/village/conifer_needles.tres` | Offworld Conifer Needles | Team Discovery Channel project | [PBR material authoring tool](https://github.com/flaxos/Team-Discovery-Channel/blob/main/tools/author_pbr_materials.py) | Original project asset | Triplanar pine canopy foliage PBR on village perimeter trees | S |
+
+- **Changes:** Deterministic procedural seamless 512x512 albedo, normal, ORM, and emission maps authored via `tools/author_pbr_materials.py`.

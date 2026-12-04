@@ -3,6 +3,7 @@
 [ext_resource type="Material" path="res://resources/level_themes/goauld/basalt.tres" id="basalt"]
 [ext_resource type="Material" path="res://resources/level_themes/goauld/bronze.tres" id="bronze"]
 [ext_resource type="Material" path="res://resources/level_themes/goauld/gold.tres" id="gold"]
+[ext_resource type="Material" path="res://resources/materials/space/hatak_hull.tres" id="hatak_hull"]
 
 [sub_resource type="StandardMaterial3D" id="mat_capstone_glow"]
 shading_mode = 0
@@ -57,11 +58,11 @@ radial_segments = 6
 rings = 1
 
 [sub_resource type="BoxMesh" id="mesh_outrigger_arm"]
-material = ExtResource("bronze")
+material = ExtResource("hatak_hull")
 size = Vector3(5.5, 4.5, 27)
 
 [sub_resource type="BoxMesh" id="mesh_outrigger_flange"]
-material = ExtResource("bronze")
+material = ExtResource("hatak_hull")
 size = Vector3(11, 1.6, 18)
 
 [sub_resource type="BoxMesh" id="mesh_outrigger_crest"]
@@ -73,7 +74,7 @@ material = ExtResource("basalt")
 size = Vector3(7.5, 2.2, 23)
 
 [sub_resource type="CylinderMesh" id="mesh_turret_blister"]
-material = ExtResource("bronze")
+material = ExtResource("hatak_hull")
 top_radius = 2.6
 bottom_radius = 3.2
 height = 2.2
@@ -89,7 +90,7 @@ radial_segments = 6
 rings = 1
 
 [sub_resource type="BoxMesh" id="mesh_connecting_collar"]
-material = ExtResource("bronze")
+material = ExtResource("hatak_hull")
 size = Vector3(28, 4, 4.5)
 
 [sub_resource type="BoxMesh" id="mesh_collar_trim"]

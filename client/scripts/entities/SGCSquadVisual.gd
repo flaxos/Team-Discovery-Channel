@@ -22,30 +22,40 @@ const STAFF_STANDING_CLEARANCE := 0.260
 const STAFF_CROUCH_CLEARANCE := 0.228
 const HEAVY_M249_SIDE_CLEARANCE := 0.260
 const HEAVY_M9_FRONT_CLEARANCE := 0.320
+const FIRE_AIM_HOLD_S := 0.60
+const RECOIL_PROFILES := {
+	"p90": {"kick": 0.018, "max_kick": 0.025, "pitch_deg": 2.8, "max_pitch_deg": 4.4, "lift": 0.22},
+	"mp5": {"kick": 0.017, "max_kick": 0.024, "pitch_deg": 2.5, "max_pitch_deg": 4.0, "lift": 0.20},
+	"m9": {"kick": 0.018, "max_kick": 0.024, "pitch_deg": 5.5, "max_pitch_deg": 7.5, "lift": 0.25},
+	"m249": {"kick": 0.016, "max_kick": 0.024, "pitch_deg": 2.6, "max_pitch_deg": 4.2, "lift": 0.35},
+	"staff_weapon": {"kick": 0.020, "max_kick": 0.024, "pitch_deg": 1.6, "max_pitch_deg": 2.4, "lift": 0.15},
+	"zat": {"kick": 0.016, "max_kick": 0.022, "pitch_deg": 3.5, "max_pitch_deg": 5.0, "lift": 0.20},
+}
+const DEFAULT_RECOIL_PROFILE := {"kick": 0.018, "max_kick": 0.025, "pitch_deg": 2.8, "max_pitch_deg": 4.4, "lift": 0.20}
 const ROLE_PALETTES := {
 	RECON: {
-		"Mil_Suit_R5": Color(0.83, 0.88, 1.28),
-		"Mil_Suit_R5__Plate": Color(1.16, 0.99, 0.80),
-		"Mil_Suit_R5_Puches": Color(1.16, 0.99, 0.80),
-		"GreenCap": Color(0.74, 0.81, 1.13),
+		"Mil_Suit_R5": Color(0.76, 0.84, 0.68),
+		"Mil_Suit_R5__Plate": Color(0.80, 0.82, 0.72),
+		"Mil_Suit_R5_Puches": Color(0.78, 0.80, 0.68),
+		"GreenCap": Color(0.70, 0.78, 0.64),
 	},
 	TECH: {
-		"Mil_Suit_R5": Color(1.30, 1.06, 0.76),
-		"Mil_Suit_R5__Plate": Color(0.73, 1.12, 1.28),
-		"Mil_Suit_R5_Puches": Color(0.81, 1.03, 1.13),
-		"GreenCap": Color(0.69, 0.81, 0.85),
+		"Mil_Suit_R5": Color(0.68, 0.74, 0.84),
+		"Mil_Suit_R5__Plate": Color(0.62, 0.66, 0.72),
+		"Mil_Suit_R5_Puches": Color(0.66, 0.70, 0.76),
+		"GreenCap": Color(0.62, 0.68, 0.76),
 	},
 	JAFFA: {
-		"Mil_Suit_R5": Color(0.91, 0.72, 0.62),
-		"Mil_Suit_R5__Plate": Color(1.26, 0.83, 0.57),
-		"Mil_Suit_R5_Puches": Color(0.89, 0.70, 0.57),
-		"GreenCap": Color(0.71, 0.62, 0.59),
+		"Mil_Suit_R5": Color(0.64, 0.60, 0.58),
+		"Mil_Suit_R5__Plate": Color(0.92, 0.76, 0.56),
+		"Mil_Suit_R5_Puches": Color(0.72, 0.64, 0.56),
+		"GreenCap": Color(0.60, 0.58, 0.56),
 	},
 	HEAVY: {
-		"Mil_Suit_R5": Color(0.74, 0.87, 0.58),
-		"Mil_Suit_R5__Plate": Color(0.76, 0.82, 0.56),
-		"Mil_Suit_R5_Puches": Color(0.82, 0.80, 0.53),
-		"GreenCap": Color(0.64, 0.73, 0.51),
+		"Mil_Suit_R5": Color(0.68, 0.76, 0.56),
+		"Mil_Suit_R5__Plate": Color(0.76, 0.74, 0.60),
+		"Mil_Suit_R5_Puches": Color(0.78, 0.75, 0.58),
+		"GreenCap": Color(0.62, 0.70, 0.52),
 	},
 }
 const ROLE_GRIPS := {
@@ -70,8 +80,11 @@ const ROLE_GRIPS := {
 var player: PlayerController3D
 var skin_meshes: Array[Node] = []
 var was_downed := false
-var shot_pending := false
 var recoil := 0.0
+var recoil_pitch := 0.0
+var recoil_lift := 0.0
+var fire_aim_hold := 0.0
+var observer_aim_pitch := 0.0
 var recon_mount: BoneAttachment3D
 var tech_mount: BoneAttachment3D
 var jaffa_mount: BoneAttachment3D
@@ -113,6 +126,10 @@ func apply_class_appearance(role: String) -> void:
 		return
 	visual_role = role
 	reload_blend = 0.0
+	recoil = 0.0
+	recoil_pitch = 0.0
+	recoil_lift = 0.0
+	fire_aim_hold = 0.0
 	var palette: Dictionary = ROLE_PALETTES.get(role, {})
 	var variants: Dictionary = role_materials.get_or_add(role, {})
 	for part: MeshInstance3D in skin_meshes:
@@ -178,8 +195,7 @@ func _process(delta: float) -> void:
 	if next_pose == &"death" and pose != &"death" and health.snapped_from_snapshot:
 		snap_to_end(&"death")
 	else:
-		update_pose(next_pose, next_pose == &"shoot" and shot_pending, delta)
-	shot_pending = false
+		update_pose(next_pose, false, delta)
 	if turning != null:
 		var can_step := not moving and not shifting_vertically and not mounted and pose in [
 			&"ready_idle", &"aim_idle", &"aim_crouch_idle"
@@ -194,7 +210,15 @@ func _process(delta: float) -> void:
 		update_held_weapon(delta)
 	else:
 		reload_blend = 0.0
-	recoil = move_toward(recoil, 0.0, delta * 0.24)
+	recoil = move_toward(recoil, 0.0, delta * maxf(0.16, recoil * 14.0))
+	recoil_pitch = move_toward(recoil_pitch, 0.0, delta * maxf(deg_to_rad(38.0), recoil_pitch * 13.0))
+	recoil_lift = move_toward(recoil_lift, 0.0, delta * maxf(0.06, recoil_lift * 14.0))
+	if player.is_crouching or player.is_sprinting or mounted or health.is_dead or health.is_downed or health.is_stunned or player.is_dragging_body:
+		fire_aim_hold = 0.0
+	elif player.is_firing:
+		fire_aim_hold = FIRE_AIM_HOLD_S
+	else:
+		fire_aim_hold = maxf(0.0, fire_aim_hold - delta)
 
 
 func select_pose(moving: bool, mounted: bool, fitted_grips: bool) -> StringName:
@@ -213,11 +237,9 @@ func select_pose(moving: bool, mounted: bool, fitted_grips: bool) -> StringName:
 		return &"revive_kneel"
 	if player.is_dragging_body:
 		return &"crouch_walk" if moving else &"crouch_idle"
-	if not player.is_crouching and (shot_pending or (pose == &"shoot" and animation.is_playing())):
-		return &"shoot"
 	if player.is_crouching:
 		return &"aim_crouch_walk" if moving else &"aim_crouch_idle"
-	if player.is_aiming_down_sights or player.is_firing:
+	if player.presentation_ads or player.is_firing or recoil > 0.0 or (fire_aim_hold > 0.0 and not player.is_sprinting):
 		return &"aim_walk" if moving else &"aim_idle"
 	if moving:
 		return &"ready_run" if player.is_sprinting else &"ready_walk"
@@ -244,15 +266,25 @@ func update_held_weapon(delta: float) -> void:
 		return
 	if previous_weapon != weapon:
 		reload_blend = 0.0
+		recoil = 0.0
+		recoil_pitch = 0.0
+		recoil_lift = 0.0
+		fire_aim_hold = 0.0
 		previous_weapon = weapon
 	var grips := palm_grips(weapon.weapon_id)
 	var primary := to_global(hand_center(grip_bones[0], grip_bones[1]))
 	var orientation := weapon.global_basis.orthonormalized()
+	if not player.is_local_authority:
+		observer_aim_pitch = lerpf(
+			observer_aim_pitch, player.presentation_aim_pitch, 1.0 - exp(-22.0 * delta)
+		)
+		orientation = orientation.rotated(orientation.x, observer_aim_pitch - player.weapon_holder.rotation.x)
 	var brace := pose not in [&"downed", &"prone_crawl"]
 	var reload_target := 1.0 if weapon.is_reloading else 0.0
 	reload_blend = move_toward(reload_blend, reload_target, delta * 5.0) if brace else 0.0
-	orientation = orientation.rotated(orientation.x, -deg_to_rad(22.0) * reload_blend)
-	primary += orientation.z * recoil
+	var pitch_offset := -deg_to_rad(22.0) * reload_blend + (recoil_pitch if brace else recoil_pitch * 0.5)
+	orientation = orientation.rotated(orientation.x, pitch_offset)
+	primary += orientation.z * recoil + orientation.y * recoil_lift
 	var can_brace := brace and not arms.has(null)
 	var staff_brace := can_brace and visual_role == JAFFA and weapon.weapon_id == "staff_weapon"
 	var rear_grip: Vector3 = grips[0]
@@ -346,7 +378,7 @@ func pose_iris_repair() -> bool:
 		return false
 	if pose not in [&"ready_idle", &"aim_crouch_idle"] or arms.has(null):
 		return false
-	if player.is_aiming_down_sights or player.is_firing or recoil > 0.0:
+	if player.presentation_ads or player.is_firing or recoil > 0.0 or fire_aim_hold > 0.0:
 		return false
 	var lever := servo.get_node_or_null(^"LeverMesh/RepairLeverPalm") as Marker3D
 	var brace := servo.get_node_or_null(^"RepairBracePalm") as Marker3D
@@ -379,9 +411,17 @@ func palm_reach_envelope(index: int) -> Vector4:
 
 
 func show_shot(origin: Vector3, plasma: bool, zat: bool) -> Vector3:
-	shot_pending = true
-	recoil = 0.021
 	var weapon := player.current_weapon
+	var weapon_id := weapon.weapon_id if weapon != null else ""
+	var profile: Dictionary = RECOIL_PROFILES.get(weapon_id, DEFAULT_RECOIL_PROFILE)
+	recoil = minf(recoil * 0.40 + float(profile["kick"]), float(profile["max_kick"]))
+	recoil_pitch = minf(
+		recoil_pitch * 0.45 + deg_to_rad(float(profile["pitch_deg"])),
+		deg_to_rad(float(profile["max_pitch_deg"]))
+	)
+	recoil_lift = recoil * float(profile["lift"])
+	if not player.is_crouching and not player.is_sprinting:
+		fire_aim_hold = FIRE_AIM_HOLD_S
 	if weapon != null and weapon.is_plasma == plasma and weapon.is_zat == zat and weapon.muzzle_point != null:
 		var model := weapon.get_node_or_null(^"WeaponModel") as Node3D
 		if model != null and model.is_visible_in_tree():

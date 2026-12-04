@@ -104,10 +104,10 @@ func run() -> void:
 	root.add_child(main)
 	await frames(3)
 	var lobby := main.current_lobby as LobbyUI
-	assert(lobby.mission_option_button.item_count == 11)
-	assert(lobby.mission_option_button.get_item_metadata(3) == MISSION)
+	assert(lobby.mission_option_button.item_count == 7, "CLI hidden direct mission adds itself alongside 6 public SGC entries (got %d)" % lobby.mission_option_button.item_count)
+	assert(lobby.mission_option_button.get_item_metadata(lobby.mission_option_button.selected) == MISSION)
 	lobby._on_mission_selected(0)
-	lobby._on_mission_selected(3)
+	assert(lobby.select_mission_by_id(MISSION))
 	assert(net.selected_mission_id == MISSION and lobby.difficulty_option_button.disabled)
 	assert(lobby.start_game_button.text == "LAUNCH INFILTRATION")
 	assert(net.host_game(0) == OK)
@@ -203,7 +203,7 @@ func run() -> void:
 	place(player, console_spot(&"cmd_command"))
 	await use_console(&"cmd_command")
 	assert(room.objectives.index == 2 and room.hud.objective_label.text.begins_with("OBJECTIVE 3/3"))
-	place(player, entry)
+	place(player, room.objectives.position_of(room.objectives.current()))
 	for i in range(120):
 		await physics_frame
 		if room.mission_result >= 0:

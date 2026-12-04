@@ -2,7 +2,7 @@
 
 **A squad goes through the Stargate to answer a question, acts on what it finds, and gets its people home.** One operator at the command terminal can learn where the Ha’tak is going. The other can hear the patrol coming back. Both should have something worth telling the other.
 
-Reconciled on 29 November 2026 against local main at `35aa57e` (Godot 4.4.1, native ENet). The rules and catalogue below describe that revision. The reference operation and design targets are proposals for the owners. The founding commitment is two friends walking through the gate, encountering Jaffa and dialing home under pressure. The game supports solo play and up to four operatives. [Team contract](TEAM_CONTRACT.md) · [Delivery roadmap](ROADMAP.md)
+Reconciled on 3 December 2026 against local main (Godot 4.4.1, native ENet; Sprints 48–53). This is a personal non-commercial open-source fan research/game project ([D-032](docs/DECISIONS.md)). The rules and catalogue below reflect that baseline. The founding commitment is two friends walking through the gate, encountering Jaffa and dialing home under pressure. The game supports solo play and up to four operatives. [Team contract](TEAM_CONTRACT.md) · [Delivery roadmap](ROADMAP.md)
 
 ## The design target
 
@@ -35,13 +35,14 @@ The registry defines the launch IDs. The lobby normally omits hidden entries unl
 | Entry | Access | Player-facing contract |
 |---|---|---|
 | `sgc_defense` | Lobby | Hold the base through three cleared incursions. Medium adds the lab-ROM upgrade. Hard also requires iris repair during a breach. Dial an authorised outbound gate and extract. |
-| `sgc_uat` · `modular_extraction_uat` | Lobby, development | Explore the quiet SGC, or exercise navigation, patrols, console use and a standing-squad extraction in a modular facility. |
-| `goauld_infiltration` | Lobby, standalone | Enter beside the gate, sabotage, download, rally at the gate. The rally resolves this version. |
-| `travel_infiltration` | Lobby, travel | Prepare in the SGC, deploy to the same compound, complete its objectives and cross the horizon home. |
+| `goauld_infiltration` | Lobby, standalone | Insert directly in front of the Stargate, sabotage the generator, download command records, and rally at the site DHD (`dialling`) to resolve extraction. |
+| `travel_infiltration` | Lobby, travel | Prepare in the SGC, emerge in front of the compound Stargate, complete its objectives, dial Earth at the DHD, and cross home (valid offworld GDO IDC auto-opens SGC's Iris unless safety-locked, [D-029](docs/DECISIONS.md)). |
+| `alpha_site_rescue` | Lobby, standalone | Escort stranded operative `LT. VANCE` (`rescue_contact` + `require_survivor`) across a two-route Alpha Site complex held by stationary hostage-guarding Jaffa invaders (no SGC alarm system) and extract all standing operatives plus survivor. |
 | `goauld_timed_extraction` · `goauld_alarm_escape` | Lobby, standalone | A download starts the clock in Timed Extraction. A raised alarm starts it in Alarm Escape, allowing an untimed quiet run. |
-| `campaign_operation` | Lobby, linked travel | Three-stage Operation Ha’tak Strike, with host-owned progress, squad carryover and career records. |
-| `offworld_village` · `travel_offworld_village` | Lobby, standalone / travel | Exterior Stargate plaza beside a multi-building offworld village: disable the storehouse generator relay, download garrison dispatches, and extract at the gate (or cross home to the SGC in the travel variant). |
-| `travel_mothership` · `mothership_objective` | Normally hidden, also campaign stages | Cargo-bay boarding and ring transit lead to a ship manifest. Engineering sabotage and bridge override culminate in withdrawal. |
+| `campaign_operation` | Lobby, linked travel | Three-stage Operation Ha’tak Strike, with host-owned progress, squad carryover and career records. Lobby exposes run seeds and mutators directly ([D-033](docs/DECISIONS.md)). |
+| `offworld_village` · `travel_offworld_village` | Lobby, standalone / travel | Arrive at a secluded southern Stargate clearing safely screened from village fire, follow the pine-forest trail to a spread-out multi-building village, disable the storehouse generator relay, download garrison dispatches, and extract at the gate (or cross home to the SGC in the travel variant). |
+| `sgc_uat` · `modular_extraction_uat` | UAT toggle (`show_uat_missions`) | Consolidated developer/UAT maps hidden from normal mission lists by default ([D-033](docs/DECISIONS.md)). |
+| `travel_mothership` · `mothership_objective` | Normally hidden, also campaign stages | Spawn in front of the Ha'tak hangar Stargate (`Room16HangarShell`), breach via transport rings for the manifest or sabotage hyperdrive before bridge override, and extract at the gate-room DHD. |
 | `tauri_alpha_site` · `outdoor_gate_site` · `travel_outdoor_site` | Normally hidden | Tau’ri outpost reconnaissance, exterior gate-to-bunker reconnaissance, and its SGC travel entry. |
 | `two_worlds_dev` | Normally hidden, development | Loads two sites for coexistence checks. |
 
@@ -102,7 +103,7 @@ The stage resources and disk format exist. The source review found gaps in loadi
 
 For a mission pitch, specify the question in the briefing, the evidence players find, the decision it enables, the pressure if discovered, the return condition and the line in the debrief that pays it off. Name a solo path and a contribution open to the second operative. List the existing mission entry and resources to reuse. Record the missing capability if a proposed verb falls outside the supported set.
 
-Current mission data supports reach, interact and extract. Events can enable objectives, operate security doors, start a timer and post a notice under supported conditions. A patrol route or dressed detention room alone cannot deliver a protected-prisoner objective. Escort, persistent branching, remote MALP scouting, additional faction kits and civilian evacuation are candidate features. The next programme tests one new mission verb after a reference operation has been played. [Objective schema](client/scripts/mission/MissionObjective.gd) · [Trigger schema](client/scripts/mission/MissionTrigger.gd) · [Proposed sprint briefs](docs/plans/operation-quality-sprints.md)
+Current mission data supports `reach`, `interact`, `extract`, and `rescue_contact` (`require_survivor`). Events can enable objectives, operate security doors (`release_door`/`lock_door`), start a timer and post a notice under supported conditions. By default (`objective_waypoint_markers = false`, [D-030](docs/DECISIONS.md)), target beacons stay diegetic behind cover with an accessibility override in settings. Escort expansions, remote MALP scouting, `Asgard` / `Tok'ra` / `Replicator` factions, and civilian evacuation are deferred until after Sprint 53 two-player playtest acceptance ([D-033](docs/DECISIONS.md)). [Objective schema](client/scripts/mission/MissionObjective.gd) · [Trigger schema](client/scripts/mission/MissionTrigger.gd) · [Proposed sprint briefs](docs/plans/operation-quality-sprints.md)
 
 ## Evidence and acceptance
 

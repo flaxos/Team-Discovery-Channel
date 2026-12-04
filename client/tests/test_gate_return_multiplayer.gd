@@ -144,9 +144,8 @@ func run_host() -> void:
 	)
 	assert(child_pid > 0)
 
-	for _i: int in range(2400):
-		if home.players_container.get_child_count() >= 2:
-			break
+	var peer_deadline: int = Time.get_ticks_msec() + 30000
+	while home.players_container.get_child_count() < 2 and Time.get_ticks_msec() < peer_deadline:
 		await frames(1)
 	assert(home.players_container.get_child_count() == 2)
 	assert(await marked("client_ready"))
@@ -202,9 +201,9 @@ func run_host() -> void:
 	await use_console(&"cmd_command", host_site)
 
 	site.stargate_mesh.kawoosh_duration_s = 0.08
-	var entry := site.level.marker(&"gate", &"entry")
-	host_site.global_position = entry + Vector3(-0.5, 0.05, 0.0)
-	client_site.global_position = entry + Vector3(0.5, 0.05, 0.0)
+	var extract_pos := site.objectives.position_of(site.objectives.current())
+	host_site.global_position = extract_pos + Vector3(-0.5, 0.05, 0.0)
+	client_site.global_position = extract_pos + Vector3(0.5, 0.05, 0.0)
 	for _i: int in range(120):
 		await frames(1)
 		if site.objectives.is_complete():
@@ -242,16 +241,23 @@ func run_host() -> void:
 	mark("host_returned")
 	assert(await marked("client_saw_host_return"))
 
-	# Client goes down offworld -> triggers D-017 victory & SGC debrief across both peers
+	# Client goes down offworld -> enters DEBRIEF_READY; Host files playable debrief at Level 27
 	client_site.health_component.current_health = 10.0
 	client_site.health_component.take_damage(500.0, null, "bullet")
+	for _i: int in range(120):
+		await frames(1)
+		if session.expedition_phase == MissionSession.ExpeditionPhase.DEBRIEF_READY:
+			break
+	assert(session.expedition_phase == MissionSession.ExpeditionPhase.DEBRIEF_READY)
+	assert(home.stargate_mesh.current_state == StargateRing.GateState.INACTIVE)
+	assert(site.stargate_mesh.current_state == StargateRing.GateState.INACTIVE)
+	var terminal := home.find_child("SGCBriefingTerminal", true, false) as SGCBriefingTerminal
+	assert(terminal != null and terminal.file_debrief(host_returned))
 	for _i: int in range(120):
 		await frames(1)
 		if session.result == 1:
 			break
 	assert(session.result == 1 and home.mission_result == 1 and site.mission_result == 1)
-	assert(home.stargate_mesh.current_state == StargateRing.GateState.INACTIVE)
-	assert(site.stargate_mesh.current_state == StargateRing.GateState.INACTIVE)
 	assert(home.hud.debrief_title.text == "EXTRACTION SUCCESSFUL")
 	assert(home.hud.stat_kills.text == "HOSTILES ELIMINATED: 2", home.hud.stat_kills.text)
 	assert(home.hud.stat_waves.text == "OBJECTIVES COMPLETE: 3 / 3", home.hud.stat_waves.text)
@@ -330,7 +336,7 @@ func run_client() -> void:
 
 	assert(await marked("mission_finished"))
 	for _i: int in range(600):
-		if home.hud.is_mission_ended and session.presented == home:
+		if home.hud.is_mission_ended and session.presented == home and session.result >= 0 and not session.last_debrief.is_empty():
 			break
 		await frames(1)
 	assert(session.presented == home, "Client presentation moves to SGC for debrief")

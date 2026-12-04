@@ -97,27 +97,29 @@ func _test_dual_offset_boundary_and_navigation() -> void:
 
 		# Enclosed perimeter raycast check across all 4 ridges + 4 corner diagonals
 		var space_state: PhysicsDirectSpaceState3D = mission.get_world_3d().direct_space_state
-		var origin: Vector3 = world_offset + Vector3(0.0, 1.0, 4.0)
-		var perimeter_targets: Array[Vector3] = [
-			Vector3(0.0, 1.0, -48.0),
-			Vector3(0.0, 1.0, 56.0),
-			Vector3(-50.0, 1.0, 4.0),
-			Vector3(50.0, 1.0, 4.0),
-			Vector3(-50.0, 1.0, -48.0),
-			Vector3(50.0, 1.0, -48.0),
-			Vector3(-50.0, 1.0, 56.0),
-			Vector3(50.0, 1.0, 56.0),
+		var origin: Vector3 = world_offset + Vector3(0.0, 1.0, 8.0)
+		var clearing_origin: Vector3 = world_offset + Vector3(0.0, 1.0, 88.5)
+		var perimeter_targets: Array[Dictionary] = [
+			{"from": origin, "to": Vector3(0.0, 1.0, -58.0)},
+			{"from": clearing_origin, "to": Vector3(0.0, 1.0, 112.0)},
+			{"from": origin, "to": Vector3(-62.0, 1.0, 8.0)},
+			{"from": origin, "to": Vector3(62.0, 1.0, 8.0)},
+			{"from": origin, "to": Vector3(-62.0, 1.0, -58.0)},
+			{"from": origin, "to": Vector3(62.0, 1.0, -58.0)},
+			{"from": clearing_origin, "to": Vector3(-62.0, 1.0, 112.0)},
+			{"from": clearing_origin, "to": Vector3(62.0, 1.0, 112.0)},
 		]
-		for local_target: Vector3 in perimeter_targets:
-			var query := PhysicsRayQueryParameters3D.create(origin, world_offset + local_target, 1)
+		for item_ray: Dictionary in perimeter_targets:
+			var local_target: Vector3 = item_ray["to"]
+			var query := PhysicsRayQueryParameters3D.create(item_ray["from"], world_offset + local_target, 1)
 			var hit: Dictionary = space_state.intersect_ray(query)
 			assert(not hit.is_empty(), "Perimeter ray escaped without hitting ridge: %s" % local_target)
 			assert(hit.get("collider") is StaticBody3D, "Perimeter collider must be StaticBody3D ridge")
 			assert(mission.outdoor.contains_point(hit["position"] as Vector3), "Perimeter hit outside exterior_bounds")
 
 		var arrival: Vector3 = mission.outdoor.marker_position(&"gate_arrival")
-		var beyond_north: PackedVector3Array = mission.level.local_path(arrival, world_offset + Vector3(0.0, 0.0, -48.0))
-		assert(beyond_north.is_empty() or beyond_north[-1].z >= world_offset.z - 42.0, "Navmesh stays inside north cliff ridge")
+		var beyond_north: PackedVector3Array = mission.level.local_path(arrival, world_offset + Vector3(0.0, 0.0, -58.0))
+		assert(beyond_north.is_empty() or beyond_north[-1].z >= world_offset.z - 52.0, "Navmesh stays inside north cliff ridge")
 
 		# Round-trip navigation across plaza, all 5 thresholds, and all 3 buildings / 6 rooms
 		var plaza: Vector3 = mission.outdoor.marker_position(&"village_plaza")
@@ -219,7 +221,11 @@ func _test_outdoor_squad_orders() -> void:
 	assert(ext_anchors.any(func(a: Dictionary) -> bool: return str(a["type"]) == "doorway_jamb"))
 	assert(ext_anchors.any(func(a: Dictionary) -> bool: return str(a["type"]) == "rally"))
 
-	var plaza_open: Vector3 = Vector3(0.0, 0.0, 23.5)
+	var plaza_open: Vector3 = Vector3(0.0, 0.0, 8.0)
+	_move_player(player, Vector3(0.0, 0.0, 22.0))
+	for a: SGCAirmanAI in [airman1, airman2]:
+		a.global_position = Vector3(0.0, 0.05, 24.0)
+	await _frames(3)
 	var move_res: Dictionary = mission.apply_airman_order(player, Wheel.CMD_MOVE_TO_COVER, plaza_open, null)
 	var move_msg: String = str(move_res.get("message", ""))
 	assert("MOVE TO RALLY POINT" in move_msg and "EXTERIOR VILLAGE" in move_msg, "Unexpected plaza move order: " + move_msg)
@@ -357,10 +363,13 @@ func _test_two_world_gate_travel() -> void:
 	assert(site.setup_errors.is_empty(), "Two-world village site starts cleanly: %s" % [site.setup_errors])
 	assert(site.outdoor.validate_boundary().is_empty(), "Two-world boundary valid")
 	assert(site.outdoor.exterior_doors().size() == 5, "Two-world site has 5 exterior doors")
-	assert(sgc.hud != null and "TRAVEL MISSION: DIAL STARGATE" in sgc.hud.objective_label.text)
+	assert(sgc.hud != null and "LEVEL 27 BRIEFING TERMINAL" in sgc.hud.objective_label.text, sgc.hud.objective_label.text)
 
 	var home_player := sgc.players_container.get_node_or_null("1") as PlayerController3D
 	assert(home_player != null, "Operative starts at SGC")
+	var terminal := sgc.find_child("SGCBriefingTerminal", true, false) as SGCBriefingTerminal
+	assert(terminal != null and terminal.authorize_orders(home_player), "Host authorizes Village expedition orders")
+	await _frames(2)
 
 	# Outbound travel SGC -> Offworld Village
 	await session.travel_player(home_player, sgc)
@@ -413,11 +422,15 @@ func _test_two_world_gate_travel() -> void:
 		"Exterior Stargate opened with GDO IDC for return home"
 	)
 
-	# Return home through exterior Stargate -> SGC debrief
+	# Return home through exterior Stargate -> Level 27 Debrief
 	await session.travel_player(offworld_player, site)
 	await _frames(5)
-	assert(session.result == 1, "Returning home concludes village travel mission with victory")
+	assert(session.expedition_phase == MissionSession.ExpeditionPhase.DEBRIEF_READY, "Village return opens SGC debrief ready phase")
 	assert(session.presented == sgc, "Presentation returned to SGC")
+	var ret_op := sgc.players_container.get_node_or_null("1") as PlayerController3D
+	assert(terminal != null and ret_op != null and terminal.file_debrief(ret_op))
+	await _frames(4)
+	assert(session.result == 1, "Filing Level 27 debrief concludes village travel mission with victory")
 	assert(sgc.hud.is_mission_ended, "SGC debrief visible")
 	assert(sgc.hud.debrief_title.text == "EXTRACTION SUCCESSFUL")
 	assert(sgc.hud.stat_waves.text == "OBJECTIVES COMPLETE: 4 / 4", sgc.hud.stat_waves.text)

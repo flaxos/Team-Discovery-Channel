@@ -1,0 +1,15 @@
+[gd_resource type="StandardMaterial3D" load_steps=3 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/materials/space/starfield_nebula_albedo.png" id="albedo"]
+[ext_resource type="Texture2D" path="res://assets/materials/space/starfield_nebula_emission.png" id="emission"]
+
+[resource]
+resource_name = "Ha'tak Deep Space Starfield & Nebula"
+shading_mode = 0
+albedo_color = Color(1, 1, 1, 1)
+albedo_texture = ExtResource("albedo")
+emission_enabled = true
+emission = Color(1, 1, 1, 1)
+emission_energy_multiplier = 1.15
+emission_texture = ExtResource("emission")
+texture_filter = 5

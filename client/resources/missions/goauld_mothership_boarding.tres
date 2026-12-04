@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="MissionDefinition" load_steps=17 format=3]
+[gd_resource type="Resource" script_class="MissionDefinition" load_steps=23 format=3]
 
 [ext_resource type="Script" path="res://scripts/mission/MissionDefinition.gd" id="1_definition"]
 [ext_resource type="Script" path="res://scripts/mission/MissionObjective.gd" id="2_objective"]
@@ -6,6 +6,8 @@
 [ext_resource type="Resource" path="res://resources/levels/ai2_goauld_mothership_boarding.tres" id="4_layout"]
 [ext_resource type="Script" path="res://scripts/mission/MissionObjectiveVariant.gd" id="5_variant"]
 [ext_resource type="Script" path="res://scripts/mission/MissionTrigger.gd" id="6_trigger"]
+[ext_resource type="Script" path="res://scripts/mission/MissionAlarm.gd" id="7_alarm"]
+[ext_resource type="Script" path="res://scripts/mission/MissionReinforcement.gd" id="8_reinforcement"]
 
 [sub_resource type="Resource" id="reach_cargo"]
 script = ExtResource("2_objective")
@@ -42,19 +44,63 @@ script = ExtResource("2_objective")
 id = &"extract"
 kind = "extract"
 room = &"gate"
-marker = &"entry"
+attachment = &"dialling"
 radius = 4.0
-text = "RETURN TO STARGATE FOR EXTRACTION"
+text = "RETURN TO THE DHD FOR EXTRACTION"
 
 [sub_resource type="Resource" id="patrol_cargo"]
 script = ExtResource("3_patrol")
 rooms = PackedStringArray("vestibule", "cargo_bay")
-size = 1
+size = 3
+lead_role = "officer"
 
-[sub_resource type="Resource" id="patrol_upper"]
+[sub_resource type="Resource" id="patrol_rings_lower"]
 script = ExtResource("3_patrol")
-rooms = PackedStringArray("upper_hall", "interior_checkpoint")
-size = 1
+rooms = PackedStringArray("stores_hall", "ring_lower")
+size = 2
+
+[sub_resource type="Resource" id="patrol_ramp"]
+script = ExtResource("3_patrol")
+rooms = PackedStringArray("ramp", "upper_hall")
+size = 2
+lead_role = "heavy"
+
+[sub_resource type="Resource" id="patrol_checkpoint"]
+script = ExtResource("3_patrol")
+rooms = PackedStringArray("interior_checkpoint", "ring_upper")
+size = 2
+shock_guard = true
+lead_role = "grenadier"
+
+[sub_resource type="Resource" id="alarm_cargo"]
+script = ExtResource("7_alarm")
+room = &"cargo_bay"
+attachment = &"console"
+raise_time = 2.5
+
+[sub_resource type="Resource" id="alarm_ring_lower"]
+script = ExtResource("7_alarm")
+room = &"ring_lower"
+attachment = &"console"
+raise_time = 2.5
+
+[sub_resource type="Resource" id="reinforce_checkpoint"]
+script = ExtResource("8_reinforcement")
+room = &"interior_checkpoint"
+attachment = &"guard"
+count = 2
+delay = 5.0
+lead_role = "heavy"
+
+[sub_resource type="Resource" id="reinforce_rings"]
+script = ExtResource("8_reinforcement")
+room = &"ring_upper"
+attachment = &"arrival"
+count = 2
+delay = 14.0
+shock_guard = true
+personal_shield = true
+lead_role = "officer"
 
 [sub_resource type="Resource" id="obj_recon_ramp"]
 script = ExtResource("2_objective")
@@ -100,12 +146,51 @@ room = &"ring_lower"
 action = "show_notice"
 notice = "OUTPOST RING CODES ACCEPTED — STEP ONTO PLATFORM TO BREACH DECK 1"
 
+[sub_resource type="Resource" id="optional_stage2_ramp"]
+script = ExtResource("6_trigger")
+id = &"optional_discovery_stage2_ramp"
+condition = "room_entered"
+room = &"ramp"
+action = "show_notice"
+notice = "OPTIONAL INTEL: DECK RAMP OVERWATCH LOG RECOVERED — UNLOCKS STAGE 3 SHIELD & RING COUNTERATTACK BRIEF"
+
+[sub_resource type="Resource" id="stage2_manifest_cue"]
+script = ExtResource("6_trigger")
+id = &"stage2_manifest_discovery_cue"
+condition = "objective_completed"
+objective_id = &"download_manifest"
+action = "show_notice"
+notice = "DISCOVERY: SHIPBOARD MANIFEST SECURED (MAPS HYPERDRIVE & BRIDGE LOCK) — WITHDRAW TO CARGO BAY DHD"
+
 [resource]
 script = ExtResource("1_definition")
 title = "GOA'ULD MOTHERSHIP — BOARDING & RING BREACH"
 layout = ExtResource("4_layout")
+operation_id = &"op_hatak_cargo_breach"
+draft_only = false
+target_code = "P9X-884 (HA'TAK CARGO BAY)"
+short_brief = "Ha'tak Stage 2: infiltrate lower cargo bay, activate transport rings with Stage 1 ring codes, breach Deck 1, and download the shipboard manifest."
+brief_what_happened = "Ring codes decoded from P3X-421 match an orbital Ha'tak mothership staging vessel carrying an active Stargate inside its lower cargo bay."
+brief_must_bring_back = "Reach the lower cargo bay and transport ring platform, breach Deck 1, download the shipboard manifest from the upper interior checkpoint, and bring reactor/bridge schematics home."
+brief_unknowns = "Shielded Jaffa officer deployment on the upper ring chamber and ramp bulkheads once boarding alarms sound."
+brief_precautions = "Verify Armoury kit and carried Stage 1 gear before embarkation; watch both the Deck 1 access ramp and upper transport ring chamber while securing the manifest console."
+brief_how_to_return = "After downloading the manifest, descend back to the lower cargo bay DHD, dial Earth's 7-chevron address, transmit your 4-beat GDO IDC, and return through the event horizon."
+kit_suggestions = PackedStringArray("FN P90 / Staff Weapon (Ring Chamber CQB)", "M249 SAW (Cargo Bay Bulkhead Control)", "Ballistic Armor Plating (Armoury)")
+return_mode = "stargate_dhd"
+require_host_orders = false
+require_gdo_idc = true
+return_gate_room = &"gate"
+return_dhd_attachment = &"dialling"
+require_survivor_home = false
+debrief_evidence = PackedStringArray("Ha'tak Shipboard Deck & Reactor Manifest", "Lower-to-Upper Transport Ring Calibration Log")
+next_assignment_victory = "Ha'tak shipboard manifest recovered cleanly; Stage 3 Hyperdrive Reactor and Bridge Helm strike approaches unlocked."
+next_assignment_alerted = "Shipboard manifest secured under heavy fire; Ha'tak upper decks alert ahead of Stage 3."
+next_assignment_failure = "Boarding element lost aboard the Ha'tak cargo bay; retry Stage 2 from SGC with carried Stage 1 gear intact."
+campaign_next_stage_id = &"stage_3_objective"
 objectives = Array[ExtResource("2_objective")]([SubResource("reach_cargo"), SubResource("reach_rings"), SubResource("reach_checkpoint"), SubResource("download_manifest"), SubResource("extract_gate")])
-patrols = Array[ExtResource("3_patrol")]([SubResource("patrol_cargo"), SubResource("patrol_upper")])
-triggers = Array[ExtResource("6_trigger")]([SubResource("trigger_ring_notice")])
+patrols = Array[ExtResource("3_patrol")]([SubResource("patrol_cargo"), SubResource("patrol_rings_lower"), SubResource("patrol_ramp"), SubResource("patrol_checkpoint")])
+alarms = Array[ExtResource("7_alarm")]([SubResource("alarm_cargo"), SubResource("alarm_ring_lower")])
+reinforcements = Array[ExtResource("8_reinforcement")]([SubResource("reinforce_checkpoint"), SubResource("reinforce_rings")])
+triggers = Array[ExtResource("6_trigger")]([SubResource("trigger_ring_notice"), SubResource("optional_stage2_ramp"), SubResource("stage2_manifest_cue")])
 airman_support = false
 objective_variants = Array[ExtResource("5_variant")]([SubResource("variant_standard"), SubResource("variant_ramp_flank_recon"), SubResource("variant_upper_ring_sweep")])

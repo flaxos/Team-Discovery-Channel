@@ -177,3 +177,47 @@ func attachment_reset(id: StringName, attachment_id: StringName) -> LevelLayout:
 			if item.attachment_overrides[i].id == attachment_id:
 				item.attachment_overrides.remove_at(i)
 	return result
+
+
+func default_themed(theme_id: StringName) -> LevelLayout:
+	var result := copy(layout)
+	result.default_theme = theme_id
+	return result
+
+
+func room_themed(id: StringName, theme_id: StringName, zone_id: StringName) -> LevelLayout:
+	var result := copy(layout)
+	var item := result.instance(id)
+	if item != null:
+		item.theme = null
+		item.theme_id = theme_id
+		item.theme_zone = zone_id
+		if zone_id != &"":
+			var has_zone := false
+			for zone in result.theme_zones:
+				if zone != null and zone.id == zone_id:
+					has_zone = true
+					break
+			if not has_zone:
+				var created := LevelThemeZone.new()
+				created.id = zone_id
+				created.theme_id = theme_id if theme_id != &"" else result.default_theme
+				result.theme_zones.append(created)
+	return result
+
+
+static func populate_theme_picker(picker: OptionButton, include_inherit: bool = false) -> void:
+	picker.clear()
+	if include_inherit:
+		picker.add_item("Inherit (Default)")
+		picker.set_item_metadata(0, "")
+	var themes := LevelThemeResolver.registry()
+	var theme_ids: Array[String] = []
+	for id: Variant in themes.keys():
+		theme_ids.append(str(id))
+	theme_ids.sort()
+	for id: String in theme_ids:
+		var theme_res := themes.get(StringName(id)) as LevelVisualTheme
+		var title := "%s (%s)" % [theme_res.display_name, id] if theme_res != null and not theme_res.display_name.is_empty() else id
+		picker.add_item(title)
+		picker.set_item_metadata(picker.item_count - 1, id)

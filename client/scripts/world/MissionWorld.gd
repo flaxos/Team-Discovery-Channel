@@ -89,3 +89,11 @@ static func presented(node: Node) -> bool:
 static func combat_ended(node: Node) -> bool:
 	var world := of(node)
 	return world != null and world.is_in_group(GROUP) and int(world.get(&"mission_result")) >= 0
+
+
+## Owning world (or SceneTree root fallback) for ephemeral combat VFX/tracers so retry/unload frees them cleanly.
+static func fx_parent(node: Node) -> Node:
+	if node == null or not node.is_inside_tree():
+		return null
+	var world := of(node)
+	return world if world != null else node.get_tree().root

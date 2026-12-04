@@ -56,6 +56,34 @@ def run_engine(godot: str, request: dict, timeout: float = 180) -> dict:
         return response
 
 
+def run_draft_engine(godot: str, mission: str, seed: int, output_timeline: str | None = None, timeout: float = 120) -> dict:
+    cmd = [
+        godot, '--headless', '--fixed-fps', '60', '--path', str(PROJECT),
+        '--script', 'res://scripts/mission/run_mission_draft.gd',
+        '--', '--mission', mission, '--seed', str(seed)
+    ]
+    if output_timeline:
+        out_path = Path(output_timeline).resolve()
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        cmd += ['--output', str(out_path)]
+    try:
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return error('timeout', f'Godot draft run exceeded {timeout:g} seconds.')
+    output = result.stdout + result.stderr
+    response = None
+    for line in result.stdout.splitlines():
+        if line.startswith(PREFIX):
+            response = json.loads(line[len(PREFIX):])
+    if response is None:
+        response = error('draft_run_failed', 'Draft runner produced no structured result.')
+    if response.get('ok') and (result.returncode or FATAL.search(output)):
+        response = error('engine_diagnostics', 'Draft run produced engine/script errors.')
+    if not response.get('ok'):
+        response['engine_log'] = output[-12000:]
+    return response
+
+
 def prepare(godot: str) -> dict:
     try:
         version = subprocess.run([godot, '--version'], capture_output=True, text=True, timeout=15)
@@ -117,6 +145,23 @@ def parser() -> argparse.ArgumentParser:
     source.add_argument('--scene', help='Previously built scene; avoids a redundant rebuild.')
     preview.add_argument('--capture', help='Save PNG and exit; requires a working graphical display.')
     preview.add_argument('--timeout', type=float, default=45)
+    mission = sub.add_parser('mission', help='Inspect, validate or transactionally edit native MissionDefinition (.tres) resources.')
+    mission_sub = mission.add_subparsers(dest='mission_command', required=True)
+    m_inspect = mission_sub.add_parser('inspect', help='Inspect a MissionDefinition resource.')
+    m_inspect.add_argument('--mission', required=True)
+    m_validate = mission_sub.add_parser('validate', help='Validate MissionDefinition, spawn safety and vista clearance.')
+    m_validate.add_argument('--mission', required=True)
+    m_apply = mission_sub.add_parser('apply', help='Create or update a MissionDefinition from a JSON transaction.')
+    m_apply.add_argument('--mission', help='Existing input mission .tres; omit when request includes create.')
+    m_apply.add_argument('--request', required=True)
+    m_apply.add_argument('--output', help='Output mission .tres; defaults to --mission when updating.')
+    m_apply.add_argument('--overwrite', action='store_true')
+    m_run = mission_sub.add_parser('run', help='Validate and deterministically run a MissionDefinition draft from the SGC hub.')
+    m_run.add_argument('--mission', required=True)
+    m_run.add_argument('--seed', type=int, default=101)
+    m_run.add_argument('--output-timeline', help='Optional JSON path to save the deterministic draft timeline and debrief.')
+    m_run.add_argument('--gui', action='store_true', help='Launch the interactive windowed SGC client with this validated draft loaded.')
+    m_run.add_argument('--timeout', type=float, default=120)
     return result
 
 
@@ -151,6 +196,40 @@ def main(argv: list[str] | None = None) -> int:
             if args.command == 'apply':
                 request['transaction'] = json.loads(Path(args.request).read_text(encoding='utf-8'))
                 request['overwrite'] = args.overwrite
+            if args.command == 'mission':
+                if args.mission_command == 'run':
+                    m_res = resource_path(args.mission)
+                    validated = run_engine(args.godot, {'command': 'mission_validate', 'mission': m_res}, timeout=args.timeout)
+                    if not validated.get('ok'):
+                        print(json.dumps(validated, ensure_ascii=False))
+                        return 1
+                    if args.gui:
+                        cmd = [
+                            args.godot, '--windowed', '--resolution', '1280x720', '--path', str(PROJECT),
+                            '--', '--mission-draft', m_res, '--seed', str(args.seed), '--listen', '--auto-start'
+                        ]
+                        log_path = Path(tempfile.gettempdir()) / f'tdc-mission-gui-{uuid.uuid4().hex}.log'
+                        with log_path.open('w') as log:
+                            process = subprocess.Popen(cmd, stdout=log, stderr=log)
+                        response = {'ok': True, 'version': 1, 'pid': process.pid, 'mission': m_res, 'seed': args.seed, 'log': str(log_path)}
+                    else:
+                        response = run_draft_engine(
+                            args.godot,
+                            m_res,
+                            args.seed,
+                            getattr(args, 'output_timeline', None),
+                            timeout=args.timeout
+                        )
+                    print(json.dumps(response, ensure_ascii=False))
+                    return 0 if response.get('ok') else 1
+                request['command'] = f'mission_{args.mission_command}'
+                if getattr(args, 'mission', None):
+                    request['mission'] = resource_path(args.mission)
+                if getattr(args, 'output', None):
+                    request['output'] = resource_path(args.output)
+                if args.mission_command == 'apply':
+                    request['transaction'] = json.loads(Path(args.request).read_text(encoding='utf-8'))
+                    request['overwrite'] = args.overwrite
             if args.command == 'preview':
                 if args.layout:
                     tag = uuid.uuid4().hex

@@ -277,6 +277,7 @@ func run_host() -> void:
 	while not probe_room.objectives.is_objective_completed(1) and Time.get_ticks_msec() < deadline:
 		await frames(1)
 	assert(probe_room.objectives.is_objective_completed(1) and probe_room.objectives.index == 2)
+	assert(await marked("probe_completed_ok"))
 	var probe_prev := probe_room.get_instance_id()
 	assert(net.request_restart_game())
 	probe_room = await wait_mission(probe_prev)
@@ -392,6 +393,7 @@ func run_client() -> void:
 		records_station.interact(pm)
 		await frames(5)
 	assert(probe_room.objectives.index == 2 and probe_room.objectives.is_objective_completed(1))
+	mark("probe_completed_ok")
 	var probe_prev := probe_room.get_instance_id()
 	probe_room = await wait_mission(probe_prev)
 	assert(probe_room.objectives.index == 0 and not probe_room.objectives.is_objective_enabled(1) and probe_room.events.fired.is_empty(),

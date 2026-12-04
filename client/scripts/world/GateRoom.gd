@@ -73,8 +73,11 @@ var is_emergency_active: bool = false
 var emergency_strobe_timer: float = 0.0
 var player_sectors: Dictionary = {}
 @export var mission_id: String = SGCNetworkManager.MISSION_SGC_DEFENSE
+const SGC_DEFENSE_EVAC_TARGET_CODE: String = "P4X-650 (ALPHA SITE)"
 var mission_result: int = -1
 var _defense_staging_started := false
+var evacuated_peers: Dictionary = {}
+var defense_debrief: Dictionary = {}
 var visited_sectors: Dictionary = {}
 ## Set when this world is one of several in a mission (MissionSession); null otherwise.
 var session: MissionSession = null
@@ -203,6 +206,13 @@ func _ready() -> void:
 		gadget_spawner.add_spawnable_scene(gadget_scene)
 	add_child(gadget_spawner)
 
+	if allies_container != null and not has_node("AllySpawner") and not has_node("HomeSurvivorSpawner"):
+		var home_surv_spawner := MultiplayerSpawner.new()
+		home_surv_spawner.name = "HomeSurvivorSpawner"
+		home_surv_spawner.spawn_path = NodePath("../Allies")
+		home_surv_spawner.add_spawnable_scene("res://scenes/entities/MissionSurvivor.tscn")
+		add_child(home_surv_spawner)
+
 	# Connect players container to bind HUD
 	if players_container != null:
 		players_container.child_entered_tree.connect(_on_player_child_entered)
@@ -296,6 +306,7 @@ func _ready() -> void:
 			sector_adjacency[str(c.from_region)].append(str(c.to_region))
 			sector_adjacency[str(c.to_region)].append(str(c.from_region))
 	_setup_sector_shrouds()
+	_setup_ambience()
 	if mission_id == SGCNetworkManager.MISSION_SGC_UAT:
 		_campaign_manager = get_node_or_null("/root/CampaignManager")
 		if _campaign_manager != null:
@@ -690,8 +701,8 @@ func get_current_sector(pos: Vector3) -> String:
 		if pos.x >= 7.0 and pos.x <= 19.5 and pos.z >= 7.5 and pos.z <= 22.5:
 			return SECTOR_GENERALS_OFFICE
 
-		# Briefing Room & Gate Overlook (X: -7.5 to 7.0, Z: 7.5 to 22.5)
-		if pos.x >= -7.5 and pos.x <= 7.0 and pos.z >= 7.5 and pos.z <= 22.5:
+		# Briefing Room & Gate Overlook (X: -7.5 to 7.0, Z: 7.5 to 26.5)
+		if pos.x >= -7.5 and pos.x <= 7.0 and pos.z >= 7.5 and pos.z <= 26.5:
 			return SECTOR_BRIEFING_ROOM
 
 		# Security Operations Station (X: -19.5 to -7.5, Z: 7.5 to 22.5)
@@ -926,7 +937,132 @@ func _on_player_extracted(player: Node) -> void:
 	if session != null and session.has_method(&"travel_player") and session.worlds.size() > 1:
 		session.travel_player(player as PlayerController3D, self)
 		return
+	var operative := player as PlayerController3D
+	if operative != null and mission_id == SGCNetworkManager.MISSION_SGC_DEFENSE:
+		evacuated_peers[operative.peer_id] = true
 	conclude(true)
+
+
+func get_defense_emergency_brief() -> Dictionary:
+	var diff_idx: int = int(wave_manager.difficulty) if wave_manager != null else 0
+	var target_waves: int = wave_manager.target_activations if wave_manager != null else 3
+	var cleared_waves: int = wave_manager.completed_incursions if wave_manager != null else 0
+	var rom_done: bool = wave_manager.computer_upgraded if wave_manager != null else false
+	var iris_done: bool = wave_manager.iris_repaired_under_fire if wave_manager != null else false
+	var tier_label: String = MissionDifficulty.tier_name(diff_idx)
+	var bring_back: String = "Survive %d hostile Stargate incursions (%d/%d cleared) and evacuate standing operatives through the outbound wormhole to %s." % [
+		target_waves, cleared_waves, target_waves, SGC_DEFENSE_EVAC_TARGET_CODE
+	]
+	if diff_idx == 1:
+		bring_back = "Survive %d incursions (%d/%d), install clean Lab ROM into the Control Room dialing computer (%s), and evacuate to %s." % [
+			target_waves, cleared_waves, target_waves, "DONE" if rom_done else "REQUIRED", SGC_DEFENSE_EVAC_TARGET_CODE
+		]
+	elif diff_idx >= 2:
+		bring_back = "Survive %d incursions (%d/%d), install Lab ROM (%s), repair Gate Room Trinium Iris under fire (%s), and evacuate to %s." % [
+			target_waves, cleared_waves, target_waves, "DONE" if rom_done else "REQUIRED", "DONE" if iris_done else "REQUIRED", SGC_DEFENSE_EVAC_TARGET_CODE
+		]
+	return {
+		"title": "SGC EMERGENCY DIRECTIVE — FOOTHOLD DEFENSE (%s)" % tier_label.to_upper(),
+		"target_code": SGC_DEFENSE_EVAC_TARGET_CODE,
+		"what_happened": "Unscheduled inbound Stargate lockouts detected on Sublevel 28; Trinium Iris malfunction and foothold assault imminent inside Cheyenne Mountain.",
+		"must_bring_back": bring_back,
+		"unknowns": "Whether subsequent Jaffa assault waves breach Transport Rings, Sublevel 27 corridors, or require backup defense behind sealed blast doors.",
+		"precautions": "Gear up immediately at Level 28 Armoury (M249/P90/MP5SD, C4, Claymores, Turrets, Armor). Use Blast Door & Observation Shutter controls when overwhelmed.",
+		"how_to_return": "Once %d incursions are repelled%s, dial Alpha Site (%s) from the Control Room computer and step through the outbound Stargate to evacuate." % [
+			target_waves,
+			" and Tier systems restored" if diff_idx > 0 else "",
+			SGC_DEFENSE_EVAC_TARGET_CODE
+		],
+		"completed_incursions": cleared_waves,
+		"target_incursions": target_waves,
+		"computer_upgraded": rom_done,
+		"iris_repaired_under_fire": iris_done,
+		"difficulty": diff_idx,
+		"route_cue": "Armoury ready | Repel waves (%d/%d) | Evacuate -> %s" % [cleared_waves, target_waves, SGC_DEFENSE_EVAC_TARGET_CODE],
+	}
+
+
+func _build_defense_debrief(victory: bool) -> Dictionary:
+	var evac_names: Array[String] = []
+	var lost_names: Array[String] = []
+	if players_container != null:
+		var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
+		for body: Node in players_container.get_children():
+			var op := body as PlayerController3D
+			if op == null:
+				continue
+			var callsign: String = op.player_callsign.strip_edges()
+			if net != null and net.peers.has(op.peer_id):
+				var p_name: String = str((net.peers[op.peer_id] as Dictionary).get("name", "")).strip_edges()
+				if not p_name.is_empty():
+					callsign = p_name
+			if callsign.is_empty():
+				callsign = "OPERATIVE %d" % op.peer_id
+			var hc: HealthComponent = op.health_component
+			var standing: bool = hc != null and not hc.is_dead and not hc.is_downed and not bool(neutralized_players.get(op.peer_id, false))
+			if standing:
+				evac_names.append(callsign)
+			else:
+				lost_names.append(callsign)
+	var evac_str: String = "NONE" if evac_names.is_empty() else "%d (%s)" % [evac_names.size(), ", ".join(evac_names)]
+	var lost_str: String = "NONE" if lost_names.is_empty() else "%d (%s)" % [lost_names.size(), ", ".join(lost_names)]
+	var cleared: int = wave_manager.completed_incursions if wave_manager != null else 0
+	var target_w: int = wave_manager.target_activations if wave_manager != null else 3
+	var rom_done: bool = wave_manager.computer_upgraded if wave_manager != null else false
+	var iris_done: bool = wave_manager.iris_repaired_under_fire if wave_manager != null else false
+	var kills_val: int = hud.total_kills if hud != null else 0
+	if wave_manager != null and kills_val < wave_manager.counted_deaths.size():
+		kills_val = wave_manager.counted_deaths.size()
+	var obj_line: String = "INCURSIONS REPELLED: %d / %d" % [cleared, target_w]
+	if rom_done:
+		obj_line += " | LAB ROM: UPGRADED"
+	if iris_done:
+		obj_line += " | IRIS: REPAIRED"
+	var evidence: Array[String] = []
+	if victory:
+		evidence.append("Outbound Evacuation Confirmed -> %s" % SGC_DEFENSE_EVAC_TARGET_CODE)
+		evidence.append("Foothold Breach Telemetry & Hostile Composition Logged")
+		if rom_done:
+			evidence.append("Clean Lab Dialing ROM Installed Under Fire")
+		if iris_done:
+			evidence.append("Trinium Iris Servo Control Restored")
+	else:
+		evidence.append("NONE — SGC Sublevel 28 overrun before evacuation could launch")
+	var impact: String = (
+		"Standing squad evacuated safely to %s; SGC Counter-Breach & Base Recovery authorized as follow-up once Sublevel 28 clears." % SGC_DEFENSE_EVAC_TARGET_CODE
+		if victory
+		else "SGC Sublevel 28 compromised before evacuation to %s; re-brief emergency foothold defense and retry." % SGC_DEFENSE_EVAC_TARGET_CODE
+	)
+	return {
+		"is_defense_evacuation": true,
+		"title": "EVACUATION TO ALPHA SITE SUCCESSFUL" if victory else "MISSION FAILED - SGC OVERRUN",
+		"subtitle": (
+			"AUTHORIZED OUTBOUND EVACUATION COMPLETE — DESTINATION: %s" % SGC_DEFENSE_EVAC_TARGET_CODE
+			if victory
+			else "SGC LEVEL 28 OVERRUN — OUTBOUND EVACUATION TO %s FAILED" % SGC_DEFENSE_EVAC_TARGET_CODE
+		),
+		"evacuation_destination": SGC_DEFENSE_EVAC_TARGET_CODE,
+		"evacuated_operatives": evac_names,
+		"lost_operatives": lost_names,
+		"objectives": obj_line,
+		"squad": "EVACUATED TO P4X-650: %s | LOST AT SGC: %s" % [evac_str, lost_str],
+		"status": (
+			"STATUS: EVACUATED TO %s — ALL SURVIVORS CLEAR" % SGC_DEFENSE_EVAC_TARGET_CODE
+			if victory
+			else "STATUS: SGC LEVEL 28 OVERRUN — EVACUATION FAILED"
+		),
+		"evidence_recovered": evidence,
+		"next_assignment_impact": impact,
+		"kill_count": kills_val,
+		"leave": "RETURN TO SGC BRIEFING",
+	}
+
+
+@rpc("authority", "call_local", "reliable")
+func sync_defense_debrief(debrief: Dictionary) -> void:
+	defense_debrief = debrief.duplicate(true)
+	if hud != null and mission_result >= 0 and not defense_debrief.is_empty():
+		hud.set_debrief(defense_debrief)
 
 
 func _on_gate_travel_blocked(player: Node, reason: String) -> void:
@@ -968,7 +1104,12 @@ func return_spawn_position(peer_id: int) -> Vector3:
 func _finish_mission(victory: bool) -> void:
 	if mission_result >= 0:
 		return
+	if session == null and mission_id == SGCNetworkManager.MISSION_SGC_DEFENSE and multiplayer.is_server():
+		defense_debrief = _build_defense_debrief(victory)
+		SGCNetworkManager.mission_rpc(self, &"sync_defense_debrief", [defense_debrief])
 	sync_mission_result(victory)
+	if session == null and mission_id == SGCNetworkManager.MISSION_SGC_DEFENSE and not defense_debrief.is_empty():
+		sync_defense_debrief(defense_debrief)
 	if wave_manager != null:
 		wave_manager.end_mission()
 	elif stargate_mesh != null and multiplayer.has_multiplayer_peer() and multiplayer.is_server():
@@ -990,6 +1131,19 @@ func sync_mission_result(victory: bool) -> void:
 			hud.show_victory()
 		else:
 			hud.show_defeat()
+		if session != null:
+			var existing_debrief: Variant = session.get(&"last_debrief")
+			if existing_debrief is Dictionary and not (existing_debrief as Dictionary).is_empty():
+				var debrief_dict: Dictionary = existing_debrief as Dictionary
+				if debrief_dict.has("kill_count"):
+					hud.total_kills = int(debrief_dict["kill_count"])
+				if debrief_dict.has("duration_seconds"):
+					hud.mission_seconds = float(debrief_dict["duration_seconds"])
+				hud.set_debrief(debrief_dict)
+		elif not defense_debrief.is_empty():
+			if defense_debrief.has("kill_count"):
+				hud.total_kills = int(defense_debrief["kill_count"])
+			hud.set_debrief(defense_debrief)
 
 
 func _stop_world_combat() -> void:
@@ -1153,6 +1307,39 @@ func sync_observation_shutters(force_closed: bool) -> void:
 	)
 
 
+func _is_sgc_expedition_active() -> bool:
+	if session != null and session.has_method(&"is_sgc_expedition_enabled"):
+		return bool(session.call(&"is_sgc_expedition_enabled"))
+	var net_chk: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
+	if net_chk == null or net_chk.selected_mission_id not in [
+		SGCNetworkManager.MISSION_TRAVEL_INFILTRATION,
+		SGCNetworkManager.MISSION_TRAVEL_OFFWORLD_VILLAGE,
+		SGCNetworkManager.MISSION_TRAVEL_ALPHA_SITE_RESCUE,
+		SGCNetworkManager.MISSION_TRAVEL_MOTHERSHIP,
+		SGCNetworkManager.MISSION_MOTHERSHIP_OBJECTIVE,
+		SGCNetworkManager.MISSION_DRAFT_OPERATION,
+	]:
+		return false
+	var campaign_mgr: Node = _campaign_manager if is_instance_valid(_campaign_manager) else get_node_or_null("/root/CampaignManager")
+	if campaign_mgr != null and bool(campaign_mgr.get("is_campaign_active")):
+		return false
+	return mission_id == SGCNetworkManager.MISSION_SGC_UAT
+
+
+func _active_spawn_points() -> Array[Node]:
+	var campaign_mgr: Node = _campaign_manager if is_instance_valid(_campaign_manager) else get_node_or_null("/root/CampaignManager")
+	var in_campaign_sgc: bool = (
+		mission_id == SGCNetworkManager.MISSION_SGC_UAT
+		and campaign_mgr != null
+		and bool(campaign_mgr.get("is_campaign_active"))
+	)
+	if _is_sgc_expedition_active() or in_campaign_sgc:
+		var brief_spawns := find_child("BriefingSpawns", true, false)
+		if brief_spawns != null and brief_spawns.get_child_count() > 0:
+			return brief_spawns.get_children()
+	return spawns_container.get_children() if spawns_container != null else []
+
+
 func _is_travel_mission_selected() -> bool:
 	var net_chk: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
 	if net_chk == null or net_chk.selected_mission_id == SGCNetworkManager.MISSION_TWO_WORLDS_DEV:
@@ -1184,9 +1371,34 @@ func _update_home_briefing_hud() -> void:
 		)
 		hud.update_objective(deploy_brief, Color(0.4, 0.9, 1.0))
 		return
+	if _is_sgc_expedition_active():
+		var phase: int = int(session.get(&"expedition_phase")) if session != null else 0
+		var brief_info: Dictionary = session.call(&"get_expedition_brief") as Dictionary if session != null and session.has_method(&"get_expedition_brief") else {}
+		var is_draft: bool = bool(brief_info.get("draft_only", false))
+		var op_title: String = str(brief_info.get("title", "OPERATION OUTPOST RECON")).to_upper()
+		var op_prefix: String = "SGC DRAFT EXPEDITION" if is_draft else "SGC EXPEDITION"
+		match phase:
+			0: # AWAITING_ORDERS
+				hud.set_mission_banner("%s — %s" % [op_prefix, op_title], "ORDERS PENDING | LEVEL 27 BRIEFING ROOM")
+				hud.update_objective("LEVEL 27 BRIEFING TERMINAL: REVIEW BRIEF & AUTHORIZE ORDERS ([TAB] RECAP)", Color(1.0, 0.82, 0.25))
+			1: # ORDERS_AUTHORIZED
+				hud.set_mission_banner("%s — ORDERS AUTHORIZED" % op_prefix, "ARMOURY PREP & CONTROL ROOM DIAL | LVL 28")
+				hud.update_objective("ORDERS AUTHORIZED: KIT UP AT LVL 28 ARMOURY & DIAL STARGATE AT CONTROL ROOM ([TAB] RECAP)", Color(0.4, 0.9, 1.0))
+			2: # DEPLOYED
+				hud.set_mission_banner("%s — AWAY TEAM DEPLOYED" % op_prefix, "STARGATE OPERATIONS ACTIVE")
+				hud.update_objective("AWAY TEAM OFFWORLD — SUPPORT FROM SGC OR CROSS RAMP TO JOIN ([TAB] RECAP)", Color(0.35, 0.95, 0.65))
+			3: # DEBRIEF_READY
+				hud.set_mission_banner("%s — RETURNED TO EARTH" % op_prefix, "DEBRIEF READY | LEVEL 27 BRIEFING ROOM")
+				hud.update_objective("RETURNED TO SGC — WALK TO LEVEL 27 BRIEFING TERMINAL FOR DEBRIEF ([TAB] RECAP)", Color(0.3, 1.0, 0.5))
+		return
 	if _is_travel_mission_selected():
+		var net_chk: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
+		var target_id: String = net_chk.selected_mission_id if net_chk != null else mission_id
+		var m_title: String = str(SGCNetworkManager.MISSIONS.get(target_id, {}).get("name", "OFFWORLD DEPLOYMENT")).to_upper()
+		hud.set_mission_banner("SGC EMBARKATION — %s" % m_title, "STARGATE STANDBY | CONTROL ROOM: MEZZANINE")
 		hud.update_objective("TRAVEL MISSION: DIAL STARGATE AT CONTROL ROOM TO DEPLOY AWAY TEAM", Color(0.4, 0.9, 1.0))
 	else:
+		hud.set_mission_banner("SGC FREE ROAM — SUBLEVELS 28 / 27 / 26", "NO HOSTILE ACTIVATION")
 		hud.update_objective("UAT BASE: EXPLORE SUBLEVELS 28 / 27 / 26 — NO HOSTILE ACTIVATION", Color(0.4, 0.9, 1.0))
 
 
@@ -1201,7 +1413,8 @@ func _start_foothold_defense() -> void:
 	_defense_staging_started = true
 	print("GateRoom: STAGING PHASE: Operatives resupply at Armory before incursion...")
 	if hud != null:
-		hud.update_objective("STAGE AT ARMORY: COLLECT MUNITIONS & TACTICAL GEAR", Color(0.4, 0.9, 1.0))
+		hud.set_mission_banner("SGC EMERGENCY — FOOTHOLD STAGING", "INCURSIONS: 0 / %d | ARMOURY OPEN | EVAC -> %s" % [wave_manager.target_activations, SGC_DEFENSE_EVAC_TARGET_CODE])
+		hud.update_objective("EMERGENCY BRIEFING ([TAB]): GEAR UP AT LVL 28 ARMOURY — REPEL %d INCURSIONS & EVACUATE TO ALPHA SITE" % wave_manager.target_activations, Color(0.4, 0.9, 1.0))
 
 	# 6.0-second Armory staging period for operatives to gather munitions
 	var timer := get_tree().create_timer(6.0)
@@ -1236,7 +1449,7 @@ func _trigger_base_scramble() -> void:
 
 
 func _spawn_all_players() -> void:
-	var spawn_points := spawns_container.get_children()
+	var spawn_points: Array[Node] = _active_spawn_points()
 	var spawn_index: int = 0
 	var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
 
@@ -1245,7 +1458,8 @@ func _spawn_all_players() -> void:
 		var host_class: String = SGCNetworkManager.CLASS_SG3_HEAVY
 		if net != null and net.peers.has(1):
 			host_class = net.peers[1].get("class_id", net.selected_class_id)
-		_spawn_player(1, host_class, spawn_points[spawn_index % spawn_points.size()].global_position)
+		var host_sp: Node3D = spawn_points[spawn_index % spawn_points.size()] as Node3D
+		_spawn_player(1, host_class, host_sp.global_position, host_sp.global_rotation.y if _is_sgc_expedition_active() else 0.0)
 		spawn_index += 1
 
 	# Spawn connected client peers
@@ -1255,12 +1469,14 @@ func _spawn_all_players() -> void:
 				continue
 			var peer_data: Dictionary = net.peers[peer_id]
 			var p_class: String = peer_data.get("class_id", SGCNetworkManager.CLASS_SG3_HEAVY)
-			var spawn_pos: Vector3 = spawn_points[spawn_index % spawn_points.size()].global_position
-			_spawn_player(peer_id, p_class, spawn_pos)
+			var peer_sp: Node3D = spawn_points[spawn_index % spawn_points.size()] as Node3D
+			_spawn_player(peer_id, p_class, peer_sp.global_position, peer_sp.global_rotation.y if _is_sgc_expedition_active() else 0.0)
+			if session != null and session.has_method(&"on_peer_joined_expedition"):
+				session.call(&"on_peer_joined_expedition", peer_id)
 			spawn_index += 1
 
 
-func _spawn_player(peer_id: int, p_class_id: String, spawn_pos: Vector3) -> void:
+func _spawn_player(peer_id: int, p_class_id: String, spawn_pos: Vector3, spawn_yaw: float = 0.0) -> void:
 	if players_container.has_node(str(peer_id)):
 		return
 	var player_scene := load(PLAYER_SCENE_PATH) as PackedScene
@@ -1271,6 +1487,8 @@ func _spawn_player(peer_id: int, p_class_id: String, spawn_pos: Vector3) -> void
 	var player_instance := player_scene.instantiate() as PlayerController3D
 	player_instance.name = str(peer_id)
 	player_instance.position = MissionWorld.local(players_container, spawn_pos)
+	if absf(spawn_yaw) > 0.001:
+		player_instance.rotation.y = spawn_yaw
 	player_instance.class_id = p_class_id
 
 	players_container.add_child(player_instance, true)
@@ -1453,11 +1671,17 @@ func _on_peer_connected_during_mission(peer_id: int) -> void:
 	_poll_waiters = maxi(0, _poll_waiters - 1)
 	if _poll_waiters == 0:
 		set_physics_process(false)
-	var points: Array[Node] = spawns_container.get_children()
+	var points: Array[Node] = _active_spawn_points()
 	var profile: String = net.peers[peer_id].get("class_id", SGCNetworkManager.CLASS_SG3_HEAVY)
-	_spawn_player(peer_id, profile, (points[peer_id % points.size()] as Node3D).global_position)
-	if session != null and session.has_method(&"sync_withdrawal_to_peer"):
-		session.call(&"sync_withdrawal_to_peer", peer_id)
+	var chosen_sp: Node3D = points[peer_id % points.size()] as Node3D
+	_spawn_player(peer_id, profile, chosen_sp.global_position, chosen_sp.global_rotation.y if _is_sgc_expedition_active() else 0.0)
+	if session != null:
+		if session.has_method(&"on_peer_joined_expedition"):
+			session.call(&"on_peer_joined_expedition", peer_id)
+		if session.has_method(&"sync_expedition_to_peer"):
+			session.call(&"sync_expedition_to_peer", peer_id)
+		if session.has_method(&"sync_withdrawal_to_peer"):
+			session.call(&"sync_withdrawal_to_peer", peer_id)
 	if net.is_dedicated_server and wave_manager != null and not wave_manager.defense_started:
 		_start_foothold_defense()
 
@@ -1492,8 +1716,16 @@ func play_field_kit_burst(origin: Vector3, satchel: bool) -> void:
 func request_room_snapshot() -> void:
 	if not multiplayer.is_server():
 		return
+	var sender_id: int = multiplayer.get_remote_sender_id()
+	if session != null:
+		if session.has_method(&"on_peer_joined_expedition"):
+			session.call(&"on_peer_joined_expedition", sender_id)
+		if session.has_method(&"is_sgc_expedition_enabled") and bool(session.call(&"is_sgc_expedition_enabled")):
+			session.rpc_id(sender_id, &"sync_expedition_state", session.call(&"export_expedition_payload"))
+	if mission_result >= 0 and not defense_debrief.is_empty():
+		sync_defense_debrief.rpc_id(sender_id, defense_debrief)
 	sync_room_snapshot.rpc_id(
-		multiplayer.get_remote_sender_id(),
+		sender_id,
 		is_blast_doors_closed,
 		is_observation_shutters_closed,
 		is_emergency_active,
@@ -1537,3 +1769,22 @@ func sync_control_window(closed: bool) -> void:
 	if shutter != null:
 		tween.tween_property(shutter, "position:y", 1.9 if closed else -0.8, 1.2)
 	tween.tween_callback(func() -> void: is_control_window_animating = false)
+
+
+func _setup_ambience() -> void:
+	if DisplayServer.get_name() == "headless" or not ResourceLoader.exists("res://audio/amb_sgc_hum.wav"):
+		return
+	var stream := load("res://audio/amb_sgc_hum.wav") as AudioStreamWAV
+	if stream == null:
+		return
+	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	stream.loop_begin = 0
+	stream.loop_end = maxi(1, int(roundi(stream.get_length() * float(stream.mix_rate))))
+	var amb := AudioStreamPlayer.new()
+	amb.name = "SGCAmbience"
+	amb.stream = stream
+	amb.volume_db = -10.0
+	if AudioServer.get_bus_index("Ambience") != -1:
+		amb.bus = &"Ambience"
+	amb.autoplay = true
+	add_child(amb)

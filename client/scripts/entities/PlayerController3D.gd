@@ -48,6 +48,16 @@ var is_local_authority: bool = false
 var is_crouching: bool = false
 var is_sprinting: bool = false
 var is_firing: bool = false
+# The movement relay carries these for observer rigs. Combat uses the local input
+# and the existing server fire request.
+var presentation_ads := false:
+	get:
+		return is_aiming_down_sights if is_local_authority else presentation_ads
+var presentation_aim_pitch := 0.0:
+	get:
+		return weapon_holder.rotation.x if is_local_authority and weapon_holder != null else presentation_aim_pitch
+	set(value):
+		presentation_aim_pitch = clampf(value, -PI / 4.0, PI / 4.0) if is_finite(value) else 0.0
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)
 
 var current_weapon: WeaponBase = null
@@ -194,6 +204,10 @@ var command_press_start_pos: Vector2 = Vector2.ZERO
 var locked_target_world_pos: Vector3 = Vector3.ZERO
 var _ring_scan_tween: Tween
 var _ring_scan_parts: Dictionary = {}
+var _footstep_timer: float = 0.0
+var _footstep_player: AudioStreamPlayer3D = null
+var _footstep_concrete: AudioStream = null
+var _footstep_dirt: AudioStream = null
 
 @onready var synchronizer: MultiplayerSynchronizer = $MultiplayerSynchronizer if has_node("MultiplayerSynchronizer") else null
 @onready var health_component: HealthComponent = $HealthComponent if has_node("HealthComponent") else null
@@ -331,6 +345,9 @@ func _is_ui_modal_open() -> bool:
 			return true
 		var km: Control = hud.get("keybindings_modal") as Control
 		if km != null and km.visible:
+			return true
+		var ep: Control = hud.get("expedition_panel") as Control
+		if ep != null and ep.visible:
 			return true
 		return false
 	var world := MissionWorld.of(self)
@@ -782,16 +799,7 @@ func _physics_process(delta: float) -> void:
 	if iris_servo != null and iris_servo.is_repairing and iris_servo.repairer_player == self:
 		iris_servo.update_repair(delta)
 
-	# Process SGC Dialing console patch upload & active dialing (uses GateRoom's cached dialing_console when in a world)
-	var dhd: DHDDialer = null
-	if in_world:
-		dhd = active_world.get(&"dialing_console") as DHDDialer
-	else:
-		dhd = MissionWorld.find(self, "SGCDialingConsole") as DHDDialer
-		if dhd == null:
-			dhd = MissionWorld.find(self, "DHDConsole") as DHDDialer
-		if dhd == null:
-			dhd = MissionWorld.find(self, "DHD") as DHDDialer
+	var dhd: DHDDialer = _find_world_dialer(active_world if in_world else null)
 	var sgc_console := dhd as SGCDialingConsoleScript
 	if sgc_console != null and sgc_console.is_uploading_patch and sgc_console.uploader_player == self:
 		if sgc_console.update_upload(delta):
@@ -830,12 +838,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	# If actively entering SGC Iris Override code, route directional inputs to glyph entries
-	var active_iris_console: SGCIrisConsoleScript = null
-	for node: Node in MissionWorld.in_group(self, &"sgc_iris_console"):
-		var candidate := node as SGCIrisConsoleScript
-		if candidate != null and candidate.active_operator == self:
-			active_iris_console = candidate
-			break
+	var active_iris_console: SGCIrisConsoleScript = _find_active_iris_console()
 	if active_iris_console != null:
 		var iris_dir: String = ""
 		if Input.is_action_just_pressed("move_up"):
@@ -921,6 +924,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y = 0.0
 
 	move_and_slide()
+	_process_footsteps(delta)
 
 	# Void boundary containment safety recovery
 	if global_position.y < -4.0:
@@ -1578,7 +1582,12 @@ func _render_shot_fx(from: Vector3, to: Vector3, is_plasma: bool, is_zat: bool =
 		mat.albedo_color = Color(1.0, 0.9, 0.4, 0.8)  # Bullet tracer
 
 	tracer.material_override = mat
-	get_tree().root.add_child(tracer)
+	var fx_host := MissionWorld.fx_parent(self)
+	if fx_host == null:
+		tracer.free()
+		return
+	tracer.top_level = true
+	fx_host.add_child(tracer)
 
 	imm.clear_surfaces()
 	imm.surface_begin(Mesh.PRIMITIVE_LINES)
@@ -1620,7 +1629,7 @@ func _render_shot_fx(from: Vector3, to: Vector3, is_plasma: bool, is_zat: bool =
 		flash.light_color = Color(0.2, 0.8, 1.0)
 		flash.light_energy = 4.0
 		flash.omni_range = 3.5
-		get_tree().root.add_child(flash)
+		fx_host.add_child(flash)
 		flash.global_position = to
 		var flash_tween := flash.create_tween()
 		flash_tween.tween_property(flash, "light_energy", 0.0, 0.12)
@@ -1773,21 +1782,22 @@ func _process_cover_and_peeking(delta: float, _move_dir: Vector3) -> void:
 		body_mesh.position.y = move_toward(body_mesh.position.y, target_pos_y, 6.0 * delta)
 
 
-func _check_near_cover() -> bool:
+func _find_cover_vector() -> Vector3:
 	if not is_inside_tree():
-		return false
-
-	# 1. Check nearby nodes in 'cover' group
+		return Vector3.ZERO
+	var best_vec := Vector3.ZERO
+	var best_dist := INF
 	for node in MissionWorld.in_group(self, &"cover"):
 		if node is Node3D and is_instance_valid(node):
 			if node is StaticBody3D and (node as StaticBody3D).collision_layer == 0:
 				continue
 			var n3d := node as Node3D
-			var d := global_position.distance_to(n3d.global_position)
-			if d <= cover_detection_distance + 1.2:
-				return true
-
-	# 2. Check barricades container in bunker geometry (O(1) direct path inside SGC world)
+			var delta_v := n3d.global_position - global_position
+			delta_v.y = 0.0
+			var d := delta_v.length()
+			if d <= cover_detection_distance + 1.2 and d < best_dist:
+				best_dist = d
+				best_vec = delta_v
 	var cover_world := MissionWorld.of(self)
 	var barricades: Node = (
 		cover_world.get_node_or_null("BunkerGeometry/Barricades")
@@ -1797,11 +1807,14 @@ func _check_near_cover() -> bool:
 	if barricades != null:
 		for child in barricades.get_children():
 			if child is Node3D:
-				var c3d := child as Node3D
-				if global_position.distance_to(c3d.global_position) <= cover_detection_distance + 1.2:
-					return true
-
-	# 3. Raycast ahead and to sides for obstacle geometry
+				var delta_v := (child as Node3D).global_position - global_position
+				delta_v.y = 0.0
+				var d := delta_v.length()
+				if d <= cover_detection_distance + 1.2 and d < best_dist:
+					best_dist = d
+					best_vec = delta_v
+	if best_dist < INF and best_vec.length_squared() > 0.0001:
+		return best_vec.normalized()
 	var world3d := get_world_3d()
 	if world3d != null and world3d.direct_space_state != null:
 		var space := world3d.direct_space_state
@@ -1816,7 +1829,7 @@ func _check_near_cover() -> bool:
 		]
 		for d: Vector3 in dirs:
 			var query := PhysicsRayQueryParameters3D.create(origin, origin + d * cover_detection_distance)
-			query.collision_mask = 1  # Environment
+			query.collision_mask = 1
 			var hit := space.intersect_ray(query)
 			if not hit.is_empty():
 				var col: Node = hit.get("collider") as Node
@@ -1825,20 +1838,34 @@ func _check_near_cover() -> bool:
 				while cur != null and hops < 4:
 					var lname: String = cur.name.to_lower()
 					if cur.is_in_group("cover") or lname.contains("sandbag") or lname.contains("barricade") or lname.contains("crate"):
-						return true
+						var flat := Vector3(d.x, 0.0, d.z)
+						return flat.normalized() if flat.length_squared() > 0.0001 else Vector3.ZERO
 					cur = cur.get_parent()
 					hops += 1
+	return Vector3.ZERO
 
-	return false
+
+func _check_near_cover() -> bool:
+	return _find_cover_vector() != Vector3.ZERO
 
 
-func is_protected_by_cover() -> bool:
+func is_protected_by_cover(source: Node = null) -> bool:
 	if not is_crouching:
 		return false
-	if is_in_cover:
-		return true
-	if not is_local_authority:
-		return _check_near_cover()
+	var cover_vec := _find_cover_vector()
+	if cover_vec == Vector3.ZERO:
+		if not is_in_cover:
+			return false
+	if source is Node3D and is_instance_valid(source):
+		var to_attacker: Vector3 = (source as Node3D).global_position - global_position
+		to_attacker.y = 0.0
+		if to_attacker.length_squared() > 0.001:
+			var dir_to_attacker: Vector3 = to_attacker.normalized()
+			var shield_dir: Vector3 = cover_vec if cover_vec != Vector3.ZERO else -global_transform.basis.z
+			shield_dir.y = 0.0
+			if shield_dir.length_squared() > 0.001 and shield_dir.normalized().dot(dir_to_attacker) <= 0.25:
+				return false
+	return true if is_in_cover or cover_vec != Vector3.ZERO else false
 	if auto_cover_enabled and global_position.distance_squared_to(_last_cover_check_pos) > 0.0025:
 		return _check_near_cover()
 	return false
@@ -2868,6 +2895,16 @@ func _try_interact() -> void:
 	if try_stealth_takedown():
 		return
 
+	# 1c. Cancel any active dialing or Iris code sequence owned by this operative before probing neighbors
+	var active_dhd := _find_world_dialer()
+	if active_dhd != null and active_dhd.active_dialer == self and active_dhd.current_phase in [DHDDialer.DialPhase.CHEVRONS, DHDDialer.DialPhase.GDO_AUTH]:
+		active_dhd.cancel_dialing()
+		return
+	var active_iris := _find_active_iris_console()
+	if active_iris != null:
+		active_iris.cancel_iris_auth()
+		return
+
 	# 2. Check for nearby DeployableTurret to mount
 	var nearest_turret: DeployableTurret = null
 	var min_turret_dist := DeployableTurret.MOUNT_REACH
@@ -2931,20 +2968,26 @@ func _try_interact() -> void:
 			iris_servo.cancel_repair()
 		return
 
-	# 6b. Check for SGC Control Room Iris Console (non-defense manual Iris toggle)
+	# 6b & 7. Choose the closest reachable console between SGC Iris Console and Dialing/DHD Console
+	var iris_console: Node3D = null
+	var iris_dist: float = 3.51
 	for node: Node in MissionWorld.in_group(self, &"sgc_iris_console"):
-		var iris_console := node as Node3D
-		if iris_console != null and global_position.distance_to(iris_console.global_position) <= 3.5:
-			if iris_console.has_method(&"interact") and bool(iris_console.call(&"interact", self)):
-				return
+		var candidate := node as Node3D
+		if candidate != null:
+			var dist: float = global_position.distance_to(candidate.global_position)
+			if dist < iris_dist:
+				iris_dist = dist
+				iris_console = candidate
 
-	# 7. Check for SGC Dialing Computer / DHD Console (Control Room Mezzanine)
-	var dialer := MissionWorld.find(self, "SGCDialingConsole") as DHDDialer
-	if dialer == null:
-		dialer = MissionWorld.find(self, "DHDConsole") as DHDDialer
-	if dialer == null:
-		dialer = MissionWorld.find(self, "DHD") as DHDDialer
-	if dialer != null and global_position.distance_to(dialer.global_position) <= 3.5:
+	var dialer: DHDDialer = _find_world_dialer()
+	var dialer_dist: float = global_position.distance_to(dialer.global_position) if dialer != null else INF
+	var dialer_ready: bool = dialer != null and dialer_dist <= 3.5
+
+	if iris_console != null and (not dialer_ready or iris_dist < dialer_dist):
+		if iris_console.has_method(&"interact") and bool(iris_console.call(&"interact", self)):
+			return
+
+	if dialer_ready:
 		var interact_world := MissionWorld.of(self)
 		if interact_world != null and interact_world.is_in_group(MissionWorld.GROUP):
 			interact_world.set(&"dialing_console", dialer)
@@ -2961,7 +3004,7 @@ func _try_interact() -> void:
 		elif dialer.current_phase == DHDDialer.DialPhase.COMPLETE:
 			var world: Node = MissionWorld.of(self)
 			if world != null and world.get("session") != null and sgc != null:
-				sgc.request_abort_mission()
+				sgc.request_or_confirm_abort_mission(self)
 				return
 			dialer.start_dialing(self)
 		else:
@@ -2973,6 +3016,27 @@ func _try_interact() -> void:
 	if drag_target != null:
 		start_dragging_body(drag_target)
 		return
+
+
+func _find_world_dialer(cached_world: Node = null) -> DHDDialer:
+	if cached_world != null:
+		var cached := cached_world.get(&"dialing_console") as DHDDialer
+		if cached != null:
+			return cached
+	var dialer := MissionWorld.find(self, "SGCDialingConsole") as DHDDialer
+	if dialer == null:
+		dialer = MissionWorld.find(self, "DHDConsole") as DHDDialer
+	if dialer == null:
+		dialer = MissionWorld.find(self, "DHD") as DHDDialer
+	return dialer
+
+
+func _find_active_iris_console() -> SGCIrisConsoleScript:
+	for node: Node in MissionWorld.in_group(self, &"sgc_iris_console"):
+		var candidate := node as SGCIrisConsoleScript
+		if candidate != null and candidate.active_operator == self:
+			return candidate
+	return null
 
 
 func set_cctv_camera(cam_pos: Vector3, cam_target: Vector3, cam_fov: float) -> void:
@@ -3546,3 +3610,35 @@ func _apply_local_disorientation(duration: float, flash_intensity: float, speed_
 	var hud := _get_tactical_hud()
 	if hud != null and hud.has_method(&"flash_shock_overlay"):
 		hud.call(&"flash_shock_overlay", flash_intensity, duration)
+
+
+func _process_footsteps(delta: float) -> void:
+	if not is_local_authority or DisplayServer.get_name() == "headless" or not is_inside_tree():
+		return
+	var horiz_speed := Vector2(velocity.x, velocity.z).length()
+	if not is_on_floor() or horiz_speed < 1.1:
+		_footstep_timer = minf(_footstep_timer, 0.08)
+		return
+	_footstep_timer -= delta
+	if _footstep_timer > 0.0:
+		return
+	if _footstep_player == null:
+		_footstep_player = AudioStreamPlayer3D.new()
+		_footstep_player.name = "FootstepAudio"
+		_footstep_player.max_distance = 18.0
+		_footstep_player.volume_db = -8.0
+		if AudioServer.get_bus_index("SFX") != -1:
+			_footstep_player.bus = &"SFX"
+		add_child(_footstep_player)
+		if ResourceLoader.exists("res://audio/sfx_footstep_concrete.wav"):
+			_footstep_concrete = load("res://audio/sfx_footstep_concrete.wav") as AudioStream
+		if ResourceLoader.exists("res://audio/sfx_footstep_dirt.wav"):
+			_footstep_dirt = load("res://audio/sfx_footstep_dirt.wav") as AudioStream
+	var world := MissionWorld.of(self)
+	var is_outdoor := world != null and world.get_node_or_null("Outdoor") != null
+	var clip := _footstep_dirt if (is_outdoor and _footstep_dirt != null) else _footstep_concrete
+	if clip != null:
+		_footstep_player.stream = clip
+		_footstep_player.pitch_scale = randf_range(0.93, 1.07)
+		_footstep_player.play()
+	_footstep_timer = 0.48 if is_crouching else (0.27 if is_sprinting else 0.36)

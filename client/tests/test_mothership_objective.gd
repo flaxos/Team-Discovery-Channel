@@ -116,7 +116,10 @@ func run() -> void:
 	var mission_errors := mission_def.validate()
 	assert(mission_errors.is_empty(), "MissionDefinition validates: " + str(mission_errors))
 	assert(mission_def.objectives.size() == 4, "Mission has 4 objectives")
-	assert(mission_def.triggers.size() == 1, "Mission has 1 security release trigger")
+	assert(mission_def.triggers.size() == 3, "Mission has security release, 180s alarm escape, and bridge helm cue triggers")
+	assert(mission_def.triggers[0].id == &"sabotage_releases_bridge")
+	assert(mission_def.triggers[1].id == &"shipboard_alarm_escape" and is_equal_approx(mission_def.triggers[1].duration_seconds, 180.0))
+	assert(mission_def.triggers[2].id == &"stage3_helm_decision_cue")
 
 	var mission_scene: PackedScene = load(MISSION_SCENE_PATH)
 	assert(mission_scene != null, "Mission scene loads")
@@ -167,10 +170,15 @@ func run() -> void:
 	assert(mission.objectives.complete_interaction(mission.objectives.current()), "Override bridge helm completed")
 	assert(mission.objectives.index == 3, "Advanced to objective 3 (extract)")
 
-	# Objective 3: extract at gate
+	# Objective 3: extract at DHD (in front of Stargate, never behind gate)
 	var gate_mod := mission.level.get_node(^"gate") as LevelModule
+	var dhd_node := gate_mod.get_node(^"Attachments/RoomContent/DHD") as Node3D
+	var extract_pos := mission.objectives.position_of(mission.objectives.current())
+	assert(extract_pos.distance_to(dhd_node.global_position) < 2.5, "Extraction checkpoint sits at the DHD")
 	dummy_operative.global_position = gate_mod.global_position
-	assert(mission.objectives.inside(dummy_operative, mission.objectives.current()), "Operative inside gate extraction area")
+	assert(not mission.objectives.inside(dummy_operative, mission.objectives.current()), "Behind the gate (0,0,0) must not trigger extraction")
+	dummy_operative.global_position = extract_pos
+	assert(mission.objectives.inside(dummy_operative, mission.objectives.current()), "Operative inside DHD extraction area")
 	assert(mission.objectives._advance(3), "Extraction complete")
 	assert(mission.objectives.is_complete(), "All mission objectives complete")
 

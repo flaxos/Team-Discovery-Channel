@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="LevelVisualTheme" format=3]
 
 [ext_resource type="Script" path="res://scripts/level/LevelVisualTheme.gd" id="1"]
-[ext_resource type="Resource" path="res://resources/level_themes/neutral_lighting.tres" id="2"]
+[ext_resource type="Resource" path="res://resources/level_themes/goauld_lighting.tres" id="2"]
 [ext_resource type="Script" path="res://scripts/level/LevelThemeVariant.gd" id="3"]
 [ext_resource type="StandardMaterial3D" path="res://resources/level_themes/goauld/basalt.tres" id="basalt"]
 [ext_resource type="StandardMaterial3D" path="res://resources/level_themes/goauld/bronze.tres" id="bronze"]

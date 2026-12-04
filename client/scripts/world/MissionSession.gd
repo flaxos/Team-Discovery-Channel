@@ -7,6 +7,37 @@ extends Node
 ##
 ## Worlds are untyped here so that this script and GateRoom do not name each other.
 signal presented_changed(world: Node)
+signal expedition_state_changed(state: Dictionary)
+
+enum ExpeditionPhase { AWAITING_ORDERS, ORDERS_AUTHORIZED, DEPLOYED, DEBRIEF_READY, CONCLUDED }
+
+const EXPEDITION_TARGET_CODE: String = "P3X-421"
+const EXPEDITION_MISSION_IDS: Array[String] = [
+	"travel_infiltration",
+	"travel_offworld_village",
+	"travel_alpha_site_rescue",
+	"travel_mothership",
+	"mothership_objective",
+	"travel_survey_qualification",
+	"mission_draft",
+]
+const OUTPOST_WITHDRAWAL_VARIANTS: Array[Dictionary] = [
+	{
+		"id": "standard",
+		"label": "Standard Withdrawal (Quiet / Loud)",
+		"path": "res://resources/missions/goauld_infiltration.tres",
+	},
+	{
+		"id": "timed_extraction",
+		"label": "Timed Extraction (3-Min Clock After Records)",
+		"path": "res://resources/missions/goauld_timed_extraction.tres",
+	},
+	{
+		"id": "alarm_escape",
+		"label": "Alarm Escape (3-Min Clock Only If Alarm Raised)",
+		"path": "res://resources/missions/goauld_alarm_escape.tres",
+	},
+]
 
 ## Home first. A world's operatives start at home unless placed elsewhere.
 var worlds: Array[Node] = []
@@ -28,13 +59,146 @@ const SHADOW_SETTLE_S := 1.5
 var _settling := false
 var _traveling: Dictionary = {}
 
+## Sprint 56-58: SGC mission-start expedition state.
+var expedition_phase: int = ExpeditionPhase.AWAITING_ORDERS
+var orders_authorized: bool = false
+var orders_revision: int = 0
+var authorized_by_peer_id: int = 0
+var dedicated_commander_peer_id: int = 0
+var is_dedicated_session: bool = false
+var armoury_readiness: Dictionary = {}
+var was_aborted: bool = false
+var debrief_ready_payload: Dictionary = {}
+var timeline: Array[Dictionary] = []
+var selected_withdrawal_variant: String = "standard"
+var survivor_returned_home: bool = false
+var survivor_home_callsign: String = ""
+var survivor_incapacitated: bool = false
+
+## Sprint 60: Episode pacing timestamps & trigger-backed discovery telemetry.
+var _prep_start_msec: int = 0
+var _deploy_msec: int = -1
+var _first_contact_msec: int = -1
+var _discovery_msec: int = -1
+var _extraction_start_msec: int = -1
+var _finish_msec: int = -1
+
+
+func record_timeline_event(kind: String, detail: Dictionary = {}) -> void:
+	var elapsed_ms: int = maxi(0, Time.get_ticks_msec() - mission_start_msec)
+	var entry: Dictionary = {
+		"seq": timeline.size() + 1,
+		"elapsed_ms": elapsed_ms,
+		"kind": kind
+	}
+	for k: Variant in detail.keys():
+		entry[k] = detail[k]
+	timeline.append(entry)
+
+
+func mark_first_contact() -> void:
+	if _first_contact_msec < 0:
+		_first_contact_msec = Time.get_ticks_msec()
+		record_timeline_event("first_contact", {})
+
+
+func mark_discovery_beat(cue_id: String = "") -> void:
+	if _discovery_msec < 0:
+		_discovery_msec = Time.get_ticks_msec()
+		record_timeline_event("discovery_beat", {"cue": cue_id})
+
+
+func mark_extraction_started() -> void:
+	if _extraction_start_msec < 0:
+		_extraction_start_msec = Time.get_ticks_msec()
+		record_timeline_event("extraction_started", {})
+
+
+func on_mission_trigger_fired(trigger_id: StringName) -> void:
+	var id_str: String = str(trigger_id)
+	var campaign_mgr: Node = get_node_or_null("/root/CampaignManager")
+	if multiplayer.is_server() and campaign_mgr != null and campaign_mgr.get("is_campaign_active"):
+		var stage_idx: int = int(campaign_mgr.get("current_stage_index"))
+		var stage_data: Dictionary = campaign_mgr.call(&"get_current_stage") as Dictionary
+		var stage_opt_trigger: String = str(stage_data.get("optional_intel_trigger_id", ""))
+		var opt_id: String = ""
+		var opt_title: String = ""
+		var opt_payoff: String = ""
+		if not stage_opt_trigger.is_empty() and id_str == stage_opt_trigger:
+			opt_id = str(stage_data.get("optional_intel_id", id_str))
+			opt_title = str(stage_data.get("optional_intel_title", "Optional Field Intel"))
+			opt_payoff = str(stage_data.get("optional_intel_payoff", ""))
+		elif id_str == "optional_discovery_stage1_armoury":
+			opt_id = "opt_outpost_armoury_ledger"
+			opt_title = "Outpost Supply Cache Manifest"
+			opt_payoff = "Reveals munitions reserve for Stage 2 (+1 Smoke & +1 Medkit on deployment)"
+		elif id_str == "optional_discovery_stage2_ramp":
+			opt_id = "opt_hatak_ramp_schematics"
+			opt_title = "Pel'tak Conduit Bypass Schematics"
+			opt_payoff = "Logs upper command shaft vulnerability for Stage 3 bridge assault"
+		if not opt_id.is_empty():
+			var recorded: bool = bool(campaign_mgr.call(&"record_optional_discovery", opt_id, opt_title, opt_payoff, stage_idx, true))
+			if recorded:
+				record_timeline_event("optional_discovery", {"id": opt_id, "title": opt_title})
+				mark_discovery_beat(opt_id)
+	if id_str in ["stage1_ring_codes_cue", "stage2_manifest_discovery_cue", "stage3_helm_decision_cue", "sabotage_releases_bridge"]:
+		mark_discovery_beat(id_str)
+
+
+func _sync_fired_optional_triggers() -> void:
+	if not multiplayer.is_server() or worlds.size() < 2 or not is_instance_valid(worlds[1]):
+		return
+	var site_events: Variant = worlds[1].get(&"events")
+	if site_events == null:
+		return
+	var fired_v: Variant = site_events.get(&"fired")
+	if fired_v is PackedStringArray or fired_v is Array:
+		for k: Variant in fired_v:
+			on_mission_trigger_fired(StringName(str(k)))
+	elif fired_v is Dictionary:
+		for k: Variant in (fired_v as Dictionary).keys():
+			on_mission_trigger_fired(StringName(str(k)))
+
+
+func get_pacing_metrics() -> Dictionary:
+	var end_ms: int = _finish_msec if _finish_msec >= 0 else Time.get_ticks_msec()
+	var deploy_ms: int = _deploy_msec if _deploy_msec >= 0 else _prep_start_msec
+	var prep_s: int = maxi(0, (deploy_ms - _prep_start_msec) / 1000)
+	var contact_s: int = maxi(0, (_first_contact_msec - deploy_ms) / 1000) if _first_contact_msec >= 0 else -1
+	var disc_base: int = _first_contact_msec if _first_contact_msec >= 0 else deploy_ms
+	var discovery_s: int = maxi(0, (_discovery_msec - disc_base) / 1000) if _discovery_msec >= 0 else -1
+	var extraction_s: int = maxi(0, (end_ms - _extraction_start_msec) / 1000) if _extraction_start_msec >= 0 else -1
+	var total_s: int = maxi(0, (end_ms - mission_start_msec) / 1000)
+	return {
+		"prep_seconds": prep_s,
+		"deploy_to_contact_seconds": contact_s,
+		"contact_to_discovery_seconds": discovery_s,
+		"extraction_seconds": extraction_s,
+		"total_seconds": total_s,
+		"had_contact": _first_contact_msec >= 0,
+		"had_discovery": _discovery_msec >= 0,
+		"had_extraction": _extraction_start_msec >= 0
+	}
+
+
+func active_site_definition() -> Resource:
+	if worlds.size() < 2 or not is_instance_valid(worlds[1]):
+		return null
+	return worlds[1].get(&"definition") as Resource
+
 
 func _ready() -> void:
 	mission_start_msec = Time.get_ticks_msec()
+	_prep_start_msec = mission_start_msec
 	multiplayer.peer_disconnected.connect(func(id: int) -> void:
 		if worlds.size() >= 2 and world_of(id) != home():
 			disconnected_offworld[id] = true
 		placement.erase(id)
+		if id == dedicated_commander_peer_id:
+			dedicated_commander_peer_id = 0
+			_refresh_dedicated_commander()
+			if multiplayer.is_server() and is_sgc_expedition_enabled():
+				broadcast_expedition_state()
 	)
 
 
@@ -118,6 +282,17 @@ func squad_changed() -> void:
 	evaluate_outcome()
 
 
+func requires_survivor_home() -> bool:
+	var site_def: Resource = active_site_definition()
+	return site_def != null and bool(site_def.get(&"require_survivor_home"))
+
+
+func is_survivor_safely_home() -> bool:
+	if not requires_survivor_home():
+		return true
+	return survivor_returned_home and not survivor_incapacitated
+
+
 func evaluate_outcome() -> void:
 	if result >= 0 or not multiplayer.is_server():
 		return
@@ -128,6 +303,8 @@ func evaluate_outcome() -> void:
 		operatives += state.x
 		standing += state.y
 	if operatives > 0 and standing == 0:
+		if is_sgc_expedition_enabled():
+			expedition_phase = ExpeditionPhase.CONCLUDED
 		finish(false)
 		return
 	if worlds.size() >= 2:
@@ -135,17 +312,156 @@ func evaluate_outcome() -> void:
 		var site_objectives: Variant = site.get(&"objectives")
 		var objectives_done: bool = site_objectives != null and bool(site_objectives.call(&"is_complete"))
 		var site_squad: Vector2i = site.call(&"squad_state")
-		if objectives_done and site_squad.y == 0 and not returned_home.is_empty():
+		if objectives_done and site_squad.y == 0 and _has_living_returned_operative():
+			if requires_survivor_home() and not is_survivor_safely_home():
+				record_timeline_event("survivor_left_offworld", {"survivor_incapacitated": survivor_incapacitated})
+				if is_sgc_expedition_enabled():
+					expedition_phase = ExpeditionPhase.CONCLUDED
+				finish(false)
+				return
+			if is_sgc_expedition_enabled():
+				if expedition_phase < ExpeditionPhase.DEBRIEF_READY:
+					_enter_debrief_ready_phase()
+				return
 			finish(true)
 			return
+		if is_sgc_expedition_enabled() and expedition_phase >= ExpeditionPhase.DEBRIEF_READY:
+			return
 		publish_withdrawal_status()
+
+
+func _enter_debrief_ready_phase() -> void:
+	expedition_phase = ExpeditionPhase.DEBRIEF_READY
+	if worlds.size() >= 2 and is_instance_valid(worlds[1]):
+		var site_events: Variant = worlds[1].get(&"events")
+		if site_events != null and site_events.has_method(&"stop"):
+			site_events.call(&"stop")
+	for world: Node in worlds:
+		var dialer: Variant = world.get(&"dialing_console")
+		if dialer == null and world.has_method(&"find_child"):
+			dialer = world.call(&"find_child", "SGCDialingConsole", true, false)
+		if dialer != null and dialer.has_method(&"release_stale_dial"):
+			dialer.call(&"release_stale_dial", "")
+		var gate: StargateRing = world.get(&"stargate_mesh") as StargateRing
+		if gate != null and gate.current_state != StargateRing.GateState.INACTIVE:
+			gate.close_wormhole()
+	debrief_ready_payload = _build_debrief(true)
+	last_debrief = debrief_ready_payload
+	record_timeline_event("debrief_ready", {
+		"returned": debrief_ready_payload.get("returned_operatives", []),
+		"home_only": debrief_ready_payload.get("home_only_operatives", []),
+		"lost": debrief_ready_payload.get("lost_operatives", []),
+		"survivor_status": debrief_ready_payload.get("survivor_status", "")
+	})
+	if home() != null:
+		present(home())
+	broadcast_expedition_state()
+
+
+func complete_direct_extract_return(site_world: Node) -> void:
+	if result >= 0 or not multiplayer.is_server() or worlds.size() < 2:
+		return
+	var site_def: Resource = active_site_definition()
+	var mode: String = str(site_def.get(&"return_mode")) if site_def != null else "direct_extract"
+	if mode != "direct_extract":
+		return
+	var home_world: Node = home()
+	if home_world != null:
+		var home_gate: StargateRing = home_world.get(&"stargate_mesh") as StargateRing
+		if home_gate != null and home_gate.is_iris_closed and not home_gate.iris_safety_locked:
+			home_gate.set_iris_closed(false)
+	var site_objectives: Variant = site_world.get(&"objectives")
+	var extract_obj: Resource = null
+	if site_def != null:
+		var def_objs: Variant = site_def.get(&"objectives")
+		if def_objs is Array:
+			for obj_v: Variant in (def_objs as Array):
+				var obj_r := obj_v as Resource
+				if obj_r != null and str(obj_r.get(&"kind")) == "extract":
+					extract_obj = obj_r
+	var site_survivors: Array[Node] = MissionWorld.in_group(site_world, &"mission_survivor")
+	var survivor_recovered: bool = site_survivors.is_empty() and not requires_survivor_home()
+	if not site_survivors.is_empty():
+		survivor_recovered = true
+		for s: Node in site_survivors:
+			if not is_instance_valid(s) or bool(s.get(&"is_incapacitated")):
+				survivor_recovered = false
+				if is_instance_valid(s) and bool(s.get(&"is_incapacitated")):
+					survivor_incapacitated = true
+				break
+			if not bool(s.get(&"is_contacted")):
+				survivor_recovered = false
+				break
+			if extract_obj != null and site_objectives != null and site_objectives.has_method(&"inside"):
+				if not bool(site_objectives.call(&"inside", s, extract_obj)):
+					survivor_recovered = false
+					break
+	if survivor_recovered and not site_survivors.is_empty():
+		survivor_returned_home = true
+		survivor_incapacitated = false
+		survivor_home_callsign = str(site_survivors[0].get(&"survivor_callsign"))
+		var home_allies: Node = home_world.get(&"allies_container") if home_world != null else null
+		if home_allies != null and home_allies.get_node_or_null("RescuedSurvivor1") == null:
+			var surv_scene := load("res://scenes/entities/MissionSurvivor.tscn") as PackedScene
+			if surv_scene != null:
+				var home_surv: Node = surv_scene.instantiate()
+				home_surv.name = "RescuedSurvivor1"
+				home_surv.set(&"survivor_callsign", survivor_home_callsign if not survivor_home_callsign.is_empty() else "LT. VANCE")
+				var land_pos: Vector3 = home_world.call(&"return_spawn_position", 99) if home_world.has_method(&"return_spawn_position") else home_allies.global_position
+				home_allies.add_child(home_surv, true)
+				if home_surv is Node3D:
+					(home_surv as Node3D).global_position = land_pos
+				if home_surv.has_method(&"mark_extracted_at_sgc"):
+					home_surv.call(&"mark_extracted_at_sgc")
+		for s: Node in site_survivors:
+			if is_instance_valid(s):
+				var s_parent: Node = s.get_parent()
+				if s_parent != null:
+					s_parent.remove_child(s)
+				s.queue_free()
+	else:
+		survivor_returned_home = false
+	record_timeline_event("return_authorized", {
+		"mode": "direct_extract",
+		"survivor_recovered": survivor_recovered
+	})
+	var p_container: Node = site_world.get(&"players_container") as Node
+	if p_container == null:
+		return
+	var to_return: Array[PlayerController3D] = []
+	for child: Node in p_container.get_children():
+		var operative := child as PlayerController3D
+		if operative != null and operative.health_component != null:
+			if not operative.health_component.is_dead and not operative.health_component.is_downed:
+				to_return.append(operative)
+	for operative: PlayerController3D in to_return:
+		if is_instance_valid(operative) and operative.get_parent() == p_container:
+			await travel_player(operative, site_world)
+
+
+func _has_living_returned_operative() -> bool:
+	if returned_home.is_empty():
+		return false
+	var home_world: Node = home()
+	if home_world == null:
+		return false
+	var players_node: Node = home_world.get(&"players_container") as Node
+	if players_node == null:
+		return true
+	for child: Node in players_node.get_children():
+		var operative := child as PlayerController3D
+		if operative != null and returned_home.has(operative.peer_id):
+			var hc: HealthComponent = operative.health_component
+			if hc == null or not hc.is_dead:
+				return true
+	return false
 
 
 ## Server: broadcast clear shared withdrawal / rescue status to both home and offworld HUDs
 ## so squads distinguish "rally at site", "gate open for home", contested recovery vs loss,
 ## and standing-at-home rescue opportunities without changing D-017 or adding compulsory consoles.
 func publish_withdrawal_status(force: bool = false) -> void:
-	if result >= 0 or not multiplayer.is_server() or worlds.size() < 2:
+	if result >= 0 or not is_inside_tree() or multiplayer == null or not multiplayer.is_server() or worlds.size() < 2:
 		return
 	var home_world: Node = home()
 	var site_world: Node = worlds[1]
@@ -164,6 +480,8 @@ func publish_withdrawal_status(force: bool = false) -> void:
 	var urgent: bool = false
 
 	if objectives_done:
+		if _extraction_start_msec < 0:
+			mark_extraction_started()
 		var site_gate: StargateRing = site_world.get(&"stargate_mesh") as StargateRing
 		var site_dialer: DHDDialer = site_world.get(&"dialing_console") as DHDDialer
 		var return_gate_ready: bool = site_dialer == null or (
@@ -227,6 +545,8 @@ func publish_withdrawal_status(force: bool = false) -> void:
 func sync_withdrawal_to_peer(peer_id: int) -> void:
 	if result >= 0 or not multiplayer.is_server():
 		return
+	if is_sgc_expedition_enabled():
+		sync_expedition_to_peer(peer_id)
 	if last_withdrawal_home_text.is_empty() and last_withdrawal_site_text.is_empty():
 		return
 	if multiplayer.has_multiplayer_peer() and multiplayer.get_peers().has(peer_id):
@@ -257,10 +577,18 @@ func finish(victory: bool) -> void:
 	if result >= 0:
 		return
 	result = 1 if victory else 0
+	_finish_msec = Time.get_ticks_msec()
+	_sync_fired_optional_triggers()
 	var debrief: Dictionary = _build_debrief(victory)
+	record_timeline_event("mission_finished", {
+		"victory": victory,
+		"stealth": str(debrief.get("stealth", "")),
+		"lost_count": int(debrief.get("lost_count", 0))
+	})
 
 	var campaign_mgr: Node = get_node_or_null("/root/CampaignManager")
-	if campaign_mgr != null and campaign_mgr.get("is_campaign_active") and multiplayer.is_server():
+	if campaign_mgr != null and campaign_mgr.get("is_campaign_active") and multiplayer.is_server() and not is_practice_qualification():
+		debrief["pacing"] = get_pacing_metrics()
 		var captured_squad: Dictionary = {}
 		for world in worlds:
 			var p_container: Node = world.get(&"players_container") as Node
@@ -305,6 +633,7 @@ func _apply_campaign_finale_summary(debrief: Dictionary, summary: Dictionary) ->
 	debrief["campaign_challenge"] = challenge_text
 	debrief["campaign_total_kills"] = int(summary.get("total_kills", debrief.get("kill_count", 0)))
 	debrief["campaign_duration_seconds"] = int(summary.get("total_duration_seconds", debrief.get("duration_seconds", 0)))
+	debrief["episode_debrief"] = (summary.get("episode_debrief", {}) as Dictionary).duplicate(true)
 
 
 func _build_debrief(victory: bool) -> Dictionary:
@@ -317,6 +646,7 @@ func _build_debrief(victory: bool) -> Dictionary:
 	var site_players: Node = site_world.get(&"players_container") as Node
 
 	var returned_names: Array[String] = []
+	var home_only_names: Array[String] = []
 	var lost_names: Array[String] = []
 	var pids: Array = participants.keys()
 	pids.sort()
@@ -331,6 +661,8 @@ func _build_debrief(victory: bool) -> Dictionary:
 				lost_names.append(label)
 			elif returned_home.get(pid, false):
 				returned_names.append(label)
+			else:
+				home_only_names.append(label)
 		elif sp != null:
 			var sc: HealthComponent = sp.health_component
 			if (sc != null and (sc.is_dead or sc.is_downed)) or not victory:
@@ -348,7 +680,8 @@ func _build_debrief(victory: bool) -> Dictionary:
 
 	var ret_text: String = "NONE" if returned_names.is_empty() else "%d (%s)" % [returned_names.size(), ", ".join(returned_names)]
 	var lost_text: String = "NONE" if lost_names.is_empty() else "%d (%s)" % [lost_names.size(), ", ".join(lost_names)]
-	var outcome: String = ("ALL AWAY TEAM RETURNED" if lost_names.is_empty() else "RETURNED WITH LOSSES") if victory else "SQUAD LOST"
+	var home_only_text: String = "NONE" if home_only_names.is_empty() else "%d (%s)" % [home_only_names.size(), ", ".join(home_only_names)]
+	var outcome: String = ("ALL AWAY TEAM RETURNED" if lost_names.is_empty() else "RETURNED WITH LOSSES") if victory else ("OPERATION ABORTED" if was_aborted else "SQUAD LOST")
 
 	var tier: int = SGCNetworkManager.DIFFICULTY_EASY
 	var run_seed: int = 0
@@ -376,13 +709,99 @@ func _build_debrief(victory: bool) -> Dictionary:
 		outcome, stealth, challenge_summary, stage_rating
 	]
 
-	var title_text: String = "EXTRACTION SUCCESSFUL" if victory else "MISSION FAILED"
+	var timer_expired_flag: bool = false
+	var site_events: Variant = site_world.get(&"events")
+	if site_events != null and site_events.get(&"timer_state") != null:
+		timer_expired_flag = int(site_events.get(&"timer_state")) == MissionEvents.TimerState.EXPIRED
+
+	var title_text: String = "EXTRACTION SUCCESSFUL" if victory else ("OPERATION ABORTED" if was_aborted else "MISSION FAILED")
 	var subtitle_text: String = (
 		"AWAY TEAM DEBRIEF — RETURNED TO SGC"
 		if victory
-		else "OFFWORLD OPERATION FAILED — SGC DEBRIEF"
+		else ("OPERATION ABORTED — SGC FOLLOW-UP DEBRIEF" if was_aborted else ("EXTRACTION WINDOW EXPIRED — SGC DEBRIEF" if timer_expired_flag else "OFFWORLD OPERATION FAILED — SGC DEBRIEF"))
 	)
 	var leave_text: String = "RETURN TO SGC BRIEFING"
+
+	var site_target_code: String = EXPEDITION_TARGET_CODE
+	var use_authored_op: bool = site_def != null and site_def.has_method(&"has_operation_brief") and bool(site_def.call(&"has_operation_brief"))
+	if use_authored_op and not str(site_def.get(&"target_code")).strip_edges().is_empty():
+		site_target_code = str(site_def.get(&"target_code")).strip_edges()
+
+	var survivor_status: String = ""
+	var site_survivors: Array[Node] = MissionWorld.in_group(site_world, &"mission_survivor")
+	var home_survivors: Array[Node] = MissionWorld.in_group(home_world, &"mission_survivor")
+	if requires_survivor_home():
+		if survivor_incapacitated:
+			survivor_status = "INCAPACITATED OFFWORLD"
+		elif victory and is_survivor_safely_home():
+			var recovered_label: String = survivor_home_callsign if not survivor_home_callsign.is_empty() else "LT. VANCE"
+			survivor_status = "RECOVERED ALIVE AT SGC (%s)" % recovered_label
+		elif not home_survivors.is_empty():
+			survivor_status = "RECOVERED ALIVE AT SGC"
+		else:
+			survivor_status = "STILL OFFWORLD — NOT RECOVERED"
+	elif not site_survivors.is_empty():
+		var s0: Node = site_survivors[0]
+		if is_instance_valid(s0):
+			if bool(s0.get(&"is_incapacitated")):
+				survivor_status = "INCAPACITATED"
+			elif victory and bool(s0.get(&"is_contacted")):
+				survivor_status = "RECOVERED TO SGC"
+			elif s0.has_method(&"status_summary"):
+				survivor_status = str(s0.call(&"status_summary"))
+			else:
+				survivor_status = "IN FIELD"
+
+	var evidence_items: Array[String] = []
+	if victory and not returned_names.is_empty() and is_survivor_safely_home():
+		var authored_ev: Variant = site_def.get(&"debrief_evidence") if use_authored_op else null
+		if authored_ev is PackedStringArray and not (authored_ev as PackedStringArray).is_empty():
+			for item_ev: String in (authored_ev as PackedStringArray):
+				evidence_items.append(item_ev)
+		else:
+			if obj_done >= 1:
+				evidence_items.append("Goa'uld Outpost Power Grid Schematic")
+			if obj_done >= 2:
+				evidence_items.append("P3X-421 Naquadah Logistics & Command Ledger")
+		if evidence_items.is_empty():
+			evidence_items.append("Minimal Stargate Telemetry")
+	else:
+		evidence_items.append("NONE — offworld data never reached Earth")
+
+	var next_impact: String = ""
+	if victory:
+		if lost_names.is_empty() and stealth == "UNDETECTED":
+			var authored_vic: String = str(site_def.get(&"next_assignment_victory")) if use_authored_op else ""
+			next_impact = authored_vic if not authored_vic.strip_edges().is_empty() else "Goa'uld garrison remains unaware of SGC reconnaissance; full outpost routes and Ha'tak orbital staging intel unlocked."
+		elif lost_names.is_empty():
+			var authored_alt: String = str(site_def.get(&"next_assignment_alerted")) if use_authored_op else ""
+			next_impact = authored_alt if not authored_alt.strip_edges().is_empty() else "%s intel secured despite alert contact; next Goa'uld sector alerts elevated (+patrol readiness)." % site_target_code
+		else:
+			next_impact = "Intel reached Earth with away-team losses (%s); SGC CSAR & Command review required before next deployment." % ", ".join(lost_names)
+	elif was_aborted:
+		if not went_offworld.is_empty():
+			next_impact = "Operation aborted before extraction; offworld team lost and %s target remains unresolved — re-brief at Level 27 to retry." % site_target_code
+		else:
+			next_impact = "Operation aborted prior to deployment; gate address held in SGC standby — re-brief at Level 27 when ready to retry."
+	elif requires_survivor_home() and not is_survivor_safely_home() and not returned_names.is_empty():
+		title_text = "RESCUE INCOMPLETE — SURVIVOR LEFT OFFWORLD"
+		outcome = "SURVIVOR LOST OFFWORLD"
+		status_text = "STATUS: %s — %s | CHALLENGE: %s | SQUAD GRADE: %s" % [
+			outcome, stealth, challenge_summary, stage_rating
+		]
+		next_impact = "Operatives returned to SGC while stranded survivor remained offworld on %s; CSAR rescue incomplete — re-brief at Level 27 to retry." % site_target_code
+	elif timer_expired_flag:
+		next_impact = "Extraction deadline expired before away team crossed home from %s; SGC lockdown protocols active until re-briefing and retry on Level 27." % site_target_code
+	else:
+		var authored_fail: String = str(site_def.get(&"next_assignment_failure")) if use_authored_op else ""
+		next_impact = authored_fail if not authored_fail.strip_edges().is_empty() else "Entire active element lost on %s; SGC lockdown protocols active until re-briefing and retry on Level 27." % site_target_code
+
+	if is_sgc_expedition_enabled() and not victory:
+		subtitle_text = "%s | STAYED SGC: %s | EVIDENCE: %s" % [
+			"ABORT FOLLOW-UP" if was_aborted else "FAILURE FOLLOW-UP",
+			home_only_text,
+			"; ".join(evidence_items)
+		]
 
 	var next_stage_title: String = ""
 	var carried_summary: String = ""
@@ -437,13 +856,27 @@ func _build_debrief(victory: bool) -> Dictionary:
 		"duration_seconds": duration_s,
 		"stealth": stealth,
 		"lost_count": lost_names.size(),
+		"returned_operatives": returned_names,
+		"home_only_operatives": home_only_names,
+		"lost_operatives": lost_names,
+		"home_only_text": home_only_text,
+		"is_sgc_expedition": is_sgc_expedition_enabled(),
+		"practice_only": is_practice_qualification(),
+		"career_impact": "EXCLUDED FROM CAREER RECORDS (PRACTICE QUALIFICATION)" if is_practice_qualification() else "",
+		"recommended_next_mission_id": str(site_def.get(&"recommended_next_mission_id")) if use_authored_op else "",
+		"evidence_recovered": evidence_items,
+		"next_assignment_impact": next_impact,
+		"survivor_status": survivor_status,
+		"target_code": site_target_code,
+		"was_aborted": was_aborted,
 		"difficulty": tier,
 		"challenge_summary": challenge_summary,
 		"rating": stage_rating,
 		"run_seed": run_seed,
 		"variant_label": variant_label,
 		"next_stage_title": next_stage_title,
-		"carried_summary": carried_summary
+		"carried_summary": carried_summary,
+		"pacing": get_pacing_metrics()
 	}
 
 
@@ -468,6 +901,7 @@ func _format_live_carryover_preview() -> String:
 
 @rpc("authority", "call_local", "reliable")
 func sync_debrief(debrief: Dictionary, victory: bool) -> void:
+	result = 1 if victory else 0
 	last_debrief = debrief
 	if victory and home() != null:
 		present(home())
@@ -574,6 +1008,10 @@ func apply_state(player: PlayerController3D, state: Dictionary) -> void:
 				w.current_heat = w_data.get("current_heat", w.current_heat)
 				w.is_overheated = w_data.get("is_overheated", false)
 				w.is_reloading = false
+	if state.has("primary_weapon_id"):
+		player.primary_weapon_id = str(state["primary_weapon_id"])
+	if state.has("secondary_weapon_id"):
+		player.secondary_weapon_id = str(state["secondary_weapon_id"])
 	if state.has("active_slot"):
 		player._equip_slot_local(state["active_slot"])
 	if player.current_weapon != null:
@@ -610,16 +1048,27 @@ func travel_player(player: PlayerController3D, from_world: Node = null) -> void:
 	if to_gate != null and to_gate.is_iris_closed:
 		var from_gate_check: StargateRing = from_world.get(&"stargate_mesh") as StargateRing
 		if from_gate_check != null:
-			from_gate_check.travel_blocked.emit(player, "DESTINATION IRIS CLOSED — TRANSIT BLOCKED")
+			var block_msg: String = to_gate.iris_lockout_message() if to_gate.iris_safety_locked else "DESTINATION IRIS CLOSED — TRANSIT BLOCKED"
+			from_gate_check.travel_blocked.emit(player, block_msg)
 		return
 	if _traveling.has(peer_id):
 		return
 	var net: Node = get_node_or_null("/root/NetworkManager")
 	if net != null and net.is_in_active_session() and multiplayer == net.multiplayer:
 		_traveling[peer_id] = true
-		var paused: bool = await net.pause_player_for_transfer(player)
+		var transfer_token: int = await net.begin_player_transfer(player)
 		_traveling.erase(peer_id)
-		if not paused or not is_instance_valid(player) or result >= 0:
+		if transfer_token < 0 or not is_instance_valid(player) or result >= 0:
+			if transfer_token > 0 and is_instance_valid(player):
+				net.abort_player_transfer(player.get_multiplayer_authority(), transfer_token)
+			return
+		var post_to_gate: StargateRing = to_world.get(&"stargate_mesh") as StargateRing
+		if post_to_gate != null and post_to_gate.is_iris_closed:
+			net.abort_player_transfer(player.get_multiplayer_authority(), transfer_token)
+			var post_from_gate: StargateRing = from_world.get(&"stargate_mesh") as StargateRing
+			if post_from_gate != null:
+				var post_msg: String = post_to_gate.iris_lockout_message() if post_to_gate.iris_safety_locked else "DESTINATION IRIS CLOSED — TRANSIT BLOCKED"
+				post_from_gate.travel_blocked.emit(player, post_msg)
 			return
 	if not participants.has(peer_id):
 		var label: String = player.player_callsign
@@ -647,8 +1096,15 @@ func travel_player(player: PlayerController3D, from_world: Node = null) -> void:
 	place(peer_id, to_world)
 	if to_world != home():
 		went_offworld[peer_id] = true
+		if _deploy_msec < 0:
+			_deploy_msec = Time.get_ticks_msec()
+		record_timeline_event("deploy_transit", {"peer_id": peer_id})
+		if is_sgc_expedition_enabled() and expedition_phase < ExpeditionPhase.DEPLOYED:
+			expedition_phase = ExpeditionPhase.DEPLOYED
+			broadcast_expedition_state()
 	elif from_world != home():
 		returned_home[peer_id] = true
+		record_timeline_event("return_transit", {"peer_id": peer_id})
 
 	# Compute destination landing spot and event-horizon emergence point
 	var landing_pos: Vector3
@@ -715,4 +1171,554 @@ func _play_transit_hud(world: Node, duration_s: float) -> void:
 func abort_mission() -> void:
 	if not multiplayer.is_server():
 		return
+	was_aborted = true
+	if is_sgc_expedition_enabled():
+		expedition_phase = ExpeditionPhase.CONCLUDED
 	finish(false)
+
+
+## Sprint 56-58: SGC Expedition Mission-Start Helpers & Synchronization
+func is_sgc_expedition_enabled() -> bool:
+	if worlds.size() < 2:
+		return false
+	var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
+	if net == null or net.selected_mission_id not in EXPEDITION_MISSION_IDS:
+		return false
+	var campaign_mgr: Node = get_node_or_null("/root/CampaignManager")
+	if campaign_mgr != null and bool(campaign_mgr.get("is_campaign_active")):
+		return false
+	return true
+
+
+func is_campaign_expedition() -> bool:
+	if worlds.size() < 2:
+		return false
+	var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
+	if net == null or net.selected_mission_id != SGCNetworkManager.MISSION_CAMPAIGN_OPERATION:
+		return false
+	var campaign_mgr: Node = get_node_or_null("/root/CampaignManager")
+	return campaign_mgr != null and bool(campaign_mgr.get("is_campaign_active"))
+
+
+func is_practice_qualification() -> bool:
+	var site_def: Resource = active_site_definition()
+	if site_def != null and bool(site_def.get(&"practice_only")):
+		return true
+	var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
+	return net != null and net.selected_mission_id == SGCNetworkManager.MISSION_QUALIFICATION_SURVEY
+
+
+func supports_withdrawal_variants() -> bool:
+	if not is_sgc_expedition_enabled():
+		return false
+	var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
+	return net != null and net.selected_mission_id == SGCNetworkManager.MISSION_TRAVEL_INFILTRATION
+
+
+func _find_withdrawal_variant(variant_id: String) -> Dictionary:
+	for entry: Dictionary in OUTPOST_WITHDRAWAL_VARIANTS:
+		if str(entry.get("id", "")) == variant_id:
+			return entry
+	return {}
+
+
+func _apply_site_withdrawal_variant(variant_id: String) -> void:
+	if worlds.size() < 2 or not is_instance_valid(worlds[1]):
+		return
+	var entry: Dictionary = _find_withdrawal_variant(variant_id)
+	if entry.is_empty():
+		return
+	var path: String = str(entry.get("path", ""))
+	if path.is_empty() or not ResourceLoader.exists(path):
+		return
+	var new_def: Resource = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE_DEEP)
+	if new_def != null and worlds[1].has_method(&"apply_runtime_orders_definition"):
+		worlds[1].call(&"apply_runtime_orders_definition", new_def)
+
+
+func _refresh_dedicated_commander() -> void:
+	var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
+	if net == null or not net.is_dedicated_server:
+		return
+	if dedicated_commander_peer_id > 0 and multiplayer.get_peers().has(dedicated_commander_peer_id):
+		return
+	var peer_ids: Array = []
+	for pid: int in multiplayer.get_peers():
+		if pid != 1:
+			peer_ids.append(pid)
+	peer_ids.sort()
+	dedicated_commander_peer_id = int(peer_ids[0]) if not peer_ids.is_empty() else 0
+
+
+func on_peer_joined_expedition(peer_id: int) -> void:
+	if not multiplayer.is_server() or not is_sgc_expedition_enabled():
+		return
+	var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
+	if net != null and net.is_dedicated_server and peer_id != 1:
+		if dedicated_commander_peer_id == 0 or not multiplayer.get_peers().has(dedicated_commander_peer_id):
+			dedicated_commander_peer_id = peer_id
+			broadcast_expedition_state()
+
+
+func commander_peer_id() -> int:
+	var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
+	if (net != null and net.is_dedicated_server) or is_dedicated_session:
+		if dedicated_commander_peer_id > 0:
+			return dedicated_commander_peer_id
+		if multiplayer.is_server():
+			_refresh_dedicated_commander()
+		return dedicated_commander_peer_id
+	return 1
+
+
+func can_authorize_orders(peer_id: int) -> bool:
+	var cmd_id: int = commander_peer_id()
+	return cmd_id > 0 and peer_id == cmd_id
+
+
+func are_orders_authorized() -> bool:
+	if not is_sgc_expedition_enabled():
+		return true
+	return orders_authorized
+
+
+func get_expedition_brief() -> Dictionary:
+	var site_def: Resource = active_site_definition()
+	var use_authored: bool = site_def != null and site_def.has_method(&"has_operation_brief") and bool(site_def.call(&"has_operation_brief"))
+	var preview: Dictionary = site_def.call(&"build_orders_preview") as Dictionary if use_authored and site_def.has_method(&"build_orders_preview") else {}
+	var target_label: String = str(preview.get("target_code", EXPEDITION_TARGET_CODE))
+	if target_label.strip_edges().is_empty():
+		target_label = EXPEDITION_TARGET_CODE
+	var ret_mode: String = str(preview.get("return_mode", "stargate_dhd"))
+	var is_camp: bool = is_campaign_expedition()
+	var route_cue: String = "Report to Level 27 Briefing Terminal for host orders."
+	var effective_phase: int = expedition_phase
+	var effective_auth: bool = orders_authorized
+	if is_camp:
+		effective_auth = true
+		effective_phase = ExpeditionPhase.DEPLOYED if not went_offworld.is_empty() else ExpeditionPhase.ORDERS_AUTHORIZED
+		route_cue = "Campaign dossier active: Gear up at Level 28 Armoury, then dial Gate at Control Room."
+	else:
+		match expedition_phase:
+			ExpeditionPhase.ORDERS_AUTHORIZED:
+				route_cue = "Orders authorized: Verify gear at Level 28 Armoury, then dial Gate at Control Room."
+			ExpeditionPhase.DEPLOYED:
+				route_cue = (
+					"Away team deployed to %s; complete objectives & assemble at extraction zone." % target_label
+					if ret_mode == "direct_extract"
+					else "Away team deployed to %s; complete objectives & dial Earth with GDO IDC." % target_label
+				)
+			ExpeditionPhase.DEBRIEF_READY:
+				route_cue = "Returned to SGC: Move from ramp up to Level 27 Briefing Terminal for full debrief."
+			ExpeditionPhase.CONCLUDED:
+				route_cue = "Expedition concluded."
+	var raw_title: String = str(preview.get("title", "OPERATION OUTPOST RECON (%s)" % target_label))
+	if raw_title.strip_edges().is_empty():
+		raw_title = "OPERATION OUTPOST RECON (%s)" % target_label
+	elif use_authored and not raw_title.contains(target_label):
+		raw_title = "%s (%s)" % [raw_title, target_label]
+	var what_happened_text: String = str(preview.get("what_happened", "UAV telemetry detected sudden Goa'uld excavation and supply traffic around an abandoned outpost on %s." % target_label)) if use_authored else "UAV telemetry detected sudden Goa'uld excavation and supply traffic around an abandoned outpost on %s." % target_label
+	var camp_stage_idx: int = 0
+	var camp_discovery_q: String = ""
+	var camp_decision_cue: String = ""
+	var camp_threat_payoff: String = ""
+	var camp_opt_payoffs: Array = []
+	var camp_recap_confirmed: bool = false
+	var camp_recap_available: bool = false
+	var camp_completed: bool = false
+	var camp_episode_debrief: Dictionary = {}
+	var camp_prior_intel: String = ""
+	var camp_carry_summary: String = ""
+	if is_camp:
+		var campaign_mgr: Node = get_node_or_null("/root/CampaignManager")
+		if campaign_mgr != null:
+			camp_stage_idx = int(campaign_mgr.get("current_stage_index"))
+			var stage_data: Dictionary = campaign_mgr.call(&"get_current_stage") as Dictionary
+			var camp_res: Variant = campaign_mgr.get("active_campaign")
+			var stage_total: int = int(camp_res.stage_count()) if camp_res != null else 3
+			var camp_title: String = str(camp_res.title) if camp_res != null else "Operation Ha'tak Strike"
+			raw_title = "%s — STAGE %d/%d: %s" % [camp_title, camp_stage_idx + 1, stage_total, str(stage_data.get("stage_title", ""))]
+			camp_discovery_q = str(stage_data.get("discovery_question", ""))
+			camp_decision_cue = str(stage_data.get("decision_cue", ""))
+			camp_threat_payoff = str(stage_data.get("threat_payoff", ""))
+			camp_recap_confirmed = bool(campaign_mgr.get("compact_recap_confirmed"))
+			camp_completed = bool(campaign_mgr.get("campaign_completed"))
+			camp_recap_available = camp_stage_idx > 0 and not camp_completed
+			if campaign_mgr.has_method(&"get_active_optional_payoffs"):
+				camp_opt_payoffs = (campaign_mgr.call(&"get_active_optional_payoffs", camp_stage_idx) as Array).duplicate(true)
+			if campaign_mgr.has_method(&"build_episode_debrief"):
+				camp_episode_debrief = (campaign_mgr.call(&"build_episode_debrief") as Dictionary).duplicate(true)
+			camp_prior_intel = str(campaign_mgr.call(&"get_previous_stage_intel")) if campaign_mgr.has_method(&"get_previous_stage_intel") else ""
+			camp_carry_summary = str(campaign_mgr.call(&"format_carryover_summary")) if camp_stage_idx > 0 and campaign_mgr.has_method(&"format_carryover_summary") else ""
+			if not camp_prior_intel.is_empty():
+				what_happened_text += "\nPrior Stage Intel: " + camp_prior_intel
+			if not camp_carry_summary.is_empty():
+				what_happened_text += "\nCarried Squad State: " + camp_carry_summary
+	var kit_arr: Array = preview.get("kit_suggestions", []) as Array if use_authored else []
+	return {
+		"title": raw_title,
+		"operation_id": str(preview.get("operation_id", "")),
+		"draft_only": bool(preview.get("draft_only", false)),
+		"practice_only": is_practice_qualification(),
+		"recommended_next_mission_id": str(preview.get("recommended_next_mission_id", "")),
+		"target_code": target_label,
+		"short_brief": str(preview.get("short_brief", "")),
+		"what_happened": what_happened_text,
+		"must_bring_back": str(preview.get("must_bring_back", "Sabotage outpost power/command telemetry, recover Goa'uld logistics ledgers, and bring live intelligence back across the Stargate.")) if use_authored else "Sabotage outpost power/command telemetry, recover Goa'uld logistics ledgers, and bring live intelligence back across the Stargate.",
+		"unknowns": str(preview.get("unknowns", "Active patrol density, commander presence, and whether offworld Naquadah generators feed secondary defense emplacements.")) if use_authored else "Active patrol density, commander presence, and whether offworld Naquadah generators feed secondary defense emplacements.",
+		"precautions": str(preview.get("precautions", "Check Level 28 Armoury readiness before embarkation: issued kit works out of the box, suppressed MP5SD lowers alert spread, P90/M249 supports heavy contact, and armor plating cushions plasma hits.")) if use_authored else "Check Level 28 Armoury readiness before embarkation: issued kit works out of the box, suppressed MP5SD lowers alert spread, P90/M249 supports heavy contact, and armor plating cushions plasma hits.",
+		"how_to_return": str(preview.get("how_to_return", "Objectives offworld unlock the DHD; dial Earth's 7-chevron address and transmit your 4-beat GDO Iris Code (IDC) before stepping back through the event horizon to Level 27 debrief.")) if use_authored else "Objectives offworld unlock the P3X-421 DHD; dial Earth's 7-chevron address and transmit your 4-beat GDO Iris Code (IDC) before stepping back through the event horizon to Level 27 debrief.",
+		"kit_suggestions": kit_arr,
+		"return_mode": ret_mode,
+		"require_gdo_idc": bool(preview.get("require_gdo_idc", true)),
+		"require_survivor_home": bool(preview.get("require_survivor_home", false)),
+		"supports_withdrawal_variants": supports_withdrawal_variants(),
+		"withdrawal_variant": selected_withdrawal_variant,
+		"withdrawal_variants": OUTPOST_WITHDRAWAL_VARIANTS.duplicate(true),
+		"is_campaign": is_camp,
+		"stage_index": camp_stage_idx,
+		"discovery_question": camp_discovery_q,
+		"decision_cue": camp_decision_cue,
+		"threat_payoff": camp_threat_payoff,
+		"optional_payoffs": camp_opt_payoffs,
+		"prior_stage_intel": camp_prior_intel,
+		"carried_summary": camp_carry_summary,
+		"compact_recap_confirmed": camp_recap_confirmed,
+		"compact_recap_available": camp_recap_available,
+		"campaign_completed": camp_completed,
+		"episode_debrief": camp_episode_debrief,
+		"route_cue": route_cue,
+		"phase": effective_phase,
+		"orders_authorized": effective_auth,
+		"orders_revision": orders_revision,
+		"authorized_by_peer_id": authorized_by_peer_id,
+		"commander_peer_id": commander_peer_id(),
+		"armoury_readiness": armoury_readiness.duplicate(true),
+		"debrief": last_debrief.duplicate(true),
+		"was_aborted": was_aborted,
+		"survivor_returned_home": survivor_returned_home,
+	}
+
+
+func export_expedition_payload() -> Dictionary:
+	var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
+	var dedicated_flag: bool = is_dedicated_session or (net != null and net.is_dedicated_server)
+	return {
+		"phase": expedition_phase,
+		"orders_authorized": orders_authorized,
+		"orders_revision": orders_revision,
+		"authorized_by_peer_id": authorized_by_peer_id,
+		"commander_peer_id": commander_peer_id(),
+		"is_dedicated_session": dedicated_flag,
+		"armoury_readiness": armoury_readiness.duplicate(true),
+		"was_aborted": was_aborted,
+		"debrief": last_debrief.duplicate(true),
+		"withdrawal_variant": selected_withdrawal_variant,
+		"survivor_returned_home": survivor_returned_home,
+		"practice_only": is_practice_qualification(),
+	}
+
+
+func broadcast_expedition_state() -> void:
+	if not multiplayer.is_server():
+		return
+	var payload: Dictionary = export_expedition_payload()
+	SGCNetworkManager.mission_rpc(self, &"sync_expedition_state", [payload])
+	sync_expedition_state(payload)
+
+
+func sync_expedition_to_peer(peer_id: int) -> void:
+	if not multiplayer.is_server() or not is_sgc_expedition_enabled():
+		return
+	var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
+	if net != null and net.is_in_active_session() and not net.mission_ready_peers.has(peer_id):
+		return
+	var payload: Dictionary = export_expedition_payload()
+	if multiplayer.has_multiplayer_peer() and multiplayer.get_peers().has(peer_id):
+		sync_expedition_state.rpc_id(peer_id, payload)
+
+
+@rpc("authority", "call_remote", "reliable")
+func sync_expedition_state(payload: Dictionary) -> void:
+	expedition_phase = int(payload.get("phase", ExpeditionPhase.AWAITING_ORDERS))
+	orders_authorized = bool(payload.get("orders_authorized", false))
+	orders_revision = int(payload.get("orders_revision", 0))
+	authorized_by_peer_id = int(payload.get("authorized_by_peer_id", 0))
+	is_dedicated_session = bool(payload.get("is_dedicated_session", false))
+	var cmd_id: int = int(payload.get("commander_peer_id", 0))
+	if cmd_id > 0:
+		dedicated_commander_peer_id = cmd_id
+	var next_var: String = str(payload.get("withdrawal_variant", "standard"))
+	if next_var != selected_withdrawal_variant:
+		selected_withdrawal_variant = next_var
+		if supports_withdrawal_variants() and expedition_phase < ExpeditionPhase.DEPLOYED:
+			_apply_site_withdrawal_variant(next_var)
+	survivor_returned_home = bool(payload.get("survivor_returned_home", survivor_returned_home))
+	var arm: Variant = payload.get("armoury_readiness", {})
+	if arm is Dictionary:
+		armoury_readiness = (arm as Dictionary).duplicate(true)
+	was_aborted = bool(payload.get("was_aborted", false))
+	var db: Variant = payload.get("debrief", {})
+	if db is Dictionary and not (db as Dictionary).is_empty():
+		last_debrief = (db as Dictionary).duplicate(true)
+	var home_world: Node = home()
+	if home_world != null:
+		if expedition_phase == ExpeditionPhase.DEBRIEF_READY and not was_aborted and presented != home_world:
+			present(home_world)
+		if home_world.has_method(&"_update_home_briefing_hud"):
+			home_world.call(&"_update_home_briefing_hud")
+		var terminal := home_world.find_child("SGCBriefingTerminal", true, false)
+		if terminal != null and terminal.has_method(&"_update_display"):
+			terminal.call(&"_update_display")
+		var console := home_world.find_child("SGCDialingConsole", true, false)
+		if console != null and console.has_method(&"_update_screen_visuals"):
+			console.call(&"_update_screen_visuals")
+	for world: Node in worlds:
+		var world_hud: Variant = world.get(&"hud")
+		if world_hud != null and world_hud.has_method(&"refresh_expedition_ui"):
+			world_hud.call(&"refresh_expedition_ui")
+	expedition_state_changed.emit(get_expedition_brief())
+
+
+func request_set_withdrawal_variant(variant_id: String, peer_id: int = 0) -> bool:
+	if not supports_withdrawal_variants():
+		return false
+	if _find_withdrawal_variant(variant_id).is_empty():
+		return false
+	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
+		server_set_withdrawal_variant.rpc_id(1, variant_id)
+		return true
+	var actor_id: int = peer_id if peer_id > 0 else commander_peer_id()
+	return _execute_set_withdrawal_variant(actor_id, variant_id)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func server_set_withdrawal_variant(variant_id: String) -> void:
+	if not multiplayer.is_server():
+		return
+	var sender: int = multiplayer.get_remote_sender_id()
+	_execute_set_withdrawal_variant(sender, variant_id)
+
+
+func _execute_set_withdrawal_variant(actor_id: int, variant_id: String) -> bool:
+	if not supports_withdrawal_variants() or result >= 0:
+		return false
+	if not can_authorize_orders(actor_id) or expedition_phase >= ExpeditionPhase.DEPLOYED:
+		return false
+	if _find_withdrawal_variant(variant_id).is_empty():
+		return false
+	selected_withdrawal_variant = variant_id
+	if orders_authorized:
+		orders_authorized = false
+		expedition_phase = ExpeditionPhase.AWAITING_ORDERS
+		var home_world: Node = home()
+		if home_world != null:
+			var dialer: Variant = home_world.get(&"dialing_console")
+			if dialer == null and home_world.has_method(&"find_child"):
+				dialer = home_world.call(&"find_child", "SGCDialingConsole", true, false)
+			if dialer != null and dialer.has_method(&"release_stale_dial"):
+				dialer.call(&"release_stale_dial", "WITHDRAWAL ORDERS CHANGED — RE-AUTHORIZE AT LEVEL 27 BRIEFING")
+	orders_revision += 1
+	_apply_site_withdrawal_variant(variant_id)
+	record_timeline_event("orders_variant_changed", {
+		"actor_id": actor_id,
+		"variant_id": variant_id,
+		"revision": orders_revision
+	})
+	broadcast_expedition_state()
+	return true
+
+
+func request_authorize_orders(peer_id: int = 0) -> bool:
+	if not is_sgc_expedition_enabled():
+		return false
+	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
+		server_authorize_orders.rpc_id(1)
+		return true
+	var actor_id: int = peer_id if peer_id > 0 else commander_peer_id()
+	return _execute_authorize_orders(actor_id)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func server_authorize_orders() -> void:
+	if not multiplayer.is_server():
+		return
+	var sender: int = multiplayer.get_remote_sender_id()
+	_execute_authorize_orders(sender)
+
+
+func _execute_authorize_orders(actor_id: int) -> bool:
+	if not is_sgc_expedition_enabled() or result >= 0:
+		return false
+	if not can_authorize_orders(actor_id):
+		return false
+	if expedition_phase >= ExpeditionPhase.DEPLOYED:
+		return false
+	orders_authorized = true
+	orders_revision += 1
+	authorized_by_peer_id = actor_id
+	expedition_phase = ExpeditionPhase.ORDERS_AUTHORIZED
+	record_timeline_event("orders_authorized", {"actor_id": actor_id, "revision": orders_revision})
+	broadcast_expedition_state()
+	return true
+
+
+func request_revise_orders(peer_id: int = 0) -> bool:
+	if not is_sgc_expedition_enabled():
+		return false
+	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
+		server_revise_orders.rpc_id(1)
+		return true
+	var actor_id: int = peer_id if peer_id > 0 else commander_peer_id()
+	return _execute_revise_orders(actor_id)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func server_revise_orders() -> void:
+	if not multiplayer.is_server():
+		return
+	var sender: int = multiplayer.get_remote_sender_id()
+	_execute_revise_orders(sender)
+
+
+func _execute_revise_orders(actor_id: int) -> bool:
+	if not is_sgc_expedition_enabled() or result >= 0:
+		return false
+	if not can_authorize_orders(actor_id):
+		return false
+	if expedition_phase >= ExpeditionPhase.DEPLOYED:
+		return false
+	orders_authorized = false
+	orders_revision += 1
+	expedition_phase = ExpeditionPhase.AWAITING_ORDERS
+	record_timeline_event("orders_revised", {"actor_id": actor_id, "revision": orders_revision})
+	var home_world: Node = home()
+	if home_world != null:
+		var dialer: Variant = home_world.get(&"dialing_console")
+		if dialer == null and home_world.has_method(&"find_child"):
+			dialer = home_world.call(&"find_child", "SGCDialingConsole", true, false)
+		if dialer != null and dialer.has_method(&"release_stale_dial"):
+			dialer.call(&"release_stale_dial", "ORDERS HELD/REVISED — RE-AUTHORIZE AT LEVEL 27 BRIEFING")
+	broadcast_expedition_state()
+	return true
+
+
+func record_armoury_check(peer_id: int, action: String, weapon_id: String = "") -> void:
+	if not multiplayer.is_server() or not is_sgc_expedition_enabled() or peer_id <= 0:
+		return
+	var entry: Dictionary = (armoury_readiness.get(peer_id, {}) as Dictionary).duplicate()
+	var callsign: String = str(participants.get(peer_id, {}).get("callsign", "OPERATIVE %d" % peer_id))
+	entry["callsign"] = callsign
+	entry["gdo_ready"] = true
+	if action == "resupply":
+		entry["resupplied"] = true
+		if not weapon_id.is_empty():
+			entry["kit_choice"] = weapon_id
+	elif action == "weapon":
+		if not weapon_id.is_empty():
+			entry["kit_choice"] = weapon_id
+	elif action == "armor":
+		entry["armor_checked"] = true
+	armoury_readiness[peer_id] = entry
+	broadcast_expedition_state()
+
+
+func request_conclude_debrief(peer_id: int = 0) -> bool:
+	if not is_sgc_expedition_enabled():
+		return false
+	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
+		server_conclude_debrief.rpc_id(1)
+		return true
+	var actor_id: int = peer_id if peer_id > 0 else commander_peer_id()
+	return _execute_conclude_debrief(actor_id)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func server_conclude_debrief() -> void:
+	if not multiplayer.is_server():
+		return
+	var sender: int = multiplayer.get_remote_sender_id()
+	_execute_conclude_debrief(sender)
+
+
+func _execute_conclude_debrief(actor_id: int) -> bool:
+	if not is_sgc_expedition_enabled() or result >= 0:
+		return false
+	if expedition_phase != ExpeditionPhase.DEBRIEF_READY:
+		return false
+	if not (can_authorize_orders(actor_id) or returned_home.has(actor_id)):
+		return false
+	expedition_phase = ExpeditionPhase.CONCLUDED
+	record_timeline_event("debrief_concluded", {"actor_id": actor_id, "was_aborted": was_aborted})
+	finish(not was_aborted)
+	return true
+
+
+func request_switch_to_regular_orders(peer_id: int = 0, target_mission_id: String = "") -> bool:
+	if not is_sgc_expedition_enabled() or not is_practice_qualification():
+		return false
+	var resolved_id: String = target_mission_id.strip_edges()
+	if resolved_id.is_empty():
+		var brief: Dictionary = get_expedition_brief()
+		resolved_id = str(brief.get("recommended_next_mission_id", "")).strip_edges()
+	if resolved_id.is_empty():
+		resolved_id = SGCNetworkManager.MISSION_TRAVEL_INFILTRATION
+	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
+		server_switch_to_regular_orders.rpc_id(1, resolved_id)
+		return true
+	var actor_id: int = peer_id if peer_id > 0 else commander_peer_id()
+	return _execute_switch_to_regular_orders(actor_id, resolved_id)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func server_switch_to_regular_orders(target_mission_id: String) -> void:
+	if not multiplayer.is_server():
+		return
+	var sender: int = multiplayer.get_remote_sender_id()
+	_execute_switch_to_regular_orders(sender, target_mission_id)
+
+
+func _execute_switch_to_regular_orders(actor_id: int, target_mission_id: String) -> bool:
+	if not is_sgc_expedition_enabled() or not is_practice_qualification():
+		return false
+	if not can_authorize_orders(actor_id):
+		return false
+	var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
+	if net == null:
+		return false
+	var resolved_id: String = target_mission_id.strip_edges()
+	if resolved_id.is_empty() or not SGCNetworkManager.MISSIONS.has(resolved_id):
+		resolved_id = SGCNetworkManager.MISSION_TRAVEL_INFILTRATION
+	record_timeline_event("qualification_switch_regular_orders", {"actor_id": actor_id, "target": resolved_id})
+	return net.switch_mission_in_session(resolved_id)
+
+
+func request_confirm_compact_recap(peer_id: int = 0) -> bool:
+	if not is_campaign_expedition():
+		return false
+	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
+		server_confirm_compact_recap.rpc_id(1)
+		return true
+	var actor_id: int = peer_id if peer_id > 0 else commander_peer_id()
+	return _execute_confirm_compact_recap(actor_id)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func server_confirm_compact_recap() -> void:
+	if not multiplayer.is_server():
+		return
+	var sender: int = multiplayer.get_remote_sender_id()
+	_execute_confirm_compact_recap(sender)
+
+
+func _execute_confirm_compact_recap(actor_id: int) -> bool:
+	if not is_campaign_expedition() or result >= 0:
+		return false
+	var campaign_mgr: Node = get_node_or_null("/root/CampaignManager")
+	if campaign_mgr == null or not campaign_mgr.has_method(&"confirm_compact_recap"):
+		return false
+	var ok: bool = bool(campaign_mgr.call(&"confirm_compact_recap"))
+	if ok:
+		record_timeline_event("compact_recap_confirmed", {"actor_id": actor_id})
+		broadcast_expedition_state()
+	return ok

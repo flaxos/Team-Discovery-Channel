@@ -430,6 +430,7 @@ transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 28)
 [node name="south_01" type="Marker3D" parent="Sockets"]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 8, 0, 28)
 [node name="entry" type="Marker3D" parent="Markers"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 8, 0, 15.5)
 [node name="destination" type="Marker3D" parent="Markers"]
 [node name="patrol" type="Marker3D" parent="Markers"]
 [node name="prop" type="Marker3D" parent="Markers"]

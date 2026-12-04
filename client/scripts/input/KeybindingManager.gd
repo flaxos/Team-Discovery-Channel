@@ -1,6 +1,7 @@
 extends Node
 ## Canonical gameplay actions. Only typed data is loaded from the user config.
 signal bindings_changed
+signal accessibility_changed
 const CONFIG_PATH: String = "user://keybindings.cfg"
 const COMBAT: String = "COMBAT & WEAPON CONTROLS"
 const MOVEMENT: String = "MOVEMENT & STANCE CONTROLS"
@@ -34,6 +35,9 @@ const ACTIONS: Dictionary = {
 	"toggle_pause": {"label": "Field manual / pause (ESC always available)", "category": SQUAD, "keys": [KEY_F1]},
 }
 var last_error: String = ""
+## DEC-02: Diegetic stealth default — keep objective/puzzle markers depth-tested (no through-wall beacons)
+## unless explicitly enabled via the Accessibility toggle in Keybindings & Accessibility.
+var objective_waypoint_markers: bool = false
 
 func _ready() -> void:
 	reset_defaults(false)
@@ -70,8 +74,32 @@ func set_events(action: String, events: Array[InputEvent]) -> void:
 func reset_defaults(persist: bool = true) -> bool:
 	for action: String in ACTIONS:
 		set_events(action, default_events(action))
+	objective_waypoint_markers = false
 	bindings_changed.emit()
+	accessibility_changed.emit()
 	return save_bindings_to_config() if persist else true
+
+
+func set_objective_waypoint_markers(enabled: bool, persist: bool = true) -> bool:
+	objective_waypoint_markers = enabled
+	accessibility_changed.emit()
+	return save_bindings_to_config() if persist else true
+
+
+## Applies the persisted Accessibility through-wall setting to a Label3D and updates if toggled live.
+func bind_waypoint_label(owner: Node, label: Label3D) -> void:
+	if label == null or owner == null:
+		return
+	label.no_depth_test = objective_waypoint_markers
+	var updater := func() -> void:
+		if is_instance_valid(label):
+			label.no_depth_test = objective_waypoint_markers
+	if not accessibility_changed.is_connected(updater):
+		accessibility_changed.connect(updater)
+		owner.tree_exited.connect(func() -> void:
+			if accessibility_changed.is_connected(updater):
+				accessibility_changed.disconnect(updater)
+		, CONNECT_ONE_SHOT)
 
 func event_data(event: InputEvent) -> Dictionary:
 	var data: Dictionary = {}
@@ -185,6 +213,7 @@ func save_bindings_to_config(path: String = CONFIG_PATH) -> bool:
 		for event: InputEvent in InputMap.action_get_events(action):
 			events.append(event_data(event))
 		config.set_value("Keybindings", action, events)
+	config.set_value("Accessibility", "objective_waypoint_markers", objective_waypoint_markers)
 	var error: Error = config.save(path + ".tmp")
 	if error == OK:
 		error = DirAccess.rename_absolute(path + ".tmp", path)
@@ -226,7 +255,10 @@ func load_bindings_from_config(path: String = CONFIG_PATH) -> bool:
 			seen.append(event)
 	for action: String in candidate:
 		set_events(action, candidate[action])
+	var saved_waypoints: Variant = config.get_value("Accessibility", "objective_waypoint_markers", false)
+	objective_waypoint_markers = bool(saved_waypoints) if saved_waypoints is bool else false
 	bindings_changed.emit()
+	accessibility_changed.emit()
 	return true
 
 func binding_text(action: String) -> String:
@@ -239,7 +271,7 @@ func release_all() -> void:
 	for action: String in ACTIONS:
 		Input.action_release(action)
 
-const PROMPT_ACTIONS: Dictionary = {"E": "interact", "F": "melee", "6": "throw_knife", "G": "gadget", "Q": "squad_command", "4": "deploy_shield", "5": "throw_smoke", "R": "reload", "F1": "toggle_pause", "3": "plant_claymore", "1": "weapon_primary", "2": "weapon_secondary", "H": "drag_body", "T": "c4_mode"}
+const PROMPT_ACTIONS: Dictionary = {"E": "interact", "F": "melee", "6": "throw_knife", "G": "gadget", "Q": "squad_command", "4": "deploy_shield", "5": "throw_smoke", "R": "reload", "F1": "toggle_pause", "3": "plant_claymore", "1": "weapon_primary", "2": "weapon_secondary", "H": "drag_body", "T": "c4_mode", "C": "crouch", "RMB": "aim", "SHIFT": "sprint", "B": "share_ammo"}
 var prompt_nodes: Dictionary = {}
 
 func format_prompt(text: String) -> String:

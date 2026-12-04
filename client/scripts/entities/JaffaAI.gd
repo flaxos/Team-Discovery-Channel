@@ -224,6 +224,8 @@ var patrol_points: Array[Vector3] = []
 var patrol_index: int = 0
 var patrol_loop: bool = true
 var patrol_laps: int = 0
+var _guard_post_yaw: float = NAN
+var _guard_watch_clock: float = 0.0
 
 @onready var health_component: HealthComponent = $HealthComponent
 @onready var nav_agent: NavigationAgent3D = $NavigationAgent3D if has_node("NavigationAgent3D") else null
@@ -416,47 +418,135 @@ func _refresh_role_visuals() -> void:
 		_role_accent = null
 	if visuals_root == null:
 		return
+	for old_node: Node in find_children("RoleBoneAccent_*", "Node3D", true, false):
+		if old_node.get_parent() != null:
+			old_node.get_parent().remove_child(old_node)
+		old_node.free()
 	_role_accent = Node3D.new()
 	_role_accent.name = "RoleAccent"
 	visuals_root.add_child(_role_accent)
-	var accent_mat := StandardMaterial3D.new()
-	accent_mat.metallic = 0.0
-	accent_mat.roughness = 0.28
+
+	var rig_skel := find_children("*", "Skeleton3D", true, false)
+	var skeleton: Skeleton3D = rig_skel[0] as Skeleton3D if not rig_skel.is_empty() else null
+	var bones := preload("res://resources/characters/sgc_airman_bone_map.tres")
+
 	match combat_role:
 		ROLE_OFFICER:
-			accent_mat.albedo_color = Color(0.95, 0.78, 0.22)
-			for side: float in [-0.34, 0.34]:
-				var ep := MeshInstance3D.new()
-				var b := BoxMesh.new()
-				b.size = Vector3(0.20, 0.09, 0.24)
-				b.material = accent_mat
-				ep.mesh = b
-				ep.position = Vector3(side, 1.46, 0.0)
-				_role_accent.add_child(ep)
+			if skeleton == null or not skeleton.has_node(^"HorusHelmet"):
+				var crest := _load_cached_accent("res://assets/characters/jaffa_crest.glb")
+				if crest != null:
+					if skeleton != null:
+						var head_bone := _attach_role_accent_bone(skeleton, bones, &"Head", "RoleBoneAccent_Crest")
+						if head_bone != null:
+							crest.position = Vector3(0.0, 0.145, 0.095)
+							head_bone.add_child(crest)
+						else:
+							crest.free()
+					else:
+						crest.position = Vector3(0.0, 1.82, -0.04)
+						crest.rotation.y = PI
+						_role_accent.add_child(crest)
+			_attach_role_pauldrons(skeleton, bones, Color(0.95, 0.80, 0.28), 1.08)
 		ROLE_HEAVY:
-			accent_mat.albedo_color = Color(0.68, 0.28, 0.16)
-			for side: float in [-0.40, 0.40]:
-				var pauldron := MeshInstance3D.new()
-				var b := BoxMesh.new()
-				b.size = Vector3(0.24, 0.26, 0.34)
-				b.material = accent_mat
-				pauldron.mesh = b
-				pauldron.position = Vector3(side, 1.36, 0.0)
-				_role_accent.add_child(pauldron)
+			_attach_role_pauldrons(skeleton, bones, Color(0.76, 0.36, 0.22), 1.24)
 		ROLE_GRENADIER:
-			accent_mat.albedo_color = Color(0.35, 0.82, 0.96)
-			accent_mat.emission_enabled = true
-			accent_mat.emission = Color(0.35, 0.82, 0.96)
-			accent_mat.emission_energy_multiplier = 0.65
-			for side: float in [-0.30, 0.30]:
-				var orb := MeshInstance3D.new()
-				var s := SphereMesh.new()
-				s.radius = 0.09
-				s.height = 0.18
-				s.material = accent_mat
-				orb.mesh = s
-				orb.position = Vector3(side, 0.96, -0.22)
-				_role_accent.add_child(orb)
+			for side: float in [-1.0, 1.0]:
+				var pylon := _load_cached_accent("res://assets/characters/jaffa_pylon.glb")
+				if pylon != null:
+					if skeleton != null:
+						var hip_bone := _attach_role_accent_bone(skeleton, bones, &"Hips", "RoleBoneAccent_Pylon_%s" % ("L" if side < 0.0 else "R"))
+						if hip_bone != null:
+							pylon.position = Vector3(side * 0.22, -0.02, 0.06)
+							pylon.rotation.z = -side * 0.14
+							hip_bone.add_child(pylon)
+						else:
+							pylon.free()
+					else:
+						pylon.position = Vector3(side * 0.28, 0.96, -0.10)
+						_role_accent.add_child(pylon)
+
+
+func _load_cached_accent(res_path: String) -> Node3D:
+	var cache_key := StringName("jaffa_role_accent_" + res_path.get_file().get_basename())
+	var tree_root := get_tree().root if get_tree() != null else null
+	if tree_root != null and not tree_root.has_meta(cache_key):
+		var parts: Array[Dictionary] = []
+		var model := RuntimeGLB.load_scene(res_path)
+		if model != null:
+			for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+				if mi.mesh == null:
+					continue
+				for s in range(mi.mesh.get_surface_count()):
+					var mat := mi.get_active_material(s) as BaseMaterial3D
+					if mat != null:
+						RuntimeGLB.add_mipmaps(mat)
+						mi.mesh.surface_set_material(s, mat)
+				parts.append({
+					"name": String(mi.name),
+					"mesh": mi.mesh,
+					"transform": mi.transform,
+				})
+			model.free()
+		tree_root.set_meta(cache_key, parts)
+	var stored: Variant = tree_root.get_meta(cache_key) if (tree_root != null and tree_root.has_meta(cache_key)) else []
+	if not (stored is Array) or (stored as Array).is_empty():
+		return null
+	var holder := Node3D.new()
+	holder.name = res_path.get_file().get_basename()
+	for spec_v: Variant in stored:
+		if spec_v is Dictionary:
+			var spec: Dictionary = spec_v
+			var mi := MeshInstance3D.new()
+			mi.name = str(spec.get("name", "AccentPart"))
+			mi.mesh = spec.get("mesh") as Mesh
+			mi.transform = spec.get("transform", Transform3D.IDENTITY) as Transform3D
+			holder.add_child(mi)
+	return holder
+
+
+func _attach_role_accent_bone(skeleton: Skeleton3D, bones: BoneMap, semantic: StringName, label: String) -> Node3D:
+	var bone_name := bones.get_skeleton_bone_name(semantic)
+	var idx := skeleton.find_bone(bone_name)
+	if idx < 0:
+		return null
+	var mount := BoneAttachment3D.new()
+	mount.name = label
+	mount.bone_name = bone_name
+	skeleton.add_child(mount)
+	var frame := Node3D.new()
+	var skin_parent := skeleton.get_parent() as Node3D
+	var model_basis := skin_parent.global_basis.orthonormalized() if skin_parent != null else global_basis.orthonormalized()
+	frame.basis = skeleton.get_bone_global_pose(idx).basis.orthonormalized().inverse() * (skeleton.global_basis.orthonormalized().inverse() * model_basis)
+	mount.add_child(frame)
+	return frame
+
+
+func _attach_role_pauldrons(skeleton: Skeleton3D, bones: BoneMap, tint: Color, scale_factor: float) -> void:
+	for side_name: String in ["Left", "Right"]:
+		var outward := 1.0 if side_name == "Left" else -1.0
+		var model := _load_cached_accent("res://assets/characters/jaffa_pauldron.glb")
+		if model == null:
+			continue
+		# Skip override to bisect material_get_instance_shader_parameters
+		var _unused := tint
+		if skeleton != null:
+			var base_pauldron := skeleton.get_node_or_null(side_name + "Pauldron") as Node3D
+			if base_pauldron != null:
+				base_pauldron.visible = false
+			var mount := _attach_role_accent_bone(skeleton, bones, StringName(side_name + "UpperArm"), "RoleBoneAccent_Pauldron_%s" % side_name)
+			if mount != null:
+				model.scale = Vector3.ONE * scale_factor
+				model.position = Vector3(outward * 0.018, 0.016, 0.010)
+				model.rotation.y = PI if outward < 0.0 else 0.0
+				model.rotation.z = -outward * 0.16
+				mount.add_child(model)
+			else:
+				model.free()
+		else:
+			model.scale = Vector3.ONE * scale_factor
+			model.position = Vector3(-outward * 0.34, 1.44, 0.0)
+			model.rotation.y = PI if outward > 0.0 else 0.0
+			_role_accent.add_child(model)
 
 
 func has_active_shield() -> bool:
@@ -490,6 +580,11 @@ func start_patrol(points: Array[Vector3], loop: bool = true) -> void:
 	patrol_laps = 0
 	patrol_loop = loop
 	profile = Profile.SENTRY
+	if patrol_points.size() == 1:
+		_guard_post_yaw = rotation.y
+		_guard_watch_clock = 0.0
+	else:
+		_guard_post_yaw = NAN
 	add_to_group(&"noise_listeners")
 	if current_state not in [State.DEAD, State.STUNNED, State.DOWNED]:
 		current_state = State.PATROL
@@ -729,6 +824,26 @@ func _process_sentry_calm(delta: float) -> void:
 		return
 	if current_state in [State.ADVANCE, State.CHASE]:
 		current_state = _resume_state()
+	if patrol_points.size() == 1:
+		var post: Vector3 = patrol_points[0]
+		var post_offset := post - global_position
+		post_offset.y = 0.0
+		if post_offset.length() > 0.65:
+			_advance_towards(post, delta, march_speed)
+		else:
+			velocity.x = move_toward(velocity.x, 0.0, 15.0 * delta)
+			velocity.z = move_toward(velocity.z, 0.0, 15.0 * delta)
+			if navigator != null:
+				navigator.status = "holding_post"
+			if patrol_laps == 0:
+				patrol_waypoint_reached.emit(0)
+				patrol_laps = 1
+				patrol_lap_completed.emit(patrol_laps)
+			_guard_watch_clock += delta
+			var base_yaw: float = _guard_post_yaw if is_finite(_guard_post_yaw) else rotation.y
+			var watch_yaw: float = base_yaw + sin(_guard_watch_clock * 0.55) * 0.35
+			rotation.y = lerp_angle(rotation.y, watch_yaw, clampf(3.0 * delta, 0.0, 1.0))
+		return
 	_advance_towards(_overrun_destination(), delta, march_speed)
 
 
@@ -768,7 +883,7 @@ func _search_route_around(center: Vector3) -> Array[Vector3]:
 func _build_tell() -> void:
 	_tell = Label3D.new()
 	_tell.name = "AwarenessTell"
-	_tell.position = Vector3(0, 2.45, 0)
+	_tell.position = Vector3(0, 2.75 if _role_badge != null else 2.45, 0)
 	_tell.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_tell.font_size = 96
 	_tell.outline_size = 16
@@ -779,10 +894,12 @@ func _build_tell() -> void:
 ## Overhead tell on every peer, from the replicated awareness: "?" fills as suspicion builds,
 ## a red "!" once alerted.
 func _process(_delta: float) -> void:
+	var badge_visible := _role_badge != null and not role_label().is_empty() and current_state != State.DEAD
 	if _role_badge != null:
-		_role_badge.visible = not role_label().is_empty() and current_state != State.DEAD
+		_role_badge.visible = badge_visible
 	if _tell == null:
 		return
+	_tell.position.y = 2.78 if badge_visible else 2.45
 	_tell.visible = (
 		(raising_alarm or is_suppressed or awareness_level != JaffaPerception.Level.UNAWARE)
 		and current_state != State.DEAD
@@ -804,6 +921,8 @@ func _process(_delta: float) -> void:
 
 
 func _patrol_destination() -> Vector3:
+	if patrol_points.size() == 1:
+		return patrol_points[0]
 	if not patrol_loop and patrol_laps > 0:
 		return patrol_points[-1]
 	if global_position.distance_to(patrol_points[patrol_index]) < 1.0:
@@ -1548,7 +1667,7 @@ func _find_nearest_target() -> void:
 	if allies_container != null:
 		for child in allies_container.get_children():
 			var a := child as CharacterBody3D
-			if a != null:
+			if a != null and not JaffaPerception.is_uncontacted_hostage(a):
 				var health := a.get_node_or_null("HealthComponent") as HealthComponent
 				if health != null and not health.is_dead:
 					(downed if health.is_downed else candidates).append(a)
@@ -1973,11 +2092,14 @@ func _on_shield_overloaded(source: Node, _damage_type: String) -> void:
 
 @rpc("call_local", "unreliable")
 func play_armor_spark_fx(pos: Vector3) -> void:
+	var parent := MissionWorld.fx_parent(self)
+	if parent == null:
+		return
 	var spark := OmniLight3D.new()
 	spark.light_color = Color(1.0, 0.85, 0.4)
 	spark.light_energy = 5.0
 	spark.omni_range = 2.5
-	get_tree().root.add_child(spark)
+	parent.add_child(spark)
 	spark.global_position = pos
 
 	var tween := spark.create_tween()
@@ -1989,18 +2111,32 @@ func _process_melee(delta: float) -> void:
 	velocity.x = move_toward(velocity.x, 0.0, 20.0 * delta)
 	velocity.z = move_toward(velocity.z, 0.0, 20.0 * delta)
 
+	if current_target == null or not is_instance_valid(current_target) or not current_target.is_inside_tree():
+		_find_nearest_target()
+		current_state = State.COMBAT if current_target != null else _resume_state()
+		return
+	var check_health := current_target.get_node_or_null("HealthComponent") as HealthComponent
+	if check_health != null and (check_health.is_dead or check_health.is_downed):
+		current_target = null
+		_find_nearest_target()
+		current_state = State.COMBAT if current_target != null else _resume_state()
+		return
+	if global_position.distance_to(current_target.global_position) > melee_range * 1.45:
+		current_state = State.COMBAT
+		return
+
 	melee_cooldown -= delta
-	if melee_cooldown <= 0.0 and current_target != null:
+	if melee_cooldown <= 0.0:
 		melee_cooldown = 1.6
-		var target_health := current_target.get_node_or_null("HealthComponent") as HealthComponent
-		if target_health != null:
-			target_health.take_damage(35.0, self, "melee_strike")
+		if check_health != null:
+			check_health.take_damage(35.0, self, "melee_strike")
 			print("Jaffa guard struck operative in melee!")
 
 
 @rpc("call_local", "unreliable")
 func play_staff_fire_fx(origin_pos: Vector3) -> void:
-	if not is_inside_tree() or get_tree() == null:
+	var parent := MissionWorld.fx_parent(self)
+	if parent == null:
 		return
 	staff_visual_fired.emit()
 	# Orange muzzle burst light
@@ -2008,7 +2144,7 @@ func play_staff_fire_fx(origin_pos: Vector3) -> void:
 	burst.light_color = Color(1.0, 0.5, 0.1)
 	burst.light_energy = 4.0
 	burst.omni_range = 3.0
-	get_tree().root.add_child(burst)
+	parent.add_child(burst)
 	burst.global_position = origin_pos
 
 	var tween := burst.create_tween()
@@ -2083,17 +2219,21 @@ func _on_vaporized() -> void:
 	flash.light_color = Color(0.2, 0.6, 1.0)
 	flash.light_energy = 8.0
 	flash.omni_range = 6.0
-	get_tree().root.add_child(flash)
-	flash.global_position = global_position + Vector3(0, 0.5, 0)
+	var fx_host := MissionWorld.fx_parent(self)
+	if fx_host != null:
+		fx_host.add_child(flash)
+		flash.global_position = global_position + Vector3(0, 0.5, 0)
+		var flash_tween := flash.create_tween()
+		flash_tween.tween_property(flash, "light_energy", 0.0, 0.25)
+		flash_tween.tween_callback(flash.queue_free)
+	else:
+		flash.free()
 
 	var tween := create_tween()
 	if body_mesh != null:
 		tween.tween_property(body_mesh, "scale", Vector3(0.01, 0.01, 0.01), 0.25)
 	if multiplayer.is_server():
 		tween.tween_callback(queue_free)
-	var flash_tween := flash.create_tween()
-	flash_tween.tween_property(flash, "light_energy", 0.0, 0.25)
-	flash_tween.tween_callback(flash.queue_free)
 
 
 func _overrun_destination() -> Vector3:

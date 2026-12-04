@@ -42,6 +42,35 @@ func _fail(code: String, reason: String, ids: Array = [], remedy: String = "") -
 	}
 
 
+func _room_kind(room: Dictionary) -> String:
+	return str(room.get("kind", room.get("preset_id", "")))
+
+
+func _precheck_requirements(
+	request: Dictionary, link_data: Dictionary, entry: String, destination: String
+) -> Dictionary:
+	var probe := LevelLayout.new()
+	probe.entry_instance = StringName(entry)
+	probe.destination_instance = StringName(destination)
+	for id: String in rooms:
+		var item := LevelModuleInstance.new()
+		item.id = StringName(id)
+		item.room_preset = presets.get(id) as LevelRoomPreset
+		probe.instances.append(item)
+	for pair: Variant in link_data.values():
+		var data: Dictionary = pair
+		var a := str(data.get("a", data.get("from", "")))
+		var b := str(data.get("b", data.get("to", "")))
+		var edge := LevelModuleConnection.new()
+		edge.from_instance = StringName(a)
+		edge.to_instance = StringName(b)
+		edge.state = str(data.get("type", "door"))
+		edge.security_id = StringName(str(data.get("security_id", "")))
+		edge.initially_locked = bool(data.get("locked", false))
+		probe.connections.append(edge)
+	return LevelTopology.evaluate(probe, request.requirements)
+
+
 func _run(request: Dictionary) -> Dictionary:
 	for key: Variant in request:
 		if not str(key) in [
@@ -64,8 +93,14 @@ func _run(request: Dictionary) -> Dictionary:
 		if rooms.has(str(data.id)):
 			return _fail("invalid_room", "Duplicate room id: " + str(data.id), [str(data.id)])
 		for key: Variant in data:
-			if not str(key) in ["id", "kind", "module_id", "deck", "size"]:
+			if not str(key) in ["id", "kind", "preset_id", "module_id", "deck", "size"]:
 				return _fail("unsupported_field", "Unknown room field: " + str(key), [str(data.id)])
+		if data.has("kind") and data.has("preset_id") and str(data.kind) != str(data.preset_id):
+			return _fail(
+				"invalid_room",
+				"Specify kind or preset_id without conflicting values: " + str(data.id),
+				[str(data.id)]
+			)
 		if not layout.decks.has(str(data.get("deck", "deck0"))):
 			return _fail("unknown_deck", "Room deck is not declared: " + str(data.id), [str(data.id)])
 		rooms[str(data.id)] = data
@@ -73,13 +108,20 @@ func _run(request: Dictionary) -> Dictionary:
 	var link_data := {}
 	for data: Variant in request.get("links", []):
 		if not data is Dictionary:
-			return _fail("invalid_link", "Each link needs rooms a and b")
-		var a := str(data.get("a", ""))
-		var b := str(data.get("b", ""))
+			return _fail("invalid_link", "Each link needs rooms a/b or from/to")
+		if (
+			(data.has("a") and data.has("from") and str(data.a) != str(data.from))
+			or (data.has("b") and data.has("to") and str(data.b) != str(data.to))
+		):
+			return _fail(
+				"invalid_link", "Specify a/b or from/to without conflicting endpoints"
+			)
+		var a := str(data.get("a", data.get("from", "")))
+		var b := str(data.get("b", data.get("to", "")))
 		if not rooms.has(a) or not rooms.has(b) or a == b or b in neighbours[a]:
 			return _fail("invalid_link", "Link must join two different known rooms once", [a, b])
 		for key: Variant in data:
-			if not str(key) in ["a", "b", "type", "security_id", "locked"]:
+			if not str(key) in ["a", "b", "from", "to", "type", "security_id", "locked"]:
 				return _fail("unsupported_field", "Unknown link field: " + str(key), [a, b])
 		if str(data.get("type", "door")) not in ["open", "door", "security_door"]:
 			return _fail("invalid_link", "Link type must be open, door or security_door", [a, b])
@@ -188,7 +230,27 @@ func _run(request: Dictionary) -> Dictionary:
 		if found.has("error"):
 			return _fail("no_module", found.error, [id], found.remedy)
 		candidates[id] = found.modules
-		presets[id] = LevelCapabilityCatalogue.preset_by_id(StringName(str(rooms[id].get("kind", ""))))
+		var kind_name := _room_kind(rooms[id])
+		presets[id] = LevelCapabilityCatalogue.preset_by_id(StringName(kind_name)) if not kind_name.is_empty() else null
+	if (
+		request.has("requirements")
+		and request.get("clusters", []).is_empty()
+		and request.get("transports", []).is_empty()
+	):
+		var precheck := _precheck_requirements(request, link_data, entry, destination)
+		if not precheck.ok:
+			var failed_checks: Array[String] = []
+			for entry_res: Variant in precheck.get("results", []):
+				if entry_res is Dictionary and not bool(entry_res.get("ok", false)):
+					failed_checks.append(str(entry_res.get("check", "")))
+			var precheck_fail := _fail(
+				"requirements_not_met",
+				"Requested graph cannot satisfy topology requirements: " + ", ".join(failed_checks),
+				[],
+				"Adjust rooms, links, or preset roles before placing geometry."
+			)
+			precheck_fail["requirements"] = precheck
+			return precheck_fail
 	_measure_reach()
 	layout.entry_instance = StringName(entry)
 	layout.destination_instance = StringName(destination if rooms.has(destination) else entry)
@@ -285,7 +347,9 @@ func _key(a: String, b: String) -> String:
 ## Modules that can play the requested part, smallest suitable first. Facts come from
 ## the module and preset resources; nothing is assumed from names.
 func _candidates(room: Dictionary, degree: int) -> Dictionary:
-	var kind := str(room.get("kind", "corridor"))
+	var kind := _room_kind(room)
+	if kind.is_empty():
+		kind = "corridor"
 	if room.has("module_id"):
 		var module := LevelCatalogue.module_by_id(StringName(str(room.module_id)))
 		if module == null:

@@ -31,7 +31,9 @@ var frozen: bool = false
 var is_stunned: bool = false
 var stun_timer: float = 0.0
 var bleedout_timer: float = 0.0
+var _downed_grace_timer: float = 0.0
 const MAX_BLEEDOUT_TIME: float = 20.0
+const DOWNED_GRACE_DURATION: float = 1.25
 
 var zat_hits: int = 0
 var zat_window_timer: float = 0.0
@@ -59,6 +61,7 @@ func _process(delta: float) -> void:
 		_publish_state()
 	# Bleedout countdown when downed
 	if is_downed and not is_dead:
+		_downed_grace_timer = maxf(0.0, _downed_grace_timer - delta)
 		bleedout_timer -= delta
 		bleedout_tick.emit(maxf(0.0, bleedout_timer))
 		if bleedout_timer <= 0.0:
@@ -94,8 +97,8 @@ func take_damage(amount: float, source: Node = null, damage_type: String = "bull
 		var pc := parent_node as PlayerController3D
 		if pc.mounted_turret != null:
 			final_dmg *= 0.35  # 65% damage mitigation from .50 cal heavy armor gun shield
-		elif pc.is_protected_by_cover():
-			final_dmg *= 0.35  # 65% damage mitigation only when crouched behind real cover
+		elif pc.is_protected_by_cover(source):
+			final_dmg *= 0.35  # 65% damage mitigation only when crouched behind real cover facing threat
 	elif parent_node is SGCAirmanAI:
 		var airman := parent_node as SGCAirmanAI
 		if airman.mounted_turret != null:
@@ -128,14 +131,26 @@ func take_damage(amount: float, source: Node = null, damage_type: String = "bull
 		if can_be_downed and not is_downed and damage_type != "kawoosh_vortex" and damage_type != "zat_vaporize" and damage_type != "zat_kill" and damage_type != "stealth_takedown":
 			is_downed = true
 			is_stunned = false
+			stun_timer = 0.0
 			bleedout_timer = MAX_BLEEDOUT_TIME
+			_downed_grace_timer = DOWNED_GRACE_DURATION
 			current_health = 0.0
 			downed.emit()
-		elif not is_downed or damage_type == "zat_kill" or damage_type == "kawoosh_vortex" or damage_type == "stealth_takedown":
+		elif not is_downed or damage_type in ["zat_kill", "zat_vaporize", "kawoosh_vortex", "stealth_takedown"]:
 			is_downed = false
 			is_dead = true
 			is_stunned = false
+			stun_timer = 0.0
 			died.emit()
+		elif is_downed and _downed_grace_timer <= 0.0 and damage_type != "zat_stun":
+			# Follow-up fire on an exposed downed operative accelerates bleedout or executes heavy blows.
+			bleedout_timer = maxf(0.0, bleedout_timer - maxf(3.0, final_dmg * 0.25))
+			if final_dmg >= 80.0 or bleedout_timer <= 0.0:
+				is_downed = false
+				is_dead = true
+				is_stunned = false
+				stun_timer = 0.0
+				died.emit()
 
 	_publish_state("damage", final_dmg, source)
 
@@ -152,6 +167,11 @@ func revive(_reviver: Node = null) -> void:
 		ratio = clampf(float(_reviver.call(&"revive_health_ratio")), 0.1, 1.0)
 	snapped_from_snapshot = false
 	is_downed = false
+	is_stunned = false
+	stun_timer = 0.0
+	zat_hits = 0
+	zat_window_timer = 0.0
+	_downed_grace_timer = 0.0
 	bleedout_timer = 0.0
 	current_health = max_health * ratio
 	health_changed.emit(current_health, max_health)

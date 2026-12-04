@@ -25,6 +25,13 @@ Add new entries at the end. Change a decision by adding an entry that supersedes
 | D-015 | Jaffa armour is matte, not metallic | Accepted |
 | D-016 | Gate travel: two worlds side by side in one process; every peer holds both and presents one | Recommended |
 | D-017 | Rules for a split team: world count, failure, late joiners, gate direction | Accepted |
+| D-029 | Offworld GDO opens SGC Iris unless foothold/safety lockout prevents it | Accepted (owner, 2 Dec 2026) |
+| D-030 | Diegetic stealth default with accessibility waypoint toggle | Accepted (owner, 2 Dec 2026) |
+| D-031 | Install Blender 4.2 LTS for character/mesh work | Accepted (owner, 2 Dec 2026) |
+| D-032 | Non-commercial open-source fan project IP stance | Accepted (owner, 2 Dec 2026) |
+| D-033 | Lobby cleanup, UAT consolidation, post-Sprint-53 deferral & Beretta cleanup | Accepted (owner, 2 Dec 2026) |
+
+*(Note: two distinct entries on 16 November 2026 share heading `## D-019` below; preserved intact for historical traceability.)*
 
 ---
 
@@ -235,3 +242,23 @@ Add new entries at the end. Change a decision by adding an entry that supersedes
 ## D-028 — Preserve mapped steel with a local work light
 
 24 November 2026. Sprint 13 binds shared StandardMaterial3D resources to existing SGC drawing meshes. The gate ramp keeps its source metallic map and gains a single bounded work light. A fixed-camera probe experiment improved steel brightness and increased median GPU time from 1.10 ms to 2.18 ms in that view. The probe is available in the review helper. D-015 still governs Jaffa armour and the established weapon finish. [Measurements and views](reviews/2026-11-24-sprint13-sgc-embarkation.md).
+
+## D-029 — Offworld GDO opens SGC Iris unless unsafe (`DEC-01`)
+
+**Accepted (owner, 2 December 2026).** Valid 4-beat offworld GDO IDC authorization automatically commands SGC's Stargate Iris open on the home world (`TECH-01`), **unless** SGC is in a hazardous foothold/malfunction/safety lockout state (`is_iris_opening_blocked`), in which case extraction must wait until SGC is cleared or teams must fall back/dial an alternate sanctuary (e.g. Alpha Site).
+
+## D-030 — Diegetic stealth default with accessibility beacon toggle (`DEC-02`)
+
+**Accepted (owner, 2 December 2026).** Stealth and rescue missions do not leak target positions through solid walls by default (`no_depth_test` beacons hidden outside immediate sight/proximity), while retaining an explicit accessibility toggle so players can opt into waypoint markers when desired.
+
+## D-031 — Blender tooling approved for character/mesh production (`DEC-03`)
+
+**Accepted (owner, 2 December 2026).** Blender (`4.2.23 LTS` installed outside `client/`) is approved for character rigging, armor pauldrons, humanoid survivor replacement (`Lt. Vance`), and repeatable GLB/UV/bake pipelines ahead of Sprint 50.
+
+## D-032 — Non-commercial open-source fan project status (`DEC-04`)
+
+**Accepted (owner, 2 December 2026).** Team Discovery Channel is strictly a personal non-commercial open-source Stargate fan research and game project. Keep MGM/Stargate IP notices clear, avoid monetization, and maintain strict CC0/CC-BY provenance (`ATTRIBUTIONS.md`, excluding `CC BY-NC` and rips).
+
+## D-033 — Lobby cleanup, UAT consolidation & post-Sprint-53 faction deferral (`DEC-05`)
+
+**Accepted (owner, 2 December 2026).** Expose difficulty mutators and run seeds directly in Lobby, consolidate UAT maps behind a clean developer/CLI surface, drop `"GREYBOX"` mission labels, defer `Asgard`, `Tok'ra`, and `Replicator` architecture/factions until after Sprint 53 human playtest acceptance, and remove the redundant root `beretta-m9.zip` copy (preserving the original in `~/Downloads/`).

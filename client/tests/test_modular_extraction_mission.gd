@@ -61,8 +61,8 @@ func run() -> void:
 	root.add_child(main)
 	await frames(3)
 	var lobby := main.current_lobby as LobbyUI
-	assert(lobby.mission_option_button.item_count == 11)
-	lobby._on_mission_selected(2)
+	assert(lobby.mission_option_button.item_count == 8)
+	lobby.select_mission_by_id(MISSION)
 	assert(net.selected_mission_id == MISSION and lobby.difficulty_option_button.disabled)
 	assert("EXTRACTION" in lobby.start_game_button.text)
 	assert(net.host_game(0) == OK)
@@ -145,13 +145,14 @@ func run() -> void:
 	var far := Vector3.ZERO
 	var clearance := 0.0
 	for item in level.layout.instances:
-		var spot := level.marker(item.id, &"entry")
-		var nearest := INF
-		for enemy: Node3D in room.enemies.get_children():
-			nearest = minf(nearest, enemy.global_position.distance_to(spot))
-		if nearest > clearance:
-			clearance = nearest
-			far = spot
+		for m_name: StringName in [&"entry", &"destination"]:
+			var spot := level.marker(item.id, m_name)
+			var nearest := INF
+			for enemy: Node3D in room.enemies.get_children():
+				nearest = minf(nearest, enemy.global_position.distance_to(spot))
+			if nearest > clearance:
+				clearance = nearest
+				far = spot
 	assert(clearance > lead.combat_range * 1.5 + 2.0, "Fixture has a room beyond perception")
 	place(player, far)
 	for i in range(60 * 30):

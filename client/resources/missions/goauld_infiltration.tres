@@ -17,6 +17,22 @@ objective_id = &"sabotage_generator"
 security_id = &"cmd_command"
 notice = "GENERATOR SABOTAGED — COMMAND SECURITY RELEASED · ASCEND RAMP VIA INNER JUNCTION"
 
+[sub_resource type="Resource" id="optional_stage1_armoury"]
+script = ExtResource("7_trigger")
+id = &"optional_discovery_stage1_armoury"
+condition = "room_entered"
+room = &"armoury"
+action = "show_notice"
+notice = "OPTIONAL INTEL: OUTPOST ARMOURY MANIFEST REVEALS HA'TAK LOWER RAMP GUARD SCHEDULE — CARRIES INTO STAGE 2 BRIEF"
+
+[sub_resource type="Resource" id="stage1_ring_codes"]
+script = ExtResource("7_trigger")
+id = &"stage1_ring_codes_cue"
+condition = "objective_completed"
+objective_id = &"download_records"
+action = "show_notice"
+notice = "DISCOVERY: HA'TAK ORBITAL ROUTE & RING CODES DECODED — RETURN TO STARGATE DHD"
+
 [sub_resource type="Resource" id="sabotage"]
 script = ExtResource("2_objective")
 id = &"sabotage_generator"
@@ -40,9 +56,9 @@ script = ExtResource("2_objective")
 id = &"extract"
 kind = "extract"
 room = &"gate"
-marker = &"entry"
+attachment = &"dialling"
 radius = 4.0
-text = "RETURN TO THE STARGATE — ALL STANDING OPERATIVES"
+text = "RETURN TO THE STARGATE DHD — ALL STANDING OPERATIVES"
 
 [sub_resource type="Resource" id="patrol_checkpoint"]
 script = ExtResource("3_patrol")
@@ -137,12 +153,32 @@ bonus_objectives = Array[ExtResource("2_objective")]([SubResource("obj_sweep_obs
 
 [resource]
 script = ExtResource("1_definition")
-title = "GOA'ULD INFILTRATION — GREYBOX"
+title = "GOA'ULD OUTPOST — STEALTH INFILTRATION"
 airman_support = true
 layout = ExtResource("4_layout")
+operation_id = &"op_outpost_recon"
+draft_only = false
+target_code = "P3X-421"
+short_brief = "Two-deck Goa'uld outpost recon: sabotage naquadah generator, recover upper command ledgers, return via DHD + GDO IDC."
+brief_what_happened = "UAV telemetry detected sudden Goa'uld excavation and supply traffic around an abandoned outpost on P3X-421."
+brief_must_bring_back = "Sabotage outpost power/command telemetry, recover Goa'uld logistics ledgers, and bring live intelligence back across the Stargate."
+brief_unknowns = "Active patrol density, commander presence, and whether offworld Naquadah generators feed secondary defense emplacements."
+brief_precautions = "Check Level 28 Armoury readiness before embarkation: issued kit works out of the box, suppressed MP5SD lowers alert spread, P90/M249 supports heavy contact, and armor plating cushions plasma hits."
+brief_how_to_return = "Objectives offworld unlock the P3X-421 DHD; dial Earth's 7-chevron address and transmit your 4-beat GDO Iris Code (IDC) before stepping back through the event horizon to Level 27 debrief."
+kit_suggestions = PackedStringArray("MP5SD (Quiet Service Flank)", "FN P90 / M249 (Checkpoint Breach)", "Ballistic Armor Plating (Armoury)")
+return_mode = "stargate_dhd"
+require_host_orders = true
+require_gdo_idc = true
+return_gate_room = &"gate"
+return_dhd_attachment = &"dialling"
+require_survivor_home = false
+debrief_evidence = PackedStringArray("Goa'uld Outpost Power Grid Schematic", "P3X-421 Naquadah Logistics & Command Ledger")
+next_assignment_victory = "Goa'uld garrison remains unaware of SGC reconnaissance; full outpost routes and Ha'tak orbital staging intel unlocked."
+next_assignment_alerted = "P3X-421 intel secured despite alert contact; next Goa'uld sector alerts elevated (+patrol readiness)."
+next_assignment_failure = "Entire active element lost on P3X-421; SGC lockdown protocols active until re-briefing and retry on Level 27."
 objectives = Array[ExtResource("2_objective")]([SubResource("sabotage"), SubResource("download"), SubResource("extract")])
 patrols = Array[ExtResource("3_patrol")]([SubResource("patrol_checkpoint"), SubResource("patrol_generator"), SubResource("patrol_stores"), SubResource("patrol_upper"), SubResource("patrol_command")])
 alarms = Array[ExtResource("5_alarm")]([SubResource("alarm_checkpoint"), SubResource("alarm_observation")])
 reinforcements = Array[ExtResource("6_reinforcement")]([SubResource("reinforce_first"), SubResource("reinforce_second")])
-triggers = Array[ExtResource("7_trigger")]([SubResource("release_command")])
+triggers = Array[ExtResource("7_trigger")]([SubResource("release_command"), SubResource("optional_stage1_armoury"), SubResource("stage1_ring_codes")])
 objective_variants = Array[ExtResource("8_variant")]([SubResource("variant_standard"), SubResource("variant_armoury_recon"), SubResource("variant_observation_sweep")])

@@ -84,15 +84,22 @@ func run() -> void:
 	await frames(3)
 	await launch()
 
-	# --- 1. Real SGC dialing sequence opens the SGC gate in travel_infiltration
+	# --- 1. Level 27 briefing authorization + SGC dialing sequence opens the SGC gate
 	var op1 := home.players_container.get_node("1") as PlayerController3D
+	var terminal := home.find_child("SGCBriefingTerminal", true, false) as SGCBriefingTerminal
+	assert(terminal != null and op1.global_position.y >= 5.0, "Expedition starts on Level 27 briefing route")
 	var sgc_dialer := home.dhd_console
 	var sgc_gate := home.stargate_mesh
 	assert(sgc_dialer != null and sgc_gate != null)
 	sgc_gate.kawoosh_duration_s = 0.08
 	op1.global_position = sgc_dialer.global_position + Vector3(0, 0, 1.0)
 	sgc_dialer.start_dialing(op1)
-	assert(sgc_dialer.current_phase == DHDDialer.DialPhase.CHEVRONS, "SGC dialer accepts outbound sequence in travel mission")
+	assert(sgc_dialer.current_phase == DHDDialer.DialPhase.INACTIVE, "Premature dial denied before orders authorized")
+	assert("LEVEL 27 BRIEFING" in sgc_dialer.denial_reason, sgc_dialer.denial_reason)
+	assert(terminal.authorize_orders(op1))
+	await frames(2)
+	sgc_dialer.start_dialing(op1)
+	assert(sgc_dialer.current_phase == DHDDialer.DialPhase.CHEVRONS, "SGC dialer accepts outbound sequence once authorized")
 	assert(not sgc_dialer.require_gdo_auth, "SGC dialer leaves base without requiring GDO IDC")
 	for _g in range(7):
 		sgc_dialer.input_glyph(sgc_dialer.chevron_sequence[sgc_dialer.current_chevron_index])
@@ -167,9 +174,9 @@ func run() -> void:
 	assert("RALLY AT SITE STARGATE" in site.hud.objective_label.text,
 		"Two-world travel extract phase must clearly say rally at site to open return gate: %s" % site.hud.objective_label.text)
 
-	var entry := site.level.marker(&"gate", &"entry")
-	op1_site.global_position = entry + Vector3(-0.5, 0.05, 0.0)
-	op42_site.global_position = entry + Vector3(0.5, 0.05, 0.0)
+	var extract_pos := site.objectives.position_of(site.objectives.current())
+	op1_site.global_position = extract_pos + Vector3(-0.5, 0.05, 0.0)
+	op42_site.global_position = extract_pos + Vector3(0.5, 0.05, 0.0)
 	for _i in range(60):
 		await frames(1)
 		if site.objectives.is_complete():
@@ -268,21 +275,24 @@ func run() -> void:
 	assert("1 RETURNED" in site.hud.objective_label.text and "1 STANDING OFFWORLD" in site.hud.objective_label.text,
 		"Site HUD must show partial withdrawal progress: %s" % site.hud.objective_label.text)
 
-	# --- 6. Second operative is downed offworld -> zero standing offworld & >=1 came home -> Victory!
+	# --- 6. Second operative is downed offworld -> enters playable SGC DEBRIEF_READY phase
 	op42_site.health_component.current_health = 10.0
 	op42_site.health_component.take_damage(500.0, null, "bullet")
 	await frames(5)
 	assert(op42_site.health_component.is_downed)
 	assert(site.squad_state() == Vector2i(1, 0))
-	assert(session.result == 1, "Success rule triggers once no standing operative remains offworld")
-	assert(home.mission_result == 1 and site.mission_result == 1)
+	assert(session.expedition_phase == MissionSession.ExpeditionPhase.DEBRIEF_READY)
+	assert(session.result == -1, "Returnee stays playable in SGC until filing debrief on Level 27")
 
-	# Gates close across both worlds when mission concludes
+	# Gates close across both worlds when return finishes
 	assert(home.stargate_mesh.current_state == StargateRing.GateState.INACTIVE)
 	assert(site.stargate_mesh.current_state == StargateRing.GateState.INACTIVE)
 	assert(not site.stargate_mesh.event_horizon_mesh.visible)
 
-	# --- 7. Verify SGC Debrief shows real figures and lost operative callsign
+	# --- 7. File playable debrief on Level 27 -> Verify SGC Debrief figures & lost operative
+	assert(terminal.file_debrief(op1_home))
+	await frames(3)
+	assert(session.result == 1 and home.mission_result == 1 and site.mission_result == 1)
 	assert(home.hud.is_mission_ended and site.hud.is_mission_ended)
 	assert(home.hud.debrief_title.text == "EXTRACTION SUCCESSFUL")
 	assert(home.hud.stat_kills.text == "HOSTILES ELIMINATED: 2", home.hud.stat_kills.text)
@@ -300,7 +310,7 @@ func run() -> void:
 	assert(site.get_instance_id() != old_site and session.get_instance_id() != old_session)
 	assert(session.result == -1 and home.mission_result == -1 and site.mission_result == -1)
 	var restarted_op1 := home.players_container.get_node_or_null("1") as PlayerController3D
-	assert(restarted_op1 != null and restarted_op1.global_position.x > 30.0, "Operative starts back in SGC Armory on retry")
+	assert(restarted_op1 != null and restarted_op1.global_position.y >= 5.0, "Operative starts back on Level 27 briefing route on retry")
 	assert(site.players_container.get_child_count() == 0 and site.objectives.index == 0)
 	assert(home.stargate_mesh.current_state == StargateRing.GateState.INACTIVE)
 	assert(site.stargate_mesh.current_state == StargateRing.GateState.INACTIVE)

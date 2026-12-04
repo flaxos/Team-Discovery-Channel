@@ -187,6 +187,8 @@ func run_host() -> void:
 	# 2. Coordinated rescue cover fire & Sprint 38 triage: nearest casualty chosen over child order, partner covers
 	var holder := _airmen(room)[0]
 	var partner := _airmen(room)[1]
+	holder._explicit_hold_order = false
+	partner._explicit_hold_order = false
 	holder.global_position = gate_entry + Vector3(-1.0, 0.05, 0.0)
 	partner.global_position = gate_entry + Vector3(2.2, 0.05, 0.0)
 	room._spawn_player(999, SGCNetworkManager.CLASS_ONEILL_RECON, gate_entry + Vector3(0.0, 0.05, -0.5))

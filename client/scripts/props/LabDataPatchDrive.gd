@@ -22,7 +22,22 @@ func _ready() -> void:
 		interact_area.body_exited.connect(_on_body_exited)
 
 
+func _physics_process(_delta: float) -> void:
+	if not is_inside_tree() or (multiplayer.has_multiplayer_peer() and not multiplayer.is_server()):
+		return
+	if not is_retrieved:
+		return
+	if not is_instance_valid(carrier_player) or not carrier_player.is_inside_tree():
+		drop_patch()
+		return
+	var health: HealthComponent = carrier_player.health_component
+	if health != null and health.is_dead:
+		drop_patch()
+
+
 func pickup_patch(player: PlayerController3D) -> void:
+	if player == null or not is_instance_valid(player):
+		return
 	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
 		request_pickup.rpc_id(1, _room().get_path_to(player))
 		return
@@ -49,7 +64,12 @@ func request_pickup(player_path: NodePath) -> void:
 
 
 func _apply_pickup(player: PlayerController3D) -> void:
-	if is_retrieved:
+	if is_retrieved or player == null or not is_instance_valid(player):
+		return
+	if global_position.distance_to(player.global_position) > 4.0:
+		return
+	var health: HealthComponent = player.health_component
+	if health != null and (health.is_dead or health.is_downed or health.is_stunned):
 		return
 
 	is_retrieved = true
@@ -67,6 +87,29 @@ func _apply_pickup(player: PlayerController3D) -> void:
 	_play_sfx("res://audio/sfx_gdo_beep.wav", 25.0)
 	if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
 		sync_pickup.rpc(_room().get_path_to(player))
+
+
+func drop_patch() -> void:
+	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
+		return
+	if not is_retrieved:
+		return
+	var prev_carrier: PlayerController3D = carrier_player
+	if is_instance_valid(prev_carrier):
+		prev_carrier.is_carrying_patch_rom = false
+	reset_patch()
+	patch_dropped.emit(prev_carrier)
+	if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
+		sync_drop.rpc()
+
+
+@rpc("authority", "call_remote", "reliable")
+func sync_drop() -> void:
+	var prev_carrier: PlayerController3D = carrier_player
+	if is_instance_valid(prev_carrier):
+		prev_carrier.is_carrying_patch_rom = false
+	reset_patch()
+	patch_dropped.emit(prev_carrier)
 
 
 @rpc("authority", "call_remote", "reliable")

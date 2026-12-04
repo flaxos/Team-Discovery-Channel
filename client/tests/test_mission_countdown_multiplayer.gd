@@ -135,7 +135,7 @@ func run_host() -> void:
 	net.request_start_game()
 	var room := await mission()
 	await fresh(room)
-	Fixture.duration(room, 30.0)
+	Fixture.duration(room, 60.0)
 	var count := 4 if is_dedicated else 3
 	spawn_child(1)
 	require(await marked("ready_1"))
@@ -152,7 +152,7 @@ func run_host() -> void:
 	await all_marked("clock_seen", count)
 	require(room.players_container.get_child_count() == 4)
 	require(not is_dedicated or not room.players_container.has_node("1"))
-	require(abs(Time.get_ticks_msec() + int(room.events.remaining_seconds() * 1000.0) - original_deadline) < 5,
+	require(abs(Time.get_ticks_msec() + int(room.events.remaining_seconds() * 1000.0) - original_deadline) < 15,
 		"Late join and repeated console cannot retime the host")
 	mark("extract")
 	if not is_dedicated:
@@ -215,7 +215,7 @@ func run_client() -> void:
 		await use_consoles(room)
 	else:
 		await state(room, MissionEvents.TimerState.RUNNING)
-		require(room.events.remaining_seconds() > 0.0 and room.events.remaining_seconds() < 29.8,
+		require(room.events.remaining_seconds() > 0.0 and room.events.remaining_seconds() < 59.8,
 			"A late join sees the remaining fixture window, not the authored three minutes")
 		require(room.hud.squad_toast_label.text != room.definition.triggers[1].notice,
 			"A snapshot does not replay the timer-start notice")

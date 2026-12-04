@@ -80,6 +80,8 @@ func _setup_audio() -> void:
 		audio_player = AudioStreamPlayer3D.new()
 		audio_player.name = "FireAudio"
 		audio_player.stream = load(fire_sound_path)
+		if AudioServer.get_bus_index("SFX") != -1:
+			audio_player.bus = &"SFX"
 		audio_player.max_distance = 50.0
 		audio_player.unit_size = 10.0
 		add_child(audio_player)
@@ -526,6 +528,7 @@ func _perform_shot(origin: Vector3, dir: Vector3) -> void:
 	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
 		return
 	if audio_player != null:
+		audio_player.pitch_scale = randf_range(0.95, 1.05)
 		audio_player.play()
 	var shooter: Node = _operative()
 	if noise_radius > 0.0 and is_inside_tree():
@@ -543,7 +546,11 @@ func _perform_shot(origin: Vector3, dir: Vector3) -> void:
 			var is_enemy: bool = not actor is PlayerController3D
 			bolt.damage = damage
 			bolt.speed = plasma_speed_mps
-			get_tree().root.add_child(bolt)
+			var fx_host := MissionWorld.fx_parent(self)
+			if fx_host == null:
+				fx_host = get_tree().root
+			bolt.top_level = true
+			fx_host.add_child(bolt)
 			bolt.initialize(origin, dir, actor, is_enemy)
 			fired.emit(origin, dir, origin + dir * max_range_m, null)
 			return

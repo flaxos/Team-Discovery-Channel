@@ -150,7 +150,30 @@ func run() -> void:
 	assert(model.layout.instance(&"cargo").quarter_turn == saved.instance(&"cargo").quarter_turn)
 	assert(model.layout.connections.size() == saved.connections.size())
 	assert(str(model.errors).contains("Rotation blocked"))
-	print("PASS toolbar ordering/complete size-sorted palette; real R input for every prefab/selected room; undo/redo; text focus; WASD/arrows and RMB/MMB pan; connection-preserving rotation rejection")
+	# Theme controls mutate default/per-room themes transactionally without breaking undo/redo.
+	const RoomControls = preload("res://addons/modular_editor/room_controls.gd")
+	var rc := RoomControls.new()
+	rc.model = model
+	rc.canvas = canvas
+	panel.add_child(rc)
+	rc.edit_requested.connect(edit)
+	await process_frame
+	edit(model.default_themed(&"goauld"), "Set default theme")
+	assert(model.layout.default_theme == &"goauld")
+	rc.refresh()
+	var target_idx := -1
+	for i in range(rc.room_theme_picker.item_count):
+		if str(rc.room_theme_picker.get_item_metadata(i)) == "tauri_sgc":
+			target_idx = i
+			break
+	assert(target_idx > 0)
+	rc.room_theme_picker.select(target_idx)
+	rc.theme_zone_input.text = "command_zone"
+	rc.apply_room_theme()
+	assert(model.layout.instance(&"cargo").theme_id == &"tauri_sgc" and model.layout.instance(&"cargo").theme_zone == &"command_zone")
+	undo.undo()
+	assert(model.layout.instance(&"cargo").theme_id != &"tauri_sgc" or model.layout.instance(&"cargo").theme_zone != &"command_zone")
+	print("PASS toolbar ordering/complete size-sorted palette; real R input for every prefab/selected room; undo/redo; text focus; WASD/arrows and RMB/MMB pan; connection-preserving rotation rejection; theme controls")
 	undo.clear_history()
 	undo.free()
 	await preload("res://tests/support/finish.gd").success(self)

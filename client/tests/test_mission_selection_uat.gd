@@ -27,24 +27,34 @@ func run() -> void:
 	root.add_child(main)
 	await frames(3)
 	var lobby := main.current_lobby as LobbyUI
-	assert(lobby.mission_option_button.item_count == 11)
-	assert(lobby.mission_option_button.get_item_metadata(8) == SGCNetworkManager.MISSION_OFFWORLD_VILLAGE)
-	assert(lobby.mission_option_button.get_item_metadata(9) == SGCNetworkManager.MISSION_TRAVEL_OFFWORLD_VILLAGE)
-	assert(lobby.mission_option_button.get_item_metadata(10) == SGCNetworkManager.MISSION_ALPHA_SITE_RESCUE)
+	assert(lobby.show_dev_missions_check != null and lobby.show_dev_missions_check.button_pressed, "CLI --mission sgc_uat enables UAT map filter")
+	assert(lobby.mission_option_button.item_count == 8, "Lobby with UAT enabled lists 6 SGC operations + 2 UAT items (got %d)" % lobby.mission_option_button.item_count)
+	var idx_village_travel: int = -1
+	var idx_rescue_travel: int = -1
+	var idx_sgc_defense: int = -1
+	for idx: int in range(lobby.mission_option_button.item_count):
+		var meta_id: String = str(lobby.mission_option_button.get_item_metadata(idx))
+		if meta_id == SGCNetworkManager.MISSION_TRAVEL_OFFWORLD_VILLAGE:
+			idx_village_travel = idx
+		elif meta_id == SGCNetworkManager.MISSION_TRAVEL_ALPHA_SITE_RESCUE:
+			idx_rescue_travel = idx
+		elif meta_id == SGCNetworkManager.MISSION_SGC_DEFENSE:
+			idx_sgc_defense = idx
+	assert(idx_village_travel >= 0 and idx_rescue_travel >= 0 and idx_sgc_defense >= 0)
 	for ow2_check: Dictionary in [
 		{
-			"index": 8,
-			"mission_id": SGCNetworkManager.MISSION_OFFWORLD_VILLAGE,
-			"button": "LAUNCH OFFWORLD VILLAGE",
+			"index": idx_sgc_defense,
+			"mission_id": SGCNetworkManager.MISSION_SGC_DEFENSE,
+			"button": "LAUNCH SGC DEFENSE",
 		},
 		{
-			"index": 9,
+			"index": idx_village_travel,
 			"mission_id": SGCNetworkManager.MISSION_TRAVEL_OFFWORLD_VILLAGE,
 			"button": "LAUNCH VILLAGE TRAVEL MISSION",
 		},
 		{
-			"index": 10,
-			"mission_id": SGCNetworkManager.MISSION_ALPHA_SITE_RESCUE,
+			"index": idx_rescue_travel,
+			"mission_id": SGCNetworkManager.MISSION_TRAVEL_ALPHA_SITE_RESCUE,
 			"button": "LAUNCH ALPHA SITE RESCUE",
 		},
 	]:
@@ -71,21 +81,10 @@ func run() -> void:
 			lobby.difficulty_description_label.get_global_rect().end.y <= lobby.roster_list.get_global_rect().position.y,
 			"Difficulty description must not overlap roster for " + String(ow2_check["mission_id"])
 		)
-	# Sprint 41: Fresh campaign lobby description names Stage 1 target, intel wanted, and deployment point
+	# Sprint 41/58: Fresh campaign lobby description names Stage 1 target, intel wanted, and deployment point
 	# without overflowing 1280x720, while standalone Goa'uld Infiltration keeps its own standalone fiction.
-	var campaign_idx: int = -1
-	var infil_idx: int = -1
-	var mod_uat_idx: int = -1
-	for idx: int in range(lobby.mission_option_button.item_count):
-		var mid: String = str(lobby.mission_option_button.get_item_metadata(idx))
-		if mid == SGCNetworkManager.MISSION_CAMPAIGN_OPERATION:
-			campaign_idx = idx
-		elif mid == SGCNetworkManager.MISSION_GOAULD_INFILTRATION:
-			infil_idx = idx
-		elif mid == SGCNetworkManager.MISSION_MODULAR_EXTRACTION:
-			mod_uat_idx = idx
-	assert(campaign_idx >= 0 and infil_idx >= 0 and mod_uat_idx >= 0, "Campaign, standalone infiltration, and Modular Extraction UAT must remain selectable")
-	lobby._on_mission_selected(campaign_idx)
+	assert(lobby.select_mission_by_id(SGCNetworkManager.MISSION_MODULAR_EXTRACTION), "Modular Extraction UAT remains selectable")
+	assert(lobby.select_mission_by_id(SGCNetworkManager.MISSION_CAMPAIGN_OPERATION), "Campaign remains selectable")
 	await frames(1)
 	var camp_desc: String = lobby.mission_description_label.text
 	assert("Goa'uld outpost" in camp_desc and "ring access codes" in camp_desc and "Control Room" in camp_desc,
@@ -95,11 +94,10 @@ func run() -> void:
 		lobby.difficulty_description_label.get_global_rect().end.y <= lobby.roster_list.get_global_rect().position.y,
 		"Campaign lobby description must not push difficulty text into roster"
 	)
-	lobby._on_mission_selected(infil_idx)
+	assert(lobby.select_mission_by_id(SGCNetworkManager.MISSION_GOAULD_INFILTRATION))
 	await frames(1)
 	assert(not ("Ha'tak" in lobby.mission_description_label.text), "Standalone infiltration must stay accurate to its own fiction")
-
-	lobby._on_mission_selected(1)
+	assert(lobby.select_mission_by_id(SGCNetworkManager.MISSION_SGC_UAT))
 	await frames(1)
 	assert(net.selected_mission_id == SGCNetworkManager.MISSION_SGC_UAT)
 	assert(lobby.difficulty_option_button.disabled)

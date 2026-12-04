@@ -22,6 +22,7 @@ signal run_variation_changed(run_seed: int, modifiers: PackedStringArray)
 signal mission_restart_preparing()
 signal mission_restart_released()
 signal mission_selection_changed(mission_id: String)
+signal draft_mission_changed(path: String)
 signal _player_transfer_changed()
 
 const DEFAULT_PORT: int = 7777
@@ -58,26 +59,32 @@ const MISSION_TRAVEL_OUTDOOR_SITE: String = "travel_outdoor_site"
 const MISSION_OFFWORLD_VILLAGE: String = "offworld_village"
 const MISSION_TRAVEL_OFFWORLD_VILLAGE: String = "travel_offworld_village"
 const MISSION_ALPHA_SITE_RESCUE: String = "alpha_site_rescue"
+const MISSION_TRAVEL_ALPHA_SITE_RESCUE: String = "travel_alpha_site_rescue"
+const MISSION_QUALIFICATION_SURVEY: String = "travel_survey_qualification"
+const MISSION_DRAFT_OPERATION: String = "mission_draft"
 ## "scene" is the mission's world. "site" adds a second world beside it (see
 ## MainGameCoordinator). "hidden" keeps an entry out of the lobby.
 const MISSIONS: Dictionary = {
-	MISSION_SGC_DEFENSE: {"name": "SGC Defense — Levels 28/27/26", "description": "Refactored three-level SGC. Defend against incoming Jaffa, complete objectives and extract.", "scene": "res://scenes/main/GateRoom.tscn"},
-	MISSION_SGC_UAT: {"name": "SGC UAT Base — No Hostile Activation", "description": "Explore the same three-level SGC with lifts, stairs, props and friendly personnel. No automatic hostile gate activations or enemy waves.", "scene": "res://scenes/main/SGCUATBase.tscn"},
-	MISSION_MODULAR_EXTRACTION: {"name": "Modular Extraction UAT — Development", "description": "Development slice on the modular test facility: reach the command room, download data from the main console and return to the insertion point. Jaffa patrols are active.", "scene": "res://scenes/mission/ModularExtractionMission.tscn"},
-	MISSION_GOAULD_INFILTRATION: {"name": "Goa'uld Infiltration — Greybox", "description": "Greybox stealth mission in a two-deck Goa'uld compound: sabotage the generator, download the command records upstairs and return to the Stargate. Sentries see by sight and raise suspicion before an alert; take the guarded checkpoint or the quiet service route.", "scene": "res://scenes/mission/GoauldInfiltrationMission.tscn"},
+	MISSION_SGC_DEFENSE: {"name": "SGC Emergency — Foothold Defense & Evacuation", "description": "Emergency breach inside Cheyenne Mountain: gear up at Level 28 Armoury, repel incoming waves (or repair Iris/Dialing Computer on higher tiers), then dial out to P4X-650 (Alpha Site) to evacuate safely.", "scene": "res://scenes/main/GateRoom.tscn"},
+	MISSION_SGC_UAT: {"name": "SGC UAT Base — No Hostile Activation", "description": "Explore the same three-level SGC with lifts, stairs, props and friendly personnel. No automatic hostile gate activations or enemy waves.", "scene": "res://scenes/main/SGCUATBase.tscn", "uat": true},
+	MISSION_MODULAR_EXTRACTION: {"name": "Modular Extraction UAT — Development", "description": "Development slice on the modular test facility: reach the command room, download data from the main console and return to the insertion point. Jaffa patrols are active.", "scene": "res://scenes/mission/ModularExtractionMission.tscn", "uat": true},
+	MISSION_GOAULD_INFILTRATION: {"name": "Goa'uld Outpost — Stealth Infiltration", "description": "Direct offworld infiltration launch (P3X-421): sabotage the generator, download command records upstairs and extract at the Stargate.", "scene": "res://scenes/mission/GoauldInfiltrationMission.tscn", "hidden": true},
 	MISSION_TWO_WORLDS_DEV: {"name": "Two worlds — development", "description": "Development only: the quiet SGC and the Goa'uld compound running side by side. There is no gate travel yet, so operatives stay in the SGC.", "scene": "res://scenes/main/SGCUATBase.tscn", "site": "res://scenes/mission/GoauldInfiltrationMission.tscn", "hidden": true},
-	MISSION_TRAVEL_INFILTRATION: {"name": "Operation Infiltration — SGC to Offworld", "description": "Travel mission: Gear up in SGC Sublevel 28, dial the Stargate to the Goa'uld compound, and deploy the away team. Complete objectives offworld.", "scene": "res://scenes/main/SGCUATBase.tscn", "site": "res://scenes/mission/GoauldInfiltrationMission.tscn"},
-	MISSION_TIMED_EXTRACTION: {"name": "Goa'uld Infiltration — Timed Extraction", "description": "Sabotage the generator, then download the command records. Downloading starts a three-minute extraction window: get every standing operative back to the Stargate before it expires. The countdown continues while menus are open.", "scene": "res://scenes/mission/TimedExtractionMission.tscn"},
-	MISSION_ALARM_ESCAPE: {"name": "Goa'uld Infiltration — Alarm Escape", "description": "Recover the command records and return every standing operative to the Stargate. If a guard raises the alarm, a three-minute extraction countdown starts immediately, even with objectives unfinished. Prevent the alarm for an untimed escape. Menus leave the clock running.", "scene": "res://scenes/mission/AlarmEscapeMission.tscn"},
+	MISSION_TRAVEL_INFILTRATION: {"name": "Operation Outpost Recon — P3X-421", "description": "Deploy from SGC Level 27 & Level 28 through the Stargate to a two-deck Goa'uld outpost on P3X-421. Choose Standard, Timed Extraction, or Alarm Escape withdrawal orders at the Level 27 Briefing Terminal before dialing.", "scene": "res://scenes/main/SGCUATBase.tscn", "site": "res://scenes/mission/GoauldInfiltrationMission.tscn"},
+	MISSION_TIMED_EXTRACTION: {"name": "Goa'uld Infiltration — Timed Extraction", "description": "Direct timed extraction launch (P3X-421): downloading command records starts a 3-minute extraction countdown.", "scene": "res://scenes/mission/TimedExtractionMission.tscn", "hidden": true},
+	MISSION_ALARM_ESCAPE: {"name": "Goa'uld Infiltration — Alarm Escape", "description": "Direct alarm escape launch (P3X-421): raising an alarm starts a 3-minute extraction countdown.", "scene": "res://scenes/mission/AlarmEscapeMission.tscn", "hidden": true},
 	MISSION_TAURI_ALPHA_SITE: {"name": "Alpha Site Outpost — Reconnaissance", "description": "Offworld Tau’ri outpost: traverse the checkpoint to the command center, recover telemetry records, observe the offworld perimeter and extract.", "scene": "res://scenes/mission/TauriAlphaSiteMission.tscn", "hidden": true},
 	MISSION_TRAVEL_MOTHERSHIP: {"name": "Operation Boarding — Mothership Ring Breach", "description": "Travel mission: Dial from SGC to a captured Goa'uld Ha'tak cargo bay, navigate past bulkheads and checkpoints, breach to upper decks via transport rings, and extract.", "scene": "res://scenes/main/SGCUATBase.tscn", "site": "res://scenes/mission/GoauldMothershipBoardingMission.tscn", "hidden": true},
 	MISSION_MOTHERSHIP_OBJECTIVE: {"name": "Operation Mothership — Bridge & Engineering", "description": "Travel mission: Infiltrate upper decks, sabotage hyperdrive reactor core, override bridge navigation helm, and extract under shipboard alarm.", "scene": "res://scenes/main/SGCUATBase.tscn", "site": "res://scenes/mission/GoauldMothershipObjectiveMission.tscn", "hidden": true},
-	MISSION_CAMPAIGN_OPERATION: {"name": "Campaign: Operation Ha'tak Strike", "description": "3-stage campaign: Stage 1 targets a Goa'uld outpost to recover Ha'tak ring access codes, then boards the cargo bay and sabotages its hyperdrive. Deploy via SGC Level 28 Control Room Dialing Console (full briefing on Level 27).", "scene": "res://scenes/main/SGCUATBase.tscn", "site": "res://scenes/mission/GoauldInfiltrationMission.tscn"},
+	MISSION_CAMPAIGN_OPERATION: {"name": "Campaign: Operation Ha'tak Strike (3-Stage Dossier)", "description": "3-stage campaign dossier: Stage 1 targets a Goa'uld outpost to recover Ha'tak ring access codes, then boards the cargo bay and sabotages its hyperdrive. Deploy via SGC Level 28 Control Room Dialing Console (full briefing on Level 27).", "scene": "res://scenes/main/SGCUATBase.tscn", "site": "res://scenes/mission/GoauldInfiltrationMission.tscn"},
 	MISSION_OUTDOOR_GATE_SITE: {"name": "Offworld Gate Site — Bunker Recon", "description": "Arrive at an active exterior Stargate and DHD clearing surrounded by natural rock cover, cross past outdoor Jaffa patrols into a modular Goa'uld outpost bunker, recover telemetry from Command, and extract back at the exterior Stargate.", "scene": "res://scenes/mission/OutdoorGateSiteMission.tscn", "hidden": true},
 	MISSION_TRAVEL_OUTDOOR_SITE: {"name": "Operation Gatehead — SGC to Exterior Site", "description": "Travel mission: Dial from SGC to an exterior offworld Stargate clearing, breach the outpost bunker, recover telemetry, and return through the exterior Stargate.", "scene": "res://scenes/main/SGCUATBase.tscn", "site": "res://scenes/mission/OutdoorGateSiteMission.tscn", "hidden": true},
-	MISSION_OFFWORLD_VILLAGE: {"name": "Offworld Village — Goa'uld Outpost", "description": "Arrive at an active exterior Stargate clearing, cross the village plaza to disable the generator relay, download outpost dispatches, and extract at the Stargate.", "scene": "res://scenes/mission/OffworldVillageMission.tscn"},
-	MISSION_TRAVEL_OFFWORLD_VILLAGE: {"name": "Operation Village — SGC to Offworld", "description": "Travel mission: Gear up in SGC Sublevel 28, dial the Stargate to the offworld village outpost, complete objectives across the settlement, and return through the gate.", "scene": "res://scenes/main/SGCUATBase.tscn", "site": "res://scenes/mission/OffworldVillageMission.tscn"},
-	MISSION_ALPHA_SITE_RESCUE: {"name": "Alpha Site — Operative Rescue", "description": "Rescue mission: Locate stranded Lt. Vance on the Alpha Site observation deck ([E] to make contact & transfer lead if downed), choose the guarded checkpoint or storage flank back to insertion, and extract together alive.", "scene": "res://scenes/mission/AlphaSiteRescueMission.tscn"}
+	MISSION_OFFWORLD_VILLAGE: {"name": "Offworld Village — Goa'uld Outpost", "description": "Direct village outpost launch (P6G-312): cross the plaza, disable the power relay, download dispatches, and extract at the exterior Stargate.", "scene": "res://scenes/mission/OffworldVillageMission.tscn", "hidden": true},
+	MISSION_TRAVEL_OFFWORLD_VILLAGE: {"name": "Operation Village Recon — P6G-312", "description": "Authorize orders at Level 27, prepare at Level 28 Armoury, and dial P6G-312's forest village outpost. Disable the Goa'uld relay, recover garrison dispatches, and return through the exterior DHD + GDO IDC.", "scene": "res://scenes/main/SGCUATBase.tscn", "site": "res://scenes/mission/OffworldVillageMission.tscn"},
+	MISSION_ALPHA_SITE_RESCUE: {"name": "Alpha Site — Operative Rescue", "description": "Direct CSAR rescue launch (P4X-650): locate stranded Lt. Vance, escort him back to extraction, and extract together alive.", "scene": "res://scenes/mission/AlphaSiteRescueMission.tscn", "hidden": true},
+	MISSION_TRAVEL_ALPHA_SITE_RESCUE: {"name": "Operation Alpha Site Rescue — P4X-650", "description": "Combat search-and-rescue from SGC Level 27: prepare kit at Armoury, deploy to overrun Alpha Site outpost P4X-650, locate and escort Lt. Vance alive back to extraction, and bring both operatives and survivor home to debrief.", "scene": "res://scenes/main/SGCUATBase.tscn", "site": "res://scenes/mission/AlphaSiteRescueMission.tscn"},
+	MISSION_QUALIFICATION_SURVEY: {"name": "Qualification: The Missing Survey Ping — P2X-119", "description": "Optional supervised SGC exercise and offworld qualification on P2X-119. Practice base preparation, dialing, stealth route choice, telemetry recovery, and Earth DHD + GDO IDC return. Replayable anytime; practice supplies do not affect campaign records.", "scene": "res://scenes/main/SGCUATBase.tscn", "site": "res://scenes/mission/SurveyPingQualificationMission.tscn"},
+	MISSION_DRAFT_OPERATION: {"name": "Draft Operation — SGC Authoring Preview", "description": "Authoring draft mission launched deterministically from the SGC hub.", "scene": "res://scenes/main/SGCUATBase.tscn", "site": "res://scenes/mission/DraftModularMission.tscn", "hidden": true}
 }
 
 const CLASS_SG3_HEAVY: String = "sg3_heavy"
@@ -144,6 +151,7 @@ const VALID_MODIFIER_IDS: PackedStringArray = [
 ]
 
 var selected_mission_id: String = MISSION_SGC_DEFENSE
+var draft_mission_path: String = ""
 var mission_difficulty: int = DIFFICULTY_EASY
 var run_seed: int = 0
 var selected_modifiers: Array[String] = []
@@ -275,6 +283,12 @@ func parse_cli_arguments(custom_args: PackedStringArray = PackedStringArray()) -
 					if MISSIONS.has(args[i]):
 						selected_mission_id = args[i]
 						result["mission"] = selected_mission_id
+			"--mission-draft":
+				if i + 1 < args.size() and not args[i + 1].begins_with("--"):
+					i += 1
+					if set_draft_mission(args[i]):
+						result["mission_draft"] = draft_mission_path
+						result["mission"] = selected_mission_id
 			"--difficulty":
 				if i + 1 < args.size() and not args[i + 1].begins_with("--"):
 					i += 1
@@ -404,8 +418,10 @@ func disconnect_game(reset_settings: bool = true) -> void:
 	if reset_settings:
 		mission_difficulty = DIFFICULTY_EASY
 		selected_mission_id = MISSION_SGC_DEFENSE
+		draft_mission_path = ""
 		run_seed = 0
 		selected_modifiers.clear()
+		draft_mission_changed.emit(draft_mission_path)
 		mission_selection_changed.emit(selected_mission_id)
 		run_variation_changed.emit(run_seed, PackedStringArray(selected_modifiers))
 	mission_settings_changed.emit(mission_difficulty)
@@ -675,6 +691,8 @@ func register_player(p_name: String, p_class_id: String, p_identity: String = ""
 		sync_peer_info.rpc(sender_id, p_name, p_class_id)
 		if multiplayer.has_multiplayer_peer() and sender_id != multiplayer.get_unique_id():
 			sync_mission_settings.rpc_id(sender_id, mission_difficulty)
+			if not draft_mission_path.is_empty():
+				sync_draft_mission_path.rpc_id(sender_id, draft_mission_path)
 			sync_mission_selection.rpc_id(sender_id, selected_mission_id)
 			if run_seed > 0 or not selected_modifiers.is_empty():
 				sync_run_variation.rpc_id(sender_id, run_seed, PackedStringArray(selected_modifiers))
@@ -898,7 +916,16 @@ func is_player_paused_for_transfer(actor: Node) -> bool:
 
 
 func pause_player_for_transfer(actor: Node) -> bool:
-	return (await _begin_player_transfer(actor)) >= 0
+	return (await begin_player_transfer(actor)) >= 0
+
+
+func begin_player_transfer(actor: Node) -> int:
+	return await _begin_player_transfer(actor)
+
+
+func abort_player_transfer(owner: int, token: int) -> void:
+	if token > 0 and is_server and owner in multiplayer.get_peers():
+		resume_player_transfer.rpc_id(owner, token)
 
 
 ## Drain the owner's reliable movement stream before changing its position or world.
@@ -1014,10 +1041,62 @@ static func mission_rpc(node: Node, method: StringName, args: Array = [], actor:
 func set_mission(mission_id: String) -> bool:
 	if not MISSIONS.has(mission_id) or mission_started: return false
 	if is_in_active_session() and not is_server: return false
+	if mission_id != MISSION_DRAFT_OPERATION and not draft_mission_path.is_empty():
+		draft_mission_path = ""
+		draft_mission_changed.emit(draft_mission_path)
+		if is_in_active_session() and is_server:
+			sync_draft_mission_path.rpc("")
 	selected_mission_id = mission_id
 	mission_selection_changed.emit(mission_id)
 	if is_in_active_session() and is_server: sync_mission_selection.rpc(mission_id)
 	return true
+
+
+func switch_mission_in_session(next_mission_id: String) -> bool:
+	if not MISSIONS.has(next_mission_id) or not mission_started or restart_pending:
+		return false
+	if is_in_active_session() and not is_server:
+		return false
+	if next_mission_id != MISSION_DRAFT_OPERATION and not draft_mission_path.is_empty():
+		draft_mission_path = ""
+		draft_mission_changed.emit(draft_mission_path)
+	selected_mission_id = next_mission_id
+	mission_selection_changed.emit(next_mission_id)
+	return request_restart_game()
+
+
+func set_draft_mission(path: String) -> bool:
+	if mission_started or (is_in_active_session() and not is_server):
+		return false
+	var clean_path: String = path.strip_edges().simplify_path()
+	if not (clean_path.begins_with("res://") or clean_path.begins_with("user://")) or not clean_path.ends_with(".tres"):
+		return false
+	if not ResourceLoader.exists(clean_path):
+		return false
+	var loaded: Resource = ResourceLoader.load(clean_path, "", ResourceLoader.CACHE_MODE_IGNORE_DEEP)
+	if loaded == null or not loaded.has_method(&"validate") or loaded.get(&"layout") == null:
+		return false
+	var errors: PackedStringArray = loaded.call(&"validate") as PackedStringArray
+	if not errors.is_empty():
+		push_warning("NetworkManager: Refused invalid draft mission '%s': %s" % [clean_path, "; ".join(errors)])
+		return false
+	draft_mission_path = clean_path
+	selected_mission_id = MISSION_DRAFT_OPERATION
+	draft_mission_changed.emit(draft_mission_path)
+	mission_selection_changed.emit(selected_mission_id)
+	if is_in_active_session() and is_server:
+		sync_draft_mission_path.rpc(draft_mission_path)
+		sync_mission_selection.rpc(selected_mission_id)
+	return true
+
+
+@rpc("authority", "call_remote", "reliable")
+func sync_draft_mission_path(path: String) -> void:
+	if mission_started:
+		return
+	draft_mission_path = path
+	draft_mission_changed.emit(draft_mission_path)
+
 
 @rpc("authority", "call_remote", "reliable")
 func sync_mission_selection(mission_id: String) -> void:
