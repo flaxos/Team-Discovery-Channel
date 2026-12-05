@@ -114,11 +114,13 @@ func run_host() -> void:
 	)
 	assert(child_pid > 0)
 
-	# Wait for client to connect and spawn in SGC
-	for _i: int in range(2400):
+	# Wait for client to connect and spawn in SGC (wall-clock deadline matching marked())
+	var join_deadline: int = Time.get_ticks_msec() + 25000
+	while Time.get_ticks_msec() < join_deadline:
 		if home.players_container.get_child_count() >= 2:
 			break
-		await frames(1)
+		OS.delay_msec(5)
+		await process_frame
 	assert(home.players_container.get_child_count() == 2, "Both host and client in SGC")
 	assert(await marked("client_ready"), "Client finished setup in SGC")
 
