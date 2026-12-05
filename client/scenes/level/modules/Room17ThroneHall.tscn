@@ -418,49 +418,49 @@ size = Vector3(3.0, 2.8, 0.2)
 size = Vector3(3.0, 11.2, 0.2)
 [sub_resource type="BoxMesh" id="m103"]
 size = Vector3(3.0, 11.2, 0.2)
-[sub_resource type="BoxMesh" id="hero_mesh_WallPillar0"]
+[sub_resource type="BoxMesh" id="hero_mesh_Pillar0"]
 size = Vector3(1.2, 14.0, 1.2)
-[sub_resource type="BoxShape3D" id="hero_shape_WallPillar0"]
+[sub_resource type="BoxShape3D" id="hero_shape_Pillar0"]
 size = Vector3(1.2, 14.0, 1.2)
 [sub_resource type="BoxMesh" id="hero_mesh_DetailPillar0Base"]
 size = Vector3(1.5, 0.5, 1.5)
 [sub_resource type="BoxMesh" id="hero_mesh_DetailPillar0Crown"]
 size = Vector3(1.55, 1.2, 1.55)
-[sub_resource type="BoxMesh" id="hero_mesh_WallPillar1"]
+[sub_resource type="BoxMesh" id="hero_mesh_Pillar1"]
 size = Vector3(1.2, 14.0, 1.2)
-[sub_resource type="BoxShape3D" id="hero_shape_WallPillar1"]
+[sub_resource type="BoxShape3D" id="hero_shape_Pillar1"]
 size = Vector3(1.2, 14.0, 1.2)
 [sub_resource type="BoxMesh" id="hero_mesh_DetailPillar1Base"]
 size = Vector3(1.5, 0.5, 1.5)
 [sub_resource type="BoxMesh" id="hero_mesh_DetailPillar1Crown"]
 size = Vector3(1.55, 1.2, 1.55)
-[sub_resource type="BoxMesh" id="hero_mesh_WallPillar2"]
+[sub_resource type="BoxMesh" id="hero_mesh_Pillar2"]
 size = Vector3(1.2, 14.0, 1.2)
-[sub_resource type="BoxShape3D" id="hero_shape_WallPillar2"]
+[sub_resource type="BoxShape3D" id="hero_shape_Pillar2"]
 size = Vector3(1.2, 14.0, 1.2)
 [sub_resource type="BoxMesh" id="hero_mesh_DetailPillar2Base"]
 size = Vector3(1.5, 0.5, 1.5)
 [sub_resource type="BoxMesh" id="hero_mesh_DetailPillar2Crown"]
 size = Vector3(1.55, 1.2, 1.55)
-[sub_resource type="BoxMesh" id="hero_mesh_WallPillar3"]
+[sub_resource type="BoxMesh" id="hero_mesh_Pillar3"]
 size = Vector3(1.2, 14.0, 1.2)
-[sub_resource type="BoxShape3D" id="hero_shape_WallPillar3"]
+[sub_resource type="BoxShape3D" id="hero_shape_Pillar3"]
 size = Vector3(1.2, 14.0, 1.2)
 [sub_resource type="BoxMesh" id="hero_mesh_DetailPillar3Base"]
 size = Vector3(1.5, 0.5, 1.5)
 [sub_resource type="BoxMesh" id="hero_mesh_DetailPillar3Crown"]
 size = Vector3(1.55, 1.2, 1.55)
-[sub_resource type="BoxMesh" id="hero_mesh_WallPillar4"]
+[sub_resource type="BoxMesh" id="hero_mesh_Pillar4"]
 size = Vector3(1.2, 14.0, 1.2)
-[sub_resource type="BoxShape3D" id="hero_shape_WallPillar4"]
+[sub_resource type="BoxShape3D" id="hero_shape_Pillar4"]
 size = Vector3(1.2, 14.0, 1.2)
 [sub_resource type="BoxMesh" id="hero_mesh_DetailPillar4Base"]
 size = Vector3(1.5, 0.5, 1.5)
 [sub_resource type="BoxMesh" id="hero_mesh_DetailPillar4Crown"]
 size = Vector3(1.55, 1.2, 1.55)
-[sub_resource type="BoxMesh" id="hero_mesh_WallPillar5"]
+[sub_resource type="BoxMesh" id="hero_mesh_Pillar5"]
 size = Vector3(1.2, 14.0, 1.2)
-[sub_resource type="BoxShape3D" id="hero_shape_WallPillar5"]
+[sub_resource type="BoxShape3D" id="hero_shape_Pillar5"]
 size = Vector3(1.2, 14.0, 1.2)
 [sub_resource type="BoxMesh" id="hero_mesh_DetailPillar5Base"]
 size = Vector3(1.5, 0.5, 1.5)
@@ -1672,17 +1672,17 @@ transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 20, 0, 24)
 [node name="prop" type="Marker3D" parent="Markers"]
 [node name="interaction" type="Marker3D" parent="Markers"]
 [node name="cover" type="Marker3D" parent="Markers"]
-[node name="WallPillar0" type="MeshInstance3D" parent="Visuals"]
+[node name="Pillar0" type="MeshInstance3D" parent="Visuals"]
 position = Vector3(13.5, 7.0, 4.0)
-mesh = SubResource("hero_mesh_WallPillar0")
+mesh = SubResource("hero_mesh_Pillar0")
 material_override = SubResource("mat")
-metadata/visual_slot = "WallPillar0"
+metadata/visual_slot = "Pillar0"
 metadata/dimensions = Vector3(1.2, 14.0, 1.2)
-[node name="WallPillar0" type="StaticBody3D" parent="Structure/Collision"]
+[node name="Pillar0" type="StaticBody3D" parent="Structure/Collision"]
 position = Vector3(13.5, 7.0, 4.0)
 collision_layer = 1
-[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/WallPillar0"]
-shape = SubResource("hero_shape_WallPillar0")
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Pillar0"]
+shape = SubResource("hero_shape_Pillar0")
 [node name="DetailPillar0Base" type="MeshInstance3D" parent="Visuals"]
 position = Vector3(13.5, 0.25, 4.0)
 mesh = SubResource("hero_mesh_DetailPillar0Base")
@@ -1695,17 +1695,17 @@ mesh = SubResource("hero_mesh_DetailPillar0Crown")
 material_override = SubResource("mat")
 metadata/visual_slot = "DetailPillar0Crown"
 metadata/dimensions = Vector3(1.55, 1.2, 1.55)
-[node name="WallPillar1" type="MeshInstance3D" parent="Visuals"]
+[node name="Pillar1" type="MeshInstance3D" parent="Visuals"]
 position = Vector3(13.5, 7.0, 12.0)
-mesh = SubResource("hero_mesh_WallPillar1")
+mesh = SubResource("hero_mesh_Pillar1")
 material_override = SubResource("mat")
-metadata/visual_slot = "WallPillar1"
+metadata/visual_slot = "Pillar1"
 metadata/dimensions = Vector3(1.2, 14.0, 1.2)
-[node name="WallPillar1" type="StaticBody3D" parent="Structure/Collision"]
+[node name="Pillar1" type="StaticBody3D" parent="Structure/Collision"]
 position = Vector3(13.5, 7.0, 12.0)
 collision_layer = 1
-[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/WallPillar1"]
-shape = SubResource("hero_shape_WallPillar1")
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Pillar1"]
+shape = SubResource("hero_shape_Pillar1")
 [node name="DetailPillar1Base" type="MeshInstance3D" parent="Visuals"]
 position = Vector3(13.5, 0.25, 12.0)
 mesh = SubResource("hero_mesh_DetailPillar1Base")
@@ -1718,17 +1718,17 @@ mesh = SubResource("hero_mesh_DetailPillar1Crown")
 material_override = SubResource("mat")
 metadata/visual_slot = "DetailPillar1Crown"
 metadata/dimensions = Vector3(1.55, 1.2, 1.55)
-[node name="WallPillar2" type="MeshInstance3D" parent="Visuals"]
+[node name="Pillar2" type="MeshInstance3D" parent="Visuals"]
 position = Vector3(13.5, 7.0, 20.0)
-mesh = SubResource("hero_mesh_WallPillar2")
+mesh = SubResource("hero_mesh_Pillar2")
 material_override = SubResource("mat")
-metadata/visual_slot = "WallPillar2"
+metadata/visual_slot = "Pillar2"
 metadata/dimensions = Vector3(1.2, 14.0, 1.2)
-[node name="WallPillar2" type="StaticBody3D" parent="Structure/Collision"]
+[node name="Pillar2" type="StaticBody3D" parent="Structure/Collision"]
 position = Vector3(13.5, 7.0, 20.0)
 collision_layer = 1
-[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/WallPillar2"]
-shape = SubResource("hero_shape_WallPillar2")
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Pillar2"]
+shape = SubResource("hero_shape_Pillar2")
 [node name="DetailPillar2Base" type="MeshInstance3D" parent="Visuals"]
 position = Vector3(13.5, 0.25, 20.0)
 mesh = SubResource("hero_mesh_DetailPillar2Base")
@@ -1741,17 +1741,17 @@ mesh = SubResource("hero_mesh_DetailPillar2Crown")
 material_override = SubResource("mat")
 metadata/visual_slot = "DetailPillar2Crown"
 metadata/dimensions = Vector3(1.55, 1.2, 1.55)
-[node name="WallPillar3" type="MeshInstance3D" parent="Visuals"]
+[node name="Pillar3" type="MeshInstance3D" parent="Visuals"]
 position = Vector3(-1.5, 7.0, 20.0)
-mesh = SubResource("hero_mesh_WallPillar3")
+mesh = SubResource("hero_mesh_Pillar3")
 material_override = SubResource("mat")
-metadata/visual_slot = "WallPillar3"
+metadata/visual_slot = "Pillar3"
 metadata/dimensions = Vector3(1.2, 14.0, 1.2)
-[node name="WallPillar3" type="StaticBody3D" parent="Structure/Collision"]
+[node name="Pillar3" type="StaticBody3D" parent="Structure/Collision"]
 position = Vector3(-1.5, 7.0, 20.0)
 collision_layer = 1
-[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/WallPillar3"]
-shape = SubResource("hero_shape_WallPillar3")
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Pillar3"]
+shape = SubResource("hero_shape_Pillar3")
 [node name="DetailPillar3Base" type="MeshInstance3D" parent="Visuals"]
 position = Vector3(-1.5, 0.25, 20.0)
 mesh = SubResource("hero_mesh_DetailPillar3Base")
@@ -1764,17 +1764,17 @@ mesh = SubResource("hero_mesh_DetailPillar3Crown")
 material_override = SubResource("mat")
 metadata/visual_slot = "DetailPillar3Crown"
 metadata/dimensions = Vector3(1.55, 1.2, 1.55)
-[node name="WallPillar4" type="MeshInstance3D" parent="Visuals"]
+[node name="Pillar4" type="MeshInstance3D" parent="Visuals"]
 position = Vector3(4.0, 7.0, 22.0)
-mesh = SubResource("hero_mesh_WallPillar4")
+mesh = SubResource("hero_mesh_Pillar4")
 material_override = SubResource("mat")
-metadata/visual_slot = "WallPillar4"
+metadata/visual_slot = "Pillar4"
 metadata/dimensions = Vector3(1.2, 14.0, 1.2)
-[node name="WallPillar4" type="StaticBody3D" parent="Structure/Collision"]
+[node name="Pillar4" type="StaticBody3D" parent="Structure/Collision"]
 position = Vector3(4.0, 7.0, 22.0)
 collision_layer = 1
-[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/WallPillar4"]
-shape = SubResource("hero_shape_WallPillar4")
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Pillar4"]
+shape = SubResource("hero_shape_Pillar4")
 [node name="DetailPillar4Base" type="MeshInstance3D" parent="Visuals"]
 position = Vector3(4.0, 0.25, 22.0)
 mesh = SubResource("hero_mesh_DetailPillar4Base")
@@ -1787,17 +1787,17 @@ mesh = SubResource("hero_mesh_DetailPillar4Crown")
 material_override = SubResource("mat")
 metadata/visual_slot = "DetailPillar4Crown"
 metadata/dimensions = Vector3(1.55, 1.2, 1.55)
-[node name="WallPillar5" type="MeshInstance3D" parent="Visuals"]
+[node name="Pillar5" type="MeshInstance3D" parent="Visuals"]
 position = Vector3(10.0, 7.0, 22.0)
-mesh = SubResource("hero_mesh_WallPillar5")
+mesh = SubResource("hero_mesh_Pillar5")
 material_override = SubResource("mat")
-metadata/visual_slot = "WallPillar5"
+metadata/visual_slot = "Pillar5"
 metadata/dimensions = Vector3(1.2, 14.0, 1.2)
-[node name="WallPillar5" type="StaticBody3D" parent="Structure/Collision"]
+[node name="Pillar5" type="StaticBody3D" parent="Structure/Collision"]
 position = Vector3(10.0, 7.0, 22.0)
 collision_layer = 1
-[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/WallPillar5"]
-shape = SubResource("hero_shape_WallPillar5")
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Pillar5"]
+shape = SubResource("hero_shape_Pillar5")
 [node name="DetailPillar5Base" type="MeshInstance3D" parent="Visuals"]
 position = Vector3(10.0, 0.25, 22.0)
 mesh = SubResource("hero_mesh_DetailPillar5Base")

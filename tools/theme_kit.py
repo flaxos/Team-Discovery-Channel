@@ -44,8 +44,13 @@ MODULES = {
     "room10": "Room10LongChamber.tscn",
     "room16": "Room16HangarShell.tscn",
     "room11": "Room11LargeChamber.tscn",
+    "room13": "Room13SpecialHall.tscn",
     "room14": "Room14Ramp4m.tscn",
     "room15": "Room15TransportChamber.tscn",
+    "room17": "Room17ThroneHall.tscn",
+    "room18": "Room18ReactorShaft.tscn",
+    "room19": "Room19GliderBay.tscn",
+    "room20": "Room20PyramidVestibule.tscn",
 }
 
 # name: (albedo, metallic, roughness). Values and contrast checks: brief, section 2.3.
@@ -308,12 +313,15 @@ def wall_piece(slab: Slab, walls: list[Slab], extent: tuple[float, float]) -> tu
     # wall when they overlap), and the 2 m grid wherever a full rib fits with a panel either side.
     ribs: list[tuple[float, float, str]] = []
     free_low, free_high = -half, half
+    both_ends = ends[-1] != "edge" and ends[1] != "edge"
     for end, kind in ends.items():
         if kind == "jamb":
-            width = min(RIB, half) if length < .4 else RIB
+            cap = half if both_ends else length
+            width = min(RIB, cap)
             ribs.append((end * half - (width if end > 0 else 0), end * half + (width if end < 0 else 0), "Jamb"))
         elif kind == "corner":
-            width = min(pier_widths[end], half) if length < .4 else pier_widths[end]
+            cap = half if both_ends else length
+            width = min(pier_widths[end], cap)
             ribs.append((end * half - (width if end > 0 else 0), end * half + (width if end < 0 else 0), "Pier"))
         else:
             continue
@@ -470,6 +478,43 @@ def ring_floor_piece(slab: Slab) -> list[Box]:
     ]
 
 
+def hero_detail_piece(slab: Slab) -> list[Box]:
+    """Tiered basalt/bronze/gold pieces for hero columns, gantry beams, and cover plinths."""
+    hx, hy, hz = (axis / 2 for axis in slab.size)
+    full_x, full_z = (-hx, hx), (-hz, hz)
+    height = slab.size[1]
+    bottom = slab.position[1] - hy
+    if height <= 0.1 + EPS:
+        return [span("RailTrack", "bronze", full_x, (-hy, hy), full_z)]
+    if height >= 10.0:
+        floor = -hy
+        return [
+            span("Base", "bronze", full_x, (floor, floor + PLINTH_TOP), full_z),
+            span("LowerShaft", "basalt", full_x, (floor + PLINTH_TOP, floor + FRIEZE_BASE), full_z),
+            span("LowerCollar", "bronze", full_x, (floor + FRIEZE_BASE, floor + BAND[0]), full_z),
+            span("LowerGoldBand", "gold", full_x, (floor + BAND[0], floor + BAND[1]), full_z),
+            span("MidCollar", "bronze", full_x, (floor + BAND[1], floor + 3.48), full_z),
+            span("UpperShaft", "basalt", full_x, (floor + 3.48, floor + 10.08), full_z),
+            span("UpperGoldBand", "gold", full_x, (floor + 10.08, floor + 10.22), full_z),
+            span("Capital", "bronze", full_x, (floor + 10.22, hy), full_z),
+        ]
+    if bottom >= FRIEZE_BASE - EPS:
+        s0 = -hy + height * 0.35
+        s1 = -hy + height * 0.55
+        return [
+            span("BeamSoffit", "bronze", full_x, (-hy, s0), full_z),
+            span("BeamTrimGold", "gold", full_x, (s0, s1), full_z),
+            span("BeamCap", "bronze", full_x, (s1, hy), full_z),
+        ]
+    p0 = -hy + height * 0.20
+    p1 = -hy + height * 0.80
+    return [
+        span("PlinthBaseRim", "bronze", full_x, (-hy, p0), full_z),
+        span("PlinthCoreBody", "basalt", full_x, (p0, p1), full_z),
+        span("PlinthCapRim", "bronze", full_x, (p1, hy), full_z),
+    ]
+
+
 def is_passage(slab: Slab) -> bool:
     """A floor or ceiling of a corridor (3 m or 6 m wide) rather than of a room."""
     return min(slab.size[0], slab.size[2]) <= 6.0 + EPS
@@ -602,9 +647,14 @@ def ceiling_piece(slab: Slab, jambs: list[float]) -> list[Box]:
                     boxes.append(span("Beam%d" % index, "bronze", (low, high), beam, (-inner_z, inner_z)))
                 index += 1
         return boxes
-    # A room: beams spring from the door jambs in both directions. Those along X run
-    # through; those along Z are cut where they cross, so no two boxes share a volume.
-    lines = sorted(jambs)
+    # A room: beams spring from the door jambs in both directions when they fit the slab.
+    # Those along X run through; those along Z are cut where they cross, so no two boxes share a volume.
+    lines = [
+        line
+        for line in sorted(jambs)
+        if line - RIB / 2 >= -inner_z + CLEARANCE - EPS
+        and line + RIB / 2 <= inner_z - CLEARANCE + EPS
+    ]
     for index, line in enumerate(lines):
         boxes.append(span("BeamX%d" % index, "bronze", (-inner_x, inner_x), beam, (line - RIB / 2, line + RIB / 2)))
     cuts = [-inner_z] + [edge_z for line in lines for edge_z in (line - RIB / 2, line + RIB / 2)] + [inner_z]
@@ -796,7 +846,16 @@ def build() -> tuple[dict[Path, str], list[dict], dict[str, tuple[Slab, list[Box
                 if module_id == "room15" and slab.name == "Floor0":
                     boxes = ring_floor_piece(slab)
                 else:
-                    continuous = module_id not in ("room01", "room04", "room14", "room16")
+                    continuous = module_id not in (
+                        "room01",
+                        "room04",
+                        "room14",
+                        "room16",
+                        "room17",
+                        "room18",
+                        "room19",
+                        "room20",
+                    )
                     boxes = floor_piece(slab, openings if continuous else None)
                 kind = "floor"
             elif slab.slot == "ceiling":
@@ -808,6 +867,8 @@ def build() -> tuple[dict[Path, str], list[dict], dict[str, tuple[Slab, list[Box
                     span("RailCrown", "bronze", (-x, x), (0, y), (-z, z)),
                 ]
                 kind = "rail"
+            elif slab.slot == "detail":
+                boxes, kind = hero_detail_piece(slab), "detail"
             else:
                 continue  # sealed openings take the palette only
             if any(min(box.size) <= EPS for box in boxes):

@@ -65,6 +65,13 @@ func run() -> void:
 		check(int(topo.get("loops", 0)) >= int(spec.min_loops),
 			"%s loops >= %d (got %d)" % [map_name, int(spec.min_loops), int(topo.get("loops", 0))])
 
+		for item: LevelModuleInstance in layout.instances:
+			var theme_info: Dictionary = LevelThemeResolver.describe(layout, item)
+			check(str(theme_info.get("visual_source", "")) == "goauld",
+				"%s/%s uses goauld theme visual source" % [map_name, str(item.id)])
+			check(str(theme_info.get("coverage", "")) == "pieces",
+				"%s/%s uses goauld structural pieces (got %s)" % [map_name, str(item.id), str(theme_info.get("coverage", ""))])
+
 		var ring_lower := layout.instance(&"ring_lower")
 		var ring_upper := layout.instance(&"ring_upper")
 		check(ring_lower != null and ring_upper != null, "%s has paired transport rings" % map_name)
@@ -74,7 +81,8 @@ func run() -> void:
 		var assembly := LevelAssembly.new()
 		assembly.layout = layout
 		root.add_child(assembly)
-		await assembly.validate_and_bake()
+		if not assembly.bake_finished:
+			await assembly.navigation_ready
 		check(assembly.last_errors.is_empty(),
 			"%s LevelAssembly validate_and_bake clean: %s" % [map_name, str(assembly.last_errors)])
 		check(assembly.ready_for_navigation, "%s ready_for_navigation true" % map_name)

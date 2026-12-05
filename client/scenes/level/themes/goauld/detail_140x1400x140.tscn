@@ -1,0 +1,71 @@
+[gd_scene format=3]
+
+[ext_resource type="StandardMaterial3D" path="res://resources/level_themes/goauld/basalt.tres" id="basalt"]
+[ext_resource type="StandardMaterial3D" path="res://resources/level_themes/goauld/bronze.tres" id="bronze"]
+[ext_resource type="StandardMaterial3D" path="res://resources/level_themes/goauld/gold.tres" id="gold"]
+
+[sub_resource type="BoxMesh" id="m0"]
+material = ExtResource("bronze")
+size = Vector3(1.4, 0.6, 1.4)
+
+[sub_resource type="BoxMesh" id="m1"]
+material = ExtResource("basalt")
+size = Vector3(1.4, 2.2, 1.4)
+
+[sub_resource type="BoxMesh" id="m2"]
+material = ExtResource("bronze")
+size = Vector3(1.4, 0.24, 1.4)
+
+[sub_resource type="BoxMesh" id="m3"]
+material = ExtResource("gold")
+size = Vector3(1.4, 0.12, 1.4)
+
+[sub_resource type="BoxMesh" id="m4"]
+material = ExtResource("bronze")
+size = Vector3(1.4, 0.32, 1.4)
+
+[sub_resource type="BoxMesh" id="m5"]
+material = ExtResource("basalt")
+size = Vector3(1.4, 6.6, 1.4)
+
+[sub_resource type="BoxMesh" id="m6"]
+material = ExtResource("gold")
+size = Vector3(1.4, 0.14, 1.4)
+
+[sub_resource type="BoxMesh" id="m7"]
+material = ExtResource("bronze")
+size = Vector3(1.4, 3.78, 1.4)
+
+[node name="Detail" type="Node3D"]
+
+[node name="Base" type="MeshInstance3D" parent="."]
+position = Vector3(0, -6.7, 0)
+mesh = SubResource("m0")
+
+[node name="LowerShaft" type="MeshInstance3D" parent="."]
+position = Vector3(0, -5.3, 0)
+mesh = SubResource("m1")
+
+[node name="LowerCollar" type="MeshInstance3D" parent="."]
+position = Vector3(0, -4.08, 0)
+mesh = SubResource("m2")
+
+[node name="LowerGoldBand" type="MeshInstance3D" parent="."]
+position = Vector3(0, -3.9, 0)
+mesh = SubResource("m3")
+
+[node name="MidCollar" type="MeshInstance3D" parent="."]
+position = Vector3(0, -3.68, 0)
+mesh = SubResource("m4")
+
+[node name="UpperShaft" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.22, 0)
+mesh = SubResource("m5")
+
+[node name="UpperGoldBand" type="MeshInstance3D" parent="."]
+position = Vector3(0, 3.15, 0)
+mesh = SubResource("m6")
+
+[node name="Capital" type="MeshInstance3D" parent="."]
+position = Vector3(0, 5.11, 0)
+mesh = SubResource("m7")

@@ -118,7 +118,7 @@ def _pillar(name: str, x: float, z: float, height: float, width: float = 1.2) ->
     """Full-height colonnade pillar shaft plus stepped detail collar rings."""
     return [
         {
-            "name": f"Wall{name}",
+            "name": f"{name}",
             "center": (x, height / 2.0, z),
             "size": (width, height, width),
             "collision": "Structure/Collision",
@@ -206,7 +206,7 @@ def build_room18() -> None:
     )
     boxes: list[dict] = [
         {
-            "name": "WallReactorCoreColumn",
+            "name": "ReactorCoreColumn",
             "center": (10.5, 8.0, 11.5),
             "size": (3.0, 16.0, 3.0),
             "collision": "Structure/Collision",

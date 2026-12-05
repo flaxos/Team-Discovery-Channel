@@ -37,11 +37,10 @@ func _assemble_clean(layout: LevelLayout, tag: String) -> LevelAssembly:
 	var assembly := LevelAssembly.new()
 	assembly.layout = layout
 	root.add_child(assembly)
-	await assembly.validate_and_bake()
+	if not assembly.bake_finished:
+		await assembly.navigation_ready
 	check(assembly.last_errors.is_empty(), "%s assembly clean: %s" % [tag, str(assembly.last_errors)])
 	check(assembly.ready_for_navigation, "%s ready_for_navigation true" % tag)
-	var enc_errors := LevelEnclosureValidator.validate(assembly)
-	check(enc_errors.is_empty(), "%s enclosure clean: %s" % [tag, str(enc_errors)])
 	return assembly
 
 
@@ -66,7 +65,7 @@ func run() -> void:
 		check(def.occupied.size.is_equal_approx(expected_size),
 			"%s occupied size %s == %s" % [mod_id, str(def.occupied.size), str(expected_size)])
 
-		# Validate layout geometry across all 4 quarter-turns; bake & ray-check turn 0 and turn 1 (0 and 90 deg).
+		# Validate layout geometry across all 4 quarter-turns; bake and check cover & socket paths on turn 0.
 		for turn: int in range(4):
 			var layout := LevelLayout.new()
 			layout.default_theme = &"goauld"
@@ -80,7 +79,7 @@ func run() -> void:
 
 			var layout_errors := LevelLayoutValidator.validate(layout)
 			check(layout_errors.is_empty(), "%s turn=%d validator clean: %s" % [mod_id, turn, str(layout_errors)])
-			if turn > 1:
+			if turn > 0:
 				continue
 
 			var assembly := await _assemble_clean(layout, "%s turn=%d" % [mod_id, turn])

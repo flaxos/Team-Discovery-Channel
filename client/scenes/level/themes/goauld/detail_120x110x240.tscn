@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="StandardMaterial3D" path="res://resources/level_themes/goauld/basalt.tres" id="basalt"]
+[ext_resource type="StandardMaterial3D" path="res://resources/level_themes/goauld/bronze.tres" id="bronze"]
+
+[sub_resource type="BoxMesh" id="m0"]
+material = ExtResource("bronze")
+size = Vector3(1.2, 0.22, 2.4)
+
+[sub_resource type="BoxMesh" id="m1"]
+material = ExtResource("basalt")
+size = Vector3(1.2, 0.66, 2.4)
+
+[sub_resource type="BoxMesh" id="m2"]
+material = ExtResource("bronze")
+size = Vector3(1.2, 0.22, 2.4)
+
+[node name="Detail" type="Node3D"]
+
+[node name="PlinthBaseRim" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.44, 0)
+mesh = SubResource("m0")
+
+[node name="PlinthCoreBody" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0, 0)
+mesh = SubResource("m1")
+
+[node name="PlinthCapRim" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.44, 0)
+mesh = SubResource("m2")
