@@ -85,6 +85,8 @@ Design baseline reviewed 29 November 2026 against local main at `35aa57e`. Use t
 
 | Document | Purpose |
 | --- | --- |
+| [Goa'uld Dominion campaign design](plans/goauld-dominion-campaign-design.md) | 5-act Goa'uld campaign baseline (`goauld_dominion_{outpost,pyramid,hatak}` `draft_only` maps), at-scale hero modules, dual-use Death Gliders, and show-director extensions. |
+| [Goa'uld Dominion sprints 61–68](plans/goauld-dominion-sprints.md) | Detailed multi-sprint delivery sequence for hero sets, Scale Theme Kit, flying/hangar Death Gliders, and flagship campaign finale. |
 | [Offworld extraction plan](plans/offworld-extraction-mission.md) | Earlier dependency study. Superseded by the master plan; kept for its analysis. |
 | [AI level authoring 2.0 review](reviews/ai-level-authoring-2.md) | Friction study and before/after benchmark for the planner. |
 | [Infiltration playtest template](reviews/infiltration-playtest-template.md) | Copy per human session; the evidence for the Stealth and Infiltration gates. |

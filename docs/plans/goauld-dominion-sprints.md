@@ -1,0 +1,130 @@
+# Goa'uld Dominion Campaign Sprints (Sprints 61–68)
+
+Detailed sprint plan building out monumental Goa'uld interiors, dual-use Death Gliders (hangar sabotage props and flying village air attackers), and show-like multi-objective missions on top of the playable `draft_only` baseline documented in [Goa'uld Dominion campaign design](goauld-dominion-campaign-design.md).
+
+Depends on completion of [SGC operation sprints 54–60](sgc-operation-sprints.md) and honors all repository navigation, multiplayer authority, `D-015` matte PBR, and dedicated-server readiness gates.
+
+---
+
+## Dependency sequence
+
+```text
+Sprint 61 (Hero Modules Room17–20)
+   └─▶ Sprint 62 (Goa'uld Scale Theme Kit + Room13/17–20 Pieces)
+          ├─▶ Sprint 66 (Acts I–III Campaign Map & Mission Upgrade)
+          └─▶ Sprint 67 (Acts IV–V Ha'tak Flagship & operation_goauld_dominion)
+                 └─▶ Sprint 68 (Dedicated Co-op Profiling, Balance & Human UAT)
+
+Sprint 63 (Dual-Use Death Glider GLB + Hangar Prop)
+   ├─▶ Sprint 64 (Flying DeathGliderAI & Village Air Raids) ──▶ Sprint 66
+   └─▶ Sprint 67 (Docked Gliders inside Room19GliderBay)
+
+Sprint 65 (Show-Like Mission Director Extensions) ──▶ Sprints 66 & 67
+```
+
+---
+
+## Sprint 61: At-Scale Hero Structural Modules (`Room17`–`Room20`)
+
+* **Goal:** Deliver four monumental modular shells cleanly integrated with `LevelCatalogue`, `LevelLayoutValidator`, `LevelRoomComposer`, and `LevelNavigator` so large rooms read with true SG-1 set scale.
+* **Deliverables:**
+  1. Scene modules under `client/scenes/level_modules/` + `.tres` descriptors under `client/resources/level_modules/`:
+     * `room17` (`Room17ThroneHall`, `24 × 32 × 14 m`): upper/lower perimeter sockets, stepped Throne Dais plinth, flanked obelisk pillars (`"cover"` group), twin brazier alcoves.
+     * `room18` (`Room18ReactorShaft`, `24 × 24 × 16 m`): multi-deck perimeter catwalk (`deck0` + `upper`), suspended core bridge, central vertical shaft, shielded pylon anchors.
+     * `room19` (`Room19GliderBay`, `32 × 40 × 14 m`): double-width bay with launch rails, hangar shield aperture vista (`ExteriorVista` AABB-verified against lower rooms), and 3 cradle sockets for `DeathGliderProp`.
+     * `room20` (`Room20PyramidVestibule`, `24 × 24 × 14 m`): monumental sand-stone pyramid Stargate vestibule replacing forest canyon exterior for Pyramid sanctuary entries.
+  2. Matching preset compatibility updates in `client/resources/room_presets/` (`ceremonial`, `command`, `generator`, `engineering`, `cargo_hangar`, `stargate_dhd`) and catalogue discovery export in `LevelAuthoring.gd`.
+* **Performance & Nav Guardrails:** Zero multi-deck AABB overlap; AI door-and-cover clearances verified so Jaffa Heavies navigate around `>= 1.6 m` pillar aisles without wedge deadlocks; navmesh vertex budget <= 2,500 tris per hero module.
+* **Automated Acceptance:** Extend `client/tests/test_level_authoring.gd` + new `test_sprint61_hero_modules.gd` validating socket snapping, two-deck height clearance (`14–16 m`), and clean `validate_and_bake()`.
+
+---
+
+## Sprint 62: Goa'uld Scale Theme Kit & `Room13` Architectural Pieces
+
+* **Goal:** Eliminate the current `goauld -> goauld (palette)` fallback on `room13` (seen on `goauld_dominion_pyramid.tres` and `goauld_dominion_hatak.tres`) and extend `tools/theme_kit.py` to generate full structural piece geometry across `room13` and `room17`–`room20`.
+* **Deliverables:**
+  1. Procedural/mesh trim generators in `tools/theme_kit.py` + `tools/goauld_theme_pieces.py` covering ribbed gold-basalt structural ribs, glowing amber wall cartouches, monumental cornice caps, and gantry railings.
+  2. `client/resources/level_themes/goauld/` material tuning obeying Decision `D-015` (matte dark basalt/gold base albedo, `metallic <= 0.15`, calibrated normal + ORM maps per [texture import contract](../assets/texture-import-contract.md)).
+  3. Coverage audit asserting `visual_source == "goauld"` and `coverage == "pieces"` on every room (`0` palette fallbacks) across Outpost, Pyramid, and Ha'tak layouts.
+* **Human / Capture Gate:** Headless + Vulkan Forward+ captures comparing dark hall readability (`>= 18%` mean silhouette contrast between Jaffa Horus armour and Goa'uld walls).
+* **Automated Acceptance:** Extend `test_goauld_theme.gd` and `test_goauld_dominion_maps.gd` asserting zero `"palette"` fallbacks across all large campaign layouts.
+
+---
+
+## Sprint 63: Dual-Use Death Glider Intake & Docked Hangar Sabotage
+
+* **Goal:** Acquire/prepare the single canonical `death_glider.glb` asset and ship its stationary/interactive **Hangar Prop** role (`DeathGliderProp.tscn`) for `Room19GliderBay` and bastion staging wings.
+* **Dependencies:** Schema update in [asset-work-order.schema.json](../assets/asset-work-order.schema.json) widening `sprint_id` regex from `^AS(0[7-9]|[12][0-9]|3[0-5])$` to include `AS61–AS68`.
+* **Deliverables:**
+  1. Asset work order & intake recipe under `tools/asset_recipes/` processed via `pack_model_glb.gd` (`client/assets/vehicles/death_glider.glb`) + licence provenance in `credits/ATTRIBUTIONS.md`, following [community asset playbook](../assets/community-asset-playbook.md).
+  2. Visual envelope & LOD contract: `~8.5 m` crescent wingspan, `5.2 m` length; `LOD0 <= 18,000` tris (docked close combat), `LOD1 <= 5,500` tris (airframe overflight); `D-015` matte metallic cap; explicit node sockets `CanopyCore`, `MuzzleLeft`, `MuzzleRight`, `ThrusterLeft`, `ThrusterRight`, `C4Mount`.
+  3. Interactive `client/scenes/props/DeathGliderProp.tscn` fitted into `Room19GliderBay` cradles (and fallback `cargo_hangar` bay), adding `"cover"` box colliders under wings + scuttled damage state on objective completion.
+* **Automated Acceptance:** `sync_asset_credits.py --check`, Khronos GLTF validation (0 errors), `test_sprint63_death_glider_prop.gd` verifying C4 sabotage replication & late-join state sync.
+
+---
+
+## Sprint 64: Flying `DeathGliderAI` & Offworld Village Air Raids
+
+* **Goal:** Reuse `death_glider.glb` as a menacing server-authoritative flying gunship attacking exterior clearings — starting with `OffworldVillageMission` and Act I of `operation_goauld_dominion`.
+* **Dependencies:** Sprint 63 (`death_glider.glb` with `LOD1` & muzzle/thruster markers).
+* **Deliverables:**
+  1. `client/scripts/npc/DeathGliderAI.gd` + `client/scenes/npc/DeathGlider.tscn`:
+     * Server-driven flight controller orbiting along designer-authored aerial `Path3D` loops (`35–85 m` AGL above terrain/building heights).
+     * Clear telegraph loop: `ORBIT_RECON` -> `TELEGRAPH_DIVE` (1.8 s siren + ground laser sweep line) -> `STRAFE_RUN` (burst of plasma bolts from `MuzzleLeft`/`MuzzleRight`) -> `CLIMB_BREAKOFF` (4 s engine heat-vent vulnerability).
+     * Replicated transforms throttled cleanly over ENet (`<= 15 Hz` interpolation snapshot) with zero client authority leaks.
+  2. Counterplay & Village Integration:
+     * Positioned sandbag `.50 cal` M2 / heavy AA points in `OffworldVillageMission` & village barn cover so players can pin and repel Gliders cleanly without unavoidable insta-kills.
+     * Reaching `50%` hull forces `SMOKING_RETREAT`; `0%` triggers scripted hillside crash + drop of the **Glider Flight Transponder** (bridging narrative coordinates to Act II Outpost).
+* **Performance Guardrail:** Dedicated server idle + 2-Glider raid physics step stays `<= 16.6 ms` at 24 ground Jaffa + 2 flying Gliders; zero orphan projectiles after `retry_mission`.
+* **Automated Acceptance:** `test_sprint64_death_glider_ai.gd` (single-process & two-process ENet listen/dedicated server strafe, hull damage, retreat/crash transition, late-joiner sync).
+
+---
+
+## Sprint 65: Show-Like Mission Director & Destructible Objectives
+
+* **Goal:** Extend `MissionObjective`, `MissionTrigger`, and `MissionSession` so large campaign maps play with television-episode pacing, multi-stage hardware destruction, dynamic stealth/loud divergence, and boss phases.
+* **Deliverables:**
+  1. `MissionObjective` additive fields:
+     * `kind = "destructible"` (server-replicated hull health + explosive charge progress for Reactor Cooling Pylons, Hangar Gliders, and Shield Generators).
+  2. `MissionTrigger` additive conditions & actions:
+     * Conditions: `stealth_preserved` (unlock alternate maintenance shortcuts if undetected), `hull_threshold` (boss/core HP triggers).
+     * Actions: `play_radio_beat` (non-blocking synced HUD subtitle/radio banner), `spawn_boss_phase` (temporary shield recharge + guard summon at 50% System Lord HP), `toggle_hazard_lock` (self-destruct bulkhead lockdowns guiding extraction flow).
+  3. Update `MissionAuthoring.gd` & `tools/level_authoring.py mission validate` schema checks so every new field remains 100% authorable via JSON recipes.
+* **Invariant Check:** Radio beats MUST remain non-blocking UI overlays — never pausing movement or locking mouse capture (`D-011`).
+* **Automated Acceptance:** `test_sprint65_show_director.gd` + backward-compatibility pass of `test_sprint57_mission_authoring.gd` and `test_sprint58_sgc_catalogue.gd`.
+
+---
+
+## Sprint 66: Acts I–III Map Upgrades & Campaign Integration
+
+* **Goal:** Upgrade Act I (`OffworldVillage` Air Raid), Act II (`goauld_dominion_outpost.tres`), and Act III (`goauld_dominion_pyramid.tres`) with Sprints 61–65 modules, pieces, Death Gliders, and director beats.
+* **Deliverables:**
+  1. **Act I (`goauld_dominion_village_raid.tres`)**: Author dedicated Act I variant over `OffworldVillageMission` combining civilian rescue, incoming `DeathGliderAI` air-raid passes, and transponder recovery at the crash site.
+  2. **Act II (`goauld_dominion_outpost.tres` v2)**: Upgrade `power_generator` -> `room18` (`Room18ReactorShaft`) with destructible cooling pylons (`Sprint 65`) and full `goauld -> goauld (pieces)` geometry.
+  3. **Act III (`goauld_dominion_pyramid.tres` v2)**: Upgrade `gate` -> `room20` (`Room20PyramidVestibule`) and `throne_room` -> `room17` (`Room17ThroneHall`) with stepped dais pillars, System Lord boss phases, and radio story beats linking Act II transponder keys to Act IV orbital Ha'tak vectors.
+* **Automated Acceptance:** All Act I–III layouts pass `level_authoring.py validate` (`0` palette fallbacks, `vista_clearance: true`, `ready_for_navigation: true`); integration soak tests verify clean stealth and loud playthrough paths.
+
+---
+
+## Sprint 67: Acts IV–V Ha'tak Flagship Finale & `operation_goauld_dominion`
+
+* **Goal:** Upgrade `goauld_dominion_hatak.tres` into the two-stage monumental Ha'tak Flagship assault & collapse finale (`Room19GliderBay`, `Room18ReactorShaft`, `Room17ThroneHall`), wire `operation_goauld_dominion.tres` campaign progression, and promote all stages out of `draft_only`.
+* **Deliverables:**
+  1. **Act IV (`goauld_dominion_hatak.tres` v2)**: Swap `glider_bay` -> `room19` (`Room19GliderBay`) populated with 3 interactive `DeathGliderProp` hulls, upgrade `reactor_core` -> `room18`, upgrade `flagship_throne` -> `room17`, and author Pel'tak blast-door sabotage + hyperdrive destabilization triggers.
+  2. **Act V (`goauld_dominion_escape.tres` or Phase-2 Director Switch)**: Running hyperdrive collapse gauntlet back to Embarkation Stargate under dynamic `lock_door` bulkhead hazards, First Prime last-stand wave, and D-017 split-world return scoring.
+  3. **`CampaignDefinition` (`client/resources/campaigns/operation_goauld_dominion.tres`)**: Register 5-stage campaign with carried intel continuity (`transponder -> outpost keys -> pyramid codex -> flagship destroy -> debrief honor`), lobby selection, and clear `draft_only: false` graduation across SGC briefing terminals.
+* **Automated Acceptance:** Full `CampaignManager` multi-stage progression, persistence, resume/retry, and dedicated-server campaign tests (matching Sprint 36/39/45 rigor).
+
+---
+
+## Sprint 68: Dedicated Server, 4-Player Co-op Hardening & Human UAT Sign-off
+
+* **Goal:** Stress-test every Goa'uld Dominion act under realistic 4-player dedicated-server load, lock frame-time budgets, verify visual quality in Forward+ captures, and conduct owner/co-op UAT sign-off.
+* **Deliverables:**
+  1. Server AI & air-support frame-time benchmark (`p95 <= 16.6 ms` with 24 active Jaffa + 2 flying Death Gliders + 4 replicated players).
+  2. Visual & audio polish sweep: ambient Goa'uld synthesizer drone, staff/glider plasma mixing, HUD radio legibility, mute-friendly visual telegraph verification.
+  3. Dedicated Linux release export smoke test + owner solo & 2–4 player human playtest review record under `docs/reviews/`.
+* **Human Sign-off Gates:**
+  * Does fighting inside `Room17ThroneHall`, `Room18ReactorShaft`, and `Room19GliderBay` feel unmistakably like an episode set rather than linked boxes?
+  * Do flying `DeathGliderAI` passes push squads to cover with readable audio/visual telegraphs and fair counterplay?
+  * Is difficulty pacing balanced between solo+Airmen and 2–4 human co-op across all 5 acts?
