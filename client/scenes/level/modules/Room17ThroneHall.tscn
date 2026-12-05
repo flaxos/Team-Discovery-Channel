@@ -1,0 +1,1846 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://scripts/level/LevelModule.gd" id="1"]
+[sub_resource type="StandardMaterial3D" id="mat"]
+albedo_color = Color(0.32,0.38,0.41,1)
+[sub_resource type="BoxShape3D" id="s0"]
+size = Vector3(24, 0.2, 3.0)
+[sub_resource type="BoxMesh" id="m0"]
+size = Vector3(24, 0.2, 3.0)
+[sub_resource type="BoxShape3D" id="s1"]
+size = Vector3(24, 0.2, 3.0)
+[sub_resource type="BoxMesh" id="m1"]
+size = Vector3(24, 0.2, 3.0)
+[sub_resource type="BoxShape3D" id="s2"]
+size = Vector3(24, 0.2, 3.0)
+[sub_resource type="BoxMesh" id="m2"]
+size = Vector3(24, 0.2, 3.0)
+[sub_resource type="BoxShape3D" id="s3"]
+size = Vector3(24, 0.2, 3.0)
+[sub_resource type="BoxMesh" id="m3"]
+size = Vector3(24, 0.2, 3.0)
+[sub_resource type="BoxShape3D" id="s4"]
+size = Vector3(24, 0.2, 3.0)
+[sub_resource type="BoxMesh" id="m4"]
+size = Vector3(24, 0.2, 3.0)
+[sub_resource type="BoxShape3D" id="s5"]
+size = Vector3(24, 0.2, 3.0)
+[sub_resource type="BoxMesh" id="m5"]
+size = Vector3(24, 0.2, 3.0)
+[sub_resource type="BoxShape3D" id="s6"]
+size = Vector3(24, 0.2, 3.0)
+[sub_resource type="BoxMesh" id="m6"]
+size = Vector3(24, 0.2, 3.0)
+[sub_resource type="BoxShape3D" id="s7"]
+size = Vector3(24, 0.2, 3.0)
+[sub_resource type="BoxMesh" id="m7"]
+size = Vector3(24, 0.2, 3.0)
+[sub_resource type="BoxShape3D" id="s8"]
+size = Vector3(23.6, 0.2, 2.3)
+[sub_resource type="BoxMesh" id="m8"]
+size = Vector3(23.6, 0.2, 2.3)
+[sub_resource type="BoxShape3D" id="s9"]
+size = Vector3(23.6, 0.2, 2.3)
+[sub_resource type="BoxMesh" id="m9"]
+size = Vector3(23.6, 0.2, 2.3)
+[sub_resource type="BoxShape3D" id="s10"]
+size = Vector3(23.6, 0.2, 5.0)
+[sub_resource type="BoxMesh" id="m10"]
+size = Vector3(23.6, 0.2, 5.0)
+[sub_resource type="BoxShape3D" id="s11"]
+size = Vector3(23.6, 0.2, 5.0)
+[sub_resource type="BoxMesh" id="m11"]
+size = Vector3(23.6, 0.2, 5.0)
+[sub_resource type="BoxShape3D" id="s12"]
+size = Vector3(23.6, 0.2, 5.0)
+[sub_resource type="BoxMesh" id="m12"]
+size = Vector3(23.6, 0.2, 5.0)
+[sub_resource type="BoxShape3D" id="s13"]
+size = Vector3(23.6, 0.2, 5.0)
+[sub_resource type="BoxMesh" id="m13"]
+size = Vector3(23.6, 0.2, 5.0)
+[sub_resource type="BoxShape3D" id="s14"]
+size = Vector3(23.6, 0.2, 5.0)
+[sub_resource type="BoxMesh" id="m14"]
+size = Vector3(23.6, 0.2, 5.0)
+[sub_resource type="BoxShape3D" id="s15"]
+size = Vector3(23.6, 0.2, 5.0)
+[sub_resource type="BoxMesh" id="m15"]
+size = Vector3(23.6, 0.2, 5.0)
+[sub_resource type="BoxShape3D" id="s16"]
+size = Vector3(23.6, 0.2, 2.3)
+[sub_resource type="BoxMesh" id="m16"]
+size = Vector3(23.6, 0.2, 2.3)
+[sub_resource type="BoxShape3D" id="s17"]
+size = Vector3(23.6, 0.2, 2.3)
+[sub_resource type="BoxMesh" id="m17"]
+size = Vector3(23.6, 0.2, 2.3)
+[sub_resource type="BoxShape3D" id="s18"]
+size = Vector3(3.0, 0.2, 0.2)
+[sub_resource type="BoxMesh" id="m18"]
+size = Vector3(3.0, 0.2, 0.2)
+[sub_resource type="BoxShape3D" id="s19"]
+size = Vector3(3.0, 0.2, 0.2)
+[sub_resource type="BoxMesh" id="m19"]
+size = Vector3(3.0, 0.2, 0.2)
+[sub_resource type="BoxShape3D" id="s20"]
+size = Vector3(3.0, 0.2, 0.2)
+[sub_resource type="BoxMesh" id="m20"]
+size = Vector3(3.0, 0.2, 0.2)
+[sub_resource type="BoxShape3D" id="s21"]
+size = Vector3(3.0, 0.2, 0.2)
+[sub_resource type="BoxMesh" id="m21"]
+size = Vector3(3.0, 0.2, 0.2)
+[sub_resource type="BoxShape3D" id="s22"]
+size = Vector3(6.0, 0.2, 0.2)
+[sub_resource type="BoxMesh" id="m22"]
+size = Vector3(6.0, 0.2, 0.2)
+[sub_resource type="BoxShape3D" id="s23"]
+size = Vector3(6.0, 0.2, 0.2)
+[sub_resource type="BoxMesh" id="m23"]
+size = Vector3(6.0, 0.2, 0.2)
+[sub_resource type="BoxShape3D" id="s24"]
+size = Vector3(6.0, 0.2, 0.2)
+[sub_resource type="BoxMesh" id="m24"]
+size = Vector3(6.0, 0.2, 0.2)
+[sub_resource type="BoxShape3D" id="s25"]
+size = Vector3(6.0, 0.2, 0.2)
+[sub_resource type="BoxMesh" id="m25"]
+size = Vector3(6.0, 0.2, 0.2)
+[sub_resource type="BoxShape3D" id="s26"]
+size = Vector3(3.0, 0.2, 0.2)
+[sub_resource type="BoxMesh" id="m26"]
+size = Vector3(3.0, 0.2, 0.2)
+[sub_resource type="BoxShape3D" id="s27"]
+size = Vector3(3.0, 0.2, 0.2)
+[sub_resource type="BoxMesh" id="m27"]
+size = Vector3(3.0, 0.2, 0.2)
+[sub_resource type="BoxShape3D" id="s28"]
+size = Vector3(3.0, 0.2, 0.2)
+[sub_resource type="BoxMesh" id="m28"]
+size = Vector3(3.0, 0.2, 0.2)
+[sub_resource type="BoxShape3D" id="s29"]
+size = Vector3(3.0, 0.2, 0.2)
+[sub_resource type="BoxMesh" id="m29"]
+size = Vector3(3.0, 0.2, 0.2)
+[sub_resource type="BoxShape3D" id="s30"]
+size = Vector3(0.2, 2.8, 3.0)
+[sub_resource type="BoxMesh" id="m30"]
+size = Vector3(0.2, 2.8, 3.0)
+[sub_resource type="BoxShape3D" id="s31"]
+size = Vector3(0.2, 11.2, 3.0)
+[sub_resource type="BoxMesh" id="m31"]
+size = Vector3(0.2, 11.2, 3.0)
+[sub_resource type="BoxShape3D" id="s32"]
+size = Vector3(0.2, 2.8, 3.0)
+[sub_resource type="BoxMesh" id="m32"]
+size = Vector3(0.2, 2.8, 3.0)
+[sub_resource type="BoxShape3D" id="s33"]
+size = Vector3(0.2, 11.2, 3.0)
+[sub_resource type="BoxMesh" id="m33"]
+size = Vector3(0.2, 11.2, 3.0)
+[sub_resource type="BoxShape3D" id="s34"]
+size = Vector3(0.2, 2.8, 3.0)
+[sub_resource type="BoxMesh" id="m34"]
+size = Vector3(0.2, 2.8, 3.0)
+[sub_resource type="BoxShape3D" id="s35"]
+size = Vector3(0.2, 11.2, 3.0)
+[sub_resource type="BoxMesh" id="m35"]
+size = Vector3(0.2, 11.2, 3.0)
+[sub_resource type="BoxShape3D" id="s36"]
+size = Vector3(0.2, 2.8, 3.0)
+[sub_resource type="BoxMesh" id="m36"]
+size = Vector3(0.2, 2.8, 3.0)
+[sub_resource type="BoxShape3D" id="s37"]
+size = Vector3(0.2, 11.2, 3.0)
+[sub_resource type="BoxMesh" id="m37"]
+size = Vector3(0.2, 11.2, 3.0)
+[sub_resource type="BoxShape3D" id="s38"]
+size = Vector3(0.2, 14.0, 2.3)
+[sub_resource type="BoxMesh" id="m38"]
+size = Vector3(0.2, 14.0, 2.3)
+[sub_resource type="BoxShape3D" id="s39"]
+size = Vector3(0.2, 14.0, 5.0)
+[sub_resource type="BoxMesh" id="m39"]
+size = Vector3(0.2, 14.0, 5.0)
+[sub_resource type="BoxShape3D" id="s40"]
+size = Vector3(0.2, 14.0, 5.0)
+[sub_resource type="BoxMesh" id="m40"]
+size = Vector3(0.2, 14.0, 5.0)
+[sub_resource type="BoxShape3D" id="s41"]
+size = Vector3(0.2, 14.0, 5.0)
+[sub_resource type="BoxMesh" id="m41"]
+size = Vector3(0.2, 14.0, 5.0)
+[sub_resource type="BoxShape3D" id="s42"]
+size = Vector3(0.2, 14.0, 2.3)
+[sub_resource type="BoxMesh" id="m42"]
+size = Vector3(0.2, 14.0, 2.3)
+[sub_resource type="BoxShape3D" id="s43"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxMesh" id="m43"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxShape3D" id="s44"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxMesh" id="m44"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxShape3D" id="s45"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxMesh" id="m45"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxShape3D" id="s46"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxMesh" id="m46"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxShape3D" id="s47"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxMesh" id="m47"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxShape3D" id="s48"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxMesh" id="m48"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxShape3D" id="s49"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxMesh" id="m49"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxShape3D" id="s50"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxMesh" id="m50"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxShape3D" id="s51"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxMesh" id="m51"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxShape3D" id="s52"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxMesh" id="m52"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxShape3D" id="s53"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxMesh" id="m53"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxShape3D" id="s54"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxMesh" id="m54"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxShape3D" id="s55"]
+size = Vector3(0.2, 14.0, 2.3)
+[sub_resource type="BoxMesh" id="m55"]
+size = Vector3(0.2, 14.0, 2.3)
+[sub_resource type="BoxShape3D" id="s56"]
+size = Vector3(0.2, 14.0, 5.0)
+[sub_resource type="BoxMesh" id="m56"]
+size = Vector3(0.2, 14.0, 5.0)
+[sub_resource type="BoxShape3D" id="s57"]
+size = Vector3(0.2, 14.0, 5.0)
+[sub_resource type="BoxMesh" id="m57"]
+size = Vector3(0.2, 14.0, 5.0)
+[sub_resource type="BoxShape3D" id="s58"]
+size = Vector3(0.2, 14.0, 5.0)
+[sub_resource type="BoxMesh" id="m58"]
+size = Vector3(0.2, 14.0, 5.0)
+[sub_resource type="BoxShape3D" id="s59"]
+size = Vector3(0.2, 14.0, 2.3)
+[sub_resource type="BoxMesh" id="m59"]
+size = Vector3(0.2, 14.0, 2.3)
+[sub_resource type="BoxShape3D" id="s60"]
+size = Vector3(0.2, 2.8, 3.0)
+[sub_resource type="BoxMesh" id="m60"]
+size = Vector3(0.2, 2.8, 3.0)
+[sub_resource type="BoxShape3D" id="s61"]
+size = Vector3(0.2, 11.2, 3.0)
+[sub_resource type="BoxMesh" id="m61"]
+size = Vector3(0.2, 11.2, 3.0)
+[sub_resource type="BoxShape3D" id="s62"]
+size = Vector3(0.2, 2.8, 3.0)
+[sub_resource type="BoxMesh" id="m62"]
+size = Vector3(0.2, 2.8, 3.0)
+[sub_resource type="BoxShape3D" id="s63"]
+size = Vector3(0.2, 11.2, 3.0)
+[sub_resource type="BoxMesh" id="m63"]
+size = Vector3(0.2, 11.2, 3.0)
+[sub_resource type="BoxShape3D" id="s64"]
+size = Vector3(0.2, 2.8, 3.0)
+[sub_resource type="BoxMesh" id="m64"]
+size = Vector3(0.2, 2.8, 3.0)
+[sub_resource type="BoxShape3D" id="s65"]
+size = Vector3(0.2, 11.2, 3.0)
+[sub_resource type="BoxMesh" id="m65"]
+size = Vector3(0.2, 11.2, 3.0)
+[sub_resource type="BoxShape3D" id="s66"]
+size = Vector3(0.2, 2.8, 3.0)
+[sub_resource type="BoxMesh" id="m66"]
+size = Vector3(0.2, 2.8, 3.0)
+[sub_resource type="BoxShape3D" id="s67"]
+size = Vector3(0.2, 11.2, 3.0)
+[sub_resource type="BoxMesh" id="m67"]
+size = Vector3(0.2, 11.2, 3.0)
+[sub_resource type="BoxShape3D" id="s68"]
+size = Vector3(3.0, 2.8, 0.2)
+[sub_resource type="BoxMesh" id="m68"]
+size = Vector3(3.0, 2.8, 0.2)
+[sub_resource type="BoxShape3D" id="s69"]
+size = Vector3(3.0, 11.2, 0.2)
+[sub_resource type="BoxMesh" id="m69"]
+size = Vector3(3.0, 11.2, 0.2)
+[sub_resource type="BoxShape3D" id="s70"]
+size = Vector3(6.0, 2.8, 0.2)
+[sub_resource type="BoxMesh" id="m70"]
+size = Vector3(6.0, 2.8, 0.2)
+[sub_resource type="BoxShape3D" id="s71"]
+size = Vector3(6.0, 11.2, 0.2)
+[sub_resource type="BoxMesh" id="m71"]
+size = Vector3(6.0, 11.2, 0.2)
+[sub_resource type="BoxShape3D" id="s72"]
+size = Vector3(3.0, 2.8, 0.2)
+[sub_resource type="BoxMesh" id="m72"]
+size = Vector3(3.0, 2.8, 0.2)
+[sub_resource type="BoxShape3D" id="s73"]
+size = Vector3(3.0, 11.2, 0.2)
+[sub_resource type="BoxMesh" id="m73"]
+size = Vector3(3.0, 11.2, 0.2)
+[sub_resource type="BoxShape3D" id="s74"]
+size = Vector3(2.3, 14.0, 0.2)
+[sub_resource type="BoxMesh" id="m74"]
+size = Vector3(2.3, 14.0, 0.2)
+[sub_resource type="BoxShape3D" id="s75"]
+size = Vector3(3.5, 14.0, 0.2)
+[sub_resource type="BoxMesh" id="m75"]
+size = Vector3(3.5, 14.0, 0.2)
+[sub_resource type="BoxShape3D" id="s76"]
+size = Vector3(3.5, 14.0, 0.2)
+[sub_resource type="BoxMesh" id="m76"]
+size = Vector3(3.5, 14.0, 0.2)
+[sub_resource type="BoxShape3D" id="s77"]
+size = Vector3(2.3, 14.0, 0.2)
+[sub_resource type="BoxMesh" id="m77"]
+size = Vector3(2.3, 14.0, 0.2)
+[sub_resource type="BoxShape3D" id="s78"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxMesh" id="m78"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxShape3D" id="s79"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxMesh" id="m79"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxShape3D" id="s80"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxMesh" id="m80"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxShape3D" id="s81"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxMesh" id="m81"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxShape3D" id="s82"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxMesh" id="m82"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxShape3D" id="s83"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxMesh" id="m83"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxShape3D" id="s84"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxMesh" id="m84"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxShape3D" id="s85"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxMesh" id="m85"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxShape3D" id="s86"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxMesh" id="m86"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxShape3D" id="s87"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxMesh" id="m87"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxShape3D" id="s88"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxMesh" id="m88"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxShape3D" id="s89"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxMesh" id="m89"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxShape3D" id="s90"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxMesh" id="m90"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxShape3D" id="s91"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxMesh" id="m91"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxShape3D" id="s92"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxMesh" id="m92"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxShape3D" id="s93"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxMesh" id="m93"]
+size = Vector3(0.2, 14.0, 0.2)
+[sub_resource type="BoxShape3D" id="s94"]
+size = Vector3(2.3, 14.0, 0.2)
+[sub_resource type="BoxMesh" id="m94"]
+size = Vector3(2.3, 14.0, 0.2)
+[sub_resource type="BoxShape3D" id="s95"]
+size = Vector3(3.5, 14.0, 0.2)
+[sub_resource type="BoxMesh" id="m95"]
+size = Vector3(3.5, 14.0, 0.2)
+[sub_resource type="BoxShape3D" id="s96"]
+size = Vector3(3.5, 14.0, 0.2)
+[sub_resource type="BoxMesh" id="m96"]
+size = Vector3(3.5, 14.0, 0.2)
+[sub_resource type="BoxShape3D" id="s97"]
+size = Vector3(2.3, 14.0, 0.2)
+[sub_resource type="BoxMesh" id="m97"]
+size = Vector3(2.3, 14.0, 0.2)
+[sub_resource type="BoxShape3D" id="s98"]
+size = Vector3(3.0, 2.8, 0.2)
+[sub_resource type="BoxMesh" id="m98"]
+size = Vector3(3.0, 2.8, 0.2)
+[sub_resource type="BoxShape3D" id="s99"]
+size = Vector3(3.0, 11.2, 0.2)
+[sub_resource type="BoxMesh" id="m99"]
+size = Vector3(3.0, 11.2, 0.2)
+[sub_resource type="BoxShape3D" id="s100"]
+size = Vector3(6.0, 2.8, 0.2)
+[sub_resource type="BoxMesh" id="m100"]
+size = Vector3(6.0, 2.8, 0.2)
+[sub_resource type="BoxShape3D" id="s101"]
+size = Vector3(6.0, 11.2, 0.2)
+[sub_resource type="BoxMesh" id="m101"]
+size = Vector3(6.0, 11.2, 0.2)
+[sub_resource type="BoxShape3D" id="s102"]
+size = Vector3(3.0, 2.8, 0.2)
+[sub_resource type="BoxMesh" id="m102"]
+size = Vector3(3.0, 2.8, 0.2)
+[sub_resource type="BoxShape3D" id="s103"]
+size = Vector3(3.0, 11.2, 0.2)
+[sub_resource type="BoxMesh" id="m103"]
+size = Vector3(3.0, 11.2, 0.2)
+[sub_resource type="BoxMesh" id="hero_mesh_WallPillar0"]
+size = Vector3(1.2, 14.0, 1.2)
+[sub_resource type="BoxShape3D" id="hero_shape_WallPillar0"]
+size = Vector3(1.2, 14.0, 1.2)
+[sub_resource type="BoxMesh" id="hero_mesh_DetailPillar0Base"]
+size = Vector3(1.5, 0.5, 1.5)
+[sub_resource type="BoxMesh" id="hero_mesh_DetailPillar0Crown"]
+size = Vector3(1.55, 1.2, 1.55)
+[sub_resource type="BoxMesh" id="hero_mesh_WallPillar1"]
+size = Vector3(1.2, 14.0, 1.2)
+[sub_resource type="BoxShape3D" id="hero_shape_WallPillar1"]
+size = Vector3(1.2, 14.0, 1.2)
+[sub_resource type="BoxMesh" id="hero_mesh_DetailPillar1Base"]
+size = Vector3(1.5, 0.5, 1.5)
+[sub_resource type="BoxMesh" id="hero_mesh_DetailPillar1Crown"]
+size = Vector3(1.55, 1.2, 1.55)
+[sub_resource type="BoxMesh" id="hero_mesh_WallPillar2"]
+size = Vector3(1.2, 14.0, 1.2)
+[sub_resource type="BoxShape3D" id="hero_shape_WallPillar2"]
+size = Vector3(1.2, 14.0, 1.2)
+[sub_resource type="BoxMesh" id="hero_mesh_DetailPillar2Base"]
+size = Vector3(1.5, 0.5, 1.5)
+[sub_resource type="BoxMesh" id="hero_mesh_DetailPillar2Crown"]
+size = Vector3(1.55, 1.2, 1.55)
+[sub_resource type="BoxMesh" id="hero_mesh_WallPillar3"]
+size = Vector3(1.2, 14.0, 1.2)
+[sub_resource type="BoxShape3D" id="hero_shape_WallPillar3"]
+size = Vector3(1.2, 14.0, 1.2)
+[sub_resource type="BoxMesh" id="hero_mesh_DetailPillar3Base"]
+size = Vector3(1.5, 0.5, 1.5)
+[sub_resource type="BoxMesh" id="hero_mesh_DetailPillar3Crown"]
+size = Vector3(1.55, 1.2, 1.55)
+[sub_resource type="BoxMesh" id="hero_mesh_WallPillar4"]
+size = Vector3(1.2, 14.0, 1.2)
+[sub_resource type="BoxShape3D" id="hero_shape_WallPillar4"]
+size = Vector3(1.2, 14.0, 1.2)
+[sub_resource type="BoxMesh" id="hero_mesh_DetailPillar4Base"]
+size = Vector3(1.5, 0.5, 1.5)
+[sub_resource type="BoxMesh" id="hero_mesh_DetailPillar4Crown"]
+size = Vector3(1.55, 1.2, 1.55)
+[sub_resource type="BoxMesh" id="hero_mesh_WallPillar5"]
+size = Vector3(1.2, 14.0, 1.2)
+[sub_resource type="BoxShape3D" id="hero_shape_WallPillar5"]
+size = Vector3(1.2, 14.0, 1.2)
+[sub_resource type="BoxMesh" id="hero_mesh_DetailPillar5Base"]
+size = Vector3(1.5, 0.5, 1.5)
+[sub_resource type="BoxMesh" id="hero_mesh_DetailPillar5Crown"]
+size = Vector3(1.55, 1.2, 1.55)
+[sub_resource type="BoxMesh" id="hero_mesh_DetailCoverPlinthEastN"]
+size = Vector3(1.2, 1.1, 2.4)
+[sub_resource type="BoxShape3D" id="hero_shape_DetailCoverPlinthEastN"]
+size = Vector3(1.2, 1.1, 2.4)
+[sub_resource type="BoxMesh" id="hero_mesh_DetailCoverPlinthEastS"]
+size = Vector3(1.2, 1.1, 2.4)
+[sub_resource type="BoxShape3D" id="hero_shape_DetailCoverPlinthEastS"]
+size = Vector3(1.2, 1.1, 2.4)
+[sub_resource type="BoxMesh" id="hero_mesh_DetailMezzanineW"]
+size = Vector3(2.2, 0.4, 28.0)
+[sub_resource type="BoxMesh" id="hero_mesh_DetailMezzanineE"]
+size = Vector3(2.2, 0.4, 28.0)
+[node name="Room17ThroneHall" type="Node3D"]
+script = ExtResource("1")
+definition_path = "res://resources/level_modules/Room17ThroneHall.tres"
+[node name="Structure" type="Node3D" parent="."]
+[node name="Collision" type="Node3D" parent="Structure"]
+[node name="NavigationSource" type="Node3D" parent="Structure"]
+[node name="PortalClosures" type="Node3D" parent="Structure"]
+[node name="Visuals" type="Node3D" parent="."]
+[node name="Closures" type="Node3D" parent="Visuals"]
+[node name="Sockets" type="Node3D" parent="."]
+[node name="Markers" type="Node3D" parent="."]
+[node name="Attachments" type="Node3D" parent="."]
+[node name="Props" type="Node3D" parent="Attachments"]
+[node name="Cover" type="Node3D" parent="Attachments"]
+[node name="Interactions" type="Node3D" parent="Attachments"]
+[node name="Spawns" type="Node3D" parent="Attachments"]
+[node name="Floor0" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(8.0, -0.1, 0.0)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Floor0"]
+shape = SubResource("s0")
+[node name="Floor0" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(8.0, -0.1, 0.0)
+mesh = SubResource("m0")
+material_override = SubResource("mat")
+metadata/visual_slot = "Floor0"
+metadata/dimensions = Vector3(24, 0.2, 3.0)
+[node name="Roof1" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(8.0, 14.1, 0.0)
+collision_layer = 128
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Roof1"]
+shape = SubResource("s1")
+[node name="Roof1" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(8.0, 14.1, 0.0)
+mesh = SubResource("m1")
+material_override = SubResource("mat")
+metadata/visual_slot = "Roof1"
+metadata/dimensions = Vector3(24, 0.2, 3.0)
+[node name="Floor2" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(8.0, -0.1, 8.0)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Floor2"]
+shape = SubResource("s2")
+[node name="Floor2" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(8.0, -0.1, 8.0)
+mesh = SubResource("m2")
+material_override = SubResource("mat")
+metadata/visual_slot = "Floor2"
+metadata/dimensions = Vector3(24, 0.2, 3.0)
+[node name="Roof3" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(8.0, 14.1, 8.0)
+collision_layer = 128
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Roof3"]
+shape = SubResource("s3")
+[node name="Roof3" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(8.0, 14.1, 8.0)
+mesh = SubResource("m3")
+material_override = SubResource("mat")
+metadata/visual_slot = "Roof3"
+metadata/dimensions = Vector3(24, 0.2, 3.0)
+[node name="Floor4" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(8.0, -0.1, 16.0)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Floor4"]
+shape = SubResource("s4")
+[node name="Floor4" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(8.0, -0.1, 16.0)
+mesh = SubResource("m4")
+material_override = SubResource("mat")
+metadata/visual_slot = "Floor4"
+metadata/dimensions = Vector3(24, 0.2, 3.0)
+[node name="Roof5" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(8.0, 14.1, 16.0)
+collision_layer = 128
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Roof5"]
+shape = SubResource("s5")
+[node name="Roof5" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(8.0, 14.1, 16.0)
+mesh = SubResource("m5")
+material_override = SubResource("mat")
+metadata/visual_slot = "Roof5"
+metadata/dimensions = Vector3(24, 0.2, 3.0)
+[node name="Floor6" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(8.0, -0.1, 24.0)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Floor6"]
+shape = SubResource("s6")
+[node name="Floor6" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(8.0, -0.1, 24.0)
+mesh = SubResource("m6")
+material_override = SubResource("mat")
+metadata/visual_slot = "Floor6"
+metadata/dimensions = Vector3(24, 0.2, 3.0)
+[node name="Roof7" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(8.0, 14.1, 24.0)
+collision_layer = 128
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Roof7"]
+shape = SubResource("s7")
+[node name="Roof7" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(8.0, 14.1, 24.0)
+mesh = SubResource("m7")
+material_override = SubResource("mat")
+metadata/visual_slot = "Roof7"
+metadata/dimensions = Vector3(24, 0.2, 3.0)
+[node name="Floor8" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(8.0, -0.1, -2.65)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Floor8"]
+shape = SubResource("s8")
+[node name="Floor8" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(8.0, -0.1, -2.65)
+mesh = SubResource("m8")
+material_override = SubResource("mat")
+metadata/visual_slot = "Floor8"
+metadata/dimensions = Vector3(23.6, 0.2, 2.3)
+[node name="Roof9" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(8.0, 14.1, -2.65)
+collision_layer = 128
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Roof9"]
+shape = SubResource("s9")
+[node name="Roof9" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(8.0, 14.1, -2.65)
+mesh = SubResource("m9")
+material_override = SubResource("mat")
+metadata/visual_slot = "Roof9"
+metadata/dimensions = Vector3(23.6, 0.2, 2.3)
+[node name="Floor10" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(8.0, -0.1, 4.0)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Floor10"]
+shape = SubResource("s10")
+[node name="Floor10" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(8.0, -0.1, 4.0)
+mesh = SubResource("m10")
+material_override = SubResource("mat")
+metadata/visual_slot = "Floor10"
+metadata/dimensions = Vector3(23.6, 0.2, 5.0)
+[node name="Roof11" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(8.0, 14.1, 4.0)
+collision_layer = 128
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Roof11"]
+shape = SubResource("s11")
+[node name="Roof11" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(8.0, 14.1, 4.0)
+mesh = SubResource("m11")
+material_override = SubResource("mat")
+metadata/visual_slot = "Roof11"
+metadata/dimensions = Vector3(23.6, 0.2, 5.0)
+[node name="Floor12" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(8.0, -0.1, 12.0)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Floor12"]
+shape = SubResource("s12")
+[node name="Floor12" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(8.0, -0.1, 12.0)
+mesh = SubResource("m12")
+material_override = SubResource("mat")
+metadata/visual_slot = "Floor12"
+metadata/dimensions = Vector3(23.6, 0.2, 5.0)
+[node name="Roof13" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(8.0, 14.1, 12.0)
+collision_layer = 128
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Roof13"]
+shape = SubResource("s13")
+[node name="Roof13" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(8.0, 14.1, 12.0)
+mesh = SubResource("m13")
+material_override = SubResource("mat")
+metadata/visual_slot = "Roof13"
+metadata/dimensions = Vector3(23.6, 0.2, 5.0)
+[node name="Floor14" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(8.0, -0.1, 20.0)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Floor14"]
+shape = SubResource("s14")
+[node name="Floor14" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(8.0, -0.1, 20.0)
+mesh = SubResource("m14")
+material_override = SubResource("mat")
+metadata/visual_slot = "Floor14"
+metadata/dimensions = Vector3(23.6, 0.2, 5.0)
+[node name="Roof15" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(8.0, 14.1, 20.0)
+collision_layer = 128
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Roof15"]
+shape = SubResource("s15")
+[node name="Roof15" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(8.0, 14.1, 20.0)
+mesh = SubResource("m15")
+material_override = SubResource("mat")
+metadata/visual_slot = "Roof15"
+metadata/dimensions = Vector3(23.6, 0.2, 5.0)
+[node name="Floor16" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(8.0, -0.1, 26.65)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Floor16"]
+shape = SubResource("s16")
+[node name="Floor16" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(8.0, -0.1, 26.65)
+mesh = SubResource("m16")
+material_override = SubResource("mat")
+metadata/visual_slot = "Floor16"
+metadata/dimensions = Vector3(23.6, 0.2, 2.3)
+[node name="Roof17" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(8.0, 14.1, 26.65)
+collision_layer = 128
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Roof17"]
+shape = SubResource("s17")
+[node name="Roof17" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(8.0, 14.1, 26.65)
+mesh = SubResource("m17")
+material_override = SubResource("mat")
+metadata/visual_slot = "Roof17"
+metadata/dimensions = Vector3(23.6, 0.2, 2.3)
+[node name="Floor18" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(0.0, -0.1, -3.9)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Floor18"]
+shape = SubResource("s18")
+[node name="Floor18" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(0.0, -0.1, -3.9)
+mesh = SubResource("m18")
+material_override = SubResource("mat")
+metadata/visual_slot = "Floor18"
+metadata/dimensions = Vector3(3.0, 0.2, 0.2)
+[node name="Roof19" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(0.0, 14.1, -3.9)
+collision_layer = 128
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Roof19"]
+shape = SubResource("s19")
+[node name="Roof19" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(0.0, 14.1, -3.9)
+mesh = SubResource("m19")
+material_override = SubResource("mat")
+metadata/visual_slot = "Roof19"
+metadata/dimensions = Vector3(3.0, 0.2, 0.2)
+[node name="Floor20" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(0.0, -0.1, 27.9)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Floor20"]
+shape = SubResource("s20")
+[node name="Floor20" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(0.0, -0.1, 27.9)
+mesh = SubResource("m20")
+material_override = SubResource("mat")
+metadata/visual_slot = "Floor20"
+metadata/dimensions = Vector3(3.0, 0.2, 0.2)
+[node name="Roof21" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(0.0, 14.1, 27.9)
+collision_layer = 128
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Roof21"]
+shape = SubResource("s21")
+[node name="Roof21" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(0.0, 14.1, 27.9)
+mesh = SubResource("m21")
+material_override = SubResource("mat")
+metadata/visual_slot = "Roof21"
+metadata/dimensions = Vector3(3.0, 0.2, 0.2)
+[node name="Floor22" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(8.0, -0.1, -3.9)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Floor22"]
+shape = SubResource("s22")
+[node name="Floor22" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(8.0, -0.1, -3.9)
+mesh = SubResource("m22")
+material_override = SubResource("mat")
+metadata/visual_slot = "Floor22"
+metadata/dimensions = Vector3(6.0, 0.2, 0.2)
+[node name="Roof23" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(8.0, 14.1, -3.9)
+collision_layer = 128
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Roof23"]
+shape = SubResource("s23")
+[node name="Roof23" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(8.0, 14.1, -3.9)
+mesh = SubResource("m23")
+material_override = SubResource("mat")
+metadata/visual_slot = "Roof23"
+metadata/dimensions = Vector3(6.0, 0.2, 0.2)
+[node name="Floor24" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(8.0, -0.1, 27.9)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Floor24"]
+shape = SubResource("s24")
+[node name="Floor24" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(8.0, -0.1, 27.9)
+mesh = SubResource("m24")
+material_override = SubResource("mat")
+metadata/visual_slot = "Floor24"
+metadata/dimensions = Vector3(6.0, 0.2, 0.2)
+[node name="Roof25" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(8.0, 14.1, 27.9)
+collision_layer = 128
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Roof25"]
+shape = SubResource("s25")
+[node name="Roof25" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(8.0, 14.1, 27.9)
+mesh = SubResource("m25")
+material_override = SubResource("mat")
+metadata/visual_slot = "Roof25"
+metadata/dimensions = Vector3(6.0, 0.2, 0.2)
+[node name="Floor26" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(16.0, -0.1, -3.9)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Floor26"]
+shape = SubResource("s26")
+[node name="Floor26" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(16.0, -0.1, -3.9)
+mesh = SubResource("m26")
+material_override = SubResource("mat")
+metadata/visual_slot = "Floor26"
+metadata/dimensions = Vector3(3.0, 0.2, 0.2)
+[node name="Roof27" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(16.0, 14.1, -3.9)
+collision_layer = 128
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Roof27"]
+shape = SubResource("s27")
+[node name="Roof27" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(16.0, 14.1, -3.9)
+mesh = SubResource("m27")
+material_override = SubResource("mat")
+metadata/visual_slot = "Roof27"
+metadata/dimensions = Vector3(3.0, 0.2, 0.2)
+[node name="Floor28" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(16.0, -0.1, 27.9)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Floor28"]
+shape = SubResource("s28")
+[node name="Floor28" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(16.0, -0.1, 27.9)
+mesh = SubResource("m28")
+material_override = SubResource("mat")
+metadata/visual_slot = "Floor28"
+metadata/dimensions = Vector3(3.0, 0.2, 0.2)
+[node name="Roof29" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(16.0, 14.1, 27.9)
+collision_layer = 128
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Roof29"]
+shape = SubResource("s29")
+[node name="Roof29" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(16.0, 14.1, 27.9)
+mesh = SubResource("m29")
+material_override = SubResource("mat")
+metadata/visual_slot = "Roof29"
+metadata/dimensions = Vector3(3.0, 0.2, 0.2)
+[node name="west_00" type="StaticBody3D" parent="Structure/PortalClosures"]
+position = Vector3(-3.9, 1.4, 0.0)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/PortalClosures/west_00"]
+shape = SubResource("s30")
+[node name="west_00" type="MeshInstance3D" parent="Visuals/Closures"]
+position = Vector3(-3.9, 1.4, 0.0)
+mesh = SubResource("m30")
+material_override = SubResource("mat")
+metadata/visual_slot = "west_00"
+metadata/dimensions = Vector3(0.2, 2.8, 3.0)
+[node name="Header31" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(-3.9, 8.4, 0.0)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Header31"]
+shape = SubResource("s31")
+[node name="Header31" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(-3.9, 8.4, 0.0)
+mesh = SubResource("m31")
+material_override = SubResource("mat")
+metadata/visual_slot = "Header31"
+metadata/dimensions = Vector3(0.2, 11.2, 3.0)
+[node name="west_01" type="StaticBody3D" parent="Structure/PortalClosures"]
+position = Vector3(-3.9, 1.4, 8.0)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/PortalClosures/west_01"]
+shape = SubResource("s32")
+[node name="west_01" type="MeshInstance3D" parent="Visuals/Closures"]
+position = Vector3(-3.9, 1.4, 8.0)
+mesh = SubResource("m32")
+material_override = SubResource("mat")
+metadata/visual_slot = "west_01"
+metadata/dimensions = Vector3(0.2, 2.8, 3.0)
+[node name="Header33" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(-3.9, 8.4, 8.0)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Header33"]
+shape = SubResource("s33")
+[node name="Header33" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(-3.9, 8.4, 8.0)
+mesh = SubResource("m33")
+material_override = SubResource("mat")
+metadata/visual_slot = "Header33"
+metadata/dimensions = Vector3(0.2, 11.2, 3.0)
+[node name="west_02" type="StaticBody3D" parent="Structure/PortalClosures"]
+position = Vector3(-3.9, 1.4, 16.0)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/PortalClosures/west_02"]
+shape = SubResource("s34")
+[node name="west_02" type="MeshInstance3D" parent="Visuals/Closures"]
+position = Vector3(-3.9, 1.4, 16.0)
+mesh = SubResource("m34")
+material_override = SubResource("mat")
+metadata/visual_slot = "west_02"
+metadata/dimensions = Vector3(0.2, 2.8, 3.0)
+[node name="Header35" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(-3.9, 8.4, 16.0)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Header35"]
+shape = SubResource("s35")
+[node name="Header35" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(-3.9, 8.4, 16.0)
+mesh = SubResource("m35")
+material_override = SubResource("mat")
+metadata/visual_slot = "Header35"
+metadata/dimensions = Vector3(0.2, 11.2, 3.0)
+[node name="west_03" type="StaticBody3D" parent="Structure/PortalClosures"]
+position = Vector3(-3.9, 1.4, 24.0)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/PortalClosures/west_03"]
+shape = SubResource("s36")
+[node name="west_03" type="MeshInstance3D" parent="Visuals/Closures"]
+position = Vector3(-3.9, 1.4, 24.0)
+mesh = SubResource("m36")
+material_override = SubResource("mat")
+metadata/visual_slot = "west_03"
+metadata/dimensions = Vector3(0.2, 2.8, 3.0)
+[node name="Header37" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(-3.9, 8.4, 24.0)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Header37"]
+shape = SubResource("s37")
+[node name="Header37" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(-3.9, 8.4, 24.0)
+mesh = SubResource("m37")
+material_override = SubResource("mat")
+metadata/visual_slot = "Header37"
+metadata/dimensions = Vector3(0.2, 11.2, 3.0)
+[node name="Wall38" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(-3.9, 7.0, -2.65)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Wall38"]
+shape = SubResource("s38")
+[node name="Wall38" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(-3.9, 7.0, -2.65)
+mesh = SubResource("m38")
+material_override = SubResource("mat")
+metadata/visual_slot = "Wall38"
+metadata/dimensions = Vector3(0.2, 14.0, 2.3)
+[node name="Wall39" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(-3.9, 7.0, 4.0)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Wall39"]
+shape = SubResource("s39")
+[node name="Wall39" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(-3.9, 7.0, 4.0)
+mesh = SubResource("m39")
+material_override = SubResource("mat")
+metadata/visual_slot = "Wall39"
+metadata/dimensions = Vector3(0.2, 14.0, 5.0)
+[node name="Wall40" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(-3.9, 7.0, 12.0)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Wall40"]
+shape = SubResource("s40")
+[node name="Wall40" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(-3.9, 7.0, 12.0)
+mesh = SubResource("m40")
+material_override = SubResource("mat")
+metadata/visual_slot = "Wall40"
+metadata/dimensions = Vector3(0.2, 14.0, 5.0)
+[node name="Wall41" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(-3.9, 7.0, 20.0)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Wall41"]
+shape = SubResource("s41")
+[node name="Wall41" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(-3.9, 7.0, 20.0)
+mesh = SubResource("m41")
+material_override = SubResource("mat")
+metadata/visual_slot = "Wall41"
+metadata/dimensions = Vector3(0.2, 14.0, 5.0)
+[node name="Wall42" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(-3.9, 7.0, 26.65)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Wall42"]
+shape = SubResource("s42")
+[node name="Wall42" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(-3.9, 7.0, 26.65)
+mesh = SubResource("m42")
+material_override = SubResource("mat")
+metadata/visual_slot = "Wall42"
+metadata/dimensions = Vector3(0.2, 14.0, 2.3)
+[node name="Wall43" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(-1.6, 7.0, -3.9)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Wall43"]
+shape = SubResource("s43")
+[node name="Wall43" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(-1.6, 7.0, -3.9)
+mesh = SubResource("m43")
+material_override = SubResource("mat")
+metadata/visual_slot = "Wall43"
+metadata/dimensions = Vector3(0.2, 14.0, 0.2)
+[node name="Wall44" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(-1.6, 7.0, 27.9)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Wall44"]
+shape = SubResource("s44")
+[node name="Wall44" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(-1.6, 7.0, 27.9)
+mesh = SubResource("m44")
+material_override = SubResource("mat")
+metadata/visual_slot = "Wall44"
+metadata/dimensions = Vector3(0.2, 14.0, 0.2)
+[node name="Wall45" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(1.6, 7.0, -3.9)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Wall45"]
+shape = SubResource("s45")
+[node name="Wall45" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(1.6, 7.0, -3.9)
+mesh = SubResource("m45")
+material_override = SubResource("mat")
+metadata/visual_slot = "Wall45"
+metadata/dimensions = Vector3(0.2, 14.0, 0.2)
+[node name="Wall46" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(1.6, 7.0, 27.9)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Wall46"]
+shape = SubResource("s46")
+[node name="Wall46" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(1.6, 7.0, 27.9)
+mesh = SubResource("m46")
+material_override = SubResource("mat")
+metadata/visual_slot = "Wall46"
+metadata/dimensions = Vector3(0.2, 14.0, 0.2)
+[node name="Wall47" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(4.9, 7.0, -3.9)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Wall47"]
+shape = SubResource("s47")
+[node name="Wall47" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(4.9, 7.0, -3.9)
+mesh = SubResource("m47")
+material_override = SubResource("mat")
+metadata/visual_slot = "Wall47"
+metadata/dimensions = Vector3(0.2, 14.0, 0.2)
+[node name="Wall48" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(4.9, 7.0, 27.9)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Wall48"]
+shape = SubResource("s48")
+[node name="Wall48" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(4.9, 7.0, 27.9)
+mesh = SubResource("m48")
+material_override = SubResource("mat")
+metadata/visual_slot = "Wall48"
+metadata/dimensions = Vector3(0.2, 14.0, 0.2)
+[node name="Wall49" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(11.1, 7.0, -3.9)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Wall49"]
+shape = SubResource("s49")
+[node name="Wall49" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(11.1, 7.0, -3.9)
+mesh = SubResource("m49")
+material_override = SubResource("mat")
+metadata/visual_slot = "Wall49"
+metadata/dimensions = Vector3(0.2, 14.0, 0.2)
+[node name="Wall50" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(11.1, 7.0, 27.9)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Wall50"]
+shape = SubResource("s50")
+[node name="Wall50" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(11.1, 7.0, 27.9)
+mesh = SubResource("m50")
+material_override = SubResource("mat")
+metadata/visual_slot = "Wall50"
+metadata/dimensions = Vector3(0.2, 14.0, 0.2)
+[node name="Wall51" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(14.4, 7.0, -3.9)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Wall51"]
+shape = SubResource("s51")
+[node name="Wall51" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(14.4, 7.0, -3.9)
+mesh = SubResource("m51")
+material_override = SubResource("mat")
+metadata/visual_slot = "Wall51"
+metadata/dimensions = Vector3(0.2, 14.0, 0.2)
+[node name="Wall52" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(14.4, 7.0, 27.9)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Wall52"]
+shape = SubResource("s52")
+[node name="Wall52" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(14.4, 7.0, 27.9)
+mesh = SubResource("m52")
+material_override = SubResource("mat")
+metadata/visual_slot = "Wall52"
+metadata/dimensions = Vector3(0.2, 14.0, 0.2)
+[node name="Wall53" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(17.6, 7.0, -3.9)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Wall53"]
+shape = SubResource("s53")
+[node name="Wall53" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(17.6, 7.0, -3.9)
+mesh = SubResource("m53")
+material_override = SubResource("mat")
+metadata/visual_slot = "Wall53"
+metadata/dimensions = Vector3(0.2, 14.0, 0.2)
+[node name="Wall54" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(17.6, 7.0, 27.9)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Wall54"]
+shape = SubResource("s54")
+[node name="Wall54" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(17.6, 7.0, 27.9)
+mesh = SubResource("m54")
+material_override = SubResource("mat")
+metadata/visual_slot = "Wall54"
+metadata/dimensions = Vector3(0.2, 14.0, 0.2)
+[node name="Wall55" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(19.9, 7.0, -2.65)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Wall55"]
+shape = SubResource("s55")
+[node name="Wall55" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(19.9, 7.0, -2.65)
+mesh = SubResource("m55")
+material_override = SubResource("mat")
+metadata/visual_slot = "Wall55"
+metadata/dimensions = Vector3(0.2, 14.0, 2.3)
+[node name="Wall56" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(19.9, 7.0, 4.0)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Wall56"]
+shape = SubResource("s56")
+[node name="Wall56" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(19.9, 7.0, 4.0)
+mesh = SubResource("m56")
+material_override = SubResource("mat")
+metadata/visual_slot = "Wall56"
+metadata/dimensions = Vector3(0.2, 14.0, 5.0)
+[node name="Wall57" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(19.9, 7.0, 12.0)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Wall57"]
+shape = SubResource("s57")
+[node name="Wall57" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(19.9, 7.0, 12.0)
+mesh = SubResource("m57")
+material_override = SubResource("mat")
+metadata/visual_slot = "Wall57"
+metadata/dimensions = Vector3(0.2, 14.0, 5.0)
+[node name="Wall58" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(19.9, 7.0, 20.0)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Wall58"]
+shape = SubResource("s58")
+[node name="Wall58" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(19.9, 7.0, 20.0)
+mesh = SubResource("m58")
+material_override = SubResource("mat")
+metadata/visual_slot = "Wall58"
+metadata/dimensions = Vector3(0.2, 14.0, 5.0)
+[node name="Wall59" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(19.9, 7.0, 26.65)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Wall59"]
+shape = SubResource("s59")
+[node name="Wall59" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(19.9, 7.0, 26.65)
+mesh = SubResource("m59")
+material_override = SubResource("mat")
+metadata/visual_slot = "Wall59"
+metadata/dimensions = Vector3(0.2, 14.0, 2.3)
+[node name="east_00" type="StaticBody3D" parent="Structure/PortalClosures"]
+position = Vector3(19.9, 1.4, 0.0)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/PortalClosures/east_00"]
+shape = SubResource("s60")
+[node name="east_00" type="MeshInstance3D" parent="Visuals/Closures"]
+position = Vector3(19.9, 1.4, 0.0)
+mesh = SubResource("m60")
+material_override = SubResource("mat")
+metadata/visual_slot = "east_00"
+metadata/dimensions = Vector3(0.2, 2.8, 3.0)
+[node name="Header61" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(19.9, 8.4, 0.0)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Header61"]
+shape = SubResource("s61")
+[node name="Header61" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(19.9, 8.4, 0.0)
+mesh = SubResource("m61")
+material_override = SubResource("mat")
+metadata/visual_slot = "Header61"
+metadata/dimensions = Vector3(0.2, 11.2, 3.0)
+[node name="east_01" type="StaticBody3D" parent="Structure/PortalClosures"]
+position = Vector3(19.9, 1.4, 8.0)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/PortalClosures/east_01"]
+shape = SubResource("s62")
+[node name="east_01" type="MeshInstance3D" parent="Visuals/Closures"]
+position = Vector3(19.9, 1.4, 8.0)
+mesh = SubResource("m62")
+material_override = SubResource("mat")
+metadata/visual_slot = "east_01"
+metadata/dimensions = Vector3(0.2, 2.8, 3.0)
+[node name="Header63" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(19.9, 8.4, 8.0)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Header63"]
+shape = SubResource("s63")
+[node name="Header63" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(19.9, 8.4, 8.0)
+mesh = SubResource("m63")
+material_override = SubResource("mat")
+metadata/visual_slot = "Header63"
+metadata/dimensions = Vector3(0.2, 11.2, 3.0)
+[node name="east_02" type="StaticBody3D" parent="Structure/PortalClosures"]
+position = Vector3(19.9, 1.4, 16.0)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/PortalClosures/east_02"]
+shape = SubResource("s64")
+[node name="east_02" type="MeshInstance3D" parent="Visuals/Closures"]
+position = Vector3(19.9, 1.4, 16.0)
+mesh = SubResource("m64")
+material_override = SubResource("mat")
+metadata/visual_slot = "east_02"
+metadata/dimensions = Vector3(0.2, 2.8, 3.0)
+[node name="Header65" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(19.9, 8.4, 16.0)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Header65"]
+shape = SubResource("s65")
+[node name="Header65" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(19.9, 8.4, 16.0)
+mesh = SubResource("m65")
+material_override = SubResource("mat")
+metadata/visual_slot = "Header65"
+metadata/dimensions = Vector3(0.2, 11.2, 3.0)
+[node name="east_03" type="StaticBody3D" parent="Structure/PortalClosures"]
+position = Vector3(19.9, 1.4, 24.0)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/PortalClosures/east_03"]
+shape = SubResource("s66")
+[node name="east_03" type="MeshInstance3D" parent="Visuals/Closures"]
+position = Vector3(19.9, 1.4, 24.0)
+mesh = SubResource("m66")
+material_override = SubResource("mat")
+metadata/visual_slot = "east_03"
+metadata/dimensions = Vector3(0.2, 2.8, 3.0)
+[node name="Header67" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(19.9, 8.4, 24.0)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Header67"]
+shape = SubResource("s67")
+[node name="Header67" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(19.9, 8.4, 24.0)
+mesh = SubResource("m67")
+material_override = SubResource("mat")
+metadata/visual_slot = "Header67"
+metadata/dimensions = Vector3(0.2, 11.2, 3.0)
+[node name="north_00" type="StaticBody3D" parent="Structure/PortalClosures"]
+position = Vector3(0.0, 1.4, -4.1)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/PortalClosures/north_00"]
+shape = SubResource("s68")
+[node name="north_00" type="MeshInstance3D" parent="Visuals/Closures"]
+position = Vector3(0.0, 1.4, -4.1)
+mesh = SubResource("m68")
+material_override = SubResource("mat")
+metadata/visual_slot = "north_00"
+metadata/dimensions = Vector3(3.0, 2.8, 0.2)
+[node name="Header69" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(0.0, 8.4, -4.1)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Header69"]
+shape = SubResource("s69")
+[node name="Header69" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(0.0, 8.4, -4.1)
+mesh = SubResource("m69")
+material_override = SubResource("mat")
+metadata/visual_slot = "Header69"
+metadata/dimensions = Vector3(3.0, 11.2, 0.2)
+[node name="north_01" type="StaticBody3D" parent="Structure/PortalClosures"]
+position = Vector3(8.0, 1.4, -4.1)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/PortalClosures/north_01"]
+shape = SubResource("s70")
+[node name="north_01" type="MeshInstance3D" parent="Visuals/Closures"]
+position = Vector3(8.0, 1.4, -4.1)
+mesh = SubResource("m70")
+material_override = SubResource("mat")
+metadata/visual_slot = "north_01"
+metadata/dimensions = Vector3(6.0, 2.8, 0.2)
+[node name="Header71" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(8.0, 8.4, -4.1)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Header71"]
+shape = SubResource("s71")
+[node name="Header71" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(8.0, 8.4, -4.1)
+mesh = SubResource("m71")
+material_override = SubResource("mat")
+metadata/visual_slot = "Header71"
+metadata/dimensions = Vector3(6.0, 11.2, 0.2)
+[node name="north_02" type="StaticBody3D" parent="Structure/PortalClosures"]
+position = Vector3(16.0, 1.4, -4.1)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/PortalClosures/north_02"]
+shape = SubResource("s72")
+[node name="north_02" type="MeshInstance3D" parent="Visuals/Closures"]
+position = Vector3(16.0, 1.4, -4.1)
+mesh = SubResource("m72")
+material_override = SubResource("mat")
+metadata/visual_slot = "north_02"
+metadata/dimensions = Vector3(3.0, 2.8, 0.2)
+[node name="Header73" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(16.0, 8.4, -4.1)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Header73"]
+shape = SubResource("s73")
+[node name="Header73" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(16.0, 8.4, -4.1)
+mesh = SubResource("m73")
+material_override = SubResource("mat")
+metadata/visual_slot = "Header73"
+metadata/dimensions = Vector3(3.0, 11.2, 0.2)
+[node name="Wall74" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(-2.65, 7.0, -3.9)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Wall74"]
+shape = SubResource("s74")
+[node name="Wall74" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(-2.65, 7.0, -3.9)
+mesh = SubResource("m74")
+material_override = SubResource("mat")
+metadata/visual_slot = "Wall74"
+metadata/dimensions = Vector3(2.3, 14.0, 0.2)
+[node name="Wall75" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(3.25, 7.0, -3.9)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Wall75"]
+shape = SubResource("s75")
+[node name="Wall75" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(3.25, 7.0, -3.9)
+mesh = SubResource("m75")
+material_override = SubResource("mat")
+metadata/visual_slot = "Wall75"
+metadata/dimensions = Vector3(3.5, 14.0, 0.2)
+[node name="Wall76" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(12.75, 7.0, -3.9)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Wall76"]
+shape = SubResource("s76")
+[node name="Wall76" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(12.75, 7.0, -3.9)
+mesh = SubResource("m76")
+material_override = SubResource("mat")
+metadata/visual_slot = "Wall76"
+metadata/dimensions = Vector3(3.5, 14.0, 0.2)
+[node name="Wall77" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(18.65, 7.0, -3.9)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Wall77"]
+shape = SubResource("s77")
+[node name="Wall77" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(18.65, 7.0, -3.9)
+mesh = SubResource("m77")
+material_override = SubResource("mat")
+metadata/visual_slot = "Wall77"
+metadata/dimensions = Vector3(2.3, 14.0, 0.2)
+[node name="Wall78" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(-3.9, 7.0, -1.6)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Wall78"]
+shape = SubResource("s78")
+[node name="Wall78" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(-3.9, 7.0, -1.6)
+mesh = SubResource("m78")
+material_override = SubResource("mat")
+metadata/visual_slot = "Wall78"
+metadata/dimensions = Vector3(0.2, 14.0, 0.2)
+[node name="Wall79" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(19.9, 7.0, -1.6)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Wall79"]
+shape = SubResource("s79")
+[node name="Wall79" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(19.9, 7.0, -1.6)
+mesh = SubResource("m79")
+material_override = SubResource("mat")
+metadata/visual_slot = "Wall79"
+metadata/dimensions = Vector3(0.2, 14.0, 0.2)
+[node name="Wall80" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(-3.9, 7.0, 1.6)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Wall80"]
+shape = SubResource("s80")
+[node name="Wall80" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(-3.9, 7.0, 1.6)
+mesh = SubResource("m80")
+material_override = SubResource("mat")
+metadata/visual_slot = "Wall80"
+metadata/dimensions = Vector3(0.2, 14.0, 0.2)
+[node name="Wall81" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(19.9, 7.0, 1.6)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Wall81"]
+shape = SubResource("s81")
+[node name="Wall81" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(19.9, 7.0, 1.6)
+mesh = SubResource("m81")
+material_override = SubResource("mat")
+metadata/visual_slot = "Wall81"
+metadata/dimensions = Vector3(0.2, 14.0, 0.2)
+[node name="Wall82" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(-3.9, 7.0, 6.4)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Wall82"]
+shape = SubResource("s82")
+[node name="Wall82" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(-3.9, 7.0, 6.4)
+mesh = SubResource("m82")
+material_override = SubResource("mat")
+metadata/visual_slot = "Wall82"
+metadata/dimensions = Vector3(0.2, 14.0, 0.2)
+[node name="Wall83" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(19.9, 7.0, 6.4)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Wall83"]
+shape = SubResource("s83")
+[node name="Wall83" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(19.9, 7.0, 6.4)
+mesh = SubResource("m83")
+material_override = SubResource("mat")
+metadata/visual_slot = "Wall83"
+metadata/dimensions = Vector3(0.2, 14.0, 0.2)
+[node name="Wall84" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(-3.9, 7.0, 9.6)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Wall84"]
+shape = SubResource("s84")
+[node name="Wall84" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(-3.9, 7.0, 9.6)
+mesh = SubResource("m84")
+material_override = SubResource("mat")
+metadata/visual_slot = "Wall84"
+metadata/dimensions = Vector3(0.2, 14.0, 0.2)
+[node name="Wall85" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(19.9, 7.0, 9.6)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Wall85"]
+shape = SubResource("s85")
+[node name="Wall85" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(19.9, 7.0, 9.6)
+mesh = SubResource("m85")
+material_override = SubResource("mat")
+metadata/visual_slot = "Wall85"
+metadata/dimensions = Vector3(0.2, 14.0, 0.2)
+[node name="Wall86" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(-3.9, 7.0, 14.4)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Wall86"]
+shape = SubResource("s86")
+[node name="Wall86" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(-3.9, 7.0, 14.4)
+mesh = SubResource("m86")
+material_override = SubResource("mat")
+metadata/visual_slot = "Wall86"
+metadata/dimensions = Vector3(0.2, 14.0, 0.2)
+[node name="Wall87" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(19.9, 7.0, 14.4)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Wall87"]
+shape = SubResource("s87")
+[node name="Wall87" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(19.9, 7.0, 14.4)
+mesh = SubResource("m87")
+material_override = SubResource("mat")
+metadata/visual_slot = "Wall87"
+metadata/dimensions = Vector3(0.2, 14.0, 0.2)
+[node name="Wall88" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(-3.9, 7.0, 17.6)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Wall88"]
+shape = SubResource("s88")
+[node name="Wall88" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(-3.9, 7.0, 17.6)
+mesh = SubResource("m88")
+material_override = SubResource("mat")
+metadata/visual_slot = "Wall88"
+metadata/dimensions = Vector3(0.2, 14.0, 0.2)
+[node name="Wall89" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(19.9, 7.0, 17.6)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Wall89"]
+shape = SubResource("s89")
+[node name="Wall89" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(19.9, 7.0, 17.6)
+mesh = SubResource("m89")
+material_override = SubResource("mat")
+metadata/visual_slot = "Wall89"
+metadata/dimensions = Vector3(0.2, 14.0, 0.2)
+[node name="Wall90" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(-3.9, 7.0, 22.4)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Wall90"]
+shape = SubResource("s90")
+[node name="Wall90" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(-3.9, 7.0, 22.4)
+mesh = SubResource("m90")
+material_override = SubResource("mat")
+metadata/visual_slot = "Wall90"
+metadata/dimensions = Vector3(0.2, 14.0, 0.2)
+[node name="Wall91" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(19.9, 7.0, 22.4)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Wall91"]
+shape = SubResource("s91")
+[node name="Wall91" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(19.9, 7.0, 22.4)
+mesh = SubResource("m91")
+material_override = SubResource("mat")
+metadata/visual_slot = "Wall91"
+metadata/dimensions = Vector3(0.2, 14.0, 0.2)
+[node name="Wall92" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(-3.9, 7.0, 25.6)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Wall92"]
+shape = SubResource("s92")
+[node name="Wall92" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(-3.9, 7.0, 25.6)
+mesh = SubResource("m92")
+material_override = SubResource("mat")
+metadata/visual_slot = "Wall92"
+metadata/dimensions = Vector3(0.2, 14.0, 0.2)
+[node name="Wall93" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(19.9, 7.0, 25.6)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Wall93"]
+shape = SubResource("s93")
+[node name="Wall93" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(19.9, 7.0, 25.6)
+mesh = SubResource("m93")
+material_override = SubResource("mat")
+metadata/visual_slot = "Wall93"
+metadata/dimensions = Vector3(0.2, 14.0, 0.2)
+[node name="Wall94" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(-2.65, 7.0, 27.9)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Wall94"]
+shape = SubResource("s94")
+[node name="Wall94" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(-2.65, 7.0, 27.9)
+mesh = SubResource("m94")
+material_override = SubResource("mat")
+metadata/visual_slot = "Wall94"
+metadata/dimensions = Vector3(2.3, 14.0, 0.2)
+[node name="Wall95" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(3.25, 7.0, 27.9)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Wall95"]
+shape = SubResource("s95")
+[node name="Wall95" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(3.25, 7.0, 27.9)
+mesh = SubResource("m95")
+material_override = SubResource("mat")
+metadata/visual_slot = "Wall95"
+metadata/dimensions = Vector3(3.5, 14.0, 0.2)
+[node name="Wall96" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(12.75, 7.0, 27.9)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Wall96"]
+shape = SubResource("s96")
+[node name="Wall96" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(12.75, 7.0, 27.9)
+mesh = SubResource("m96")
+material_override = SubResource("mat")
+metadata/visual_slot = "Wall96"
+metadata/dimensions = Vector3(3.5, 14.0, 0.2)
+[node name="Wall97" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(18.65, 7.0, 27.9)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Wall97"]
+shape = SubResource("s97")
+[node name="Wall97" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(18.65, 7.0, 27.9)
+mesh = SubResource("m97")
+material_override = SubResource("mat")
+metadata/visual_slot = "Wall97"
+metadata/dimensions = Vector3(2.3, 14.0, 0.2)
+[node name="south_00" type="StaticBody3D" parent="Structure/PortalClosures"]
+position = Vector3(0.0, 1.4, 28.1)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/PortalClosures/south_00"]
+shape = SubResource("s98")
+[node name="south_00" type="MeshInstance3D" parent="Visuals/Closures"]
+position = Vector3(0.0, 1.4, 28.1)
+mesh = SubResource("m98")
+material_override = SubResource("mat")
+metadata/visual_slot = "south_00"
+metadata/dimensions = Vector3(3.0, 2.8, 0.2)
+[node name="Header99" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(0.0, 8.4, 28.1)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Header99"]
+shape = SubResource("s99")
+[node name="Header99" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(0.0, 8.4, 28.1)
+mesh = SubResource("m99")
+material_override = SubResource("mat")
+metadata/visual_slot = "Header99"
+metadata/dimensions = Vector3(3.0, 11.2, 0.2)
+[node name="south_01" type="StaticBody3D" parent="Structure/PortalClosures"]
+position = Vector3(8.0, 1.4, 28.1)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/PortalClosures/south_01"]
+shape = SubResource("s100")
+[node name="south_01" type="MeshInstance3D" parent="Visuals/Closures"]
+position = Vector3(8.0, 1.4, 28.1)
+mesh = SubResource("m100")
+material_override = SubResource("mat")
+metadata/visual_slot = "south_01"
+metadata/dimensions = Vector3(6.0, 2.8, 0.2)
+[node name="Header101" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(8.0, 8.4, 28.1)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Header101"]
+shape = SubResource("s101")
+[node name="Header101" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(8.0, 8.4, 28.1)
+mesh = SubResource("m101")
+material_override = SubResource("mat")
+metadata/visual_slot = "Header101"
+metadata/dimensions = Vector3(6.0, 11.2, 0.2)
+[node name="south_02" type="StaticBody3D" parent="Structure/PortalClosures"]
+position = Vector3(16.0, 1.4, 28.1)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/PortalClosures/south_02"]
+shape = SubResource("s102")
+[node name="south_02" type="MeshInstance3D" parent="Visuals/Closures"]
+position = Vector3(16.0, 1.4, 28.1)
+mesh = SubResource("m102")
+material_override = SubResource("mat")
+metadata/visual_slot = "south_02"
+metadata/dimensions = Vector3(3.0, 2.8, 0.2)
+[node name="Header103" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(16.0, 8.4, 28.1)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Header103"]
+shape = SubResource("s103")
+[node name="Header103" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(16.0, 8.4, 28.1)
+mesh = SubResource("m103")
+material_override = SubResource("mat")
+metadata/visual_slot = "Header103"
+metadata/dimensions = Vector3(3.0, 11.2, 0.2)
+[node name="north_00" type="Marker3D" parent="Sockets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -4)
+[node name="north_01" type="Marker3D" parent="Sockets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, -4)
+[node name="north_02" type="Marker3D" parent="Sockets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0, -4)
+[node name="south_00" type="Marker3D" parent="Sockets"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 28)
+[node name="south_01" type="Marker3D" parent="Sockets"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 8, 0, 28)
+[node name="south_02" type="Marker3D" parent="Sockets"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 16, 0, 28)
+[node name="west_00" type="Marker3D" parent="Sockets"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -4, 0, 0)
+[node name="west_01" type="Marker3D" parent="Sockets"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -4, 0, 8)
+[node name="west_02" type="Marker3D" parent="Sockets"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -4, 0, 16)
+[node name="west_03" type="Marker3D" parent="Sockets"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -4, 0, 24)
+[node name="east_00" type="Marker3D" parent="Sockets"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 20, 0, 0)
+[node name="east_01" type="Marker3D" parent="Sockets"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 20, 0, 8)
+[node name="east_02" type="Marker3D" parent="Sockets"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 20, 0, 16)
+[node name="east_03" type="Marker3D" parent="Sockets"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 20, 0, 24)
+[node name="entry" type="Marker3D" parent="Markers"]
+[node name="destination" type="Marker3D" parent="Markers"]
+[node name="patrol" type="Marker3D" parent="Markers"]
+[node name="prop" type="Marker3D" parent="Markers"]
+[node name="interaction" type="Marker3D" parent="Markers"]
+[node name="cover" type="Marker3D" parent="Markers"]
+[node name="WallPillar0" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(13.5, 7.0, 4.0)
+mesh = SubResource("hero_mesh_WallPillar0")
+material_override = SubResource("mat")
+metadata/visual_slot = "WallPillar0"
+metadata/dimensions = Vector3(1.2, 14.0, 1.2)
+[node name="WallPillar0" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(13.5, 7.0, 4.0)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/WallPillar0"]
+shape = SubResource("hero_shape_WallPillar0")
+[node name="DetailPillar0Base" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(13.5, 0.25, 4.0)
+mesh = SubResource("hero_mesh_DetailPillar0Base")
+material_override = SubResource("mat")
+metadata/visual_slot = "DetailPillar0Base"
+metadata/dimensions = Vector3(1.5, 0.5, 1.5)
+[node name="DetailPillar0Crown" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(13.5, 13.4, 4.0)
+mesh = SubResource("hero_mesh_DetailPillar0Crown")
+material_override = SubResource("mat")
+metadata/visual_slot = "DetailPillar0Crown"
+metadata/dimensions = Vector3(1.55, 1.2, 1.55)
+[node name="WallPillar1" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(13.5, 7.0, 12.0)
+mesh = SubResource("hero_mesh_WallPillar1")
+material_override = SubResource("mat")
+metadata/visual_slot = "WallPillar1"
+metadata/dimensions = Vector3(1.2, 14.0, 1.2)
+[node name="WallPillar1" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(13.5, 7.0, 12.0)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/WallPillar1"]
+shape = SubResource("hero_shape_WallPillar1")
+[node name="DetailPillar1Base" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(13.5, 0.25, 12.0)
+mesh = SubResource("hero_mesh_DetailPillar1Base")
+material_override = SubResource("mat")
+metadata/visual_slot = "DetailPillar1Base"
+metadata/dimensions = Vector3(1.5, 0.5, 1.5)
+[node name="DetailPillar1Crown" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(13.5, 13.4, 12.0)
+mesh = SubResource("hero_mesh_DetailPillar1Crown")
+material_override = SubResource("mat")
+metadata/visual_slot = "DetailPillar1Crown"
+metadata/dimensions = Vector3(1.55, 1.2, 1.55)
+[node name="WallPillar2" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(13.5, 7.0, 20.0)
+mesh = SubResource("hero_mesh_WallPillar2")
+material_override = SubResource("mat")
+metadata/visual_slot = "WallPillar2"
+metadata/dimensions = Vector3(1.2, 14.0, 1.2)
+[node name="WallPillar2" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(13.5, 7.0, 20.0)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/WallPillar2"]
+shape = SubResource("hero_shape_WallPillar2")
+[node name="DetailPillar2Base" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(13.5, 0.25, 20.0)
+mesh = SubResource("hero_mesh_DetailPillar2Base")
+material_override = SubResource("mat")
+metadata/visual_slot = "DetailPillar2Base"
+metadata/dimensions = Vector3(1.5, 0.5, 1.5)
+[node name="DetailPillar2Crown" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(13.5, 13.4, 20.0)
+mesh = SubResource("hero_mesh_DetailPillar2Crown")
+material_override = SubResource("mat")
+metadata/visual_slot = "DetailPillar2Crown"
+metadata/dimensions = Vector3(1.55, 1.2, 1.55)
+[node name="WallPillar3" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(-1.5, 7.0, 20.0)
+mesh = SubResource("hero_mesh_WallPillar3")
+material_override = SubResource("mat")
+metadata/visual_slot = "WallPillar3"
+metadata/dimensions = Vector3(1.2, 14.0, 1.2)
+[node name="WallPillar3" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(-1.5, 7.0, 20.0)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/WallPillar3"]
+shape = SubResource("hero_shape_WallPillar3")
+[node name="DetailPillar3Base" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(-1.5, 0.25, 20.0)
+mesh = SubResource("hero_mesh_DetailPillar3Base")
+material_override = SubResource("mat")
+metadata/visual_slot = "DetailPillar3Base"
+metadata/dimensions = Vector3(1.5, 0.5, 1.5)
+[node name="DetailPillar3Crown" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(-1.5, 13.4, 20.0)
+mesh = SubResource("hero_mesh_DetailPillar3Crown")
+material_override = SubResource("mat")
+metadata/visual_slot = "DetailPillar3Crown"
+metadata/dimensions = Vector3(1.55, 1.2, 1.55)
+[node name="WallPillar4" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(4.0, 7.0, 22.0)
+mesh = SubResource("hero_mesh_WallPillar4")
+material_override = SubResource("mat")
+metadata/visual_slot = "WallPillar4"
+metadata/dimensions = Vector3(1.2, 14.0, 1.2)
+[node name="WallPillar4" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(4.0, 7.0, 22.0)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/WallPillar4"]
+shape = SubResource("hero_shape_WallPillar4")
+[node name="DetailPillar4Base" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(4.0, 0.25, 22.0)
+mesh = SubResource("hero_mesh_DetailPillar4Base")
+material_override = SubResource("mat")
+metadata/visual_slot = "DetailPillar4Base"
+metadata/dimensions = Vector3(1.5, 0.5, 1.5)
+[node name="DetailPillar4Crown" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(4.0, 13.4, 22.0)
+mesh = SubResource("hero_mesh_DetailPillar4Crown")
+material_override = SubResource("mat")
+metadata/visual_slot = "DetailPillar4Crown"
+metadata/dimensions = Vector3(1.55, 1.2, 1.55)
+[node name="WallPillar5" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(10.0, 7.0, 22.0)
+mesh = SubResource("hero_mesh_WallPillar5")
+material_override = SubResource("mat")
+metadata/visual_slot = "WallPillar5"
+metadata/dimensions = Vector3(1.2, 14.0, 1.2)
+[node name="WallPillar5" type="StaticBody3D" parent="Structure/Collision"]
+position = Vector3(10.0, 7.0, 22.0)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/WallPillar5"]
+shape = SubResource("hero_shape_WallPillar5")
+[node name="DetailPillar5Base" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(10.0, 0.25, 22.0)
+mesh = SubResource("hero_mesh_DetailPillar5Base")
+material_override = SubResource("mat")
+metadata/visual_slot = "DetailPillar5Base"
+metadata/dimensions = Vector3(1.5, 0.5, 1.5)
+[node name="DetailPillar5Crown" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(10.0, 13.4, 22.0)
+mesh = SubResource("hero_mesh_DetailPillar5Crown")
+material_override = SubResource("mat")
+metadata/visual_slot = "DetailPillar5Crown"
+metadata/dimensions = Vector3(1.55, 1.2, 1.55)
+[node name="DetailCoverPlinthEastN" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(13.5, 0.55, 8.0)
+mesh = SubResource("hero_mesh_DetailCoverPlinthEastN")
+material_override = SubResource("mat")
+metadata/visual_slot = "DetailCoverPlinthEastN"
+metadata/dimensions = Vector3(1.2, 1.1, 2.4)
+[node name="DetailCoverPlinthEastN" type="StaticBody3D" parent="Attachments/Cover" groups=["cover"]]
+position = Vector3(13.5, 0.55, 8.0)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Attachments/Cover/DetailCoverPlinthEastN"]
+shape = SubResource("hero_shape_DetailCoverPlinthEastN")
+[node name="DetailCoverPlinthEastS" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(13.5, 0.55, 16.0)
+mesh = SubResource("hero_mesh_DetailCoverPlinthEastS")
+material_override = SubResource("mat")
+metadata/visual_slot = "DetailCoverPlinthEastS"
+metadata/dimensions = Vector3(1.2, 1.1, 2.4)
+[node name="DetailCoverPlinthEastS" type="StaticBody3D" parent="Attachments/Cover" groups=["cover"]]
+position = Vector3(13.5, 0.55, 16.0)
+collision_layer = 1
+[node name="Shape" type="CollisionShape3D" parent="Attachments/Cover/DetailCoverPlinthEastS"]
+shape = SubResource("hero_shape_DetailCoverPlinthEastS")
+[node name="DetailMezzanineW" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(-2.6, 6.5, 12.0)
+mesh = SubResource("hero_mesh_DetailMezzanineW")
+material_override = SubResource("mat")
+metadata/visual_slot = "DetailMezzanineW"
+metadata/dimensions = Vector3(2.2, 0.4, 28.0)
+[node name="DetailMezzanineE" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(18.6, 6.5, 12.0)
+mesh = SubResource("hero_mesh_DetailMezzanineE")
+material_override = SubResource("mat")
+metadata/visual_slot = "DetailMezzanineE"
+metadata/dimensions = Vector3(2.2, 0.4, 28.0)

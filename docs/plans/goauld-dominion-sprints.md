@@ -24,18 +24,19 @@ Sprint 65 (Show-Like Mission Director Extensions) ──▶ Sprints 66 & 67
 
 ---
 
-## Sprint 61: At-Scale Hero Structural Modules (`Room17`–`Room20`)
+## Sprint 61: At-Scale Hero Structural Modules (`Room17`–`Room20`) — *Implemented*
 
 * **Goal:** Deliver four monumental modular shells cleanly integrated with `LevelCatalogue`, `LevelLayoutValidator`, `LevelRoomComposer`, and `LevelNavigator` so large rooms read with true SG-1 set scale.
-* **Deliverables:**
-  1. Scene modules under `client/scenes/level_modules/` + `.tres` descriptors under `client/resources/level_modules/`:
-     * `room17` (`Room17ThroneHall`, `24 × 32 × 14 m`): upper/lower perimeter sockets, stepped Throne Dais plinth, flanked obelisk pillars (`"cover"` group), twin brazier alcoves.
-     * `room18` (`Room18ReactorShaft`, `24 × 24 × 16 m`): multi-deck perimeter catwalk (`deck0` + `upper`), suspended core bridge, central vertical shaft, shielded pylon anchors.
-     * `room19` (`Room19GliderBay`, `32 × 40 × 14 m`): double-width bay with launch rails, hangar shield aperture vista (`ExteriorVista` AABB-verified against lower rooms), and 3 cradle sockets for `DeathGliderProp`.
-     * `room20` (`Room20PyramidVestibule`, `24 × 24 × 14 m`): monumental sand-stone pyramid Stargate vestibule replacing forest canyon exterior for Pyramid sanctuary entries.
-  2. Matching preset compatibility updates in `client/resources/room_presets/` (`ceremonial`, `command`, `generator`, `engineering`, `cargo_hangar`, `stargate_dhd`) and catalogue discovery export in `LevelAuthoring.gd`.
-* **Performance & Nav Guardrails:** Zero multi-deck AABB overlap; AI door-and-cover clearances verified so Jaffa Heavies navigate around `>= 1.6 m` pillar aisles without wedge deadlocks; navmesh vertex budget <= 2,500 tris per hero module.
-* **Automated Acceptance:** Extend `client/tests/test_level_authoring.gd` + new `test_sprint61_hero_modules.gd` validating socket snapping, two-deck height clearance (`14–16 m`), and clean `validate_and_bake()`.
+* **Deliverables (Completed):**
+  1. Generator & scene modules under `tools/level_authoring/build_hero_modules.py`, `client/scenes/level/modules/`, and `.tres` descriptors under `client/resources/level_modules/`:
+     * `room17` (`Room17ThroneHall`, `24 × 32 × 14 m`): colonnade pillars, 2 `"cover"` plinths, mezzanine cornice ledges, 14 sockets.
+     * `room18` (`Room18ReactorShaft`, `24 × 24 × 16 m`): central naquadah core column, 4 `"cover"` pylon buttresses, overhead catwalk girders, `reactor_service` anchor, 12 sockets.
+     * `room19` (`Room19GliderBay`, `32 × 40 × 14 m`): launch rails, gantry trusses, 2 `"cover"` barricades, `cargo` + `glider_bay_0..2` anchors, 10 sockets.
+     * `room20` (`Room20PyramidVestibule`, `24 × 24 × 14 m`): corner obelisks, 2 `"cover"` plinths, `gate` anchor (`Markers/entry` & `destination` at `(8, 0, 15.5)`), 8 sockets.
+     * *(Note: Perimeter upper-deck catwalk sockets & `ExteriorVista` hangar shield windows remain targeted for Sprint 62/67 hero-set expansion alongside Scale Theme Kit trim pieces.)*
+  2. Registered `HERO_MODULES` in `client/scripts/level/LevelCatalogue.gd`, `e15`–`e18` in `client/resources/level_capabilities/semantics.tres`, editor labels in `client/addons/modular_editor/toolbar.gd`, and preset compatibility in `client/resources/room_presets/` (`ceremonial`, `command`, `generator`, `engineering`, `cargo_hangar`, `stargate_dhd`) + `tools/level_authoring/build_room_presets.py`.
+* **Performance & Nav Guardrails:** All sockets aligned on `y = 0` (`8 m` grid), `>= 2.0 m` AI aisles around cover/columns, clean `equipment_clearances`, zero overlap across `0°`/`90°` rotations.
+* **Automated Acceptance:** `client/tests/test_sprint61_hero_modules.gd` + updated `test_level_catalogue.gd` (`counts.module == 19`) and `test_modular_integration.gd`.
 
 ---
 

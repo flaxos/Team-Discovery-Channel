@@ -1,0 +1,110 @@
+[gd_resource type="Resource" script_class="LevelModuleDefinition" format=3]
+[ext_resource type="Script" path="res://scripts/level/LevelModuleDefinition.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/level/LevelSocketDefinition.gd" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/level/modules/Room18ReactorShaft.tscn" id="3"]
+[sub_resource type="Resource" id="north_00"]
+script = ExtResource("2")
+id = &"north_00"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -4)
+approach = Vector3(0, 0, -3)
+width = 3.0
+height = 2.8
+family = &"passage"
+[sub_resource type="Resource" id="north_01"]
+script = ExtResource("2")
+id = &"north_01"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, -4)
+approach = Vector3(8, 0, -3)
+width = 6.0
+height = 2.8
+family = &"wide_passage"
+[sub_resource type="Resource" id="north_02"]
+script = ExtResource("2")
+id = &"north_02"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0, -4)
+approach = Vector3(16, 0, -3)
+width = 3.0
+height = 2.8
+family = &"passage"
+[sub_resource type="Resource" id="south_00"]
+script = ExtResource("2")
+id = &"south_00"
+local_transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 20)
+approach = Vector3(0, 0, 19)
+width = 3.0
+height = 2.8
+family = &"passage"
+[sub_resource type="Resource" id="south_01"]
+script = ExtResource("2")
+id = &"south_01"
+local_transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 8, 0, 20)
+approach = Vector3(8, 0, 19)
+width = 6.0
+height = 2.8
+family = &"wide_passage"
+[sub_resource type="Resource" id="south_02"]
+script = ExtResource("2")
+id = &"south_02"
+local_transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 16, 0, 20)
+approach = Vector3(16, 0, 19)
+width = 3.0
+height = 2.8
+family = &"passage"
+[sub_resource type="Resource" id="west_00"]
+script = ExtResource("2")
+id = &"west_00"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -4, 0, 0)
+approach = Vector3(-3, 0, 0)
+width = 3.0
+height = 2.8
+family = &"passage"
+[sub_resource type="Resource" id="west_01"]
+script = ExtResource("2")
+id = &"west_01"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -4, 0, 8)
+approach = Vector3(-3, 0, 8)
+width = 3.0
+height = 2.8
+family = &"passage"
+[sub_resource type="Resource" id="west_02"]
+script = ExtResource("2")
+id = &"west_02"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -4, 0, 16)
+approach = Vector3(-3, 0, 16)
+width = 3.0
+height = 2.8
+family = &"passage"
+[sub_resource type="Resource" id="east_00"]
+script = ExtResource("2")
+id = &"east_00"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 20, 0, 0)
+approach = Vector3(19, 0, 0)
+width = 3.0
+height = 2.8
+family = &"passage"
+[sub_resource type="Resource" id="east_01"]
+script = ExtResource("2")
+id = &"east_01"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 20, 0, 8)
+approach = Vector3(19, 0, 8)
+width = 3.0
+height = 2.8
+family = &"passage"
+[sub_resource type="Resource" id="east_02"]
+script = ExtResource("2")
+id = &"east_02"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 20, 0, 16)
+approach = Vector3(19, 0, 16)
+width = 3.0
+height = 2.8
+family = &"passage"
+[resource]
+script = ExtResource("1")
+id = &"room18"
+scene = ExtResource("3")
+occupied = AABB(-4,-0.2,-4,24,16.4,24)
+interiors = Array[AABB]([AABB(-4,0,-1.5,24,16.0,3.0), AABB(-4,0,6.5,24,16.0,3.0), AABB(-4,0,14.5,24,16.0,3.0), AABB(-3.8,0,-3.8,23.6,16.0,2.3), AABB(-3.8,0,1.5,23.6,16.0,5.0), AABB(-3.8,0,9.5,23.6,16.0,5.0), AABB(-3.8,0,17.5,23.6,16.0,2.3000000000000007), AABB(-1.5,0,-4,3.0,16.0,0.20000000000000018), AABB(-1.5,0,19.8,3.0,16.0,0.1999999999999993), AABB(5.0,0,-4,6.0,16.0,0.20000000000000018), AABB(5.0,0,19.8,6.0,16.0,0.1999999999999993), AABB(14.5,0,-4,3.0,16.0,0.20000000000000018), AABB(14.5,0,19.8,3.0,16.0,0.1999999999999993)])
+sockets = Array[ExtResource("2")]([SubResource("north_00"), SubResource("north_01"), SubResource("north_02"), SubResource("south_00"), SubResource("south_01"), SubResource("south_02"), SubResource("west_00"), SubResource("west_01"), SubResource("west_02"), SubResource("east_00"), SubResource("east_01"), SubResource("east_02")])
+tags = PackedStringArray("chamber")
+equipment_anchors = {"reactor_service": Transform3D(1,0,0,0,1,0,0,0,1,6.0,0.0,11.5)}
+equipment_clearances = {"reactor_service": AABB(5.0,0.02,10.0,2.0,3.0,3.0)}
