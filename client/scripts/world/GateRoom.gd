@@ -268,6 +268,10 @@ func _ready() -> void:
 			if hud != null:
 				hud.on_lab_patch_objective_started()
 		)
+		wave_manager.base_compromise_changed.connect(func(progress: float, sectors: PackedStringArray, ctrl: bool) -> void:
+			if hud != null:
+				hud.on_base_compromise_changed(progress, sectors, ctrl)
+		)
 
 	if dialing_console != null and hud != null:
 		hud.bind_dhd(dialing_console)
@@ -950,25 +954,25 @@ func get_defense_emergency_brief() -> Dictionary:
 	var rom_done: bool = wave_manager.computer_upgraded if wave_manager != null else false
 	var iris_done: bool = wave_manager.iris_repaired_under_fire if wave_manager != null else false
 	var tier_label: String = MissionDifficulty.tier_name(diff_idx)
-	var bring_back: String = "Survive %d hostile Stargate incursions (%d/%d cleared) and evacuate standing operatives through the outbound wormhole to %s." % [
-		target_waves, cleared_waves, target_waves, SGC_DEFENSE_EVAC_TARGET_CODE
+	var bring_back: String = "Hold Cheyenne Mountain against escalating endless Jaffa breaches (%d/%d min waves cleared for evac) — keep hostiles out of the Control Room and corridors, or evacuate to %s." % [
+		cleared_waves, target_waves, SGC_DEFENSE_EVAC_TARGET_CODE
 	]
 	if diff_idx == 1:
-		bring_back = "Survive %d incursions (%d/%d), install clean Lab ROM into the Control Room dialing computer (%s), and evacuate to %s." % [
+		bring_back = "Hold %d+ escalating waves (%d/%d), keep Control Room secure, install clean Lab ROM into the dialing computer (%s), and evacuate to %s (or keep fighting)." % [
 			target_waves, cleared_waves, target_waves, "DONE" if rom_done else "REQUIRED", SGC_DEFENSE_EVAC_TARGET_CODE
 		]
 	elif diff_idx >= 2:
-		bring_back = "Survive %d incursions (%d/%d), install Lab ROM (%s), repair Gate Room Trinium Iris under fire (%s), and evacuate to %s." % [
+		bring_back = "Hold %d+ escalating waves (%d/%d), prevent base takeover, install Lab ROM (%s), repair Gate Room Trinium Iris under fire (%s), and evacuate to %s (or hold endless)." % [
 			target_waves, cleared_waves, target_waves, "DONE" if rom_done else "REQUIRED", "DONE" if iris_done else "REQUIRED", SGC_DEFENSE_EVAC_TARGET_CODE
 		]
 	return {
-		"title": "SGC EMERGENCY DIRECTIVE — FOOTHOLD DEFENSE (%s)" % tier_label.to_upper(),
+		"title": "SGC EMERGENCY DIRECTIVE — ENDLESS FOOTHOLD DEFENSE (%s)" % tier_label.to_upper(),
 		"target_code": SGC_DEFENSE_EVAC_TARGET_CODE,
-		"what_happened": "Unscheduled inbound Stargate lockouts detected on Sublevel 28; Trinium Iris malfunction and foothold assault imminent inside Cheyenne Mountain.",
+		"what_happened": "Continuous unscheduled inbound Stargate breaches detected on Sublevel 28; Jaffa strike waves are pushing to overtake the Gate Room, Control Room, and SGC corridors.",
 		"must_bring_back": bring_back,
-		"unknowns": "Whether subsequent Jaffa assault waves breach Transport Rings, Sublevel 27 corridors, or require backup defense behind sealed blast doors.",
-		"precautions": "Gear up immediately at Level 28 Armoury (M249/P90/MP5SD, C4, Claymores, Turrets, Armor). Use Blast Door & Observation Shutter controls when overwhelmed.",
-		"how_to_return": "Once %d incursions are repelled%s, dial Alpha Site (%s) from the Control Room computer and step through the outbound Stargate to evacuate." % [
+		"unknowns": "How deep endless assault waves (Officers, Grenadiers, Shock Heavies, System Lords) will push before Control Room and Sublevel 28 are overrun.",
+		"precautions": "Gear up immediately at Level 28 Armoury. Airmen provide suppressive bursts and revives, but operatives must hold the main line and reclaim any breached sectors.",
+		"how_to_return": "Once %d incursions are repelled%s and the Control Room is clear of hostiles, dial Alpha Site (%s) to evacuate (or hold endless waves for total eliminations)." % [
 			target_waves,
 			" and Tier systems restored" if diff_idx > 0 else "",
 			SGC_DEFENSE_EVAC_TARGET_CODE
@@ -1010,10 +1014,17 @@ func _build_defense_debrief(victory: bool) -> Dictionary:
 	var target_w: int = wave_manager.target_activations if wave_manager != null else 3
 	var rom_done: bool = wave_manager.computer_upgraded if wave_manager != null else false
 	var iris_done: bool = wave_manager.iris_repaired_under_fire if wave_manager != null else false
+	var overrun_fail: bool = wave_manager.base_overrun_failed if wave_manager != null else false
+	var peak_comp_pct: int = int(round((wave_manager.peak_base_compromise if wave_manager != null else 0.0) * 100.0))
 	var kills_val: int = hud.total_kills if hud != null else 0
-	if wave_manager != null and kills_val < wave_manager.counted_deaths.size():
-		kills_val = wave_manager.counted_deaths.size()
+	if wave_manager != null:
+		kills_val = maxi(kills_val, wave_manager.total_hostiles_eliminated)
+		kills_val = maxi(kills_val, wave_manager.counted_deaths.size())
 	var obj_line: String = "INCURSIONS REPELLED: %d / %d" % [cleared, target_w]
+	if cleared > target_w:
+		obj_line += " (ENDLESS)"
+	if peak_comp_pct > 0:
+		obj_line += " | PEAK COMPROMISE: %d%%" % peak_comp_pct
 	if rom_done:
 		obj_line += " | LAB ROM: UPGRADED"
 	if iris_done:
@@ -1021,13 +1032,13 @@ func _build_defense_debrief(victory: bool) -> Dictionary:
 	var evidence: Array[String] = []
 	if victory:
 		evidence.append("Outbound Evacuation Confirmed -> %s" % SGC_DEFENSE_EVAC_TARGET_CODE)
-		evidence.append("Foothold Breach Telemetry & Hostile Composition Logged")
+		evidence.append("Foothold Endless Breach Survived (%d Waves / %d Hostiles)" % [cleared, kills_val])
 		if rom_done:
 			evidence.append("Clean Lab Dialing ROM Installed Under Fire")
 		if iris_done:
 			evidence.append("Trinium Iris Servo Control Restored")
 	else:
-		evidence.append("NONE — SGC Sublevel 28 overrun before evacuation could launch")
+		evidence.append("NONE — SGC Sublevel 28 overrun (%d%% compromise) before evacuation" % peak_comp_pct)
 	var impact: String = (
 		"Standing squad evacuated safely to %s; SGC Counter-Breach & Base Recovery authorized as follow-up once Sublevel 28 clears." % SGC_DEFENSE_EVAC_TARGET_CODE
 		if victory
@@ -1035,11 +1046,19 @@ func _build_defense_debrief(victory: bool) -> Dictionary:
 	)
 	return {
 		"is_defense_evacuation": true,
-		"title": "EVACUATION TO ALPHA SITE SUCCESSFUL" if victory else "MISSION FAILED - SGC OVERRUN",
+		"title": (
+			"EVACUATION TO ALPHA SITE SUCCESSFUL"
+			if victory
+			else ("MISSION FAILED - SGC OVERRUN (BASE COMPROMISED)" if overrun_fail else "MISSION FAILED - SGC OVERRUN")
+		),
 		"subtitle": (
 			"AUTHORIZED OUTBOUND EVACUATION COMPLETE — DESTINATION: %s" % SGC_DEFENSE_EVAC_TARGET_CODE
 			if victory
-			else "SGC LEVEL 28 OVERRUN — OUTBOUND EVACUATION TO %s FAILED" % SGC_DEFENSE_EVAC_TARGET_CODE
+			else (
+				"CONTROL ROOM & SUBLEVEL 28 OVERRUN (%d%% COMPROMISE) — WAVES CLEARED: %d" % [peak_comp_pct, cleared]
+				if overrun_fail
+				else "SGC LEVEL 28 OVERRUN — OUTBOUND EVACUATION TO %s FAILED" % SGC_DEFENSE_EVAC_TARGET_CODE
+			)
 		),
 		"evacuation_destination": SGC_DEFENSE_EVAC_TARGET_CODE,
 		"evacuated_operatives": evac_names,

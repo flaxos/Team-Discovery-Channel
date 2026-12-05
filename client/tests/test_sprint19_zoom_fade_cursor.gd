@@ -220,15 +220,88 @@ func _process(_delta: float) -> bool:
 		print("  WeaponHolder meshes confirmed 100% opaque and unaffected by operative proximity fade.")
 		print("[TEST 5/5] PASS: Weapon remains crisp and fully visible on lower-right sightline.")
 
-		print("\n=========================================================================")
-		print("  SPRINT 19 AUTOMATED TEST SUITE PASSED!                                 ")
-		print("  ✓ Windowed Mode Mouse Cursor Confinement (CONFINED_HIDDEN)             ")
-		print("  ✓ Focus Out/In Cursor Release and Re-Confinement                       ")
-		print("  ✓ ADS Mouse Scroll Zoom (0.35m Near-FPS <-> 2.60m Shoulder Pan)        ")
-		print("  ✓ Near-Camera Operative Model Proximity Fade (Alpha <= 0.20)            ")
-		print("  ✓ Weapon Model Opacity Independence                                    ")
-		print("=========================================================================\n")
-		quit(0)
-		return true
+	elif ticks == 12:
+		call_deferred(&"_run_test_6")
+		return false
 
 	return false
+
+
+func _run_test_6() -> void:
+	# TEST 6: Passive HUD mouse_filter, click focus recovery, camera look & Lobby launch detachment
+	print("[TEST 6/6] Verifying HUD mouse filters, click recovery, look motion & Lobby launch...")
+	if hud != null:
+		for p_name: String in ["VitalsPanel", "AmmoPanel", "TopBanner"]:
+			var panel := hud.get_node_or_null(p_name) as Control
+			assert(panel != null and panel.mouse_filter == Control.MOUSE_FILTER_IGNORE,
+				"%s must ignore mouse events" % p_name)
+			for sub: Node in panel.find_children("", "Control", true, false):
+				assert((sub as Control).mouse_filter == Control.MOUSE_FILTER_IGNORE,
+					"%s child %s must ignore mouse events" % [p_name, sub.name])
+
+	# Click while focus was lost recovers focus + CAPTURED mode directly
+	player.is_aiming_down_sights = false
+	player.is_window_focused = false
+	player.current_mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var click_recover := InputEventMouseButton.new()
+	click_recover.button_index = MOUSE_BUTTON_LEFT
+	click_recover.pressed = true
+	player._unhandled_input(click_recover)
+	assert(player.is_window_focused, "Clicking into gameplay must restore is_window_focused")
+	assert(player.current_mouse_mode == Input.MOUSE_MODE_CAPTURED,
+		"Clicking into gameplay with lost focus must restore CAPTURED")
+
+	var yaw_before: float = player.rotation.y
+	var pitch_before: float = player.ads_pitch_rad
+	var look_ev := InputEventMouseMotion.new()
+	look_ev.relative = Vector2(50.0, -25.0)
+	player._unhandled_input(look_ev)
+	assert(not is_equal_approx(player.rotation.y, yaw_before), "Mouse motion must rotate operative yaw")
+	assert(not is_equal_approx(player.ads_pitch_rad, pitch_before), "Mouse motion must pitch camera")
+
+	# Clean up single GateRoom fixture and test full Main -> Lobby launch flow
+	gateroom.queue_free()
+	gateroom = null
+	await physics_frame
+	await physics_frame
+
+	var net := root.get_node("NetworkManager") as SGCNetworkManager
+	var main_scene := load("res://scenes/main/Main.tscn") as PackedScene
+	var main_coord := main_scene.instantiate() as MainGameCoordinator
+	root.add_child(main_coord)
+	await process_frame
+	await process_frame
+	var lobby := main_coord.current_lobby as LobbyUI
+	assert(lobby != null, "Main must load LobbyUI cleanly")
+	lobby._on_host_pressed()
+	lobby._on_start_game_pressed()
+	assert(main_coord.current_lobby == null, "Launching must detach and clear Lobby immediately")
+	assert(main_coord.ui_container.get_child_count() == 0, "UIContainer must have 0 lobby children after launch")
+	var dl: int = Time.get_ticks_msec() + 10000
+	while (main_coord.current_gate_room == null or not main_coord.current_gate_room.players_container.has_node("1")) and Time.get_ticks_msec() < dl:
+		await physics_frame
+	var launched_p := main_coord.current_gate_room.players_container.get_node_or_null("1") as PlayerController3D
+	assert(launched_p != null, "Launched mission must spawn local operative 1")
+	var launched_yaw0: float = launched_p.rotation.y
+	var launched_motion := InputEventMouseMotion.new()
+	launched_motion.relative = Vector2(40.0, -15.0)
+	launched_p._unhandled_input(launched_motion)
+	assert(not is_equal_approx(launched_p.rotation.y, launched_yaw0), "Launched operative must turn on first mouse motion")
+
+	net.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	main_coord.queue_free()
+	await physics_frame
+	await physics_frame
+	net.disconnect_game(true)
+
+	print("\n=========================================================================")
+	print("  SPRINT 19 AUTOMATED TEST SUITE PASSED!                                 ")
+	print("  ✓ Windowed Mode Mouse Cursor Confinement (CONFINED_HIDDEN)             ")
+	print("  ✓ Focus Out/In Cursor Release and Re-Confinement                       ")
+	print("  ✓ ADS Mouse Scroll Zoom (0.35m Near-FPS <-> 2.60m Shoulder Pan)        ")
+	print("  ✓ Near-Camera Operative Model Proximity Fade (Alpha <= 0.20)            ")
+	print("  ✓ Weapon Model Opacity Independence                                    ")
+	print("  ✓ HUD Passive Panels Ignore Mouse & Lobby Launch Unlocks Immediate Look")
+	print("=========================================================================\n")
+	await preload("res://tests/support/finish.gd").success(self)

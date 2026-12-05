@@ -133,11 +133,11 @@ func _aim_head(target: Vector3) -> void:
 		turret_head.look_at(flat_target, Vector3.UP)
 
 
-func try_manual_fire(aim_dir: Vector3) -> bool:
+func try_manual_fire(aim_dir: Vector3, damage_scale: float = 1.0) -> bool:
 	if _combat_stopped or not multiplayer.is_server() or fire_cooldown > 0.0 or aim_dir == Vector3.ZERO:
 		return false
 	fire_cooldown = 60.0 / fire_rate_rpm
-	_fire_shot(aim_dir)
+	_fire_shot(aim_dir, damage_scale)
 	return true
 
 
@@ -292,7 +292,7 @@ func _find_target() -> void:
 	current_target = nearest
 
 
-func _fire_shot(dir: Vector3) -> void:
+func _fire_shot(dir: Vector3, damage_scale: float = 1.0) -> void:
 	var origin: Vector3 = muzzle_point.global_position if muzzle_point != null else global_position + Vector3(0, 1.0, -0.8)
 
 	var space := get_world_3d().direct_space_state
@@ -308,7 +308,7 @@ func _fire_shot(dir: Vector3) -> void:
 		if hit_node != null:
 			var health := hit_node.get_node_or_null("HealthComponent") as HealthComponent
 			if health != null:
-				health.take_damage(damage, self, "50cal_heavy")
+				health.take_damage(damage * maxf(0.1, damage_scale), self, "50cal_heavy")
 
 	turret_fired.emit(origin, dir)
 	get_tree().call_group(&"noise_listeners", &"hear", origin, NOISE_RADIUS, self)

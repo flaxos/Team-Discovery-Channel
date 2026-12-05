@@ -101,6 +101,7 @@ enum State {
 @export var plasma_damage: float = 45.0
 @export var fire_interval_s: float = 2.8
 @export var staff_accuracy_spread_deg: float = 3.5
+@export var overrun_route_id: int = -1
 
 ## ASSAULT is the original behaviour, kept for gate waves and column marches. SENTRY is used by
 ## patrols: it only knows what it sees (JaffaPerception). `start_patrol` selects SENTRY.
@@ -190,6 +191,8 @@ var _suppression_recovery := 0.0
 var _suppression_cover := Vector3.INF
 var _rally_resolve_timer := 0.0
 var _rally_cooldown := 2.0
+var _defensive_suppression_timer := 0.0
+var _defensive_suppression_cooldown := 0.0
 var _burst_shots_remaining: int = 0
 var _burst_shot_timer: float = 0.0
 var shock_grenades_remaining: int = 0
@@ -949,6 +952,8 @@ func _physics_process(delta: float) -> void:
 	_flank_cooldown = maxf(0.0, _flank_cooldown - delta)
 	_rally_resolve_timer = maxf(0.0, _rally_resolve_timer - delta)
 	_rally_cooldown = maxf(0.0, _rally_cooldown - delta)
+	_defensive_suppression_timer = maxf(0.0, _defensive_suppression_timer - delta)
+	_defensive_suppression_cooldown = maxf(0.0, _defensive_suppression_cooldown - delta)
 	_shock_grenade_cooldown = maxf(0.0, _shock_grenade_cooldown - delta)
 	_kara_kesh_push_cd = maxf(0.0, _kara_kesh_push_cd - delta)
 	_kara_kesh_beam_cd = maxf(0.0, _kara_kesh_beam_cd - delta)
@@ -1075,6 +1080,17 @@ func _clear_suppression() -> void:
 	_suppression_limit = 0.0
 	_suppression_recovery = 0.0
 	_suppression_cover = Vector3.INF
+
+
+func apply_defensive_suppression(duration_s: float = 0.9) -> void:
+	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
+		return
+	if is_heavy() or is_boss() or has_active_shield() or _rally_resolve_timer > 0.0 or _defensive_suppression_cooldown > 0.0:
+		return
+	if current_state in [State.DEAD, State.STUNNED, State.DOWNED]:
+		return
+	_defensive_suppression_timer = maxf(_defensive_suppression_timer, duration_s)
+	_defensive_suppression_cooldown = 4.0
 
 
 func _process_marching_formation(delta: float) -> void:
@@ -1410,6 +1426,11 @@ func _process_cover(delta: float) -> void:
 		current_state = State.COMBAT
 		suppressive_hold_timer = 4.0
 		return
+	if current_target == null and patrol_points.is_empty():
+		# Foothold assault units push into base corridors when no defender holds the Gate Room.
+		_set_crouching(false)
+		current_state = State.ADVANCE
+		return
 
 	if current_target != null:
 		var dist_to_target: float = global_position.distance_to(current_target.global_position)
@@ -1461,7 +1482,10 @@ func _process_cover(delta: float) -> void:
 				_fire_staff_blast()
 		elif current_target != null:
 			_set_crouching(false)
-			current_state = State.COMBAT
+			current_state = State.ADVANCE if (is_tactical_flanking and patrol_points.is_empty()) else State.COMBAT
+		elif is_tactical_flanking and patrol_points.is_empty():
+			_set_crouching(false)
+			current_state = State.ADVANCE
 
 
 func _process_combat_state(delta: float) -> void:
@@ -1822,6 +1846,8 @@ func _cast_los_ray(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3,
 
 func _advance_towards(target_pos: Vector3, delta: float, target_speed: float = -1.0) -> void:
 	var move_speed_to_use: float = target_speed if target_speed > 0.0 else move_speed
+	if _defensive_suppression_timer > 0.0:
+		move_speed_to_use *= 0.78
 	var move_dest := navigator.next_position(target_pos, delta) if navigator != null else target_pos
 
 	var to_target := (move_dest - global_position)
@@ -1862,8 +1888,10 @@ func _process_combat(delta: float, dist: float) -> void:
 			if try_throw_shock_grenade(current_target.global_position) != null:
 				return
 
-	# Continue advancing down the ramp while in long-range combat (> 10m)
+	# Continue advancing aggressively when pressing an assault breach (> hold_dist)
 	var hold_dist: float = 8.0 if is_boss() else 10.0
+	if profile == Profile.ASSAULT and patrol_points.is_empty():
+		hold_dist = 7.5 if (is_boss() or is_officer()) else 5.5
 	if dist > hold_dist:
 		_advance_towards(current_target.global_position, delta)
 	else:
@@ -1930,8 +1958,9 @@ func _dispatch_single_plasma_bolt() -> void:
 	var target_chest := current_target.global_position + Vector3(0, aim_height, 0)
 	var base_dir := (target_chest - origin).normalized()
 
-	# Spread inaccuracy cone
-	var spread_rad := deg_to_rad(staff_accuracy_spread_deg)
+	# Spread inaccuracy cone (slightly wider while taking defensive suppressive fire)
+	var spread_deg := staff_accuracy_spread_deg + (2.5 if _defensive_suppression_timer > 0.0 else 0.0)
+	var spread_rad := deg_to_rad(spread_deg)
 	var random_yaw := randf_range(-spread_rad, spread_rad)
 	var dir := base_dir.rotated(Vector3.UP, random_yaw).normalized()
 
@@ -2240,12 +2269,22 @@ func _overrun_destination() -> Vector3:
 	if not patrol_points.is_empty(): return _patrol_destination()
 	var map := MissionWorld.first_in_group(self, &"sgc_map") as SGCMap
 	if map == null: return Vector3(column_x_lane, 0.0, 24.0)
-	var destinations: Array[StringName] = [&"EAST_CORRIDOR", &"ROUND_HALLWAY", &"BRIEFING_ROOM", &"STAGING"]
-	if column_x_lane < 0: destinations[0] = &"WEST_CORRIDOR"
-	var goal := map.definition.region(destinations[overrun_destination_index]).anchor
-	if global_position.distance_to(goal) < 1.2 and overrun_destination_index < destinations.size()-1:
+	var route_id: int = overrun_route_id if overrun_route_id in [0, 1, 2] else (1 if column_x_lane > 0.2 else (2 if column_x_lane < -0.2 else 0))
+	var destinations: Array[StringName] = [&"CONTROL_ROOM", &"FALLBACK_HALLWAY", &"CONNECTOR_TUNNEL", &"ROUND_HALLWAY", &"ARMORY"]
+	if route_id == 1:
+		destinations = [&"EAST_CORRIDOR", &"ELEVATOR_LOBBY", &"ROUND_HALLWAY", &"BRIEFING_ROOM", &"STAGING"]
+	elif route_id == 2:
+		destinations = [&"WEST_CORRIDOR", &"WEST_SERVICE", &"WEST_FALLBACK", &"FALLBACK_HALLWAY", &"CONTROL_ROOM"]
+	var idx: int = clampi(overrun_destination_index, 0, destinations.size() - 1)
+	var region_def := map.definition.region(destinations[idx])
+	if region_def == null:
+		return Vector3(column_x_lane, 0.0, 24.0)
+	var goal := region_def.anchor
+	if global_position.distance_to(goal) < 1.8 and overrun_destination_index < destinations.size() - 1:
 		overrun_destination_index += 1
-		goal = map.definition.region(destinations[overrun_destination_index]).anchor
+		var next_def := map.definition.region(destinations[overrun_destination_index])
+		if next_def != null:
+			goal = next_def.anchor
 	return goal
 
 
