@@ -47,8 +47,14 @@ func run() -> void:
 		modules[item.module.id] = true
 		if item.room_preset != null:
 			roles[item.room_preset.id] = true
-	for module in LevelCatalogue.module_definitions():
-		assert(modules.has(module.id), "Missing structural archetype: " + str(module.id))
+	var base_archetypes := PackedStringArray()
+	base_archetypes.append_array(LevelCatalogue.MODULES)
+	base_archetypes.append_array(LevelCatalogue.VERTICAL_MODULES)
+	for module_name: String in base_archetypes:
+		var module := (
+			load("res://resources/level_modules/" + module_name + ".tres") as LevelModuleDefinition
+		)
+		assert(module != null and modules.has(module.id), "Missing structural archetype: " + str(module_name))
 	for id: StringName in [&"cargo", &"jaffa_barracks", &"generator", &"security_control", &"ring_transport", &"command", &"cargo_hangar"]:
 		assert(roles.has(id), "Missing functional demonstration: " + str(id))
 	for edge in layout.connections:

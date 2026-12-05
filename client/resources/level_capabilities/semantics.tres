@@ -121,6 +121,38 @@ description = "Equipment-scale clear shell with personnel, cargo and large equip
 synonyms = PackedStringArray("stargate chamber","glider bay","hangar","large gate")
 gameplay_roles = PackedStringArray("hangar","gate_room","staging")
 sightlines = "very open, up to 32 m"
+[sub_resource type="Resource" id="e15"]
+script = ExtResource("2")
+id = &"room17"
+label = "Hero Throne Hall"
+description = "Monumental 24x32x14 m Goa'uld ceremonial throne and command hall with colonnade pillars and flanking cover plinths."
+synonyms = PackedStringArray("throne hall","ceremonial hall","throne room","command hall")
+gameplay_roles = PackedStringArray("ceremonial","command","boss_arena","objective_room")
+sightlines = "grand hall, 32 m long, colonnade cover lanes"
+[sub_resource type="Resource" id="e16"]
+script = ExtResource("2")
+id = &"room18"
+label = "Hero Reactor Shaft"
+description = "24x24x16 m monumental reactor chamber around a central naquadah core column with perimeter cooling pylon cover."
+synonyms = PackedStringArray("reactor shaft","naquadah core","generator hall","scale reactor")
+gameplay_roles = PackedStringArray("generator","engineering","objective_room","arena")
+sightlines = "360-degree perimeter sightlines around central core"
+[sub_resource type="Resource" id="e17"]
+script = ExtResource("2")
+id = &"room19"
+label = "Hero Death Glider Bay"
+description = "32x40x14 m flagship hangar deck with equipment passage, launch rails, gantry trusses, and 3 Death Glider cradle bays."
+synonyms = PackedStringArray("glider bay","death glider hangar","mothership hangar","hangar bay")
+gameplay_roles = PackedStringArray("hangar","staging","objective_room")
+sightlines = "wide flagship bay, up to 40 m across"
+[sub_resource type="Resource" id="e18"]
+script = ExtResource("2")
+id = &"room20"
+label = "Hero Pyramid Vestibule"
+description = "24x24x14 m enclosed sand-stone Stargate embarkation hall with corner obelisks, equipment passage, and flanking cover plinths."
+synonyms = PackedStringArray("pyramid vestibule","grand gate room","temple entry","stargate hall")
+gameplay_roles = PackedStringArray("gate_room","entry","defensible_room")
+sightlines = "grand entry court, 24 m square"
 [resource]
 script = ExtResource("1")
-entries = Array[ExtResource("2")]([SubResource("e0"),SubResource("e1"),SubResource("e2"),SubResource("e3"),SubResource("e4"),SubResource("e5"),SubResource("e6"),SubResource("e7"),SubResource("e8"),SubResource("e9"),SubResource("e10"),SubResource("e11"),SubResource("e12"),SubResource("e13"),SubResource("e14")])
+entries = Array[ExtResource("2")]([SubResource("e0"),SubResource("e1"),SubResource("e2"),SubResource("e3"),SubResource("e4"),SubResource("e5"),SubResource("e6"),SubResource("e7"),SubResource("e8"),SubResource("e9"),SubResource("e10"),SubResource("e11"),SubResource("e12"),SubResource("e13"),SubResource("e14"),SubResource("e15"),SubResource("e16"),SubResource("e17"),SubResource("e18")])

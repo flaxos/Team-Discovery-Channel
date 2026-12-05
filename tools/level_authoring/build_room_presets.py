@@ -45,11 +45,11 @@ PRESETS = [
      prop('cot',(-2.7,0,2.5),(1.3,.5,1.8),(1.3,0,-1.1)),
      marker('prisoner',(2.6,0,2.6),'objective'),marker('guard',(0,0,0),'spawn'),
      marker('cell_access',(-2.6,0,-2.6),'system',['doors.access']),marker('extraction',(1.2,0,1.2),'objective')],['doors.access','objective.extraction']),
- ('generator','Generator / reactor',LONG,common()+[
+ ('generator','Generator / reactor',LONG + ['room18'],common()+[
      prop('machinery',(0,0,5),(2,2.4,3),(0,0,-2.5),'equipment'),
      marker('system_objective',(0,0,2.3),'objective',['systems.power','objective.repair','objective.sabotage'])],['systems.power']),
  ('cargo','Cargo / storage',ROOMS,cargo(),['inventory.cargo']),
- ('engineering','Maintenance / engineering',LONG,common()+[
+ ('engineering','Maintenance / engineering',LONG + ['room18'],common()+[
      prop('equipment_bay',(0,0,5),(2,1.5,3),(0,0,-2.5),'equipment'),
      marker('repair',(0,0,2.3),'objective',['systems.service'])],['systems.service']),
  ('security_control','Security / alarm control',ROOMS,common()+[
@@ -59,7 +59,7 @@ PRESETS = [
      dict(id='Rings',position=(0,0,0),scene='TransportRings',anchor='transport',bounds=(-2.5,.02,-2.5,5,10.2,5),component='rings',approach=(0,0,0)),
      prop('console',(-3.2,0,-3.2),(.5,1,.5),(.9,0,.9),'console'),
      marker('arrival',(0,0,0),'spawn'),marker('patrol_entry',(0,0,-3),'patrol')],['transport.destination']),
- ('stargate_dhd','Stargate / DHD',['room16'],[
+ ('stargate_dhd','Stargate / DHD',['room16','room20'],[
      dict(id='Stargate',position=(0,0,0),scene='Stargate',anchor='gate',bounds=(-3.5,-3.48,-2,7,7.2,8),component='gate',approach=(0,-3.5,7)),
      dict(id='DHD',position=(14,0,13),scene='DHDConsole',bounds=(-.65,0,-.5,1.3,1.3,1),component='dhd',approach=(-1.8,0,0)),
      marker('dialling',(12.2,0,13),'interaction'),marker('entry_extraction',(8,0,15.5),'objective')],['gate.destination','objective.entry','objective.extraction']),
@@ -69,16 +69,16 @@ PRESETS = [
      prop('examination_table',(-2.6,0,4),(1.2,.9,2.2),(1.2,0,0),'equipment'),
      prop('lab_equipment',(2.6,0,4),(1,1.4,1),(-1.2,0,0),'equipment'),
      marker('intelligence',(0,0,4),'objective')],['objective.intelligence']),
- ('command','Bridge / command',['room11','room13'],common()+[
+ ('command','Bridge / command',['room11','room13','room17'],common()+[
      prop('secondary_console',(-2.6,0,-2.6),(1,1,.8),(1.2,0,1.2),'console'),
      prop('main_console',(8,0,4),(2,1,1),(0,0,-1.5),'console'),
      marker('commander',(4,0,4),'spawn'),marker('display',(4,0,1),'system',['command.display']),
      marker('security_access',(4,0,0),'system',['doors.access'])],['command.display','doors.access']),
- ('cargo_hangar','Cargo bay / glider hangar',['room16'],[
+ ('cargo_hangar','Cargo bay / glider hangar',['room16','room19'],[
      dict(id='vehicle_clearance',position=(0,0,0),anchor='cargo',bounds=(-3,.02,-4,6,5,8),component='clearance',approach=(0,0,-6.5)),
      prop('cargo_left',(0,0,20),(2,2,2),(1.8,0,0)),prop('cargo_right',(16,0,20),(2,2,2),(-1.8,0,0)),
      marker('access_control',(0,0,25),'system',['doors.access']),marker('cargo_objective',(8,0,13.5),'objective')],['vehicle.future','doors.access']),
- ('ceremonial','Throne / ceremonial',['room13','room16'],[
+ ('ceremonial','Throne / ceremonial',['room13','room16','room17'],[
      prop('dais',(4,0,12),(3,.15,3),(0,0,-3),'equipment'),
      prop('throne',(4,.15,12),(1,1.8,1),(0,-.15,-3),'equipment'),
      marker('guard_left',(0,0,12),'spawn'),marker('guard_right',(8,0,12),'spawn'),

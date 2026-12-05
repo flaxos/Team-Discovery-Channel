@@ -21,6 +21,13 @@ const VERTICAL_MODULES: PackedStringArray = [
 	"Room14Ramp4m", "Room15TransportChamber", "Room16HangarShell"
 ]
 
+const HERO_MODULES: PackedStringArray = [
+	"Room17ThroneHall",
+	"Room18ReactorShaft",
+	"Room19GliderBay",
+	"Room20PyramidVestibule"
+]
+
 const GRID_SIZE: float = 8.0
 
 

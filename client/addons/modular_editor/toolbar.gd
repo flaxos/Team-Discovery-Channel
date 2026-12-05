@@ -108,7 +108,7 @@ func build() -> void:
 		for i in range(row_index * split, mini((row_index + 1) * split, modules.size())):
 			var module := modules[i]
 			var asset := module.resource_path.get_file().get_basename()
-			var label_text: String = {"room01":"Straight", "room02":"Corner", "room03":"T-junction", "room04":"Chamber", "room05":"X-junction", "room06":"Wide straight", "room07":"Wide corner", "room08":"Wide junction", "room09":"Width adapter", "room10":"Long chamber", "room11":"Large chamber", "room13":"Special hall", "room14":"Ramp (4m)", "room15":"Transport", "room16":"Hangar"}.get(str(module.id), asset.substr(6))
+			var label_text: String = {"room01":"Straight", "room02":"Corner", "room03":"T-junction", "room04":"Chamber", "room05":"X-junction", "room06":"Wide straight", "room07":"Wide corner", "room08":"Wide junction", "room09":"Width adapter", "room10":"Long chamber", "room11":"Large chamber", "room13":"Special hall", "room14":"Ramp (4m)", "room15":"Transport", "room16":"Hangar", "room17":"Throne Hall", "room18":"Reactor Shaft", "room19":"Glider Bay", "room20":"Pyramid Gate"}.get(str(module.id), asset.substr(6))
 			var size := module.occupied.size
 			var item := button(row, "%s\n%s × %s m" % [label_text, String.num(size.x), String.num(size.z)], prefab_selected.emit.bind(asset))
 			item.set_meta("module_id", module.id)
