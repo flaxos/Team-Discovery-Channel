@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="StandardMaterial3D" path="res://resources/level_themes/goauld/bronze.tres" id="bronze"]
+[ext_resource type="StandardMaterial3D" path="res://resources/level_themes/goauld/gold.tres" id="gold"]
+
+[sub_resource type="BoxMesh" id="m0"]
+material = ExtResource("bronze")
+size = Vector3(28, 0.245, 1.4)
+
+[sub_resource type="BoxMesh" id="m1"]
+material = ExtResource("gold")
+size = Vector3(28, 0.14, 1.4)
+
+[sub_resource type="BoxMesh" id="m2"]
+material = ExtResource("bronze")
+size = Vector3(28, 0.315, 1.4)
+
+[node name="Detail" type="Node3D"]
+
+[node name="BeamSoffit" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.2275, 0)
+mesh = SubResource("m0")
+
+[node name="BeamTrimGold" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.035, 0)
+mesh = SubResource("m1")
+
+[node name="BeamCap" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.1925, 0)
+mesh = SubResource("m2")

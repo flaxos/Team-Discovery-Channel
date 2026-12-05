@@ -255,9 +255,15 @@ static func sanitize_exterior_vistas(layout: LevelLayout, root: Node3D) -> void:
 		return
 	var module_bounds: Dictionary = {}
 	for item in layout.instances:
-		var module := root.get_node_or_null(str(item.id)) as Node3D
-		if module != null:
-			module_bounds[item.id] = _module_interior_aabb(module, root)
+		if item == null:
+			continue
+		if item.module != null:
+			var deck_y := float(layout.decks.get(str(item.deck), 0.0))
+			module_bounds[item.id] = (item.placement(deck_y) * item.module.occupied).grow(0.15)
+		else:
+			var module := root.get_node_or_null(str(item.id)) as Node3D
+			if module != null:
+				module_bounds[item.id] = _module_interior_aabb(module, root)
 
 	for item in layout.instances:
 		var module := root.get_node_or_null(str(item.id)) as Node3D

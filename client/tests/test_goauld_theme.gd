@@ -17,9 +17,14 @@ const PIECE_MODULES: Array[StringName] = [
 	&"room09",
 	&"room10",
 	&"room11",
+	&"room13",
 	&"room14",
 	&"room15",
 	&"room16",
+	&"room17",
+	&"room18",
+	&"room19",
+	&"room20",
 ]
 const FRIEZE_BASE := 2.8
 
@@ -90,7 +95,7 @@ func flat(point: Vector3) -> float:
 func run() -> void:
 	var theme := LevelThemeResolver.registry()[&"goauld"] as LevelVisualTheme
 	assert(LevelThemeResolver.validate_theme(theme).is_empty(), str(LevelThemeResolver.validate_theme(theme)))
-	assert(theme.art_status == "authored" and theme.variants.size() == 260)
+	assert(theme.art_status == "authored" and theme.variants.size() == 672)
 	for slot_id: String in theme.materials:
 		assert(slot_id in LevelThemeResolver.SLOTS, slot_id)
 	for slot_id: String in theme.decoration_slots:

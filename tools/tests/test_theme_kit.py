@@ -67,7 +67,9 @@ class GoauldKit(unittest.TestCase):
             wanted = {slab.name for slab in kit.read_slabs(kit.MODULE_SCENES / scene) if slab.slot != 'portal'}
             got = {variant['slot'] for variant in self.variants if variant['module'] == module_id}
             self.assertEqual(got, wanted, module_id)
-        self.assertEqual(len(self.variants), 260)
+        for expected_mod in ('room13', 'room17', 'room18', 'room19', 'room20'):
+            self.assertIn(expected_mod, kit.MODULES)
+        self.assertEqual(len(self.variants), 672)
         self.assertEqual(len({variant['id'] for variant in self.variants}), len(self.variants))
 
     def test_each_piece_fills_exactly_its_slab(self):
