@@ -1,6 +1,6 @@
 # Documentation index
 
-Design baseline reviewed 29 November 2026 against local main at `35aa57e`. Use the roadmap for current priorities and dated reviews for the evidence behind a delivery or playtest.
+Design baseline reviewed **5 December 2026** against `main` (`abf08c1`, Sprints 48–60) plus PR `#148` (`feat/foothold-endless-airman-balance`). Use the roadmap for current priorities and dated reviews for the evidence behind a delivery or playtest.
 
 ## Start here
 
@@ -8,7 +8,7 @@ Design baseline reviewed 29 November 2026 against local main at `35aa57e`. Use t
 | --- | --- |
 | [Roadmap](../ROADMAP.md) | **Authoritative.** What exists, what is next, milestone sequence, dependencies and acceptance gates. |
 | [Sprints 36–47 for Antigravity Neon](plans/operation-quality-sprints.md) | Campaign integrity, village readiness, triage, balance, debrief and profiling, followed by the expedition and rescue briefs. |
-| [Proposed SGC operation sprints 54–60](plans/sgc-operation-sprints.md) | Recent progress review, camera and firing stability, sprint dependencies and acceptance checks. |
+| [SGC operation sprints 54–60](plans/sgc-operation-sprints.md) | **Implemented on `main` (`abf08c1`):** camera containment, firing stability, SGC expedition loop, mission authoring workflow, public catalogue, P2X-119 qualification, and Ha'tak episode pacing. |
 | [SGC operations and mission builder design](plans/sgc-operation-design.md) | SGC deployment and return, Level 27 brief, catalogue migration, episode storytelling, authoring and tutorial requirements. |
 | [Asset sprint programme](plans/asset-vertical-slices.md) | Asset briefs and acceptance boundaries for Sprints 7–35. See the [programme review](reviews/2026-11-27-sprint35-programme-acceptance.md) for delivery evidence. |
 | [Human sessions and earlier packages](plans/next-work-packages.md) | Deferred human play sessions, tuning and dependent-PR guidance; the GA-0/GT-1 package prompts are historical completed work. |
@@ -85,6 +85,12 @@ Design baseline reviewed 29 November 2026 against local main at `35aa57e`. Use t
 
 | Document | Purpose |
 | --- | --- |
+| [Sprint 60 Ha'tak campaign pacing](reviews/2026-12-05-sprint60-hatak-campaign-pacing.md) | Episode-paced 3-stage Ha'tak Strike dossier, intel linkage, captures and automated checks. |
+| [Sprint 59 qualification operation](reviews/2026-12-05-sprint59-qualification-operation.md) | Optional supervised P2X-119 qualification operation teaching briefing, dialing, GDO IDC and return. |
+| [Sprint 58 SGC catalogue](reviews/2026-12-05-sprint58-sgc-catalogue.md) | Public SGC-hub mission flow, consolidated UAT toggle and SGC Defense evacuation debrief. |
+| [Sprint 57 mission authoring](reviews/2026-12-05-sprint57-mission-authoring.md) | Operation-level authoring in Godot editor, `tools/level_authoring.py` and draft preview runner. |
+| [Sprint 56 SGC expedition](reviews/2026-12-04-sprint56-sgc-expedition.md) | Level 27 briefing terminal, `[TAB]` recap, tactical order selection and gate transit. |
+| [Sprint 53 UAT remediation](reviews/2026-12-03-sprint53-uat-remediation-and-signoff.md) | SGC/Tau'ri lighting, secluded pine-forest Offworld Village, Mothership front-of-gate spawn/DHD extract and Alpha Site hostage guards. |
 | [Offworld extraction plan](plans/offworld-extraction-mission.md) | Earlier dependency study. Superseded by the master plan; kept for its analysis. |
 | [AI level authoring 2.0 review](reviews/ai-level-authoring-2.md) | Friction study and before/after benchmark for the planner. |
 | [Infiltration playtest template](reviews/infiltration-playtest-template.md) | Copy per human session; the evidence for the Stealth and Infiltration gates. |

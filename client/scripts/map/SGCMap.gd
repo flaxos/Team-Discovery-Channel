@@ -519,7 +519,24 @@ func _physics_process(delta: float) -> void:
 		):
 			count += 1
 	var stage := mini(2, count / 3)
-	if stage <= overrun_stage:
+	if stage == overrun_stage:
+		return
+	if stage < overrun_stage:
+		overrun_stage = stage
+		if overrun_stage == 0:
+			for ally in MissionWorld.in_group(self, &"sgc_airmen"):
+				if (
+					ally is SGCAirmanAI
+					and not ally._explicit_hold_order
+					and ally.current_state not in [
+						SGCAirmanAI.State.DEAD,
+						SGCAirmanAI.State.DOWNED,
+						SGCAirmanAI.State.REVIVE_PLAYER,
+						SGCAirmanAI.State.ORDER_MOVE,
+						SGCAirmanAI.State.ORDER_REGROUP
+					]
+				):
+					ally.scramble_to_gate_room()
 		return
 	overrun_stage = stage
 	var destination := definition.region(&"BRIEFING_ROOM" if stage == 1 else &"STAGING").anchor

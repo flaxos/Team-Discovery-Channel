@@ -10,14 +10,16 @@ godot --path client -- --mission sgc_uat
 
 1. Enter your callsign and choose a specialization/loadout.
 2. Click **ESTABLISH SGC BASE (HOST PORT 7777)**.
-3. In **LEVEL / MISSION**, choose **SGC UAT Base — No Hostile Activation** for quiet exploration, or **SGC Defense — Levels 28/27/26** for combat.
-4. For Defense, choose difficulty. Click **LAUNCH SELECTED MISSION**.
+3. In **LEVEL / MISSION**, choose one of the 6 public operations:
+   - **SGC Emergency — Endless Foothold Defense & Evacuation** (`sgc_defense`): Defend Cheyenne Mountain against escalating endless waves and dial `P4X-650` after Wave 3+ (with difficulty objectives cleared) or hold endlessly.
+   - **Operation Outpost Recon — P3X-421** (`travel_infiltration`): Start at SGC, pick **Standard**, **Timed Extraction**, or **Alarm Escape** withdrawal orders at the Level 27 Briefing Terminal, gear up at Level 28 Armoury, dial out, and return home via Earth DHD + 4-beat GDO IDC ([D-029](DECISIONS.md)).
+   - **Campaign: Operation Ha'tak Strike (3-Stage Dossier)** (`campaign_operation`): Linked 3-stage campaign (`P3X-421` Outpost → Ha'tak Cargo Bay → Ha'tak Hyperdrive & Bridge) with carried intel, squad supplies, seeds, mutators, and career honors.
+   - **Operation Village Recon — P6G-312** (`travel_offworld_village`): Deploy from SGC to a secluded southern clearing safely screened from fire, follow the pine-forest trail to disable the village relay, download garrison dispatches, and return home.
+   - **Operation Alpha Site Rescue — P4X-650** (`travel_alpha_site_rescue`): CSAR mission from SGC to overrun Alpha Site `P4X-650`; rescue stranded operative `LT. VANCE` and bring squad + survivor back to Cheyenne Mountain.
+   - **Qualification: The Missing Survey Ping — P2X-119** (`travel_survey_qualification`): Optional supervised training operation covering Level 27 orders, SGC outbound dialing, Earth DHD + GDO IDC, stealth route choices, and debrief without mutating campaign records.
+4. Choose difficulty (plus optional mutators/seed on campaign runs) and click **LAUNCH SELECTED MISSION**.
 
-A fourth entry, **Goa'uld Infiltration — Greybox** (`--mission goauld_infiltration`), is a stealth mission in a two-deck compound; see [its guide](maps/goauld-infiltration-mission.md). A fifth entry, **Operation Infiltration — SGC to Offworld** (`--mission travel_infiltration`), runs both the SGC and the Goa'uld compound together: gear up in SGC Sublevel 28, dial out on the control-room dialing computer, step through the event horizon into the compound with your health and loadout preserved, complete the offworld objectives to open the offworld Stargate for home, and return to the SGC ramp for debrief (interacting with the SGC dialing computer while the outbound gate is open aborts the mission). A third entry, **Modular Extraction UAT — Development**, runs a short objective mission on a modular test facility instead of the SGC; preselect it with `--mission modular_extraction_uat`. Its objectives, extraction rule and limitations are in the [mission guide](maps/modular-extraction-mission.md). The floor, lift, shutter and Defense sections below apply to the SGC missions only.
-
-A sixth entry, **Goa'uld Infiltration — Timed Extraction** (`--mission goauld_timed_extraction`), adds a countdown to the standalone compound mission. Sabotage the generator, then download the command records to start a three-minute extraction window. All standing operatives must reach the Stargate extraction marker before it expires. The top-right clock turns red at 30 seconds and continues while menus are open. Expiry shows **EXTRACTION WINDOW EXPIRED**; retry resets the mission and timer. The three-minute duration is provisional pending playtesting. The ordinary infiltration and SGC travel missions remain untimed. See the [brief](maps/briefs/timed-extraction.md).
-
-A seventh entry, **Goa'uld Infiltration — Alarm Escape** (`--mission goauld_alarm_escape`), starts its three-minute clock when a guard actually raises the alarm. Finish generator sabotage and the command-record download, then return all standing operatives to the Stargate before expiry. Searching does not start it; preventing the alarm through console disables or stopping runners preserves an untimed run. Records download alone does not start a clock in this variant. The duration is provisional. See the [brief](maps/briefs/alarm-escape.md).
+For development/testing, toggle **Show UAT Missions** in the lobby to reveal `sgc_uat` (**SGC UAT Base — No Hostile Activation**) and `modular_extraction_uat`. Standalone offworld test scenarios (`goauld_infiltration`, `goauld_timed_extraction`, `goauld_alarm_escape`, `offworld_village`, `alpha_site_rescue`) and dev fixtures (`two_worlds_dev`, `mission_draft`) are hidden from normal lists but still launch via `--mission <id>`. See the [infiltration guide](maps/goauld-infiltration-mission.md) and [modular guide](maps/modular-extraction-mission.md).
 
 Modular-mission Jaffa can now send a trailing guard around another entrance while an earlier rank engages you. Locked security doors can stop that route; ordinary closed doors can still be opened by guards. If there is no usable alternate, they keep their ordinary combat/cover behavior. [Behavior and limits](maps/modular-flanking.md).
 
@@ -68,6 +70,7 @@ Bindings can be changed in **TACTICAL CONTROLS & FIELD MANUAL** in the lobby or 
 | Class gadget or nearby-body drag / dedicated drag toggle | G / H |
 | Cycle C4 timer mode | T |
 | Squad wheel / context ping | Hold Q or M4 / tap Q or M4; MMB quick ping |
+| Briefing recap overlay | Tab |
 | Zoom | Mouse wheel |
 
 While holding ADS, hold Q/M4, move the mouse to a squad-wheel slice, then release Q/M4 to issue the order without releasing ADS. The center deadzone cancels. Rebinding conflicts offer Swap, Replace or Cancel. ESC cancels input capture; RESET DEFAULTS restores defaults. Held actions reject mouse-wheel pulses. Settings persist in Godot's `user://keybindings.cfg`.
@@ -90,15 +93,18 @@ Inside the lift, press **E** away from a specific control to open the floor pick
 
 The control-room window and briefing-room window have separate shutter consoles. Toggle the console in the room whose window you want to seal. Side blast doors use their own consoles. These operations are server controlled and replicated.
 
-## Defense and the buffer-lockout objective
+## Endless Foothold Defense and the buffer-lockout objective
 
-| Difficulty | Requirements before outbound dialing |
+| Difficulty | Requirements before optional Alpha Site (`P4X-650`) evacuation |
 | --- | --- |
-| Easy | At least three cleared incursions. |
-| Medium | Three cleared incursions and the lab-ROM computer upgrade. |
-| Hard | Medium requirements plus iris repair during an active incoming breach. |
+| Easy | At least 3 cleared incursions, Control Room clear of hostiles. |
+| Medium | 3 cleared incursions, clean Lab ROM computer upgrade, and Control Room clear. |
+| Hard | Medium requirements plus Trinium Iris servo repair during an active incoming breach. |
 
-Incoming windows last 38 seconds by default, with 20-second recharge periods. Pressure continues while objectives remain incomplete. A valid outbound dial reserves the gate against a competing incoming sequence. Complete seven chevrons and the four-beat GDO authorization, then extract through the authorized outbound gate.
+- **Escalating Endless Breaches:** Incoming windows open for 38 seconds with a 20-second baseline recharge after Wave 1 (shortening to `8–16s` on higher waves). Wave sizes and spawn cadence scale with both wave number and active co-op player count, deploying Shock Guards earlier (`Wave 2`), mid-wave side corridor flanking squads (`Wave 4+`), and periodic Goa'uld System Lords (`Waves 4, 7, 10...`). Once Wave 3+ objectives are met, you can either dial `P4X-650` during intermission to evacuate or stay and fight endless waves for score.
+- **Sector Takeovers & Base Compromise (`100%` Overrun):** Jaffa push past the Gate Room along the `CONTROL_ROOM`, `EAST_CORRIDOR`, and `WEST_CORRIDOR` routes. Hostiles inside the Control Room lock out outbound dialing (`CONTROL ROOM BREACHED: CLEAR HOSTILES TO ACCESS DIALING COMPUTER`) and escalate Base Compromise (slowly recovering when inner corridors are cleared). If Base Compromise reaches `100%`, the mission fails (`MISSION FAILED - SGC OVERRUN (BASE COMPROMISED)`).
+- **Supportive SGC Airmen:** Allied Airmen (`Airman Davis` and `Sgt. Siler`) suppress advancing Jaffa with burst MP5 fire (`4.8°` spread, 24-round magazine reloads), slower-tracking `.50 cal` turret bursts, fallback behavior under pressure, and player revives — operatives must hold the Gate Room and reclaim breached sectors themselves.
+- **SGC vs Offworld Dialing:** From the SGC Control Room console, enter 7 chevrons without a GDO code (`require_gdo_auth = false`). From an offworld Earth DHD, dial the 7-chevron Earth address and enter your 4-beat GDO IDC (`require_gdo_auth = true`), which automatically opens the SGC Iris unless safety-locked ([D-029](DECISIONS.md)).
 
 **DIALING BUFFER LOCKED** means retrieve the clean ROM from the Level 28 laboratory, return to the control-room dialing computer and hold interact for the upload. It is a mission objective, not a system error. Its notice and upload progress appear in the objective HUD. They must not open a permanent dialing overlay. An approved dialing session opens its own panel; cancelling the interaction closes it.
 

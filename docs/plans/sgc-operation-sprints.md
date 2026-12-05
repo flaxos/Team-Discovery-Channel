@@ -1,6 +1,8 @@
 # SGC operation sprints 54–60
 
-Planning review, 3 December 2026. The committed baseline is `main` at `1b02db9`. Sprints 48–53 are represented by existing working-tree changes and local evidence. Sprint numbers 54–60 are proposed, with delivery order based on the dependencies below. The [operation and mission builder brief](sgc-operation-design.md) defines what those sprints should deliver.
+Planning review, 3 December 2026. The committed baseline was `main` at `1b02db9`.
+
+> **Implementation Status (5 December 2026):** Sprints **54–60** below are now **implemented and merged on `main` (`abf08c1`, PRs `#142`, `#146`, `#147`)**, with dated delivery reviews recorded for [Sprint 56](../reviews/2026-12-04-sprint56-sgc-expedition.md), [Sprint 57](../reviews/2026-12-05-sprint57-mission-authoring.md), [Sprint 58](../reviews/2026-12-05-sprint58-sgc-catalogue.md), [Sprint 59](../reviews/2026-12-05-sprint59-qualification-operation.md), and [Sprint 60](../reviews/2026-12-05-sprint60-hatak-campaign-pacing.md). Human two-player and fresh-player playtest acceptance remains **OPEN** (`D-011`).
 
 ## Recent progress and remaining gaps
 

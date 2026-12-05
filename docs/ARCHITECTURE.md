@@ -6,16 +6,17 @@ The game is the Godot project in `client/`. Multiplayer uses native Godot high-l
 
 | Component | Responsibility |
 | --- | --- |
-| [`MainGameCoordinator`](../client/scripts/world/MainGameCoordinator.gd) | Lobby/world transition, the selected mission's world or two worlds, and old-world retirement on retry. |
-| [`NetworkManager`](../client/scripts/net/NetworkManager.gd) | Autoload; host/join/dedicated setup, roster/classes, host-owned mission/difficulty and join/readiness/restart coordination. |
-| [`GateRoom`](../client/scripts/world/GateRoom.gd) | Shared world assembly, players, doors, independent window shutters and room snapshots. `SGCUATBase.tscn` inherits this map. |
-| [`WaveManager`](../client/scripts/world/WaveManager.gd) | Defense progression, incoming scheduling, cleared incursions, objective eligibility and mission snapshots. Guards hostile startup/update paths for UAT. |
+| [`MainGameCoordinator`](../client/scripts/world/MainGameCoordinator.gd) | Lobby/world transition, immediate Lobby detach + GUI focus release on mission load, selected mission's world or two worlds, and old-world retirement on retry. |
+| [`NetworkManager`](../client/scripts/net/NetworkManager.gd) | Autoload; host/join/dedicated setup, roster/classes, mission catalogue (6 public operations + UAT/hidden/draft slots), host-owned mission/difficulty and join/readiness/restart coordination. |
+| [`GateRoom`](../client/scripts/world/GateRoom.gd) | Shared SGC three-floor world assembly (`SGCBriefingTerminal`, Armoury, Iris servo, shutters, lifts), endless Defense emergency brief/debrief, and snapshot sync. `SGCUATBase.tscn` inherits this map. |
+| [`WaveManager`](../client/scripts/world/WaveManager.gd) | Endless Foothold progression (`get_wave_profile()` wave + co-op scaling), 38s inbound breaches, Wave 4+ corridor flanks & System Lords, Control Room breach lockout, Base Compromise polling (`100%` overrun defeat), and 17-field snapshot sync. Guards hostile startup/update paths for UAT. |
+| [`SGCAirmanAI`](../client/scripts/entities/SGCAirmanAI.gd), [`DeployableTurret`](../client/scripts/weapons/DeployableTurret.gd) | Supportive AI fireteam (`9.0` MP5 damage, cone spread, bursts + reloads, `apply_defensive_suppression()`, player revives, `52°/s` slewed `.50 cal` bursts at `0.42×` AI damage scale, tactical fallback) and player-mountable `.50 cal` emplacements (`52.0` full player damage). |
 | [`StargateRing`](../client/scripts/props/StargateRing.gd) | Gate reservation, direction, chevrons, kawoosh/horizon lifecycle and authorized extraction. |
 | [`DHDDialer`](../client/scripts/props/DHDDialer.gd), [`SGCDialingConsole`](../client/scripts/props/SGCDialingConsole.gd), [`SGCIrisConsole`](../client/scripts/props/SGCIrisConsole.gd) | Directional 7-glyph DHD dialing (offworld requires 4-beat GDO IDC; auto-opens SGC Iris unless `iris_safety_locked`, [D-029](DECISIONS.md)), 4-beat directional SGC Iris override, and SGC buffer corruption/ROM upload. |
-| [`SGCMapDefinition`](../client/scripts/map/SGCMapDefinition.gd), [`SGCMap`](../client/scripts/map/SGCMap.gd) | Region/connection data, floor offsets, ceilings, geometry, art slots and baked navigation. |
+| [`SGCMapDefinition`](../client/scripts/map/SGCMapDefinition.gd), [`SGCMap`](../client/scripts/map/SGCMap.gd) | Region/connection data, floor offsets, ceilings, geometry, art slots, baked navigation, and overrun fallback/regroup coordination. |
 | [`SGCNavigator`](../client/scripts/map/SGCNavigator.gd) | Shared friendly/hostile routing, local paths, physical stair following, passage reservation and lift actions. |
 | [`SGCEnclosureValidator`](../client/scripts/map/SGCEnclosureValidator.gd) | Physical exterior-shell checks used by map baking and automated acceptance. |
-| [`PlayerController3D`](../client/scripts/entities/PlayerController3D.gd), [`HUD`](../client/scripts/ui/HUD.gd) | Local input/camera, aimed interaction, lift picker, squad wheel, controls UI and observable mission status. Server-authenticated ammunition sharing atomically exchanges compatible active reserves; existing weapon snapshots and travel capture carry the result ([contract](plans/ammunition-sharing.md)). |
+| [`PlayerController3D`](../client/scripts/entities/PlayerController3D.gd), [`HUD`](../client/scripts/ui/HUD.gd) | Swept near-plane TPS camera containment (Sprint 54), continuous firing presentation (Sprint 55), deferred X11 mouse capture + unfocused click recovery, passive HUD `MOUSE_FILTER_IGNORE`, `[TAB]` briefing recap, ammo transfer (`[B]`), squad wheel, and breach compromise/endless wave HUD. |
 
 ## Modular missions and levels
 
@@ -44,7 +45,7 @@ A **world** is one self-contained place: its level, players, enemies, spawners, 
 
 `client/scripts/world/world_cost.gd` measures a mission's frame cost on a display; the figures for one world and two are in [the design](plans/gate-travel-split-worlds.md#8a-measured-cost). The session rebuilds the shadow atlas once after presenting a world, because loading two worlds can leave every shadowed light redrawing each frame.
 
-A single-world mission has no session and behaves as it did. `travel_infiltration` (**Operation Infiltration — SGC to Offworld**) is the playable two-world mission combining SGC Sublevel 28 (`home`) and the Goa'uld infiltration compound (`site`) with two-way Stargate travel and SGC debrief; `two_worlds_dev` is a hidden development fixture started with `--mission two_worlds_dev`. Sentry perception is a component of the enemy controller ([`JaffaPerception`](../client/scripts/entities/JaffaPerception.gd), decision D-004).
+A single-world mission has no session and behaves as it did. Every public offworld expedition (`travel_infiltration`, `campaign_operation`, `travel_offworld_village`, `travel_alpha_site_rescue`, and `travel_survey_qualification`) runs as a two-world SGC-to-site session coordinated by [`SGCBriefingTerminal`](../client/scripts/props/SGCBriefingTerminal.gd) and [`CampaignManager`](../client/scripts/campaign/CampaignManager.gd); `two_worlds_dev` and `mission_draft` remain hidden development/authoring fixtures. Sentry perception is a component of the enemy controller ([`JaffaPerception`](../client/scripts/entities/JaffaPerception.gd), decision D-004).
 
 ## Gate and mission lifecycle
 
@@ -68,7 +69,7 @@ Physics layer 1 is world geometry; layer 2 is players/friendlies, layer 3 Jaffa,
 
 ## UI boundaries
 
-[`KeybindingManager`](../client/scripts/input/KeybindingManager.gd) owns validated persistent action bindings. Gameplay routes interaction once through the player controller; aimed controls take priority over proximity fallback. UI modals suppress the relevant gameplay input and release mouse capture as needed.
+[`KeybindingManager`](../client/scripts/input/KeybindingManager.gd) owns validated persistent action bindings and guards detached/freed label prompts across world transitions (`_prepare_prompt` / `_refresh_prompts`). Gameplay routes interaction once through the player controller; aimed controls take priority over proximity fallback. UI modals suppress the relevant gameplay input and release mouse capture as needed.
 
 Buffer lockout and patch progress are objective notifications. They do not engage the dialing panel; that panel belongs to an approved dialing session. Global status/snapshot events must not leave an orphan session UI. Verify this with `test_buffer_lockout_hud`.
 

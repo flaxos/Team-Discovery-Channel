@@ -281,7 +281,7 @@ func format_prompt(text: String) -> String:
 
 func _prepare_prompt(reference: WeakRef) -> void:
 	var node: Node = reference.get_ref() as Node
-	if not is_instance_valid(node) or not (node is Label or node is Label3D):
+	if not is_instance_valid(node) or not node.is_inside_tree() or not (node is Label or node is Label3D):
 		return
 	var original: String = node.text
 	var updated: String = format_prompt(original)
@@ -301,8 +301,12 @@ func _on_node_added(node: Node) -> void:
 		_prepare_prompt.call_deferred(weakref(node))
 
 func _refresh_prompts() -> void:
-	for node: Node in prompt_nodes:
-		if is_instance_valid(node) and node.text == prompt_nodes[node].last:
-			var updated: String = format_prompt(prompt_nodes[node].template)
+	for key: Variant in prompt_nodes.keys():
+		if not is_instance_valid(key):
+			prompt_nodes.erase(key)
+			continue
+		var node: Node = key as Node
+		if node != null and node.text == prompt_nodes[key].last:
+			var updated: String = format_prompt(prompt_nodes[key].template)
 			node.text = updated
-			prompt_nodes[node].last = updated
+			prompt_nodes[key].last = updated

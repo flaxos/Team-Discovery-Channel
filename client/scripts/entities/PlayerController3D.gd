@@ -172,6 +172,9 @@ var _cached_near_cover: bool = false
 # Windowed Mode Mouse Cursor Confinement (Captured in gameplay)
 var is_window_focused: bool = true
 var current_mouse_mode: int = Input.MOUSE_MODE_CAPTURED
+var _received_captured_motion: bool = false
+var _capture_regrab_attempts: int = 0
+const MAX_CAPTURE_REGRAB_ATTEMPTS: int = 2
 @export var auto_y_aim_enabled: bool = true
 var is_crouch_toggled: bool = false
 var active_c4_timer_mode: int = 0  # 0: Remote, 1: 5s, 2: 10s, 3: 30s
@@ -253,6 +256,7 @@ func _enter_tree() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
 		is_window_focused = false
+		_received_captured_motion = false
 		if is_inside_tree():
 			close_squad_command_wheel()
 		if is_local_authority:
@@ -262,8 +266,10 @@ func _notification(what: int) -> void:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN or what == NOTIFICATION_WM_WINDOW_FOCUS_IN:
 		is_window_focused = true
+		_capture_regrab_attempts = 0
+		_received_captured_motion = false
 		if is_local_authority and not _is_ui_modal_open():
-			_update_mouse_mode()
+			_update_mouse_mode(true)
 
 
 func _exit_tree() -> void:
@@ -292,7 +298,12 @@ func _ready() -> void:
 	_setup_replication()
 	_apply_class_profile(class_id)
 	_setup_visual_materials()
-	_update_mouse_mode()
+	if DisplayServer.get_name() == "headless":
+		_update_mouse_mode()
+	elif is_local_authority:
+		is_window_focused = DisplayServer.window_is_focused()
+		current_mouse_mode = Input.MOUSE_MODE_CAPTURED if (is_window_focused and not _is_ui_modal_open()) else Input.MOUSE_MODE_VISIBLE
+		_deferred_capture_mouse_after_spawn.call_deferred()
 	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
 		request_weapon_snapshot.rpc_id(1)
 
@@ -360,10 +371,24 @@ func _is_ui_modal_open() -> bool:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not is_local_authority or not is_window_focused or is_in_cctv_mode or _is_ui_modal_open():
+	if not is_local_authority or is_in_cctv_mode or _is_ui_modal_open():
+		return
+	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
+		if not is_window_focused:
+			is_window_focused = true
+			_capture_regrab_attempts = 0
+			_update_mouse_mode(true)
+		elif Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+			_update_mouse_mode(true)
+		elif DisplayServer.get_name() != "headless" and not _received_captured_motion and _capture_regrab_attempts < MAX_CAPTURE_REGRAB_ATTEMPTS:
+			_capture_regrab_attempts += 1
+			_update_mouse_mode(true)
+	if not is_window_focused:
 		return
 	if event is InputEventMouseMotion:
 		var motion := event as InputEventMouseMotion
+		if motion.relative.length_squared() > 0.0 and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+			_received_captured_motion = true
 		if is_command_wheel_open:
 			var hud := _get_tactical_hud()
 			if hud != null:
@@ -380,8 +405,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and event.echo:
 		return
-	if event is InputEventMouseButton and event.pressed and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
-		_update_mouse_mode()
 	if health_component != null and (health_component.is_dead or health_component.is_stunned or health_component.is_downed):
 		if health_component.is_downed and event.is_action_pressed("reload") and current_weapon != null:
 			current_weapon.reload()
@@ -718,6 +741,10 @@ func _physics_process(delta: float) -> void:
 			disorientation_speed_scale = 1.0
 
 	# If victory / defeat / pause UI modal is open, ensure mouse is visible and suppress movement & firing
+	if DisplayServer.get_name() != "headless" and not is_window_focused and DisplayServer.window_is_focused():
+		is_window_focused = true
+		_capture_regrab_attempts = 0
+		_update_mouse_mode(true)
 	if not is_window_focused or _is_ui_modal_open():
 		close_squad_command_wheel()
 		is_aiming_down_sights = false
@@ -1181,7 +1208,22 @@ func _restore_all_occluded_nodes() -> void:
 	occluded_nodes.clear()
 
 
-func _update_mouse_mode() -> void:
+func _deferred_capture_mouse_after_spawn() -> void:
+	for _i: int in range(2):
+		if not is_inside_tree() or get_tree() == null:
+			return
+		await get_tree().process_frame
+	if not is_inside_tree() or not is_local_authority:
+		return
+	is_window_focused = DisplayServer.window_is_focused()
+	_capture_regrab_attempts = 0
+	if is_window_focused and not _is_ui_modal_open():
+		_update_mouse_mode(true)
+	else:
+		_update_mouse_mode(false)
+
+
+func _update_mouse_mode(force_regrab: bool = false) -> void:
 	if not is_local_authority:
 		return
 
@@ -1194,6 +1236,11 @@ func _update_mouse_mode() -> void:
 		target_mode = Input.MOUSE_MODE_VISIBLE
 	else:
 		target_mode = Input.MOUSE_MODE_CAPTURED
+
+	if target_mode != Input.MOUSE_MODE_CAPTURED:
+		_received_captured_motion = false
+	elif force_regrab and DisplayServer.get_name() != "headless" and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 	current_mouse_mode = target_mode
 	Input.mouse_mode = target_mode
