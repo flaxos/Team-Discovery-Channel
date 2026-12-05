@@ -1,0 +1,283 @@
+[gd_resource type="Resource" script_class="MissionDefinition" load_steps=30 format=3]
+
+[ext_resource type="Script" path="res://scripts/mission/MissionAlarm.gd" id="1_sb0u8"]
+[ext_resource type="Resource" path="res://resources/levels/goauld_dominion_pyramid.tres" id="2_u7pet"]
+[ext_resource type="Script" path="res://scripts/mission/MissionObjectiveVariant.gd" id="3_rp4mb"]
+[ext_resource type="Script" path="res://scripts/mission/MissionObjective.gd" id="4_7mqtc"]
+[ext_resource type="Script" path="res://scripts/mission/MissionPatrol.gd" id="5_wvkb7"]
+[ext_resource type="Script" path="res://scripts/mission/MissionReinforcement.gd" id="6_4bejo"]
+[ext_resource type="Script" path="res://scripts/mission/MissionDefinition.gd" id="7_ya57t"]
+[ext_resource type="Script" path="res://scripts/mission/MissionTrigger.gd" id="8_6k6al"]
+
+[sub_resource type="Resource" id="Resource_ibncf"]
+script = ExtResource("1_sb0u8")
+room = &"throne_antechamber"
+attachment = &"console"
+raise_time = 4.0
+prompt = "DISABLE ALARM"
+
+[sub_resource type="Resource" id="Resource_4cpjr"]
+script = ExtResource("1_sb0u8")
+room = &"upper_e1"
+attachment = &"security_console"
+raise_time = 4.0
+prompt = "DISABLE ALARM"
+
+[sub_resource type="Resource" id="Resource_t6vno"]
+script = ExtResource("1_sb0u8")
+room = &"nave_hall"
+attachment = &"console"
+raise_time = 4.5
+prompt = "DISABLE ALARM"
+
+[sub_resource type="Resource" id="Resource_2oja0"]
+script = ExtResource("4_7mqtc")
+id = &"check_detention_log"
+kind = "interact"
+room = &"detention_vault"
+marker = &""
+attachment = &"prisoner"
+radius = 3.0
+initially_enabled = true
+require_survivor = false
+text = "Verify Tok'ra agent cell status in Detention Vault"
+prompt = "Inspect Detention Cell"
+
+[sub_resource type="Resource" id="Resource_q53k8"]
+script = ExtResource("3_rp4mb")
+id = &"prisoner_sweep"
+label = "Sweep Detention Vault"
+briefing_note = "Check Detention Vault terminal for missing Tok'ra agents before dialing out."
+insert_before_id = &"extract_gate"
+bonus_objectives = Array[ExtResource("4_7mqtc")]([SubResource("Resource_2oja0")])
+
+[sub_resource type="Resource" id="Resource_1u31x"]
+script = ExtResource("4_7mqtc")
+id = &"cripple_sub_reactor"
+kind = "interact"
+room = &"vault_generator"
+marker = &""
+attachment = &"system_objective"
+radius = 3.0
+initially_enabled = true
+require_survivor = false
+text = "Overload subterranean Vault Generator"
+prompt = "Sabotage Vault Generator"
+
+[sub_resource type="Resource" id="Resource_txb4o"]
+script = ExtResource("4_7mqtc")
+id = &"recover_pyramid_codex"
+kind = "interact"
+room = &"pyramid_archive"
+marker = &""
+attachment = &"intelligence"
+radius = 3.0
+initially_enabled = true
+require_survivor = false
+text = "Recover Flagship coordinates from Pyramid Archive"
+prompt = "Download Ha'tak Dock Codex"
+
+[sub_resource type="Resource" id="Resource_x32am"]
+script = ExtResource("4_7mqtc")
+id = &"disable_throne_seal"
+kind = "interact"
+room = &"east_cloister_s"
+marker = &""
+attachment = &"security_console"
+radius = 3.0
+initially_enabled = true
+require_survivor = false
+text = "Disable Throne Hall seal in East Cloister Control"
+prompt = "Release Throne Hall Seal"
+
+[sub_resource type="Resource" id="Resource_gls8u"]
+script = ExtResource("4_7mqtc")
+id = &"confront_throne_dais"
+kind = "interact"
+room = &"throne_room"
+marker = &""
+attachment = &"character_objective"
+radius = 3.0
+initially_enabled = true
+require_survivor = false
+text = "Plant charge & wipe System Lord Throne Dais"
+prompt = "Sabotage Throne Dais"
+
+[sub_resource type="Resource" id="Resource_2thk6"]
+script = ExtResource("4_7mqtc")
+id = &"extract_gate"
+kind = "extract"
+room = &"gate"
+marker = &""
+attachment = &"dialling"
+radius = 4.5
+initially_enabled = true
+require_survivor = false
+text = "Exfiltrate to Pyramid Stargate & dial home"
+prompt = "Dial Home Stargate"
+
+[sub_resource type="Resource" id="Resource_mkd3g"]
+script = ExtResource("5_wvkb7")
+rooms = PackedStringArray("entry_vestibule", "grand_atrium", "nave_hall", "sanctuary_hub")
+marker = &"patrol"
+size = 3
+shock_guard = false
+personal_shield = false
+combat_role = "trooper"
+lead_role = "officer"
+boss_name = ""
+
+[sub_resource type="Resource" id="Resource_1jsm6"]
+script = ExtResource("5_wvkb7")
+rooms = PackedStringArray("west_cloister_n", "detention_vault", "west_cloister_s", "sarcophagus_sanctum")
+marker = &"patrol"
+size = 3
+shock_guard = false
+personal_shield = false
+combat_role = "grenadier"
+lead_role = "officer"
+boss_name = ""
+
+[sub_resource type="Resource" id="Resource_7sbiy"]
+script = ExtResource("5_wvkb7")
+rooms = PackedStringArray("vault_access", "vault_engineering", "vault_generator")
+marker = &"patrol"
+size = 2
+shock_guard = false
+personal_shield = false
+combat_role = "heavy"
+lead_role = "heavy"
+boss_name = ""
+
+[sub_resource type="Resource" id="Resource_tgw0x"]
+script = ExtResource("5_wvkb7")
+rooms = PackedStringArray("east_cloister_n", "temple_barracks", "temple_armoury", "east_cloister_s")
+marker = &"patrol"
+size = 3
+shock_guard = true
+personal_shield = false
+combat_role = "trooper"
+lead_role = "officer"
+boss_name = ""
+
+[sub_resource type="Resource" id="Resource_8a2eh"]
+script = ExtResource("5_wvkb7")
+rooms = PackedStringArray("upper_landing", "upper_e1", "upper_e2", "throne_overlook", "upper_w1")
+marker = &"patrol"
+size = 3
+shock_guard = false
+personal_shield = false
+combat_role = "heavy"
+lead_role = "officer"
+boss_name = ""
+
+[sub_resource type="Resource" id="Resource_bkonw"]
+script = ExtResource("5_wvkb7")
+rooms = PackedStringArray("throne_room")
+marker = &"patrol"
+size = 2
+shock_guard = true
+personal_shield = true
+combat_role = "goauld_lord"
+lead_role = "goauld_lord"
+boss_name = "System Lord Osiris"
+
+[sub_resource type="Resource" id="Resource_7kefg"]
+script = ExtResource("6_4bejo")
+room = &"temple_barracks"
+attachment = &"console"
+count = 4
+delay = 7.5
+shock_guard = true
+personal_shield = false
+combat_role = "trooper"
+lead_role = "officer"
+boss_name = ""
+
+[sub_resource type="Resource" id="Resource_7xpfi"]
+script = ExtResource("6_4bejo")
+room = &"sarcophagus_sanctum"
+attachment = &"console"
+count = 3
+delay = 13.0
+shock_guard = false
+personal_shield = false
+combat_role = "heavy"
+lead_role = "heavy"
+boss_name = ""
+
+[sub_resource type="Resource" id="Resource_ela8j"]
+script = ExtResource("8_6k6al")
+id = &"unlock_throne_sanctuary"
+condition = "objective_completed"
+objective_id = &"disable_throne_seal"
+room = &""
+action = "release_door"
+security_id = &"throne_seal"
+target_objective_id = &""
+duration_seconds = 0.0
+timer_label = ""
+notice = "Inner Throne Seal lowered — System Lord guards alert inside!"
+
+[sub_resource type="Resource" id="Resource_ddwbk"]
+script = ExtResource("8_6k6al")
+id = &"start_pyramid_escape"
+condition = "objective_completed"
+objective_id = &"confront_throne_dais"
+room = &""
+action = "start_timer"
+security_id = &""
+target_objective_id = &""
+duration_seconds = 160.0
+timer_label = "SANCTUARY COLLAPSE"
+notice = "Pyramid resonance overload started — reach the Stargate before collapse!"
+
+[sub_resource type="Resource" id="Resource_g67mf"]
+script = ExtResource("8_6k6al")
+id = &"alert_pyramid_notice"
+condition = "alarm_raised"
+objective_id = &""
+room = &""
+action = "show_notice"
+security_id = &""
+target_objective_id = &""
+duration_seconds = 0.0
+timer_label = ""
+notice = "Temple klaxons active — Horus Guards surging from Barracks and Sarcophagus Sanctum!"
+
+[resource]
+script = ExtResource("7_ya57t")
+title = "Goa'uld Dominion: System Lord Pyramid (P5C-353)"
+layout = ExtResource("2_u7pet")
+objectives = Array[ExtResource("4_7mqtc")]([SubResource("Resource_1u31x"), SubResource("Resource_txb4o"), SubResource("Resource_x32am"), SubResource("Resource_gls8u"), SubResource("Resource_2thk6")])
+patrols = Array[ExtResource("5_wvkb7")]([SubResource("Resource_mkd3g"), SubResource("Resource_1jsm6"), SubResource("Resource_7sbiy"), SubResource("Resource_tgw0x"), SubResource("Resource_8a2eh"), SubResource("Resource_bkonw")])
+alarms = Array[ExtResource("1_sb0u8")]([SubResource("Resource_ibncf"), SubResource("Resource_4cpjr"), SubResource("Resource_t6vno")])
+reinforcements = Array[ExtResource("6_4bejo")]([SubResource("Resource_7kefg"), SubResource("Resource_7xpfi")])
+triggers = Array[ExtResource("8_6k6al")]([SubResource("Resource_ela8j"), SubResource("Resource_ddwbk"), SubResource("Resource_g67mf")])
+airman_support = false
+objective_variants = Array[ExtResource("3_rp4mb")]([SubResource("Resource_q53k8")])
+exterior_markers = PackedStringArray()
+exterior_portals = PackedStringArray()
+operation_id = &"goauld_dominion_pyramid"
+draft_only = true
+practice_only = false
+target_code = "P5C-353"
+short_brief = "Symmetrical System Lord Pyramid Sanctuary with subterranean vault reactor, Ring Sanctum & Ceremonial Throne Hall."
+brief_what_happened = "Coordinates from P3X-403 point to a fortified System Lord Pyramid housing subterranean power vaults and the Ceremonial Throne Dais of System Lord Osiris."
+brief_must_bring_back = "Pyramid codex from the Archive, sub-vault reactor neutralization, and disruption of Osiris's command dais."
+brief_unknowns = "Presence of a ceremonial sarcophagus vault suggests Heavy Horus Guards may deploy rapidly down the Grand Ramp."
+brief_precautions = "The Throne Hall is sealed behind East Cloister controls. Watch cross-fires along the Nave and Grand Atrium."
+brief_how_to_return = "Collapsing the Pyramid self-destructs the core in 160 s. Extract via the Pyramid Vestibule Stargate."
+kit_suggestions = PackedStringArray("Suppressed MP5 or P90 for tight corridor flanks", "Zat\'nik\'tel for quiet sentry takedowns", "Breaching charges & smoke for Command Seals")
+return_mode = "stargate_dhd"
+require_host_orders = false
+require_gdo_idc = false
+return_gate_room = &"gate"
+return_dhd_attachment = &"dialling"
+require_survivor_home = false
+debrief_evidence = PackedStringArray("Sub-vault generator offline", "System Lord Archive codex secured", "Throne Dais neutralized")
+next_assignment_victory = "Recovered codex coordinates pinpoint Ha'tak Flagship orbital dock OB-826."
+next_assignment_alerted = "Pyramid destroyed during running firefight with Horus Guard reserves."
+next_assignment_failure = "Expedition MIA beneath P5C-353 Pyramid. Gate connection severed."
+campaign_next_stage_id = &""
+recommended_next_mission_id = ""

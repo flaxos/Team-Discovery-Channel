@@ -85,6 +85,8 @@ Design baseline reviewed **5 December 2026** against `main` (`abf08c1`, Sprints 
 
 | Document | Purpose |
 | --- | --- |
+| [Goa'uld Dominion campaign design](plans/goauld-dominion-campaign-design.md) | 5-act Goa'uld campaign baseline (`goauld_dominion_{outpost,pyramid,hatak}` `draft_only` maps), at-scale hero modules, dual-use Death Gliders, and show-director extensions. |
+| [Goa'uld Dominion sprints 61–68](plans/goauld-dominion-sprints.md) | Detailed multi-sprint delivery sequence for hero sets, Scale Theme Kit, flying/hangar Death Gliders, and flagship campaign finale. |
 | [Sprint 60 Ha'tak campaign pacing](reviews/2026-12-05-sprint60-hatak-campaign-pacing.md) | Episode-paced 3-stage Ha'tak Strike dossier, intel linkage, captures and automated checks. |
 | [Sprint 59 qualification operation](reviews/2026-12-05-sprint59-qualification-operation.md) | Optional supervised P2X-119 qualification operation teaching briefing, dialing, GDO IDC and return. |
 | [Sprint 58 SGC catalogue](reviews/2026-12-05-sprint58-sgc-catalogue.md) | Public SGC-hub mission flow, consolidated UAT toggle and SGC Defense evacuation debrief. |

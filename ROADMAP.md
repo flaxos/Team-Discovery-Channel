@@ -132,6 +132,8 @@ Earlier sprint numbers describe the order of development, not current geometry o
 ## References
 
 - [Master development plan](docs/plans/master-development-roadmap.md) — capability matrix, dependencies, milestones, art track, risks, work packages
+- [Goa'uld Dominion campaign design](docs/plans/goauld-dominion-campaign-design.md) — 5-act campaign architecture, at-scale hero modules (`Room17`–`Room20`), dual-use Death Gliders, and draft baseline maps
+- [Goa'uld Dominion sprints 61–68](docs/plans/goauld-dominion-sprints.md) — detailed engineering sprint plan for hero interiors, Scale Theme Kit, Death Glider AI/props, and show-director mechanics
 - [Decision log](docs/DECISIONS.md)
 - [Game design](GDD.md)
 - [Documentation index](docs/README.md)

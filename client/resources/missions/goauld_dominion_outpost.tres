@@ -1,0 +1,283 @@
+[gd_resource type="Resource" script_class="MissionDefinition" load_steps=30 format=3]
+
+[ext_resource type="Script" path="res://scripts/mission/MissionAlarm.gd" id="1_gjon2"]
+[ext_resource type="Resource" path="res://resources/levels/goauld_dominion_outpost.tres" id="2_6ii8c"]
+[ext_resource type="Script" path="res://scripts/mission/MissionObjectiveVariant.gd" id="3_unqyu"]
+[ext_resource type="Script" path="res://scripts/mission/MissionObjective.gd" id="4_45eem"]
+[ext_resource type="Script" path="res://scripts/mission/MissionPatrol.gd" id="5_hlxpu"]
+[ext_resource type="Script" path="res://scripts/mission/MissionReinforcement.gd" id="6_ctt4l"]
+[ext_resource type="Script" path="res://scripts/mission/MissionDefinition.gd" id="7_utonu"]
+[ext_resource type="Script" path="res://scripts/mission/MissionTrigger.gd" id="8_6sgif"]
+
+[sub_resource type="Resource" id="Resource_8ycr8"]
+script = ExtResource("1_gjon2")
+room = &"east_checkpoint"
+attachment = &"console"
+raise_time = 4.5
+prompt = "DISABLE ALARM"
+
+[sub_resource type="Resource" id="Resource_5jead"]
+script = ExtResource("1_gjon2")
+room = &"west_guard"
+attachment = &"security_console"
+raise_time = 4.0
+prompt = "DISABLE ALARM"
+
+[sub_resource type="Resource" id="Resource_u17s7"]
+script = ExtResource("1_gjon2")
+room = &"upper_checkpoint"
+attachment = &"console"
+raise_time = 4.0
+prompt = "DISABLE ALARM"
+
+[sub_resource type="Resource" id="Resource_y4lvw"]
+script = ExtResource("4_45eem")
+id = &"scan_lab_toxins"
+kind = "interact"
+room = &"lab_med"
+marker = &""
+attachment = &"intelligence"
+radius = 3.0
+initially_enabled = true
+require_survivor = false
+text = "Recover chemical toxicology logs from Lab Gallery"
+prompt = "Extract Lab Telemetry"
+
+[sub_resource type="Resource" id="Resource_qin3u"]
+script = ExtResource("3_unqyu")
+id = &"deep_intel"
+label = "Recover Lab Toxicology"
+briefing_note = "Scan Lab Gallery for Goa'uld chemical warhead traces before gating out."
+insert_before_id = &"extract_gate"
+bonus_objectives = Array[ExtResource("4_45eem")]([SubResource("Resource_y4lvw")])
+
+[sub_resource type="Resource" id="Resource_iccrh"]
+script = ExtResource("4_45eem")
+id = &"disable_power"
+kind = "interact"
+room = &"power_generator"
+marker = &""
+attachment = &"system_objective"
+radius = 3.0
+initially_enabled = true
+require_survivor = false
+text = "Disable bastion naquadah sub-reactor"
+prompt = "Sabotage Naquadah Sub-Reactor"
+
+[sub_resource type="Resource" id="Resource_xbaim"]
+script = ExtResource("4_45eem")
+id = &"download_nav_codes"
+kind = "interact"
+room = &"comms_array"
+marker = &""
+attachment = &"intelligence"
+radius = 3.0
+initially_enabled = true
+require_survivor = false
+text = "Extract orbital raid vectors from Comms Array"
+prompt = "Download Orbital Navigation Keys"
+
+[sub_resource type="Resource" id="Resource_kmaww"]
+script = ExtResource("4_45eem")
+id = &"unlock_command_deck"
+kind = "interact"
+room = &"upper_east"
+marker = &""
+attachment = &"security_console"
+radius = 3.0
+initially_enabled = true
+require_survivor = false
+text = "Release Upper Command Seal from Security Control"
+prompt = "Override Command Blast Seal"
+
+[sub_resource type="Resource" id="Resource_bsbex"]
+script = ExtResource("4_45eem")
+id = &"override_bastion_command"
+kind = "interact"
+room = &"command_bridge"
+marker = &""
+attachment = &"main_console"
+radius = 3.0
+initially_enabled = true
+require_survivor = false
+text = "Overload Bastion Command Bridge telemetry core"
+prompt = "Initiate Bastion Self-Destruct"
+
+[sub_resource type="Resource" id="Resource_l2rtv"]
+script = ExtResource("4_45eem")
+id = &"extract_gate"
+kind = "extract"
+room = &"gate"
+marker = &""
+attachment = &"dialling"
+radius = 4.5
+initially_enabled = true
+require_survivor = false
+text = "Fight back to Embarkation Stargate & dial home"
+prompt = "Dial Home Stargate"
+
+[sub_resource type="Resource" id="Resource_r54vo"]
+script = ExtResource("5_hlxpu")
+rooms = PackedStringArray("vestibule", "forecourt", "central_spine")
+marker = &"patrol"
+size = 2
+shock_guard = false
+personal_shield = false
+combat_role = "trooper"
+lead_role = "trooper"
+boss_name = ""
+
+[sub_resource type="Resource" id="Resource_24ixq"]
+script = ExtResource("5_hlxpu")
+rooms = PackedStringArray("west_guard", "detention_block", "west_link", "west_return")
+marker = &"patrol"
+size = 3
+shock_guard = false
+personal_shield = false
+combat_role = "trooper"
+lead_role = "officer"
+boss_name = ""
+
+[sub_resource type="Resource" id="Resource_sb2b6"]
+script = ExtResource("5_hlxpu")
+rooms = PackedStringArray("power_access", "power_engineering", "power_generator")
+marker = &"patrol"
+size = 2
+shock_guard = true
+personal_shield = false
+combat_role = "heavy"
+lead_role = "heavy"
+boss_name = ""
+
+[sub_resource type="Resource" id="Resource_6he5n"]
+script = ExtResource("5_hlxpu")
+rooms = PackedStringArray("east_checkpoint", "east_armoury", "garrison_barracks", "east_return")
+marker = &"patrol"
+size = 3
+shock_guard = true
+personal_shield = false
+combat_role = "trooper"
+lead_role = "officer"
+boss_name = ""
+
+[sub_resource type="Resource" id="Resource_3k1pq"]
+script = ExtResource("5_hlxpu")
+rooms = PackedStringArray("upper_hub", "upper_east", "upper_checkpoint", "lab_med")
+marker = &"patrol"
+size = 3
+shock_guard = false
+personal_shield = false
+combat_role = "grenadier"
+lead_role = "officer"
+boss_name = ""
+
+[sub_resource type="Resource" id="Resource_rk6qs"]
+script = ExtResource("5_hlxpu")
+rooms = PackedStringArray("command_bridge")
+marker = &"patrol"
+size = 1
+shock_guard = true
+personal_shield = true
+combat_role = "goauld_lord"
+lead_role = "goauld_lord"
+boss_name = "Underlord Moloc"
+
+[sub_resource type="Resource" id="Resource_yi4si"]
+script = ExtResource("6_ctt4l")
+room = &"garrison_barracks"
+attachment = &"console"
+count = 4
+delay = 8.0
+shock_guard = true
+personal_shield = false
+combat_role = "trooper"
+lead_role = "officer"
+boss_name = ""
+
+[sub_resource type="Resource" id="Resource_cfk4r"]
+script = ExtResource("6_ctt4l")
+room = &"east_armoury"
+attachment = &"console"
+count = 3
+delay = 14.0
+shock_guard = false
+personal_shield = false
+combat_role = "heavy"
+lead_role = "heavy"
+boss_name = ""
+
+[sub_resource type="Resource" id="Resource_ijosw"]
+script = ExtResource("8_6sgif")
+id = &"unlock_outpost_command"
+condition = "objective_completed"
+objective_id = &"unlock_command_deck"
+room = &""
+action = "release_door"
+security_id = &"outpost_command_seal"
+target_objective_id = &""
+duration_seconds = 0.0
+timer_label = ""
+notice = "Upper Command Seal disengaged — breach the Bastion Command Bridge."
+
+[sub_resource type="Resource" id="Resource_bk03y"]
+script = ExtResource("8_6sgif")
+id = &"start_outpost_escape"
+condition = "objective_completed"
+objective_id = &"override_bastion_command"
+room = &""
+action = "start_timer"
+security_id = &""
+target_objective_id = &""
+duration_seconds = 150.0
+timer_label = "BASTION SELF-DESTRUCT"
+notice = "Bastion self-destruct active — return to the Stargate before collapse!"
+
+[sub_resource type="Resource" id="Resource_l843r"]
+script = ExtResource("8_6sgif")
+id = &"alert_bastion_notice"
+condition = "alarm_raised"
+objective_id = &""
+room = &""
+action = "show_notice"
+security_id = &""
+target_objective_id = &""
+duration_seconds = 0.0
+timer_label = ""
+notice = "Bastion alarm sounded — Jaffa reinforcements deploying from Garrison Barracks!"
+
+[resource]
+script = ExtResource("7_utonu")
+title = "Goa'uld Dominion: Outpost Bastion (P3X-403)"
+layout = ExtResource("2_6ii8c")
+objectives = Array[ExtResource("4_45eem")]([SubResource("Resource_iccrh"), SubResource("Resource_xbaim"), SubResource("Resource_kmaww"), SubResource("Resource_bsbex"), SubResource("Resource_l2rtv")])
+patrols = Array[ExtResource("5_hlxpu")]([SubResource("Resource_r54vo"), SubResource("Resource_24ixq"), SubResource("Resource_sb2b6"), SubResource("Resource_6he5n"), SubResource("Resource_3k1pq"), SubResource("Resource_rk6qs")])
+alarms = Array[ExtResource("1_gjon2")]([SubResource("Resource_8ycr8"), SubResource("Resource_5jead"), SubResource("Resource_u17s7")])
+reinforcements = Array[ExtResource("6_ctt4l")]([SubResource("Resource_yi4si"), SubResource("Resource_cfk4r")])
+triggers = Array[ExtResource("8_6sgif")]([SubResource("Resource_ijosw"), SubResource("Resource_bk03y"), SubResource("Resource_l843r")])
+airman_support = false
+objective_variants = Array[ExtResource("3_unqyu")]([SubResource("Resource_qin3u")])
+exterior_markers = PackedStringArray()
+exterior_portals = PackedStringArray()
+operation_id = &"goauld_dominion_outpost"
+draft_only = true
+practice_only = false
+target_code = "P3X-403"
+short_brief = "Multi-wing Goa'uld orbital-link bastion with dual lower loops, Sub-Reactor & Upper Command Bridge."
+brief_what_happened = "Deep-space MALP sweeps confirmed System Lord garrison forces fortified an archaeological bastion on P3X-403 as a staging hub for Death Glider raids."
+brief_must_bring_back = "Sub-reactor shutdown telemetry, orbital navigation keys from the Comms Gallery, and an override log from the Upper Command Bridge."
+brief_unknowns = "Underlord Moloc's personal guard rotation between the Upper Ring Alcove and Lab Gallery remains unmapped."
+brief_precautions = "Alarms in East Checkpoint and West Guard trigger garrison surges from Barracks. Either flank quietly or hold intersections while slicing Security Control."
+brief_how_to_return = "Overriding the Upper Bridge initiates bastion self-destruct (150 s). Dial home from the Embarkation DHD before detonation."
+kit_suggestions = PackedStringArray("Suppressed MP5 or P90 for tight corridor flanks", "Zat\'nik\'tel for quiet sentry takedowns", "Breaching charges & smoke for Command Seals")
+return_mode = "stargate_dhd"
+require_host_orders = false
+require_gdo_idc = false
+return_gate_room = &"gate"
+return_dhd_attachment = &"dialling"
+require_survivor_home = false
+debrief_evidence = PackedStringArray("Bastion sub-reactor offline", "Navigation cipher extracted from Comms Array", "Upper Command Bridge override verified")
+next_assignment_victory = "With P3X-403 bastion telemetry decrypted, SGC locks the next wormhole onto the System Lord Pyramid Sanctuary (P5C-353)."
+next_assignment_alerted = "Bastion scuttled under heavy Jaffa counter-fire; surviving fleet elements will reinforce P5C-353."
+next_assignment_failure = "SG unit lost inside P3X-403 bastion. SGC iris sealed pending rescue telemetry."
+campaign_next_stage_id = &""
+recommended_next_mission_id = ""
