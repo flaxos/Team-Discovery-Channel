@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="MissionDefinition" load_steps=30 format=3]
+[gd_resource type="Resource" script_class="MissionDefinition" load_steps=40 format=3]
 
 [ext_resource type="Script" path="res://scripts/mission/MissionAlarm.gd" id="1_gjon2"]
 [ext_resource type="Resource" path="res://resources/levels/goauld_dominion_outpost.tres" id="2_6ii8c"]
@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://scripts/mission/MissionReinforcement.gd" id="6_ctt4l"]
 [ext_resource type="Script" path="res://scripts/mission/MissionDefinition.gd" id="7_utonu"]
 [ext_resource type="Script" path="res://scripts/mission/MissionTrigger.gd" id="8_6sgif"]
+[ext_resource type="Script" path="res://scripts/mission/MissionRadioBeat.gd" id="9_rbeat"]
 
 [sub_resource type="Resource" id="Resource_8ycr8"]
 script = ExtResource("1_gjon2")
@@ -54,15 +55,32 @@ bonus_objectives = Array[ExtResource("4_45eem")]([SubResource("Resource_y4lvw")]
 [sub_resource type="Resource" id="Resource_iccrh"]
 script = ExtResource("4_45eem")
 id = &"disable_power"
-kind = "interact"
+kind = "destructible"
 room = &"power_generator"
 marker = &""
 attachment = &"system_objective"
 radius = 3.0
 initially_enabled = true
 require_survivor = false
-text = "Disable bastion naquadah sub-reactor"
-prompt = "Sabotage Naquadah Sub-Reactor"
+max_hull = 300.0
+allow_c4_instant = true
+text = "Destroy Primary Naquadah Cooling Pylon inside the 16 m Reactor Shaft"
+prompt = "DESTROY PRIMARY COOLING PYLON"
+
+[sub_resource type="Resource" id="Resource_pylon2"]
+script = ExtResource("4_45eem")
+id = &"destroy_cooling_manifold"
+kind = "destructible"
+room = &"power_generator"
+marker = &""
+attachment = &"machinery"
+radius = 3.0
+initially_enabled = true
+require_survivor = false
+max_hull = 260.0
+allow_c4_instant = true
+text = "Shatter Secondary Cooling Manifold inside Reactor Shaft"
+prompt = "DESTROY COOLING MANIFOLD"
 
 [sub_resource type="Resource" id="Resource_xbaim"]
 script = ExtResource("4_45eem")
@@ -206,6 +224,20 @@ combat_role = "heavy"
 lead_role = "heavy"
 boss_name = ""
 
+[sub_resource type="Resource" id="Resource_beat_pylon"]
+script = ExtResource("9_rbeat")
+id = &"outpost_pylon_half"
+speaker = "SAM CARTER"
+text = "Primary reactor cooling pylon is buckling — hit the core or plant C4 to blow the shaft!"
+duration_seconds = 4.2
+
+[sub_resource type="Resource" id="Resource_beat_stealth"]
+script = ExtResource("9_rbeat")
+id = &"outpost_stealth_nav"
+speaker = "TEAL'C"
+text = "Bastion alarms are still silent. Cross-referencing P3X-208 transponder vectors points directly to System Lord Osiris on P5C-353."
+duration_seconds = 5.0
+
 [sub_resource type="Resource" id="Resource_ijosw"]
 script = ExtResource("8_6sgif")
 id = &"unlock_outpost_command"
@@ -245,15 +277,54 @@ duration_seconds = 0.0
 timer_label = ""
 notice = "Bastion alarm sounded — Jaffa reinforcements deploying from Garrison Barracks!"
 
+[sub_resource type="Resource" id="Resource_pylon_thresh"]
+script = ExtResource("8_6sgif")
+id = &"pylon_half_radio"
+condition = "hull_threshold"
+objective_id = &"disable_power"
+threshold_ratio = 0.5
+action = "play_radio_beat"
+speaker = "SAM CARTER"
+radio_beat = SubResource("Resource_beat_pylon")
+
+[sub_resource type="Resource" id="Resource_stealth_nav"]
+script = ExtResource("8_6sgif")
+id = &"stealth_nav_radio"
+condition = "stealth_preserved"
+objective_id = &"download_nav_codes"
+action = "play_radio_beat"
+speaker = "TEAL'C"
+radio_beat = SubResource("Resource_beat_stealth")
+
+[sub_resource type="Resource" id="Resource_moloc_phase"]
+script = ExtResource("8_6sgif")
+id = &"moloc_phase_two"
+condition = "hull_threshold"
+threshold_ratio = 0.5
+target_actor_name = &"goauld_lord"
+action = "spawn_boss_phase"
+room = &"command_bridge"
+boss_reinforce_count = 2
+notice = "Underlord Moloc recharges his shield — bridge escorts inbound!"
+
+[sub_resource type="Resource" id="Resource_hazard_seal"]
+script = ExtResource("8_6sgif")
+id = &"hazard_command_seal_cycle"
+condition = "objective_completed"
+objective_id = &"override_bastion_command"
+action = "toggle_hazard_lock"
+security_id = &"outpost_command_seal"
+duration_seconds = 18.0
+
 [resource]
 script = ExtResource("7_utonu")
-title = "Goa'uld Dominion: Outpost Bastion (P3X-403)"
+title = "Goa'uld Dominion II: Outpost Bastion (P3X-403)"
 layout = ExtResource("2_6ii8c")
-objectives = Array[ExtResource("4_45eem")]([SubResource("Resource_iccrh"), SubResource("Resource_xbaim"), SubResource("Resource_kmaww"), SubResource("Resource_bsbex"), SubResource("Resource_l2rtv")])
+objectives = Array[ExtResource("4_45eem")]([SubResource("Resource_iccrh"), SubResource("Resource_pylon2"), SubResource("Resource_xbaim"), SubResource("Resource_kmaww"), SubResource("Resource_bsbex"), SubResource("Resource_l2rtv")])
 patrols = Array[ExtResource("5_hlxpu")]([SubResource("Resource_r54vo"), SubResource("Resource_24ixq"), SubResource("Resource_sb2b6"), SubResource("Resource_6he5n"), SubResource("Resource_3k1pq"), SubResource("Resource_rk6qs")])
 alarms = Array[ExtResource("1_gjon2")]([SubResource("Resource_8ycr8"), SubResource("Resource_5jead"), SubResource("Resource_u17s7")])
 reinforcements = Array[ExtResource("6_ctt4l")]([SubResource("Resource_yi4si"), SubResource("Resource_cfk4r")])
-triggers = Array[ExtResource("8_6sgif")]([SubResource("Resource_ijosw"), SubResource("Resource_bk03y"), SubResource("Resource_l843r")])
+triggers = Array[ExtResource("8_6sgif")]([SubResource("Resource_ijosw"), SubResource("Resource_bk03y"), SubResource("Resource_l843r"), SubResource("Resource_pylon_thresh"), SubResource("Resource_stealth_nav"), SubResource("Resource_moloc_phase"), SubResource("Resource_hazard_seal")])
 airman_support = false
 objective_variants = Array[ExtResource("3_unqyu")]([SubResource("Resource_qin3u")])
 exterior_markers = PackedStringArray()
@@ -262,22 +333,22 @@ operation_id = &"goauld_dominion_outpost"
 draft_only = true
 practice_only = false
 target_code = "P3X-403"
-short_brief = "Multi-wing Goa'uld orbital-link bastion with dual lower loops, Sub-Reactor & Upper Command Bridge."
-brief_what_happened = "Deep-space MALP sweeps confirmed System Lord garrison forces fortified an archaeological bastion on P3X-403 as a staging hub for Death Glider raids."
-brief_must_bring_back = "Sub-reactor shutdown telemetry, orbital navigation keys from the Comms Gallery, and an override log from the Upper Command Bridge."
-brief_unknowns = "Underlord Moloc's personal guard rotation between the Upper Ring Alcove and Lab Gallery remains unmapped."
-brief_precautions = "Alarms in East Checkpoint and West Guard trigger garrison surges from Barracks. Either flank quietly or hold intersections while slicing Security Control."
-brief_how_to_return = "Overriding the Upper Bridge initiates bastion self-destruct (150 s). Dial home from the Embarkation DHD before detonation."
-kit_suggestions = PackedStringArray("Suppressed MP5 or P90 for tight corridor flanks", "Zat\'nik\'tel for quiet sentry takedowns", "Breaching charges & smoke for Command Seals")
+short_brief = "Act II: Assault the 16 m Bastion Reactor Shaft, destroy its cooling pylons, decode Death Glider navigation keys, and overload Underlord Moloc's bridge."
+brief_what_happened = "Data recovered from P3X-208's Death Glider transponder pinpointed this multi-wing Goa'uld orbital-link bastion on P3X-403."
+brief_must_bring_back = "Shatter the dual cooling pylons inside the Reactor Shaft, pull orbital raid keys from Comms Array, and overload Moloc's Upper Command Bridge."
+brief_unknowns = "Underlord Moloc's personal shield capacity and Horus Guard bridge reserve triggers remain unverified."
+brief_precautions = "Use gunfire, Zat discharges, or C4 on Reactor Shaft pylons cleanly. Triggering Upper Command initiates a 150 s self-destruct with cyclic bulkhead hazard locks."
+brief_how_to_return = "Race back down the central spine or Transport Rings to the Embarkation Stargate and dial home before bastion detonation."
+kit_suggestions = PackedStringArray("C4 & M249 SAW for Reactor Shaft Pylons", "Suppressed P90 / MP5SD for quiet corridor flanks", "Zat'nik'tel & Smoke for Underlord Moloc shield breaks")
 return_mode = "stargate_dhd"
 require_host_orders = false
 require_gdo_idc = false
 return_gate_room = &"gate"
 return_dhd_attachment = &"dialling"
 require_survivor_home = false
-debrief_evidence = PackedStringArray("Bastion sub-reactor offline", "Navigation cipher extracted from Comms Array", "Upper Command Bridge override verified")
-next_assignment_victory = "With P3X-403 bastion telemetry decrypted, SGC locks the next wormhole onto the System Lord Pyramid Sanctuary (P5C-353)."
-next_assignment_alerted = "Bastion scuttled under heavy Jaffa counter-fire; surviving fleet elements will reinforce P5C-353."
+debrief_evidence = PackedStringArray("Primary & Auxiliary Reactor Pylons Shattered", "Orbital Raid Vectors Decrypted from Comms Array", "Upper Command Bridge Overload Confirmed")
+next_assignment_victory = "P3X-403 navigation keys triangulate System Lord Osiris's Pyramid Sanctuary on P5C-353 (Act III)."
+next_assignment_alerted = "Bastion self-destructed under heavy resistance; Osiris's Pyramid Garrison on P5C-353 will brace for contact."
 next_assignment_failure = "SG unit lost inside P3X-403 bastion. SGC iris sealed pending rescue telemetry."
 campaign_next_stage_id = &""
 recommended_next_mission_id = ""

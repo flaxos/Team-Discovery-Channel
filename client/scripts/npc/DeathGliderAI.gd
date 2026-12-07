@@ -487,6 +487,8 @@ func _spawn_transponder(drop_pos: Vector3) -> Node:
 		xpdr.position = drop_pos
 	container.add_child(xpdr, true)
 	dropped_transponder = xpdr
+	if mission != null and mission.has_method(&"notify_transponder_dropped"):
+		mission.call(&"notify_transponder_dropped", xpdr)
 	return xpdr
 
 

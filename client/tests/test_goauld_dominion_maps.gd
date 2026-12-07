@@ -96,6 +96,12 @@ func run() -> void:
 			check(not mission.draft_only, "hatak mission published (draft_only == false)")
 		else:
 			check(mission.draft_only, "%s mission marked draft_only" % map_name)
+		if map_name == "outpost":
+			check(layout.instance(&"power_generator").module.id == &"room18", "outpost power_generator upgraded to room18")
+		elif map_name == "pyramid":
+			check(layout.instance(&"gate").module.id == &"room20", "pyramid gate upgraded to room20")
+			check(layout.instance(&"upper_e2").module.id == &"room09", "pyramid upper_e2 upgraded to room09 adapter")
+			check(layout.instance(&"throne_room").module.id == &"room17", "pyramid throne_room upgraded to room17")
 		check(mission.has_operation_brief(), "%s has SGC operation brief" % map_name)
 		check(mission.return_mode == "stargate_dhd", "%s return_mode is stargate_dhd" % map_name)
 		check(mission.objectives.size() >= 5, "%s has >= 5 objectives" % map_name)
@@ -126,5 +132,15 @@ func run() -> void:
 		for key: String in ["definition", "navigation", "operation", "return_contract", "spawn_safety", "vista_clearance"]:
 			check(bool(checks.get(key, false)), "%s runtime check %s passed" % [map_name, key])
 
-	print("PASS Goa'uld Dominion large maps & missions validated cleanly (outpost, pyramid, hatak)")
+	var act1 := load("res://resources/missions/goauld_dominion_village_raid.tres") as MissionDefinition
+	check(act1 != null, "Loaded Act I mission goauld_dominion_village_raid.tres")
+	if act1 != null:
+		check(act1.air_raid_gliders >= 1, "Act I spawns DeathGlider air raid")
+		check(act1.has_rescue_survivor(), "Act I includes village rescue survivor objective")
+		var act1_issues: Array[Dictionary] = act1.validate_issues()
+		check(act1_issues.is_empty(), "Act I validate_issues clean: %s" % str(act1_issues))
+		var act1_rt: Dictionary = await MissionAuthoring.validate_runtime(act1, root)
+		check(bool(act1_rt.get("ok", false)), "Act I validate_runtime clean: %s" % str(act1_rt))
+
+	print("PASS Goa'uld Dominion large maps & missions validated cleanly (village_raid, outpost, pyramid, hatak)")
 	await preload("res://tests/support/finish.gd").success(self)

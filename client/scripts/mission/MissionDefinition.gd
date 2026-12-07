@@ -279,8 +279,11 @@ func validate_issues() -> Array[Dictionary]:
 		if not objective.initially_enabled:
 			disabled_objectives[objective.id] = true
 		if objective.room == &"exterior":
-			if objective.kind not in ["reach", "extract"]:
-				issues.append(_issue_entry("invalid_exterior_objective", "objective", str(objective.id), "Exterior objective must be reach or extract: %s" % objective.id, "Use reach/extract for exterior objectives or place inside an interior room."))
+			if objective.kind == "interact":
+				if objective.attachment != &"" or objective.marker == &"" or not exterior_markers.has(str(objective.marker)):
+					issues.append(_issue_entry("invalid_exterior_objective", "objective", str(objective.id), "Exterior interact objective requires a listed exterior marker and empty attachment: %s" % objective.id, "Set an exterior marker in exterior_markers and clear attachment."))
+			elif objective.kind not in ["reach", "extract"]:
+				issues.append(_issue_entry("invalid_exterior_objective", "objective", str(objective.id), "Exterior objective must be reach, extract, or marker interact: %s" % objective.id, "Use reach/extract/marker-interact for exterior objectives or place inside an interior room."))
 			elif objective.marker == &"" or not exterior_markers.has(str(objective.marker)):
 				issues.append(_issue_entry("unknown_exterior_marker", "objective", str(objective.id), "Unknown exterior objective marker: %s/%s" % [objective.id, objective.marker], "Pick an exterior marker listed in exterior_markers."))
 		else:

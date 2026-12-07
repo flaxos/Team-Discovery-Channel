@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="MissionDefinition" load_steps=30 format=3]
+[gd_resource type="Resource" script_class="MissionDefinition" load_steps=42 format=3]
 
 [ext_resource type="Script" path="res://scripts/mission/MissionAlarm.gd" id="1_sb0u8"]
 [ext_resource type="Resource" path="res://resources/levels/goauld_dominion_pyramid.tres" id="2_u7pet"]
@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://scripts/mission/MissionReinforcement.gd" id="6_4bejo"]
 [ext_resource type="Script" path="res://scripts/mission/MissionDefinition.gd" id="7_ya57t"]
 [ext_resource type="Script" path="res://scripts/mission/MissionTrigger.gd" id="8_6k6al"]
+[ext_resource type="Script" path="res://scripts/mission/MissionRadioBeat.gd" id="9_pbeat"]
 
 [sub_resource type="Resource" id="Resource_ibncf"]
 script = ExtResource("1_sb0u8")
@@ -54,15 +55,17 @@ bonus_objectives = Array[ExtResource("4_7mqtc")]([SubResource("Resource_2oja0")]
 [sub_resource type="Resource" id="Resource_1u31x"]
 script = ExtResource("4_7mqtc")
 id = &"cripple_sub_reactor"
-kind = "interact"
+kind = "destructible"
 room = &"vault_generator"
 marker = &""
 attachment = &"system_objective"
 radius = 3.0
 initially_enabled = true
 require_survivor = false
-text = "Overload subterranean Vault Generator"
-prompt = "Sabotage Vault Generator"
+max_hull = 280.0
+allow_c4_instant = true
+text = "Destroy subterranean Vault Generator core"
+prompt = "DESTROY VAULT GENERATOR"
 
 [sub_resource type="Resource" id="Resource_txb4o"]
 script = ExtResource("4_7mqtc")
@@ -74,7 +77,7 @@ attachment = &"intelligence"
 radius = 3.0
 initially_enabled = true
 require_survivor = false
-text = "Recover Flagship coordinates from Pyramid Archive"
+text = "Recover Ha'tak Flagship orbital dock vectors (OB-826) from Pyramid Archive"
 prompt = "Download Ha'tak Dock Codex"
 
 [sub_resource type="Resource" id="Resource_x32am"]
@@ -100,7 +103,7 @@ attachment = &"character_objective"
 radius = 3.0
 initially_enabled = true
 require_survivor = false
-text = "Plant charge & wipe System Lord Throne Dais"
+text = "Plant charge & wipe System Lord Osiris's Ceremonial Throne Dais"
 prompt = "Sabotage Throne Dais"
 
 [sub_resource type="Resource" id="Resource_2thk6"]
@@ -113,7 +116,7 @@ attachment = &"dialling"
 radius = 4.5
 initially_enabled = true
 require_survivor = false
-text = "Exfiltrate to Pyramid Stargate & dial home"
+text = "Exfiltrate to the Pyramid Vestibule Stargate & dial home"
 prompt = "Dial Home Stargate"
 
 [sub_resource type="Resource" id="Resource_mkd3g"]
@@ -206,6 +209,34 @@ combat_role = "heavy"
 lead_role = "heavy"
 boss_name = ""
 
+[sub_resource type="Resource" id="Resource_pbeat_open"]
+script = ExtResource("9_pbeat")
+id = &"pyr_opening"
+speaker = "SAM CARTER"
+text = "Bastion keys from P3X-403 decoded cleanly — we are inside Osiris's Pyramid Sanctuary. Take out his subterranean reactor and pull the Ha'tak Flagship vectors!"
+duration_seconds = 5.2
+
+[sub_resource type="Resource" id="Resource_pbeat_vault"]
+script = ExtResource("9_pbeat")
+id = &"pyr_vault_half"
+speaker = "DANIEL JACKSON"
+text = "Vault reactor stability falling! Those obelisk conduits feed directly into the upper Throne Hall defenses."
+duration_seconds = 4.2
+
+[sub_resource type="Resource" id="Resource_pbeat_codex"]
+script = ExtResource("9_pbeat")
+id = &"pyr_codex_stealth"
+speaker = "GEN. HAMMOND"
+text = "Stealth maintained across the Archive breach — your decrypted codex links the P3X-208 transponder straight to the Ha'tak Flagship at OB-826 (Act IV)!"
+duration_seconds = 5.5
+
+[sub_resource type="Resource" id="Resource_pbeat_loud"]
+script = ExtResource("9_pbeat")
+id = &"pyr_alarm_codex"
+speaker = "TEAL'C"
+text = "Temple klaxons are sounding. Hold the stepped Throne Hall pillars and finish System Lord Osiris before gating out!"
+duration_seconds = 4.5
+
 [sub_resource type="Resource" id="Resource_ela8j"]
 script = ExtResource("8_6k6al")
 id = &"unlock_throne_sanctuary"
@@ -217,7 +248,7 @@ security_id = &"throne_seal"
 target_objective_id = &""
 duration_seconds = 0.0
 timer_label = ""
-notice = "Inner Throne Seal lowered — System Lord guards alert inside!"
+notice = "Inner Throne Seal lowered — System Lord Osiris & ceremonial guards wait beyond the colonnade!"
 
 [sub_resource type="Resource" id="Resource_ddwbk"]
 script = ExtResource("8_6k6al")
@@ -238,22 +269,66 @@ id = &"alert_pyramid_notice"
 condition = "alarm_raised"
 objective_id = &""
 room = &""
-action = "show_notice"
-security_id = &""
-target_objective_id = &""
-duration_seconds = 0.0
-timer_label = ""
-notice = "Temple klaxons active — Horus Guards surging from Barracks and Sarcophagus Sanctum!"
+action = "play_radio_beat"
+speaker = "TEAL'C"
+radio_beat = SubResource("Resource_pbeat_loud")
+
+[sub_resource type="Resource" id="Resource_trig_open"]
+script = ExtResource("8_6k6al")
+id = &"pyramid_opening_beat"
+condition = "stealth_preserved"
+action = "play_radio_beat"
+speaker = "SAM CARTER"
+radio_beat = SubResource("Resource_pbeat_open")
+
+[sub_resource type="Resource" id="Resource_trig_vault"]
+script = ExtResource("8_6k6al")
+id = &"vault_half_radio"
+condition = "hull_threshold"
+objective_id = &"cripple_sub_reactor"
+threshold_ratio = 0.5
+action = "play_radio_beat"
+speaker = "DANIEL JACKSON"
+radio_beat = SubResource("Resource_pbeat_vault")
+
+[sub_resource type="Resource" id="Resource_trig_codex"]
+script = ExtResource("8_6k6al")
+id = &"codex_stealth_radio"
+condition = "stealth_preserved"
+objective_id = &"recover_pyramid_codex"
+action = "play_radio_beat"
+speaker = "GEN. HAMMOND"
+radio_beat = SubResource("Resource_pbeat_codex")
+
+[sub_resource type="Resource" id="Resource_osiris_phase"]
+script = ExtResource("8_6k6al")
+id = &"osiris_phase_two"
+condition = "hull_threshold"
+threshold_ratio = 0.5
+target_actor_name = &"goauld_lord"
+action = "spawn_boss_phase"
+room = &"throne_room"
+boss_reinforce_count = 2
+notice = "System Lord Osiris restores his personal shield — ceremonial Horus Guards flanking the dais!"
+
+[sub_resource type="Resource" id="Resource_hazard_throne"]
+script = ExtResource("8_6k6al")
+id = &"hazard_throne_seal_cycle"
+condition = "objective_completed"
+objective_id = &"confront_throne_dais"
+action = "toggle_hazard_lock"
+security_id = &"throne_seal"
+duration_seconds = 16.0
 
 [resource]
 script = ExtResource("7_ya57t")
-title = "Goa'uld Dominion: System Lord Pyramid (P5C-353)"
+title = "Goa'uld Dominion III: System Lord Pyramid (P5C-353)"
 layout = ExtResource("2_u7pet")
 objectives = Array[ExtResource("4_7mqtc")]([SubResource("Resource_1u31x"), SubResource("Resource_txb4o"), SubResource("Resource_x32am"), SubResource("Resource_gls8u"), SubResource("Resource_2thk6")])
 patrols = Array[ExtResource("5_wvkb7")]([SubResource("Resource_mkd3g"), SubResource("Resource_1jsm6"), SubResource("Resource_7sbiy"), SubResource("Resource_tgw0x"), SubResource("Resource_8a2eh"), SubResource("Resource_bkonw")])
 alarms = Array[ExtResource("1_sb0u8")]([SubResource("Resource_ibncf"), SubResource("Resource_4cpjr"), SubResource("Resource_t6vno")])
 reinforcements = Array[ExtResource("6_4bejo")]([SubResource("Resource_7kefg"), SubResource("Resource_7xpfi")])
-triggers = Array[ExtResource("8_6k6al")]([SubResource("Resource_ela8j"), SubResource("Resource_ddwbk"), SubResource("Resource_g67mf")])
+triggers = Array[ExtResource("8_6k6al")]([SubResource("Resource_ela8j"), SubResource("Resource_ddwbk"), SubResource("Resource_g67mf"), SubResource("Resource_trig_open"), SubResource("Resource_trig_vault"), SubResource("Resource_trig_codex"), SubResource("Resource_osiris_phase"), SubResource("Resource_hazard_throne")])
 airman_support = false
 objective_variants = Array[ExtResource("3_rp4mb")]([SubResource("Resource_q53k8")])
 exterior_markers = PackedStringArray()
@@ -262,22 +337,22 @@ operation_id = &"goauld_dominion_pyramid"
 draft_only = true
 practice_only = false
 target_code = "P5C-353"
-short_brief = "Symmetrical System Lord Pyramid Sanctuary with subterranean vault reactor, Ring Sanctum & Ceremonial Throne Hall."
-brief_what_happened = "Coordinates from P3X-403 point to a fortified System Lord Pyramid housing subterranean power vaults and the Ceremonial Throne Dais of System Lord Osiris."
-brief_must_bring_back = "Pyramid codex from the Archive, sub-vault reactor neutralization, and disruption of Osiris's command dais."
-brief_unknowns = "Presence of a ceremonial sarcophagus vault suggests Heavy Horus Guards may deploy rapidly down the Grand Ramp."
-brief_precautions = "The Throne Hall is sealed behind East Cloister controls. Watch cross-fires along the Nave and Grand Atrium."
-brief_how_to_return = "Collapsing the Pyramid self-destructs the core in 160 s. Extract via the Pyramid Vestibule Stargate."
-kit_suggestions = PackedStringArray("Suppressed MP5 or P90 for tight corridor flanks", "Zat\'nik\'tel for quiet sentry takedowns", "Breaching charges & smoke for Command Seals")
+short_brief = "Act III: Monumental Pyramid Vestibule, Vault Generator destruction, Ceremonial Throne Hall battle vs Osiris, and Ha'tak Flagship orbital vectors (OB-826)."
+brief_what_happened = "Transponder keys from P3X-208 and Bastion telemetry from P3X-403 led SGC straight to System Lord Osiris's Pyramid Sanctuary on P5C-353."
+brief_must_bring_back = "Shatter the subterranean Vault Generator, download the Ha'tak Dock Codex (OB-826) from Archive, and neutralize Osiris's Throne Dais."
+brief_unknowns = "Ceremonial Horus Guard reserve deployment inside the 24x32 m Throne Hall and Osiris's mid-battle shield recharge threshold."
+brief_precautions = "The monumental Throne Hall sits behind East Cloister controls and an adapted upper flank corridor. Use stepped dais plinths and columns for cover during Osiris's phase recharge."
+brief_how_to_return = "Collapsing the Throne Dais starts a 160 s sanctuary resonance overload with cyclic bulkhead hazard locks. Fight back to the Pyramid Vestibule Stargate and dial Earth."
+kit_suggestions = PackedStringArray("C4 & M249 SAW for Vault Generator & Throne escorts", "Suppressed MP5 or P90 for cloister stealth", "Zat'nik'tel & Smoke for Osiris Phase 2 shield overload")
 return_mode = "stargate_dhd"
 require_host_orders = false
 require_gdo_idc = false
 return_gate_room = &"gate"
 return_dhd_attachment = &"dialling"
 require_survivor_home = false
-debrief_evidence = PackedStringArray("Sub-vault generator offline", "System Lord Archive codex secured", "Throne Dais neutralized")
-next_assignment_victory = "Recovered codex coordinates pinpoint Ha'tak Flagship orbital dock OB-826."
-next_assignment_alerted = "Pyramid destroyed during running firefight with Horus Guard reserves."
+debrief_evidence = PackedStringArray("Subterranean Vault Generator Shattered", "OB-826 Ha'tak Orbital Vectors Secured", "System Lord Osiris Throne Dais Neutralized")
+next_assignment_victory = "Archive codex locks Earth Stargate directly onto the Goa'uld Ha'tak Flagship orbiting OB-826 (Act IV)."
+next_assignment_alerted = "Pyramid destroyed during heavy combat; Ha'tak Flagship flagship security at OB-826 will be on high alert."
 next_assignment_failure = "Expedition MIA beneath P5C-353 Pyramid. Gate connection severed."
 campaign_next_stage_id = &""
 recommended_next_mission_id = ""

@@ -99,6 +99,7 @@ Sprint 65 (Show-Like Mission Director Extensions) ──▶ Sprints 66 & 67
 
 ## Sprint 66: Acts I–III Map Upgrades & Campaign Integration
 
+* **Status:** **Implemented (7 December 2026)** — [review](docs/reviews/2026-12-07-sprint66-acts-1-to-3.md) (`test_sprint66_acts_1_to_3`, `test_goauld_dominion_maps`, `test_sprint65_show_director`, `_multiplayer`, `test_sprint64_death_glider_ai`, `_multiplayer`, `test_ow2_village_outpost`, `_multiplayer`, `test_sprint57_mission_authoring`, `test_sprint58_sgc_catalogue`, `test_mission_events`, `test_goauld_theme`, `test_sprint61_hero_modules`, `test_level_catalogue`, `test_mission_selection_uat`, `--profile mp-smoke` 6/6, `tools/tests` 70/70).
 * **Goal:** Upgrade Act I (`OffworldVillage` Air Raid), Act II (`goauld_dominion_outpost.tres`), and Act III (`goauld_dominion_pyramid.tres`) with Sprints 61–65 modules, pieces, Death Gliders, and director beats.
 * **Deliverables:**
   1. **Act I (`goauld_dominion_village_raid.tres`)**: Author dedicated Act I variant over `OffworldVillageMission` combining civilian rescue, incoming `DeathGliderAI` air-raid passes, and transponder recovery at the crash site.

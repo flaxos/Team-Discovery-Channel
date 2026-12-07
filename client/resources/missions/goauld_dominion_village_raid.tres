@@ -1,0 +1,228 @@
+[gd_resource type="Resource" script_class="MissionDefinition" load_steps=26 format=3]
+
+[ext_resource type="Script" path="res://scripts/mission/MissionDefinition.gd" id="1_definition"]
+[ext_resource type="Script" path="res://scripts/mission/MissionObjective.gd" id="2_objective"]
+[ext_resource type="Script" path="res://scripts/mission/MissionPatrol.gd" id="3_patrol"]
+[ext_resource type="Resource" path="res://resources/levels/offworld_village.tres" id="4_layout"]
+[ext_resource type="Script" path="res://scripts/mission/MissionAlarm.gd" id="5_alarm"]
+[ext_resource type="Script" path="res://scripts/mission/MissionReinforcement.gd" id="6_reinforcement"]
+[ext_resource type="Script" path="res://scripts/mission/MissionTrigger.gd" id="7_trigger"]
+[ext_resource type="Script" path="res://scripts/mission/MissionObjectiveVariant.gd" id="8_variant"]
+[ext_resource type="Script" path="res://scripts/mission/MissionRadioBeat.gd" id="9_radiobeat"]
+
+[sub_resource type="Resource" id="obj_rescue_elder"]
+script = ExtResource("2_objective")
+id = &"rescue_elder"
+kind = "rescue_contact"
+room = &"guardhouse_barracks"
+marker = &"entry"
+radius = 3.2
+initially_enabled = true
+require_survivor = false
+text = "REACH AND ESCORT THE VILLAGE CONTACT AT WEST GUARDHOUSE BARRACKS"
+prompt = "CONTACT VILLAGE SURVIVOR"
+
+[sub_resource type="Resource" id="obj_destroy_jammer"]
+script = ExtResource("2_objective")
+id = &"destroy_jammer"
+kind = "destructible"
+room = &"storehouse_generator"
+attachment = &"console"
+radius = 2.8
+initially_enabled = true
+require_survivor = false
+max_hull = 200.0
+allow_c4_instant = true
+text = "DESTROY THE GOA'ULD ORBITAL RELAY IN THE EAST ANNEX"
+prompt = "DESTROY ORBITAL RELAY"
+
+[sub_resource type="Resource" id="obj_recover_transponder"]
+script = ExtResource("2_objective")
+id = &"recover_transponder"
+kind = "interact"
+room = &"exterior"
+marker = &"clearing_east"
+attachment = &""
+radius = 4.0
+initially_enabled = true
+require_survivor = false
+text = "DOWN THE DEATH GLIDER (.50 CAL AT EAST SANDBAGS OR LMG) & RECOVER FLIGHT TRANSPONDER"
+prompt = "RECOVER GLIDER TRANSPONDER"
+
+[sub_resource type="Resource" id="obj_download_intel"]
+script = ExtResource("2_objective")
+id = &"download_outpost_intel"
+kind = "interact"
+room = &"outpost_command"
+attachment = &"main_console"
+initially_enabled = true
+text = "DOWNLOAD GOA'ULD FLEET VECTORS FROM NORTH OUTPOST COMMAND"
+prompt = "DOWNLOAD FLEET VECTORS"
+
+[sub_resource type="Resource" id="obj_extract_gate"]
+script = ExtResource("2_objective")
+id = &"extract_gate"
+kind = "extract"
+room = &"exterior"
+marker = &"gate_arrival"
+radius = 6.0
+initially_enabled = true
+require_survivor = true
+text = "ESCORT VILLAGE SURVIVOR & SQUAD TO STARGATE — DIAL HOME & TRANSMIT GDO"
+
+[sub_resource type="Resource" id="obj_bonus_armoury"]
+script = ExtResource("2_objective")
+id = &"recon_armoury"
+kind = "reach"
+room = &"outpost_armoury"
+marker = &"entry"
+radius = 3.0
+text = "SWEEP NORTH OUTPOST ARMOURY CACHE FOR JAFFA STAGING RECORDS"
+
+[sub_resource type="Resource" id="var_armoury_sweep"]
+script = ExtResource("8_variant")
+id = &"armoury_sweep"
+label = "Sweep North Armoury Cache"
+briefing_note = "Check the North Outpost Armoury for auxiliary staging manifests before gating out."
+insert_before_id = &"extract_gate"
+bonus_objectives = Array[ExtResource("2_objective")]([SubResource("obj_bonus_armoury")])
+
+[sub_resource type="Resource" id="patrol_plaza"]
+script = ExtResource("3_patrol")
+rooms = PackedStringArray("exterior:clearing_west", "exterior:village_plaza", "exterior:plaza_north", "exterior:clearing_east")
+size = 2
+
+[sub_resource type="Resource" id="patrol_guardhouse"]
+script = ExtResource("3_patrol")
+rooms = PackedStringArray("exterior:guardhouse_east_threshold", "guardhouse_post", "guardhouse_barracks", "guardhouse_post", "exterior:guardhouse_south_threshold")
+size = 2
+
+[sub_resource type="Resource" id="patrol_storehouse"]
+script = ExtResource("3_patrol")
+rooms = PackedStringArray("exterior:storehouse_threshold", "storehouse_cargo", "storehouse_generator")
+size = 2
+combat_role = "grenadier"
+
+[sub_resource type="Resource" id="patrol_outpost"]
+script = ExtResource("3_patrol")
+rooms = PackedStringArray("outpost_command", "outpost_armoury", "outpost_command", "exterior:outpost_west_threshold", "exterior:outpost_east_threshold")
+size = 2
+lead_role = "officer"
+
+[sub_resource type="Resource" id="alarm_guardhouse"]
+script = ExtResource("5_alarm")
+room = &"guardhouse_post"
+attachment = &"console"
+
+[sub_resource type="Resource" id="alarm_outpost"]
+script = ExtResource("5_alarm")
+room = &"outpost_command"
+attachment = &"secondary_console"
+
+[sub_resource type="Resource" id="reinforce_barracks"]
+script = ExtResource("6_reinforcement")
+room = &"guardhouse_barracks"
+attachment = &"squad_01"
+count = 3
+delay = 9.0
+lead_role = "heavy"
+
+[sub_resource type="Resource" id="beat_opening"]
+script = ExtResource("9_radiobeat")
+id = &"act1_opening"
+speaker = "GEN. HAMMOND"
+text = "P3X-208 telemetry confirms a Goa'uld Death Glider patrol overhead. Recover our local contact, smash their east relay, and capture that Glider transponder."
+duration_seconds = 5.5
+
+[sub_resource type="Resource" id="beat_jammer_half"]
+script = ExtResource("9_radiobeat")
+id = &"act1_jammer_half"
+speaker = "SAM CARTER"
+text = "East annex relay containment is cracking — keep pouring fire or plant C4 to knock out their orbital link!"
+duration_seconds = 4.2
+
+[sub_resource type="Resource" id="beat_stealth_ok"]
+script = ExtResource("9_radiobeat")
+id = &"act1_stealth_intact"
+speaker = "TEAL'C"
+text = "The Jaffa perimeter has not yet sounded main klaxons. Use the pine ridge and eastern .50 cal sandbags to ambush the Death Glider."
+duration_seconds = 4.5
+
+[sub_resource type="Resource" id="beat_alarm_raid"]
+script = ExtResource("9_radiobeat")
+id = &"act1_alarm_raid"
+speaker = "SAM CARTER"
+text = "Alarm active across P3X-208! Watch for the Glider's sweeping target laser and break into huts or sandbag cover before its twin bolts hit!"
+duration_seconds = 4.8
+
+[sub_resource type="Resource" id="trig_opening"]
+script = ExtResource("7_trigger")
+id = &"act1_opening_beat"
+condition = "stealth_preserved"
+action = "play_radio_beat"
+speaker = "GEN. HAMMOND"
+radio_beat = SubResource("beat_opening")
+
+[sub_resource type="Resource" id="trig_jammer_half"]
+script = ExtResource("7_trigger")
+id = &"act1_jammer_threshold"
+condition = "hull_threshold"
+objective_id = &"destroy_jammer"
+threshold_ratio = 0.5
+action = "play_radio_beat"
+speaker = "SAM CARTER"
+radio_beat = SubResource("beat_jammer_half")
+
+[sub_resource type="Resource" id="trig_stealth_jammer"]
+script = ExtResource("7_trigger")
+id = &"act1_stealth_relay_beat"
+condition = "stealth_preserved"
+objective_id = &"destroy_jammer"
+action = "play_radio_beat"
+speaker = "TEAL'C"
+radio_beat = SubResource("beat_stealth_ok")
+
+[sub_resource type="Resource" id="trig_alarm_raid"]
+script = ExtResource("7_trigger")
+id = &"act1_alarm_beat"
+condition = "alarm_raised"
+action = "play_radio_beat"
+speaker = "SAM CARTER"
+radio_beat = SubResource("beat_alarm_raid")
+
+[resource]
+script = ExtResource("1_definition")
+title = "Goa'uld Dominion I: Skyburst Over P3X-208"
+layout = ExtResource("4_layout")
+operation_id = &"goauld_dominion_village_raid"
+draft_only = true
+practice_only = false
+target_code = "P3X-208"
+short_brief = "Act I: Evacuate village contact under Death Glider air raids, smash the orbital link relay, and recover a downed Glider transponder."
+brief_what_happened = "Goa'uld Death Gliders from System Lord forces locked down an agrarian village on P3X-208 after our forward informant transmitted partial fleet staging telemetry."
+brief_must_bring_back = "Evacuate the village contact safely, destroy the East Annex orbital relay, down the orbiting Death Glider for its flight transponder, and pull North Command vectors."
+brief_unknowns = "Whether the Death Glider breaks off cleanly above 50% hull damage or attempts a strafing retaliation run across the eastern sandbag clearing."
+brief_precautions = "Use the sandbag .50 cal emplacement on the east flank or suppressed LMG bursts during climb breakoffs; shield the village survivor inside cover during laser-telegraphed dives."
+brief_how_to_return = "Escort the village survivor alongside all standing operatives back to the southern gate clearing, dial Earth, transmit GDO IDC, and step through."
+kit_suggestions = PackedStringArray("M249 SAW (95 m anti-air breakoff fire)", "Suppressed P90 / MP5SD (Compound Flanks)", "C4 Breaching Charge (Orbital Relay)")
+return_mode = "stargate_dhd"
+require_host_orders = true
+require_gdo_idc = true
+return_gate_room = &"exterior"
+return_dhd_attachment = &""
+require_survivor_home = true
+debrief_evidence = PackedStringArray("Village Informant Evacuated Alive", "East Annex Orbital Relay Destroyed", "Death Glider Flight Transponder Recovered", "Outpost Staging Vectors Downloaded")
+next_assignment_victory = "Flight transponder telemetry unlocks gate coordinates to P3X-403 Bastion Outpost (Act II)."
+next_assignment_alerted = "Transponder extracted under heavy Death Glider strafing runs; Expect Bastion Outpost on P3X-403 to be at elevated alert."
+next_assignment_failure = "SG unit lost during P3X-208 air raid. SGC holding offworld iris pending rescue deployment."
+airman_support = true
+air_raid_gliders = 1
+air_raid_on_alarm = false
+exterior_markers = PackedStringArray("gate_arrival", "clearing_west", "clearing_east", "village_plaza", "plaza_north", "guardhouse_east_threshold", "guardhouse_south_threshold", "storehouse_threshold", "outpost_west_threshold", "outpost_east_threshold")
+exterior_portals = PackedStringArray("guardhouse_post/east", "guardhouse_post/south", "storehouse_cargo/west", "outpost_command/south_00", "outpost_command/south_01")
+objectives = Array[ExtResource("2_objective")]([SubResource("obj_rescue_elder"), SubResource("obj_destroy_jammer"), SubResource("obj_recover_transponder"), SubResource("obj_download_intel"), SubResource("obj_extract_gate")])
+patrols = Array[ExtResource("3_patrol")]([SubResource("patrol_plaza"), SubResource("patrol_guardhouse"), SubResource("patrol_storehouse"), SubResource("patrol_outpost")])
+alarms = Array[ExtResource("5_alarm")]([SubResource("alarm_guardhouse"), SubResource("alarm_outpost")])
+reinforcements = Array[ExtResource("6_reinforcement")]([SubResource("reinforce_barracks")])
+triggers = Array[ExtResource("7_trigger")]([SubResource("trig_opening"), SubResource("trig_jammer_half"), SubResource("trig_stealth_jammer"), SubResource("trig_alarm_raid")])
+objective_variants = Array[ExtResource("8_variant")]([SubResource("var_armoury_sweep")])
