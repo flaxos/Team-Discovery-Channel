@@ -4,6 +4,7 @@ extends Node3D
 const Metal := preload("res://scripts/props/ring_transport_metal.gdshader")
 const Field := preload("res://scripts/props/ring_transport_field.gdshader")
 const FIELD_HEIGHT := 2.9
+static var _shared_installed_band: Mesh
 
 var _phase: StringName = &"INACTIVE"
 var _elapsed := 0.0
@@ -26,7 +27,9 @@ func configure(rings: Node3D, plate: MeshInstance3D, light: OmniLight3D) -> void
 	_floor_material.set_shader_parameter(&"floor_plate", true)
 	plate.material_override = _floor_material
 	_ring_material.shader = Metal
-	var band := _ring_mesh()
+	var band := _installed_band()
+	if band == null:
+		band = _ring_mesh()
 	for ring: MeshInstance3D in _rings.get_children():
 		ring.mesh = band
 		ring.material_override = _ring_material
@@ -133,6 +136,22 @@ func _make_streaks() -> void:
 	_streaks.emission_ring_height = 0.02
 	_streaks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_streaks)
+
+
+## Load one authored band as a mesh, shared by all five visual nodes.
+static func _installed_band() -> Mesh:
+	if _shared_installed_band != null:
+		return _shared_installed_band
+	var scene := RuntimeGLB.load_scene("res://assets/props/TransportRingBand.glb")
+	if scene == null:
+		return null
+	var node := scene.find_child("TransportRingBand", true, false) as MeshInstance3D
+	var mesh: Mesh = null
+	if node != null and node.get_parent() == scene and node.transform.is_equal_approx(Transform3D.IDENTITY):
+		mesh = node.mesh
+	scene.free()
+	_shared_installed_band = mesh
+	return mesh
 
 
 ## Machined annulus with bevels. Shared by all five bands at the authored radius.

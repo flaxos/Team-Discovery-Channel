@@ -32,6 +32,7 @@ var _auto_close_timer: float = -1.0
 var _aperture_barrier: StaticBody3D = null
 var _rear_barrier: StaticBody3D = null
 
+@export var spin_glyph_band: bool = false
 @export var max_chevrons: int = 7
 @export var kawoosh_reach_m: float = 4.5
 @export var kawoosh_duration_s: float = 1.2

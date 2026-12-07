@@ -4,6 +4,9 @@ extends Node3D
 ## No collision, authority, dialing, iris, horizon or travel state lives in this wrapper.
 
 const MODEL_PATH := "res://assets/props/stargate_sg1.glb"
+const GLYPH_BAND_PATH := "res://assets/props/sgc_glyph_band.glb"
+const GLYPH_STOPS: Array[int] = [12, 27, 9, 31, 16, 34, 0]
+const GLYPH_STEP := TAU / 39.0
 const CACHE_META := &"stargate_visual_cache"
 ## Source X is depth, -Z is up; match the existing 2.75 m clear aperture.
 const RING_SCALE := 40.97343
@@ -25,6 +28,7 @@ var unlit: StandardMaterial3D
 var lit: StandardMaterial3D
 var last_locked := -1
 var bounds := AABB()
+var glyph_pivot: Node3D
 
 
 static func attach(gate: Node3D, model_path: String = MODEL_PATH) -> StargateVisual:
@@ -45,6 +49,8 @@ static func attach(gate: Node3D, model_path: String = MODEL_PATH) -> StargateVis
 		visual.free()
 		return null
 	gate.add_child(visual)
+	if gate.get("spin_glyph_band") == true:
+		visual._attach_glyph_band()
 	# All validation precedes hiding placeholders. The original nodes remain authoritative.
 	ring.hide()
 	for node: Node in anchors.get_children():
@@ -132,6 +138,7 @@ func build(source: Node3D, anchors: Node3D) -> bool:
 
 func _process(_delta: float) -> void:
 	update_chevrons()
+	_update_glyph_band()
 
 
 func update_chevrons() -> void:
@@ -142,3 +149,60 @@ func update_chevrons() -> void:
 	# Includes snapshot/late join and reset paths, which do not all emit chevron_locked.
 	for i in range(lights.size()):
 		lights[i].set_surface_override_material(0, lit if i / 2 < count else unlit)
+
+## Optional mesh: load via the same runtime GLB path as the existing gate.
+func _attach_glyph_band() -> void:
+	var source := RuntimeGLB.load_scene(GLYPH_BAND_PATH)
+	if source == null:
+		return
+	var band := source.find_child("SgcGlyphBand", true, false) as MeshInstance3D
+	if band == null or band.mesh == null:
+		source.free()
+		return
+	var drawn := band.duplicate() as MeshInstance3D
+	var baked := band.transform
+	var parent := band.get_parent() as Node3D
+	while parent != null and parent != source:
+		baked = parent.transform * baked
+		parent = parent.get_parent() as Node3D
+	if not ENVELOPE.encloses(baked * drawn.get_aabb()):
+		drawn.free()
+		source.free()
+		return
+	glyph_pivot = Node3D.new()
+	glyph_pivot.name = "GlyphBandPivot"
+	add_child(glyph_pivot)
+	drawn.transform = baked
+	glyph_pivot.add_child(drawn)
+	source.free()
+
+
+## Deterministic cosmetic positions, independent of actual address entry.
+static func glyph_angle(index: int, progress: float) -> float:
+	var start := 0.0
+	for i in range(clampi(index, 0, GLYPH_STOPS.size() - 1) + 1):
+		var direction_sign := 1.0 if i % 2 == 0 else -1.0
+		var target := -GLYPH_STEP * GLYPH_STOPS[i]
+		var travel := direction_sign * fposmod(direction_sign * (target - start), TAU)
+		if i == index:
+			return start + travel * smoothstep(0.0, 1.0, clampf(progress, 0.0, 1.0))
+		start += travel
+	return start
+
+
+func _update_glyph_band() -> void:
+	if glyph_pivot == null:
+		return
+	var gate := controller as StargateRing
+	if gate == null:
+		return
+	if gate.direction != StargateRing.GateDirection.OUTBOUND or gate.current_state == StargateRing.GateState.INACTIVE:
+		glyph_pivot.rotation.z = 0.0
+		return
+	var locked := clampi(gate.locked_chevrons_count, 0, GLYPH_STOPS.size())
+	if (gate.current_state == StargateRing.GateState.DIALING and gate.is_encoding_chevron
+			and locked < GLYPH_STOPS.size() and gate.encoding_chevron_index == locked + 1):
+		var progress := gate.encoding_elapsed_s / maxf(0.05, gate.encoding_duration_s)
+		glyph_pivot.rotation.z = glyph_angle(locked, progress)
+		return
+	glyph_pivot.rotation.z = glyph_angle(locked - 1, 1.0) if locked > 0 else 0.0
