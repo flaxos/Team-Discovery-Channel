@@ -342,11 +342,15 @@ func start_dedicated_server(port: int = DEFAULT_PORT) -> Error:
 ## Hosts a 4-player SGC mission server on the specified port.
 func host_game(port: int = DEFAULT_PORT) -> Error:
 	disconnect_game(false)
-	_peer = ENetMultiplayerPeer.new()
-	var err := _peer.create_server(port, MAX_PLAYERS)
+	if port < 0 or port > 65535:
+		push_warning("NetworkManager: Invalid server port %d" % port)
+		return ERR_INVALID_PARAMETER
+	var new_peer := ENetMultiplayerPeer.new()
+	var err := new_peer.create_server(port, MAX_PLAYERS)
 	if err != OK:
 		push_error("NetworkManager: Failed to create server on port %d (Error %d)" % [port, err])
 		return err
+	_peer = new_peer
 	if is_inside_tree() and multiplayer != null:
 		(multiplayer as SceneMultiplayer).server_relay = false
 		multiplayer.multiplayer_peer = _peer
@@ -378,11 +382,15 @@ func host_game(port: int = DEFAULT_PORT) -> Error:
 ## Joins a remote SGC mission server as a client.
 func join_game(address: String = "127.0.0.1", port: int = DEFAULT_PORT) -> Error:
 	disconnect_game()
-	_peer = ENetMultiplayerPeer.new()
-	var err := _peer.create_client(address, port)
+	if port <= 0 or port > 65535 or address.strip_edges().is_empty():
+		push_warning("NetworkManager: Invalid join target %s:%d" % [address, port])
+		return ERR_INVALID_PARAMETER
+	var new_peer := ENetMultiplayerPeer.new()
+	var err := new_peer.create_client(address, port)
 	if err != OK:
 		push_error("NetworkManager: Failed to create client to %s:%d (Error %d)" % [address, port, err])
 		return err
+	_peer = new_peer
 	if is_inside_tree() and multiplayer != null:
 		(multiplayer as SceneMultiplayer).server_relay = false
 		multiplayer.multiplayer_peer = _peer
@@ -727,7 +735,7 @@ func _configure_enet_timeouts(peer_id: int) -> void:
 	if packet_peer != null:
 		# Raise timeout_min from ENet's 5s default so heavy two-world loads/navmesh bakes
 		# on low-RTT links never falsely drop a loading peer. Explicit disconnects remain instant.
-		packet_peer.set_timeout(32, 15000, 45000)
+		packet_peer.set_timeout(32, 30000, 60000)
 
 
 func _on_peer_connected(id: int) -> void:

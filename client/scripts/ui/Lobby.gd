@@ -36,10 +36,15 @@ var _modifier_checks: Dictionary = {}
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var initial_net := get_node_or_null("/root/NetworkManager") as SGCNetworkManager
-	if show_dev_missions_check != null and initial_net != null:
-		var init_meta: Dictionary = SGCNetworkManager.MISSIONS.get(initial_net.selected_mission_id, {}) as Dictionary
-		if bool(init_meta.get("uat", false)):
-			show_dev_missions_check.set_pressed_no_signal(true)
+	if initial_net != null:
+		if not initial_net.player_name.strip_edges().is_empty():
+			player_name_edit.text = initial_net.player_name.strip_edges()
+		if not initial_net.auto_connect_address.strip_edges().is_empty():
+			ip_address_edit.text = initial_net.auto_connect_address.strip_edges()
+		if show_dev_missions_check != null:
+			var init_meta: Dictionary = SGCNetworkManager.MISSIONS.get(initial_net.selected_mission_id, {}) as Dictionary
+			if bool(init_meta.get("uat", false)):
+				show_dev_missions_check.set_pressed_no_signal(true)
 	_init_modifier_checks()
 	_setup_class_options()
 	_setup_difficulty_options()
@@ -243,7 +248,11 @@ func _on_host_pressed() -> void:
 	net.player_name = player_name_edit.text.strip_edges()
 	if net.player_name.is_empty():
 		net.player_name = "O'Neill"
-	net.host_game()
+	var err: Error = net.host_game(net.server_port)
+	if err != OK:
+		status_label.text = "Failed to host on port %d (port busy or unavailable)." % net.server_port
+		_update_ui_state()
+		return
 	_refresh_roster()
 
 
@@ -257,8 +266,11 @@ func _on_join_pressed() -> void:
 	net.player_name = player_name_edit.text.strip_edges()
 	if net.player_name.is_empty():
 		net.player_name = "Scotty"
-	status_label.text = "Establishing sub-space link to %s..." % ip
-	net.join_game(ip)
+	status_label.text = "Establishing sub-space link to %s:%d..." % [ip, net.server_port]
+	var err: Error = net.join_game(ip, net.server_port)
+	if err != OK:
+		status_label.text = "Failed to connect to %s:%d." % [ip, net.server_port]
+		_update_ui_state()
 
 
 func _on_class_selected(index: int) -> void:
@@ -353,6 +365,7 @@ func _update_ui_state() -> void:
 		)
 	)
 	host_button.disabled = is_connected
+	host_button.text = "ESTABLISH SGC BASE (HOST PORT %d)" % (net.server_port if net != null else SGCNetworkManager.DEFAULT_PORT)
 	join_button.disabled = is_connected
 	var launch_row: Control = start_game_button.get_parent() as Control
 	if launch_row != null and launch_row.name == "LaunchHBox":

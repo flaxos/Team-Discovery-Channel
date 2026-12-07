@@ -31,6 +31,7 @@ func run() -> void:
 	await _test_sgc_jaffa_sightlines_and_iris_kawoosh_and_hud()
 	await _test_dev_console_on_hatak_and_lobby_publish()
 	await _test_cross_world_dev_teleport_from_sgc()
+	await _test_handoff_lobby_retry_and_debrief_fixes()
 	print("PASS UAT fixes, DevConsole, Iris Kawoosh suppression & Ha'tak publish")
 	await preload("res://tests/support/finish.gd").success(self)
 
@@ -333,6 +334,85 @@ func _test_cross_world_dev_teleport_from_sgc() -> void:
 	var op_back := home.players_container.get_node_or_null("1") as PlayerController3D
 	check(op_back != null and op_back.dev_god_mode and op_back.dev_invisible_to_ai,
 		"Operative returned to SGC with dev flags preserved")
+
+	main.queue_free()
+	await _frames(3)
+	net.disconnect_game(true)
+
+
+func _test_handoff_lobby_retry_and_debrief_fixes() -> void:
+	var net := root.get_node("NetworkManager") as SGCNetworkManager
+	net.disconnect_game(true)
+	net.parse_cli_arguments(PackedStringArray(["--name", "Carter", "--port", "7788", "--connect", "127.0.0.1"]))
+
+	var lobby_scene := load("res://scenes/main/Lobby.tscn") as PackedScene
+	var lobby := lobby_scene.instantiate() as LobbyUI
+	root.add_child(lobby)
+	await _frames(2)
+
+	check(lobby.player_name_edit.text == "Carter",
+		"Lobby syncs --name CLI callsign (got '%s')" % lobby.player_name_edit.text)
+	check(lobby.host_button.text == "ESTABLISH SGC BASE (HOST PORT 7788)",
+		"Lobby shows configured server_port on Host button (got '%s')" % lobby.host_button.text)
+	check(lobby.ip_address_edit.text == "127.0.0.1",
+		"Lobby syncs auto_connect_address (got '%s')" % lobby.ip_address_edit.text)
+
+	# Failed host_game() must not leak _peer / active session or leave Host/Join disabled
+	net.server_port = -1
+	lobby._on_host_pressed()
+	await _frames(1)
+	check(not net.is_in_active_session(),
+		"Failed host_game does not leak active session state")
+	check(not lobby.host_button.disabled and not lobby.join_button.disabled,
+		"Failed host_game keeps Host/Join buttons enabled for recovery")
+	check("Failed to host on port -1" in lobby.status_label.text,
+		"Lobby displays clear host failure feedback (got '%s')" % lobby.status_label.text)
+
+	net.server_port = 7788
+	lobby._on_host_pressed()
+	await _frames(1)
+	check(net.is_in_active_session() and net.is_server and net.server_port == 7788,
+		"Host recovers and succeeds cleanly on configured port 7788")
+
+	lobby.queue_free()
+	await _frames(2)
+	net.disconnect_game(true)
+	net.is_auto_connect = false
+	net.auto_connect_address = ""
+	net.auto_start_mission = false
+	net.parse_cli_arguments(PackedStringArray(["--name", "O'Neill", "--port", "7777"]))
+
+	# Local RETRY MISSION inside Main.tscn reloads GateRoom directly (not Lobby) + overrun debrief counts 0 evacuated
+	net.set_mission(SGCNetworkManager.MISSION_SGC_DEFENSE)
+	var main := (load("res://scenes/main/Main.tscn") as PackedScene).instantiate() as MainGameCoordinator
+	root.add_child(main)
+	await _frames(3)
+	net.mission_started = true
+	main._load_gate_room()
+	await _frames(4)
+	check(main.current_gate_room != null and main.current_lobby == null,
+		"MainGameCoordinator loaded GateRoom for local retry test")
+	var first_gate_id: int = main.current_gate_room.get_instance_id()
+	var first_hud := main.current_gate_room.get_node_or_null("TacticalHUD") as TacticalHUD
+	check(first_hud != null, "GateRoom TacticalHUD present before retry")
+	first_hud._on_restart_pressed()
+	await _frames(4)
+	check(main.current_lobby == null and is_instance_valid(main.current_gate_room),
+		"Offline/local RETRY MISSION keeps player in restarted GateRoom instead of returning to Lobby")
+	check(main.current_gate_room.get_instance_id() != first_gate_id,
+		"Local RETRY MISSION instantiates a fresh GateRoom instance")
+
+	var gr := main.current_gate_room as GateRoom
+	if gr.players_container.get_child_count() == 0:
+		gr._spawn_player(1, SGCNetworkManager.CLASS_SG3_HEAVY, Vector3(42.0, 0.1, 34.0))
+		await _frames(2)
+	gr.wave_manager.base_overrun_failed = true
+	gr.conclude(false)
+	await _frames(3)
+	check(gr.hud != null and gr.hud.debrief_title.text == "MISSION FAILED - SGC OVERRUN (BASE COMPROMISED)",
+		"Base Overrun sets expected defeat header")
+	check("EVACUATED TO P4X-650: NONE" in gr.hud.stat_chevrons.text and "LOST AT SGC: 1" in gr.hud.stat_chevrons.text,
+		"Defeat debrief must not list standing players as EVACUATED (got '%s')" % gr.hud.stat_chevrons.text)
 
 	main.queue_free()
 	await _frames(3)

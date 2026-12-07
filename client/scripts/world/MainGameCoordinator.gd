@@ -218,6 +218,14 @@ func return_to_lobby() -> void:
 	_on_session_ended()
 
 
+func restart_mission_local() -> void:
+	get_tree().paused = false
+	var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
+	if net != null:
+		net.mission_started = true
+	_load_gate_room()
+
+
 func _on_mission_restart_preparing() -> void:
 	var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
 	for world in worlds():

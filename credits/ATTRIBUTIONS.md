@@ -250,3 +250,14 @@ The lobby’s **Community Credits & Licences** window displays an exportable res
 | `client/assets/vehicles/death_glider.glb` | Goa'uld Death Glider (`LOD0` + `LOD1`) | Team Discovery Channel project | [Death Glider authoring tool](https://github.com/flaxos/Team-Discovery-Channel/blob/main/tools/author_death_glider.py) | Original project asset | Dual-use hangar sabotage prop (`DeathGliderProp.tscn` in `Room19GliderBay` / `cargo_hangar`) and flying `LOD1` airframe | M |
 
 - **Changes:** Original Blender 4.2.23 LTS crescent-wing strike fighter mesh (`GliderHull_LOD0` 2,724 tris, `GliderHull_LOD1` 784 tris, six sockets) with 1024² lossless PNG albedo, OpenGL normal, ORM, and emission atlas generated with NumPy/Pillow; runtime applies D-015 matte override and mipmaps (`DeathGliderProp.gd`). [Work order and intake record](../docs/assets/intake/death_glider/work-order.json).
+
+### Gate, Offworld DHD & Transport Ring Props — Gate Prop Polish
+
+| Asset file | Title | Creator | Source | Licence | Integration | Effort |
+|---|---|---|---|---|---|---|
+| `client/assets/props/sgc_glyph_band.glb` | SGC Rotating Glyph Band | Team Discovery Channel project | [SGC glyph band authoring tool](https://github.com/flaxos/Team-Discovery-Channel/blob/main/tools/asset_authoring/build_sgc_glyph_band.py) | Original project asset | Animated inner glyph ring band inside `StargateVisual.gd` during SGC outbound dialing | S |
+| `client/assets/props/DhdKeyBanks.glb` | Offworld DHD 39-Key Console Banks | Team Discovery Channel project | [DHD & rings authoring tool](https://github.com/flaxos/Team-Discovery-Channel/blob/main/tools/asset_authoring/build_dhd_and_rings.py) | Original project asset | Physical dual-bank glyph keys mounted atop offworld DHD pedestals | S |
+| `client/assets/props/OffworldDhdBody.glb` | Offworld DHD Flared Basalt & Bronze Casing | Team Discovery Channel project | [Offworld DHD casing authoring tool](https://github.com/flaxos/Team-Discovery-Channel/blob/main/tools/asset_authoring/build_offworld_dhd.py) | Original project asset | Layered basalt plinth, ribbed stone pedestal, and bronze console for offworld DHDs (`OffworldDHDVisual.gd`) | S |
+| `client/assets/props/TransportRingBand.glb` | Segmented Transporter Ring Band | Team Discovery Channel project | [DHD & rings authoring tool](https://github.com/flaxos/Team-Discovery-Channel/blob/main/tools/asset_authoring/build_dhd_and_rings.py) | Original project asset | Shared 2,832-triangle metallic ring band animated across the five transporter rings (`RingTransportVfx.gd`) | S |
+
+- **Changes:** Original Blender 4.2 meshes generated deterministically via `tools/asset_authoring/` using raw runtime GLB convention (`importer="keep"`). [Gate prop polish notes](../docs/assets/gate-prop-polish.md).

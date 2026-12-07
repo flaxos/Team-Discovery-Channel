@@ -76,6 +76,7 @@ var _turret_burst_timer: float = 0.0
 var _turret_cooldown_timer: float = 0.0
 var _turret_aim_dir: Vector3 = Vector3.ZERO
 var _fallback_cooldown: float = 0.0
+var _turret_remount_cooldown: float = 0.0
 
 var is_in_cover: bool = false
 var is_crouching: bool = false
@@ -213,6 +214,8 @@ func _physics_process(delta: float) -> void:
 		_turret_cooldown_timer = maxf(0.0, _turret_cooldown_timer - delta)
 	if _fallback_cooldown > 0.0:
 		_fallback_cooldown = maxf(0.0, _fallback_cooldown - delta)
+	if _turret_remount_cooldown > 0.0:
+		_turret_remount_cooldown = maxf(0.0, _turret_remount_cooldown - delta)
 	if suppress_timer > 0.0:
 		suppress_timer -= delta
 		if suppress_timer <= 0.0:
@@ -261,9 +264,9 @@ func _physics_process(delta: float) -> void:
 				print("SGCAirmanAI [%s]: Squadmate down! Moving to revive!" % airman_callsign)
 
 	# Universal priority 2: Check for uncrewed .50 Cal turret within tactical reach (~8.0m)
-	if not _modular_tactics and mounted_turret == null and current_state != State.DOWNED and current_state != State.DEAD and current_state != State.REVIVE_PLAYER and current_state != State.ORDER_MOVE and current_state != State.ORDER_REGROUP:
+	if not _modular_tactics and mounted_turret == null and current_state != State.DOWNED and current_state != State.DEAD and current_state != State.REVIVE_PLAYER and current_state != State.ORDER_MOVE and current_state != State.ORDER_REGROUP and current_state != State.LEAPFROG_ADVANCE:
 		var available_turret: DeployableTurret = _find_available_turret()
-		if available_turret != null:
+		if available_turret != null and _is_turret_safe_to_mount(available_turret):
 			var d_tur: float = global_position.distance_to(available_turret.global_position)
 			if d_tur <= tactical_reach_turret_dist:
 				if d_tur <= 2.0:
@@ -606,12 +609,12 @@ func _process_turret(delta: float) -> void:
 				var dist_to_airman: float = global_position.distance_to(p.global_position)
 				if dist_to_turret <= 2.2 or dist_to_airman <= 2.2:
 					print("SGCAirmanAI [%s]: Yielding .50 Cal to operative %s!" % [airman_callsign, p.name])
-					dismount_turret()
+					dismount_turret(5.0)
 					return
 
 	# Dismount if overwhelmed in close quarters (>= 2 Jaffa within 4.5m)
 	if not _modular_tactics and _count_nearby_hostiles(mounted_turret.global_position, 4.5) >= 2:
-		dismount_turret()
+		dismount_turret(5.0)
 		_maybe_fall_back_under_pressure()
 		return
 
@@ -703,7 +706,7 @@ func _maybe_fall_back_under_pressure() -> bool:
 		return false
 	_fallback_cooldown = 8.0
 	if mounted_turret != null:
-		dismount_turret()
+		dismount_turret(5.0)
 	target_advance_position = fallback_anchor["pos"] as Vector3
 	target_advance_facing = fallback_anchor["dir"] as Vector3
 	target_advance_type = str(fallback_anchor.get("type", "corner"))
@@ -714,8 +717,25 @@ func _maybe_fall_back_under_pressure() -> bool:
 	return true
 
 
+func _is_turret_safe_to_mount(turret: DeployableTurret) -> bool:
+	if _turret_remount_cooldown > 0.0 or turret == null or not is_instance_valid(turret):
+		return false
+	if turret.mounted_player != null and turret.mounted_player != self:
+		return false
+	if not _modular_tactics and _count_nearby_hostiles(turret.global_position, 6.0) >= 2:
+		return false
+	var players_container: Node = MissionWorld.find(self, "Players")
+	if players_container != null:
+		for child: Node in players_container.get_children():
+			var p := child as PlayerController3D
+			if p != null and not p.health_component.is_dead:
+				if turret.global_position.distance_to(p.global_position) <= 3.0:
+					return false
+	return true
+
+
 func mount_turret(turret: DeployableTurret) -> void:
-	if not is_instance_valid(turret) or is_instance_valid(mounted_turret):
+	if not _is_turret_safe_to_mount(turret) or is_instance_valid(mounted_turret):
 		return
 	turret.mount_airman(self)
 	if mounted_turret != turret:
@@ -731,7 +751,8 @@ func mount_turret(turret: DeployableTurret) -> void:
 	print("SGCAirmanAI [%s]: Manning .50 Cal Browning emplacement!" % airman_callsign)
 
 
-func dismount_turret() -> void:
+func dismount_turret(remount_cooldown: float = 4.0) -> void:
+	_turret_remount_cooldown = maxf(_turret_remount_cooldown, remount_cooldown)
 	if mounted_turret != null:
 		var t: DeployableTurret = mounted_turret
 		mounted_turret.dismount()
@@ -854,10 +875,8 @@ func order_regroup(leader: CharacterBody3D) -> void:
 
 
 func _process_move_to_turret(delta: float) -> void:
-	if target_turret_to_mount == null or not is_instance_valid(target_turret_to_mount):
-		current_state = State.COMBAT
-		return
-	if target_turret_to_mount.mounted_player != null and target_turret_to_mount.mounted_player != self:
+	if not _is_turret_safe_to_mount(target_turret_to_mount):
+		target_turret_to_mount = null
 		current_state = State.COMBAT
 		return
 
