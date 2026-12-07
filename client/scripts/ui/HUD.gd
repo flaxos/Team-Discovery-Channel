@@ -89,6 +89,14 @@ var _contested_sectors: PackedStringArray = PackedStringArray()
 var _control_room_contested: bool = false
 var _last_reported_wave_enemies: int = -1
 var toast_tween: Tween = null
+var radio_panel: PanelContainer = null
+var radio_speaker_label: Label = null
+var radio_text_label: Label = null
+var _radio_tween: Tween = null
+var _radio_queue: Array[Dictionary] = []
+var _radio_active: bool = false
+var _radio_current_speaker: String = ""
+var _radio_current_text: String = ""
 var ammo_share_label: Label
 var boss_panel: PanelContainer = null
 var boss_name_label: Label = null
@@ -195,6 +203,7 @@ func _ready() -> void:
 	# Squad Order Military Toast Banner initialization
 	if squad_toast_panel == null:
 		_create_squad_toast_ui()
+	_create_radio_comms_ui()
 	_create_ammo_share_ui()
 	_create_boss_bar_ui()
 	_create_shock_flash_ui()
@@ -513,6 +522,126 @@ func _create_squad_toast_ui() -> void:
 	squad_toast_label = lbl
 	panel.visible = false
 	panel.modulate = Color(1.0, 1.0, 1.0, 0.0)
+
+
+func _create_radio_comms_ui() -> void:
+	if radio_panel != null:
+		return
+	var panel := PanelContainer.new()
+	panel.name = "RadioCommsPanel"
+	panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	panel.offset_left = -360.0
+	panel.offset_right = 360.0
+	panel.offset_top = 176.0
+	panel.offset_bottom = 244.0
+	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.05, 0.08, 0.14, 0.90)
+	sb.border_width_left = 3
+	sb.border_width_top = 1
+	sb.border_width_right = 1
+	sb.border_width_bottom = 1
+	sb.border_color = Color(0.95, 0.68, 0.22, 0.95)
+	sb.content_margin_left = 12
+	sb.content_margin_right = 12
+	sb.content_margin_top = 6
+	sb.content_margin_bottom = 6
+	sb.corner_radius_top_left = 4
+	sb.corner_radius_top_right = 4
+	sb.corner_radius_bottom_right = 4
+	sb.corner_radius_bottom_left = 4
+	panel.add_theme_stylebox_override("panel", sb)
+
+	var vbox := VBoxContainer.new()
+	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vbox.add_theme_constant_override("separation", 2)
+	panel.add_child(vbox)
+
+	var speaker_lbl := Label.new()
+	speaker_lbl.name = "SpeakerLabel"
+	speaker_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	speaker_lbl.add_theme_color_override("font_color", Color(1.0, 0.78, 0.28))
+	speaker_lbl.add_theme_font_size_override("font_size", 12)
+	speaker_lbl.text = ""
+	vbox.add_child(speaker_lbl)
+
+	var body_lbl := Label.new()
+	body_lbl.name = "RadioTextLabel"
+	body_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body_lbl.add_theme_color_override("font_color", Color(0.92, 0.95, 0.98))
+	body_lbl.add_theme_font_size_override("font_size", 13)
+	body_lbl.text = ""
+	vbox.add_child(body_lbl)
+
+	add_child(panel)
+	radio_panel = panel
+	radio_speaker_label = speaker_lbl
+	radio_text_label = body_lbl
+	panel.visible = false
+	panel.modulate = Color(1.0, 1.0, 1.0, 0.0)
+
+
+func show_radio_beat(speaker: String, text: String, duration: float = 4.5) -> void:
+	if text.strip_edges().is_empty():
+		return
+	if radio_panel == null:
+		_create_radio_comms_ui()
+	_radio_queue.append({
+		"speaker": speaker if not speaker.strip_edges().is_empty() else "SGC COMMAND",
+		"text": text,
+		"duration": maxf(1.0, duration),
+	})
+	if not _radio_active:
+		_play_next_radio_beat()
+
+
+func is_radio_beat_visible() -> bool:
+	return _radio_active and radio_panel != null and radio_panel.visible
+
+
+func get_radio_queue_size() -> int:
+	return _radio_queue.size()
+
+
+func get_active_radio_speaker() -> String:
+	return _radio_current_speaker
+
+
+func get_active_radio_text() -> String:
+	return _radio_current_text
+
+
+func _play_next_radio_beat() -> void:
+	if radio_panel == null or radio_speaker_label == null or radio_text_label == null:
+		_radio_active = false
+		_radio_queue.clear()
+		return
+	if _radio_queue.is_empty():
+		_radio_active = false
+		_radio_current_speaker = ""
+		_radio_current_text = ""
+		radio_panel.visible = false
+		return
+	var entry: Dictionary = _radio_queue.pop_front()
+	_radio_active = true
+	_radio_current_speaker = str(entry.get("speaker", "SGC COMMAND"))
+	_radio_current_text = str(entry.get("text", ""))
+	var dur: float = float(entry.get("duration", 4.5))
+
+	radio_speaker_label.text = "[RADIO // %s]" % _radio_current_speaker.to_upper()
+	radio_text_label.text = _radio_current_text
+	radio_panel.visible = true
+
+	if _radio_tween != null and _radio_tween.is_valid():
+		_radio_tween.kill()
+	_radio_tween = radio_panel.create_tween()
+	_radio_tween.tween_property(radio_panel, "modulate:a", 1.0, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_radio_tween.tween_interval(maxf(0.4, dur - 0.50))
+	_radio_tween.tween_property(radio_panel, "modulate:a", 0.0, 0.34).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_radio_tween.tween_callback(_play_next_radio_beat)
 
 
 func _create_ammo_share_ui() -> void:
@@ -2507,6 +2636,11 @@ func _bindings() -> Node:
 
 
 func _exit_tree() -> void:
+	if _radio_tween != null and _radio_tween.is_valid():
+		_radio_tween.kill()
+		_radio_tween = null
+	_radio_queue.clear()
+	_radio_active = false
 	var km: Node = get_node_or_null("/root/KeybindingManager")
 	if km != null and km.has_signal(&"bindings_changed") and km.is_connected(&"bindings_changed", _on_keybindings_changed):
 		km.disconnect(&"bindings_changed", _on_keybindings_changed)

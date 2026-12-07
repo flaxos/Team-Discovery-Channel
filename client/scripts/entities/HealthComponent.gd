@@ -15,6 +15,7 @@ signal bleedout_tick(seconds_left: float)
 
 @export var max_health: float = 100.0
 @export var can_be_downed: bool = false
+@export var is_structural: bool = false
 
 var current_health: float = 100.0
 var is_dead: bool = false
@@ -186,6 +187,9 @@ func revive(_reviver: Node = null) -> void:
 ## 2nd shot: Fatal electrical shock (drops target dead).
 ## 3rd shot: Disintegrates / vaporizes target completely (mesh dissolves).
 func apply_zat_shot(source: Node = null) -> void:
+	if is_structural:
+		take_damage(35.0, source, "zat_energy")
+		return
 	if get_parent() is PlayerController3D and (get_parent() as PlayerController3D).dev_god_mode:
 		return
 	if not _can_mutate() or frozen or is_vaporized:

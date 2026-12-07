@@ -47,6 +47,8 @@ const OP_FIELDS := {
 		"radius",
 		"initially_enabled",
 		"require_survivor",
+		"max_hull",
+		"allow_c4_instant",
 		"text",
 		"prompt"
 	],
@@ -57,9 +59,25 @@ const OP_FIELDS := {
 	"set_triggers": ["op", "triggers"],
 	"set_variants": ["op", "objective_variants"]
 }
-const OBJECTIVE_KINDS := ["reach", "interact", "extract", "rescue_contact"]
-const TRIGGER_CONDITIONS := ["objective_completed", "alarm_raised", "room_entered", "alert_searching"]
-const TRIGGER_ACTIONS := ["release_door", "lock_door", "start_timer", "enable_objective", "show_notice"]
+const OBJECTIVE_KINDS := ["reach", "interact", "extract", "rescue_contact", "destructible"]
+const TRIGGER_CONDITIONS := [
+	"objective_completed",
+	"alarm_raised",
+	"room_entered",
+	"alert_searching",
+	"stealth_preserved",
+	"hull_threshold"
+]
+const TRIGGER_ACTIONS := [
+	"release_door",
+	"lock_door",
+	"start_timer",
+	"enable_objective",
+	"show_notice",
+	"play_radio_beat",
+	"spawn_boss_phase",
+	"toggle_hazard_lock"
+]
 const COMBAT_ROLES := ["trooper", "officer", "heavy", "grenadier", "goauld_lord"]
 
 
@@ -152,6 +170,8 @@ static func _encode_objective(obj: MissionObjective) -> Dictionary:
 		"radius": obj.radius,
 		"initially_enabled": obj.initially_enabled,
 		"require_survivor": obj.require_survivor,
+		"max_hull": obj.max_hull,
+		"allow_c4_instant": obj.allow_c4_instant,
 		"text": obj.text,
 		"prompt": obj.prompt
 	}
@@ -194,18 +214,31 @@ static func _encode_reinforcement(group: MissionReinforcement) -> Dictionary:
 
 
 static func _encode_trigger(trigger: MissionTrigger) -> Dictionary:
-	return {
+	var out := {
 		"id": str(trigger.id),
 		"condition": trigger.condition,
 		"objective_id": str(trigger.objective_id),
 		"room": str(trigger.room),
+		"threshold_ratio": trigger.threshold_ratio,
+		"target_actor_name": str(trigger.target_actor_name),
 		"action": trigger.action,
 		"security_id": str(trigger.security_id),
 		"target_objective_id": str(trigger.target_objective_id),
 		"duration_seconds": trigger.duration_seconds,
 		"timer_label": trigger.timer_label,
-		"notice": trigger.notice
+		"speaker": trigger.speaker,
+		"notice": trigger.notice,
+		"boss_reinforce_count": trigger.boss_reinforce_count
 	}
+	if trigger.radio_beat != null:
+		out["radio_beat"] = {
+			"id": str(trigger.radio_beat.id),
+			"speaker": trigger.radio_beat.speaker,
+			"text": trigger.radio_beat.text,
+			"duration_seconds": trigger.radio_beat.duration_seconds,
+			"priority": trigger.radio_beat.priority
+		}
+	return out
 
 
 static func _encode_variant(variant: MissionObjectiveVariant) -> Dictionary:
@@ -252,6 +285,8 @@ static func _copy_mission(source: MissionDefinition) -> MissionDefinition:
 	copy.next_assignment_failure = source.next_assignment_failure
 	copy.campaign_next_stage_id = source.campaign_next_stage_id
 	copy.recommended_next_mission_id = source.recommended_next_mission_id
+	copy.air_raid_gliders = source.air_raid_gliders
+	copy.air_raid_on_alarm = source.air_raid_on_alarm
 	for obj: MissionObjective in source.objectives:
 		if obj != null:
 			copy.objectives.append(obj.duplicate() as MissionObjective)
@@ -334,6 +369,8 @@ static func _decode_objective(data: Variant) -> Dictionary:
 	obj.radius = float(data.get("radius", 3.0))
 	obj.initially_enabled = bool(data.get("initially_enabled", true))
 	obj.require_survivor = bool(data.get("require_survivor", false))
+	obj.max_hull = float(data.get("max_hull", 250.0))
+	obj.allow_c4_instant = bool(data.get("allow_c4_instant", true))
 	obj.text = str(data.get("text", ""))
 	obj.prompt = str(data.get("prompt", "USE CONSOLE"))
 	return {"value": obj}
@@ -410,12 +447,25 @@ static func _decode_trigger(data: Variant) -> Dictionary:
 	trigger.condition = cond
 	trigger.objective_id = StringName(str(data.get("objective_id", "")))
 	trigger.room = StringName(str(data.get("room", "")))
+	trigger.threshold_ratio = float(data.get("threshold_ratio", 0.5))
+	trigger.target_actor_name = StringName(str(data.get("target_actor_name", "")))
 	trigger.action = act
 	trigger.security_id = StringName(str(data.get("security_id", "")))
 	trigger.target_objective_id = StringName(str(data.get("target_objective_id", "")))
 	trigger.duration_seconds = float(data.get("duration_seconds", 0.0))
 	trigger.timer_label = str(data.get("timer_label", ""))
+	trigger.speaker = str(data.get("speaker", "SGC COMMAND"))
 	trigger.notice = str(data.get("notice", ""))
+	trigger.boss_reinforce_count = int(data.get("boss_reinforce_count", 2))
+	if data.has("radio_beat") and data.radio_beat is Dictionary:
+		var rb_data: Dictionary = data.radio_beat
+		var rb := MissionRadioBeat.new()
+		rb.id = StringName(str(rb_data.get("id", "")))
+		rb.speaker = str(rb_data.get("speaker", trigger.speaker))
+		rb.text = str(rb_data.get("text", ""))
+		rb.duration_seconds = float(rb_data.get("duration_seconds", 4.5))
+		rb.priority = int(rb_data.get("priority", 0))
+		trigger.radio_beat = rb
 	return {"value": trigger}
 
 
@@ -596,6 +646,10 @@ static func _update_objective_entry(mission: MissionDefinition, data: Dictionary
 		found.initially_enabled = bool(data.initially_enabled)
 	if data.has("require_survivor"):
 		found.require_survivor = bool(data.require_survivor)
+	if data.has("max_hull"):
+		found.max_hull = float(data.max_hull)
+	if data.has("allow_c4_instant"):
+		found.allow_c4_instant = bool(data.allow_c4_instant)
 	if data.has("text"):
 		found.text = str(data.text)
 	if data.has("prompt"):
