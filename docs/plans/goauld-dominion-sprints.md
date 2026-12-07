@@ -65,6 +65,7 @@ Sprint 65 (Show-Like Mission Director Extensions) ──▶ Sprints 66 & 67
 
 ## Sprint 64: Flying `DeathGliderAI` & Offworld Village Air Raids
 
+* **Status:** **Implemented (7 December 2026)** — [review](docs/reviews/2026-12-07-sprint64-death-glider-ai.md) (`test_sprint64_death_glider_ai`, `test_sprint64_death_glider_ai_multiplayer`, `test_ow2_village_outpost`, `test_ow2_village_outpost_multiplayer`, `test_sprint63_death_glider_prop`; server perf `avg 9.18 ms`, `p95 11.98 ms` with 24 Jaffa + 2 Gliders; `AirRaidLoop` + manual `AATurretEast` integrated into `OffworldVillageMission`; Act I `goauld_dominion_village_raid.tres` follows Sprint 65 director extensions in Sprint 66).
 * **Goal:** Reuse `death_glider.glb` as a menacing server-authoritative flying gunship attacking exterior clearings — starting with `OffworldVillageMission` and Act I of `operation_goauld_dominion`.
 * **Dependencies:** Sprint 63 (`death_glider.glb` with `LOD1` & muzzle/thruster markers).
 * **Deliverables:**

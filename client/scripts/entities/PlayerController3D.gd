@@ -1427,7 +1427,7 @@ func _calculate_auto_y_aim_target(_mouse_pos: Vector2 = Vector2.ZERO) -> Vector3
 	# Third-Person Shooter Sightline 3D raycast
 	var cam_forward := -camera.global_transform.basis.z
 	var ray_start := camera.global_position
-	var ray_end := ray_start + cam_forward * 80.0
+	var ray_end := ray_start + cam_forward * 140.0
 	if is_inside_tree():
 		var space_state := get_world_3d().direct_space_state
 		if space_state != null:

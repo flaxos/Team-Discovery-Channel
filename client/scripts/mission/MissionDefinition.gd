@@ -49,6 +49,9 @@ extends Resource
 @export_multiline var next_assignment_failure: String = ""
 @export var campaign_next_stage_id: StringName = &""
 @export var recommended_next_mission_id: String = ""
+@export_group("Air Support")
+@export var air_raid_gliders: int = 0
+@export var air_raid_on_alarm: bool = false
 
 
 static func parse_patrol_room(entry: String) -> Dictionary:

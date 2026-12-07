@@ -20,6 +20,6 @@ func _init() -> void:
 	bloom_per_shot_deg = 0.75
 	max_spread_deg = 8.5
 	spread_recovery_rate = 14.0
-	max_range_m = 60.0
+	max_range_m = 95.0
 	fire_sound_path = "res://audio/sfx_m249.wav"
 	noise_radius = 40.0

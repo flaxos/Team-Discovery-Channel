@@ -1,0 +1,127 @@
+[gd_scene load_steps=14 format=3 uid="uid://ddeathgliderai01"]
+
+[ext_resource type="Script" path="res://scripts/npc/DeathGliderAI.gd" id="1_glider"]
+[ext_resource type="Script" path="res://scripts/entities/HealthComponent.gd" id="2_health"]
+
+[sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_GliderSpawn"]
+properties/0/path = NodePath(".:position")
+properties/0/spawn = true
+properties/0/replication_mode = 0
+properties/1/path = NodePath(".:rotation")
+properties/1/spawn = true
+properties/1/replication_mode = 0
+properties/2/path = NodePath(".:current_state")
+properties/2/spawn = true
+properties/2/replication_mode = 0
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_GliderHull"]
+size = Vector3(7.6, 2.2, 6.0)
+
+[sub_resource type="StandardMaterial3D" id="Mat_GliderHull"]
+albedo_color = Color(0.28, 0.25, 0.21, 1)
+metallic = 0.0
+roughness = 0.45
+
+[sub_resource type="BoxMesh" id="BoxMesh_Fuselage"]
+material = SubResource("Mat_GliderHull")
+size = Vector3(1.8, 1.0, 5.0)
+
+[sub_resource type="BoxMesh" id="BoxMesh_Wings"]
+material = SubResource("Mat_GliderHull")
+size = Vector3(8.0, 0.35, 1.9)
+
+[sub_resource type="StandardMaterial3D" id="Mat_Thruster"]
+shading_mode = 0
+albedo_color = Color(0.95, 0.58, 0.16, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_Thruster"]
+material = SubResource("Mat_Thruster")
+radius = 0.32
+height = 0.64
+
+[sub_resource type="StandardMaterial3D" id="Mat_Smoke"]
+shading_mode = 0
+transparency = 1
+albedo_color = Color(0.18, 0.17, 0.16, 0.72)
+
+[sub_resource type="SphereMesh" id="SphereMesh_Smoke"]
+material = SubResource("Mat_Smoke")
+radius = 0.65
+height = 1.3
+
+[sub_resource type="StandardMaterial3D" id="Mat_Laser"]
+shading_mode = 0
+transparency = 1
+albedo_color = Color(1.0, 0.25, 0.12, 0.75)
+
+[sub_resource type="BoxMesh" id="BoxMesh_Laser"]
+material = SubResource("Mat_Laser")
+size = Vector3(0.14, 0.14, 1.0)
+
+[node name="DeathGlider" type="CharacterBody3D"]
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("1_glider")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+shape = SubResource("BoxShape3D_GliderHull")
+
+[node name="HealthComponent" type="Node" parent="."]
+script = ExtResource("2_health")
+max_health = 720.0
+
+[node name="Visuals" type="Node3D" parent="."]
+
+[node name="HullMesh" type="MeshInstance3D" parent="Visuals"]
+
+[node name="FallbackVisual" type="Node3D" parent="Visuals"]
+visible = false
+
+[node name="Fuselage" type="MeshInstance3D" parent="Visuals/FallbackVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+mesh = SubResource("BoxMesh_Fuselage")
+
+[node name="Wings" type="MeshInstance3D" parent="Visuals/FallbackVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.65, 0.35)
+mesh = SubResource("BoxMesh_Wings")
+
+[node name="CanopyCore" type="Marker3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, -0.35)
+
+[node name="MuzzleLeft" type="Marker3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.35, 0.42, -2.25)
+
+[node name="MuzzleRight" type="Marker3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.35, 0.42, -2.25)
+
+[node name="ThrusterLeft" type="Marker3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.95, 0.78, 2.35)
+
+[node name="ThrusterGlowLeft" type="MeshInstance3D" parent="Visuals/ThrusterLeft"]
+mesh = SubResource("SphereMesh_Thruster")
+material_override = SubResource("Mat_Thruster")
+
+[node name="SmokeLeft" type="MeshInstance3D" parent="Visuals/ThrusterLeft"]
+visible = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1.4)
+mesh = SubResource("SphereMesh_Smoke")
+
+[node name="ThrusterRight" type="Marker3D" parent="Visuals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.95, 0.78, 2.35)
+
+[node name="ThrusterGlowRight" type="MeshInstance3D" parent="Visuals/ThrusterRight"]
+mesh = SubResource("SphereMesh_Thruster")
+material_override = SubResource("Mat_Thruster")
+
+[node name="SmokeRight" type="MeshInstance3D" parent="Visuals/ThrusterRight"]
+visible = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1.4)
+mesh = SubResource("SphereMesh_Smoke")
+
+[node name="TelegraphLaser" type="MeshInstance3D" parent="Visuals"]
+visible = false
+mesh = SubResource("BoxMesh_Laser")
+
+[node name="SpawnVisibility" type="MultiplayerSynchronizer" parent="."]
+replication_config = SubResource("SceneReplicationConfig_GliderSpawn")

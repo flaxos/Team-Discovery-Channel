@@ -23,7 +23,7 @@ func run() -> void:
 	await process_frame
 	assert(gun.weapon_id == "m249" and gun.damage == 34.0 and gun.mag_capacity == 100)
 	assert(gun.reserve_capacity == 300 and gun.fire_rate_rpm == 750.0 and gun.reload_time_s == 3.6)
-	assert(gun.base_spread_deg == 3.2 and gun.max_range_m == 60.0 and gun.noise_radius == 40.0)
+	assert(gun.base_spread_deg == 3.2 and gun.max_range_m == 95.0 and gun.noise_radius == 40.0)
 	assert(gun.muzzle_point.position.is_equal_approx(MUZZLE), "Gameplay muzzle unchanged")
 	var imported := gun.get_node_or_null("WeaponModel/ImportedGLB") as Node3D
 	if OS.get_cmdline_user_args().has("--expect-fallback"):
