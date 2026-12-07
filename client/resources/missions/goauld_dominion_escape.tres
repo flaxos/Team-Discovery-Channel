@@ -1,0 +1,441 @@
+[gd_resource type="Resource" script_class="MissionDefinition" load_steps=38 format=3]
+
+[ext_resource type="Script" path="res://scripts/mission/MissionAlarm.gd" id="1_kh5ej"]
+[ext_resource type="Resource" path="res://resources/levels/goauld_dominion_escape.tres" id="2_8t3su"]
+[ext_resource type="Script" path="res://scripts/mission/MissionObjectiveVariant.gd" id="3_ayalg"]
+[ext_resource type="Script" path="res://scripts/mission/MissionObjective.gd" id="4_wfuke"]
+[ext_resource type="Script" path="res://scripts/mission/MissionPatrol.gd" id="5_mmg80"]
+[ext_resource type="Script" path="res://scripts/mission/MissionReinforcement.gd" id="6_2vstl"]
+[ext_resource type="Script" path="res://scripts/mission/MissionDefinition.gd" id="7_4ufbm"]
+[ext_resource type="Script" path="res://scripts/mission/MissionTrigger.gd" id="8_fxyxy"]
+
+[sub_resource type="Resource" id="Resource_quxd7"]
+script = ExtResource("1_kh5ej")
+room = &"eng_checkpoint"
+attachment = &"console"
+raise_time = 4.0
+prompt = "DISABLE ALARM"
+
+[sub_resource type="Resource" id="Resource_n0iyn"]
+script = ExtResource("1_kh5ej")
+room = &"command_overlook"
+attachment = &"console"
+raise_time = 4.0
+prompt = "DISABLE ALARM"
+
+[sub_resource type="Resource" id="Resource_o8c2n"]
+script = ExtResource("1_kh5ej")
+room = &"throne_approach"
+attachment = &"console"
+raise_time = 4.5
+prompt = "DISABLE ALARM"
+
+[sub_resource type="Resource" id="Resource_0bpl3"]
+script = ExtResource("4_wfuke")
+id = &"destroy_aux_console"
+kind = "destructible"
+room = &"glider_armoury"
+marker = &""
+attachment = &"console"
+radius = 3.0
+initially_enabled = true
+require_survivor = false
+max_hull = 160.0
+allow_c4_instant = true
+text = "Destroy Glider Armoury auxiliary power relay"
+prompt = "DESTROY AUX RELAY"
+
+[sub_resource type="Resource" id="Resource_on0r0"]
+script = ExtResource("3_ayalg")
+id = &"purge_glider_ordnance"
+label = "Scuttle Reserve Auxiliaries"
+briefing_note = "Destroy Glider Armoury auxiliary console before escaping down to the Gate."
+insert_before_id = &"extract_gate"
+bonus_objectives = Array[ExtResource("4_wfuke")]([SubResource("Resource_0bpl3")])
+
+[sub_resource type="Resource" id="Resource_e8gu0"]
+script = ExtResource("4_wfuke")
+id = &"unlock_collapse_bulkhead"
+kind = "interact"
+room = &"upper_security"
+marker = &""
+attachment = &"security_console"
+radius = 3.0
+initially_enabled = true
+require_survivor = false
+max_hull = 250.0
+allow_c4_instant = true
+text = "Release Pel'tak blast seal interlock from Upper Security"
+prompt = "Release Pel'tak Blast Seal"
+
+[sub_resource type="Resource" id="Resource_m03sw"]
+script = ExtResource("4_wfuke")
+id = &"shatter_damper_coils"
+kind = "destructible"
+room = &"reactor_core"
+marker = &""
+attachment = &"system_objective"
+radius = 3.5
+initially_enabled = true
+require_survivor = false
+max_hull = 260.0
+allow_c4_instant = true
+text = "Shatter Starboard Reactor hyperdrive damper coils inside Room 18"
+prompt = "SHATTER DAMPER COILS"
+
+[sub_resource type="Resource" id="Resource_rq2ij"]
+script = ExtResource("4_wfuke")
+id = &"purge_peltak_failsafe"
+kind = "interact"
+room = &"peltak_bridge"
+marker = &""
+attachment = &"bridge_console"
+radius = 3.0
+initially_enabled = true
+require_survivor = false
+max_hull = 250.0
+allow_c4_instant = true
+text = "Sever Pel'tak hyperdrive dump failsafe and survive Herak's last-stand wave"
+prompt = "Sever Hyperdrive Failsafe"
+
+[sub_resource type="Resource" id="Resource_83w62"]
+script = ExtResource("4_wfuke")
+id = &"extract_gate"
+kind = "extract"
+room = &"gate"
+marker = &""
+attachment = &"dialling"
+radius = 4.5
+initially_enabled = true
+require_survivor = false
+max_hull = 250.0
+allow_c4_instant = true
+text = "Run the collapse gauntlet to Embarkation Stargate & dial Earth"
+prompt = "Escape via Stargate"
+
+[sub_resource type="Resource" id="Resource_dcmwf"]
+script = ExtResource("5_mmg80")
+rooms = PackedStringArray("embark_airlock", "lower_spine", "lower_aft_node", "lower_stbd_node")
+marker = &"patrol"
+size = 3
+shock_guard = false
+personal_shield = false
+combat_role = "trooper"
+lead_role = "officer"
+boss_name = ""
+
+[sub_resource type="Resource" id="Resource_7uqlm"]
+script = ExtResource("5_mmg80")
+rooms = PackedStringArray("glider_prep", "glider_armoury", "glider_bay")
+marker = &"patrol"
+size = 3
+shock_guard = true
+personal_shield = false
+combat_role = "grenadier"
+lead_role = "officer"
+boss_name = ""
+
+[sub_resource type="Resource" id="Resource_7o8kj"]
+script = ExtResource("5_mmg80")
+rooms = PackedStringArray("eng_checkpoint", "eng_barracks", "eng_bay", "eng_return")
+marker = &"patrol"
+size = 3
+shock_guard = false
+personal_shield = false
+combat_role = "heavy"
+lead_role = "officer"
+boss_name = ""
+
+[sub_resource type="Resource" id="Resource_7jll8"]
+script = ExtResource("5_mmg80")
+rooms = PackedStringArray("reactor_core")
+marker = &"patrol"
+size = 2
+shock_guard = true
+personal_shield = false
+combat_role = "heavy"
+lead_role = "heavy"
+boss_name = ""
+
+[sub_resource type="Resource" id="Resource_vith6"]
+script = ExtResource("5_mmg80")
+rooms = PackedStringArray("upper_spine", "upper_security", "royal_sarcophagus", "upper_flank_e", "upper_flank_e2")
+marker = &"patrol"
+size = 3
+shock_guard = false
+personal_shield = false
+combat_role = "grenadier"
+lead_role = "officer"
+boss_name = ""
+
+[sub_resource type="Resource" id="Resource_wtdrg"]
+script = ExtResource("5_mmg80")
+rooms = PackedStringArray("flagship_throne", "command_overlook", "throne_approach")
+marker = &"patrol"
+size = 2
+shock_guard = true
+personal_shield = true
+combat_role = "goauld_lord"
+lead_role = "goauld_lord"
+boss_name = "First Prime Herak"
+
+[sub_resource type="Resource" id="Resource_c1cox"]
+script = ExtResource("5_mmg80")
+rooms = PackedStringArray("peltak_bridge")
+marker = &"patrol"
+size = 3
+shock_guard = true
+personal_shield = false
+combat_role = "heavy"
+lead_role = "officer"
+boss_name = ""
+
+[sub_resource type="Resource" id="Resource_q4dvo"]
+script = ExtResource("6_2vstl")
+room = &"eng_barracks"
+attachment = &"console"
+count = 4
+delay = 7.0
+shock_guard = true
+personal_shield = false
+combat_role = "trooper"
+lead_role = "officer"
+boss_name = ""
+
+[sub_resource type="Resource" id="Resource_11fpe"]
+script = ExtResource("6_2vstl")
+room = &"glider_prep"
+attachment = &"console"
+count = 3
+delay = 12.0
+shock_guard = true
+personal_shield = false
+combat_role = "grenadier"
+lead_role = "officer"
+boss_name = ""
+
+[sub_resource type="Resource" id="Resource_u4wdf"]
+script = ExtResource("8_fxyxy")
+id = &"escape_opening_beat"
+condition = "room_entered"
+objective_id = &""
+room = &"gate"
+threshold_ratio = 0.5
+target_actor_name = &""
+action = "play_radio_beat"
+security_id = &""
+target_objective_id = &""
+duration_seconds = 5.0
+timer_label = ""
+speaker = "COL. HARRIGAN"
+notice = "OB-826 hull flexing — override Upper Security, shatter Reactor dampers, and finish the Pel'tak purge before central bulkheads lock!"
+boss_reinforce_count = 2
+
+[sub_resource type="Resource" id="Resource_dgn5x"]
+script = ExtResource("8_fxyxy")
+id = &"unlock_collapse_bridge_door"
+condition = "objective_completed"
+objective_id = &"unlock_collapse_bulkhead"
+room = &""
+threshold_ratio = 0.5
+target_actor_name = &""
+action = "release_door"
+security_id = &"bridge_blast_door"
+target_objective_id = &""
+duration_seconds = 0.0
+timer_label = ""
+speaker = "SGC COMMAND"
+notice = "Pel'tak blast seal opened — shatter the Reactor dampers and push Bridge!"
+boss_reinforce_count = 2
+
+[sub_resource type="Resource" id="Resource_l6hfu"]
+script = ExtResource("8_fxyxy")
+id = &"escape_damper_half_radio"
+condition = "hull_threshold"
+objective_id = &"shatter_damper_coils"
+room = &""
+threshold_ratio = 0.5
+target_actor_name = &""
+action = "play_radio_beat"
+security_id = &""
+target_objective_id = &""
+duration_seconds = 4.0
+timer_label = ""
+speaker = "MAJ. CARTER"
+notice = "Damper coils fracturing — one more C4 charge or sustained burst will blow the core!"
+boss_reinforce_count = 2
+
+[sub_resource type="Resource" id="Resource_g86dg"]
+script = ExtResource("8_fxyxy")
+id = &"stealth_escape_damper_beat"
+condition = "stealth_preserved"
+objective_id = &"shatter_damper_coils"
+room = &""
+threshold_ratio = 0.5
+target_actor_name = &""
+action = "play_radio_beat"
+security_id = &""
+target_objective_id = &""
+duration_seconds = 4.5
+timer_label = ""
+speaker = "MAJ. CARTER"
+notice = "Damper coils offline before deck alarm! Take upper Transport Rings cleanly to the Bridge Wing!"
+boss_reinforce_count = 2
+
+[sub_resource type="Resource" id="Resource_fjeeg"]
+script = ExtResource("8_fxyxy")
+id = &"escape_collapse_timer"
+condition = "objective_completed"
+objective_id = &"shatter_damper_coils"
+room = &""
+threshold_ratio = 0.5
+target_actor_name = &""
+action = "start_timer"
+security_id = &""
+target_objective_id = &""
+duration_seconds = 135.0
+timer_label = "HYPERDRIVE DETONATION COLLAPSE"
+speaker = "SGC COMMAND"
+notice = "135 s UNTIL HYPERDRIVE DETONATION — BULKHEAD LOCKDOWNS TRIGGERED!"
+boss_reinforce_count = 2
+
+[sub_resource type="Resource" id="Resource_ljkwj"]
+script = ExtResource("8_fxyxy")
+id = &"lock_aft_bulkhead"
+condition = "objective_completed"
+objective_id = &"shatter_damper_coils"
+room = &""
+threshold_ratio = 0.5
+target_actor_name = &""
+action = "lock_door"
+security_id = &"aft_bulkhead_seal"
+target_objective_id = &""
+duration_seconds = 0.0
+timer_label = ""
+speaker = "SGC COMMAND"
+notice = "AFT SPINE BULKHEAD SEALED — REROUTE VIA STARBOARD NODE OR TRANSPORT RINGS!"
+boss_reinforce_count = 2
+
+[sub_resource type="Resource" id="Resource_y1x7m"]
+script = ExtResource("8_fxyxy")
+id = &"lock_throne_bulkhead"
+condition = "objective_completed"
+objective_id = &"shatter_damper_coils"
+room = &""
+threshold_ratio = 0.5
+target_actor_name = &""
+action = "lock_door"
+security_id = &"throne_bulkhead_seal"
+target_objective_id = &""
+duration_seconds = 0.0
+timer_label = ""
+speaker = "SGC COMMAND"
+notice = "THRONE APPROACH BULKHEAD SEALED — FLANK VIA ROYAL SARCOPHAGUS!"
+boss_reinforce_count = 2
+
+[sub_resource type="Resource" id="Resource_e2aj4"]
+script = ExtResource("8_fxyxy")
+id = &"herak_last_stand_phase"
+condition = "hull_threshold"
+objective_id = &""
+room = &"flagship_throne"
+threshold_ratio = 0.5
+target_actor_name = &"First Prime Herak"
+action = "spawn_boss_phase"
+security_id = &""
+target_objective_id = &""
+duration_seconds = 0.0
+timer_label = ""
+speaker = "SGC COMMAND"
+notice = "FIRST PRIME HERAK LAST STAND — HORUS ELITE RESERVE INBOUND!"
+boss_reinforce_count = 3
+
+[sub_resource type="Resource" id="Resource_bxa8m"]
+script = ExtResource("8_fxyxy")
+id = &"hazard_bridge_collapse_cycle"
+condition = "objective_completed"
+objective_id = &"purge_peltak_failsafe"
+room = &""
+threshold_ratio = 0.5
+target_actor_name = &""
+action = "toggle_hazard_lock"
+security_id = &"bridge_blast_door"
+target_objective_id = &""
+duration_seconds = 14.0
+timer_label = ""
+speaker = "SGC COMMAND"
+notice = "PEL'TAK BLAST DOOR CYCLING UNDER HYPERDRIVE COLLAPSE"
+boss_reinforce_count = 2
+
+[sub_resource type="Resource" id="Resource_6fgit"]
+script = ExtResource("8_fxyxy")
+id = &"escape_run_beat"
+condition = "objective_completed"
+objective_id = &"purge_peltak_failsafe"
+room = &""
+threshold_ratio = 0.5
+target_actor_name = &""
+action = "play_radio_beat"
+security_id = &""
+target_objective_id = &""
+duration_seconds = 5.0
+timer_label = ""
+speaker = "GEN. HAMMOND"
+notice = "Hyperdrive failsafe purged! Sprint back to the Embarkation Stargate and dial Earth now!"
+boss_reinforce_count = 2
+
+[sub_resource type="Resource" id="Resource_x0qma"]
+script = ExtResource("8_fxyxy")
+id = &"alert_escape_notice"
+condition = "alarm_raised"
+objective_id = &""
+room = &""
+threshold_ratio = 0.5
+target_actor_name = &""
+action = "play_radio_beat"
+security_id = &""
+target_objective_id = &""
+duration_seconds = 4.5
+timer_label = ""
+speaker = "MAJ. CARTER"
+notice = "OB-826 hull alarm! First Prime strike teams closing on Embarkation Spine & Rings!"
+boss_reinforce_count = 2
+
+[resource]
+script = ExtResource("7_4ufbm")
+title = "Goa'uld Dominion V: Hyperdrive Collapse Escape (OB-826)"
+layout = ExtResource("2_8t3su")
+objectives = Array[ExtResource("4_wfuke")]([SubResource("Resource_e8gu0"), SubResource("Resource_m03sw"), SubResource("Resource_rq2ij"), SubResource("Resource_83w62")])
+patrols = Array[ExtResource("5_mmg80")]([SubResource("Resource_dcmwf"), SubResource("Resource_7uqlm"), SubResource("Resource_7o8kj"), SubResource("Resource_7jll8"), SubResource("Resource_vith6"), SubResource("Resource_wtdrg"), SubResource("Resource_c1cox")])
+alarms = Array[ExtResource("1_kh5ej")]([SubResource("Resource_quxd7"), SubResource("Resource_n0iyn"), SubResource("Resource_o8c2n")])
+reinforcements = Array[ExtResource("6_2vstl")]([SubResource("Resource_q4dvo"), SubResource("Resource_11fpe")])
+triggers = Array[ExtResource("8_fxyxy")]([SubResource("Resource_u4wdf"), SubResource("Resource_dgn5x"), SubResource("Resource_l6hfu"), SubResource("Resource_g86dg"), SubResource("Resource_fjeeg"), SubResource("Resource_ljkwj"), SubResource("Resource_y1x7m"), SubResource("Resource_e2aj4"), SubResource("Resource_bxa8m"), SubResource("Resource_6fgit"), SubResource("Resource_x0qma")])
+airman_support = false
+objective_variants = Array[ExtResource("3_ayalg")]([SubResource("Resource_on0r0")])
+exterior_markers = PackedStringArray()
+exterior_portals = PackedStringArray()
+operation_id = &"goauld_dominion_escape"
+draft_only = false
+practice_only = false
+target_code = "OB-826"
+short_brief = "Act V Finale: Break First Prime Herak's last-stand blockade aboard the collapsing Ha'tak Flagship OB-826 under dynamic bulkhead lockdowns and fight back to the Embarkation Stargate."
+brief_what_happened = "Herak slammed emergency bulkhead locks across OB-826 to trap SG-1 inside the destabilizing hyperdrive corridor after Act IV's Pel'tak strike."
+brief_must_bring_back = "Release of the Upper Deck Bulkhead Interlock, demolition of Starboard Reactor damper coils, Pel'tak hyperdrive purge, First Prime Herak neutralized, and squad return through the Embarkation Stargate."
+brief_unknowns = "Dynamic bulkhead slams (`aft_bulkhead_seal`, `throne_bulkhead_seal`, `bridge_blast_door`) and First Prime Herak's final Horus wave timing."
+brief_precautions = "Destroying Reactor Shaft damper coils starts a 135 s collapse countdown and locks central bulkheads — reroute through Royal Sarcophagus flanks or Transport Rings (`ring_upper <-> ring_lower`)."
+brief_how_to_return = "Once the Pel'tak failsafe is severed under cyclic bulkhead hazards, sprint past First Prime Herak's last-stand wave to the Embarkation Stargate and dial Earth."
+kit_suggestions = PackedStringArray("C4 & M249 SAW for Reactor Dampers and Horus Shock escorts", "Zat\'nik\'tel & Smoke for First Prime Herak\'s Phase 2 shield", "High-speed P90/MP5 loadouts for Transport Ring extraction run")
+return_mode = "stargate_dhd"
+require_host_orders = false
+require_gdo_idc = false
+return_gate_room = &"gate"
+return_dhd_attachment = &"dialling"
+require_survivor_home = false
+debrief_evidence = PackedStringArray("Emergency Bulkhead Interlocks Overridden", "Starboard Hyperdrive Damper Coils Destroyed", "Pel\'tak Hyperdrive Failsafe Purged", "OB-826 Destroyed — Squad Extracted Live")
+next_assignment_victory = "Goa'uld Flagship OB-826 vaporized in hyperspace transit — Goa'uld Dominion regional offensive defeated."
+next_assignment_alerted = "Survived flagship hyperdrive collapse against First Prime Herak's full battlestations reserve."
+next_assignment_failure = "Strike team lost aboard OB-826 during hyperdrive collapse."
+campaign_next_stage_id = &""
+recommended_next_mission_id = ""
+air_raid_gliders = 0
+air_raid_on_alarm = false

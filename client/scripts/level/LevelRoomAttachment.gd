@@ -13,3 +13,4 @@ extends Resource
 @export var reachable := true
 @export var approach := Vector3.ZERO
 @export var references: PackedStringArray = []
+@export var compatible_modules: PackedStringArray = []

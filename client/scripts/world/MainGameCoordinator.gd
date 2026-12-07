@@ -37,7 +37,7 @@ func _ready() -> void:
 
 		# Dedicated server mode bypasses lobby UI and initializes GateRoom arena immediately
 		if net.is_dedicated_server:
-			if net.selected_mission_id == SGCNetworkManager.MISSION_CAMPAIGN_OPERATION:
+			if net.selected_mission_id in [SGCNetworkManager.MISSION_CAMPAIGN_OPERATION, SGCNetworkManager.MISSION_DOMINION_CAMPAIGN]:
 				var campaign_mgr: Node = get_node_or_null("/root/CampaignManager")
 				if campaign_mgr != null and (not bool(campaign_mgr.get("is_campaign_active")) or bool(campaign_mgr.get("campaign_completed"))):
 					campaign_mgr.call(&"start_campaign", null, net.mission_difficulty, net.run_seed, net.selected_modifiers)
@@ -80,7 +80,7 @@ func _resolve_launch_spec(mission_id: String) -> Dictionary:
 	var site_path: String = str(entry.get("site", ""))
 	var site_mission_id: String = ""
 	var campaign_mgr: Node = get_node_or_null("/root/CampaignManager")
-	if mission_id == SGCNetworkManager.MISSION_CAMPAIGN_OPERATION and campaign_mgr != null and bool(campaign_mgr.get("is_campaign_active")):
+	if mission_id in [SGCNetworkManager.MISSION_CAMPAIGN_OPERATION, SGCNetworkManager.MISSION_DOMINION_CAMPAIGN] and campaign_mgr != null and bool(campaign_mgr.get("is_campaign_active")):
 		var stage_mission: String = str(campaign_mgr.call(&"get_current_mission_id"))
 		if SGCNetworkManager.MISSIONS.has(stage_mission):
 			var stage_entry: Dictionary = SGCNetworkManager.MISSIONS[stage_mission] as Dictionary

@@ -22,6 +22,7 @@ signal run_variation_changed(run_seed: int, modifiers: PackedStringArray)
 signal mission_restart_preparing()
 signal mission_restart_released()
 signal mission_selection_changed(mission_id: String)
+signal campaign_selection_changed(campaign_id: String)
 signal draft_mission_changed(path: String)
 signal _player_transfer_changed()
 
@@ -63,6 +64,11 @@ const MISSION_TRAVEL_ALPHA_SITE_RESCUE: String = "travel_alpha_site_rescue"
 const MISSION_QUALIFICATION_SURVEY: String = "travel_survey_qualification"
 const MISSION_DOMINION_HATAK: String = "goauld_dominion_hatak"
 const MISSION_TRAVEL_DOMINION_HATAK: String = "travel_dominion_hatak"
+const MISSION_TRAVEL_DOMINION_VILLAGE_RAID: String = "travel_dominion_village_raid"
+const MISSION_TRAVEL_DOMINION_OUTPOST: String = "travel_dominion_outpost"
+const MISSION_TRAVEL_DOMINION_PYRAMID: String = "travel_dominion_pyramid"
+const MISSION_TRAVEL_DOMINION_ESCAPE: String = "travel_dominion_escape"
+const MISSION_DOMINION_CAMPAIGN: String = "campaign_dominion"
 const MISSION_DRAFT_OPERATION: String = "mission_draft"
 ## "scene" is the mission's world. "site" adds a second world beside it (see
 ## MainGameCoordinator). "hidden" keeps an entry out of the lobby.
@@ -86,8 +92,13 @@ const MISSIONS: Dictionary = {
 	MISSION_ALPHA_SITE_RESCUE: {"name": "Alpha Site — Operative Rescue", "description": "Direct CSAR rescue launch (P4X-650): locate stranded Lt. Vance, escort him back to extraction, and extract together alive.", "scene": "res://scenes/mission/AlphaSiteRescueMission.tscn", "hidden": true},
 	MISSION_TRAVEL_ALPHA_SITE_RESCUE: {"name": "Operation Alpha Site Rescue — P4X-650", "description": "Combat search-and-rescue from SGC Level 27: prepare kit at Armoury, deploy to overrun Alpha Site outpost P4X-650, locate and escort Lt. Vance alive back to extraction, and bring both operatives and survivor home to debrief.", "scene": "res://scenes/main/SGCUATBase.tscn", "site": "res://scenes/mission/AlphaSiteRescueMission.tscn"},
 	MISSION_QUALIFICATION_SURVEY: {"name": "Qualification: The Missing Survey Ping — P2X-119", "description": "Optional supervised SGC exercise and offworld qualification on P2X-119. Practice base preparation, dialing, stealth route choice, telemetry recovery, and Earth DHD + GDO IDC return. Replayable anytime; practice supplies do not affect campaign records.", "scene": "res://scenes/main/SGCUATBase.tscn", "site": "res://scenes/mission/SurveyPingQualificationMission.tscn"},
-	MISSION_TRAVEL_DOMINION_HATAK: {"name": "Operation Dominion — Ha'tak Flagship (OB-826)", "description": "Large-scale multi-wing Ha'tak assault (OB-826): infiltrate the Death Glider hangar bay with C4 sabotage, overload the starboard Naquadah reactor, defeat the Flagship System Lord on the Throne approach, seize the Pel'tak Bridge, and fight back to the Embarkation Stargate.", "scene": "res://scenes/main/SGCUATBase.tscn", "site": "res://scenes/mission/GoauldDominionHatakMission.tscn"},
-	MISSION_DOMINION_HATAK: {"name": "Goa'uld Dominion — Ha'tak Flagship Direct (OB-826)", "description": "Direct offworld launch onto the large Ha'tak Flagship OB-826 with Port Death Glider Hangar Bay, Naquadah Reactor, Throne Hall, and Pel'tak Bridge.", "scene": "res://scenes/mission/GoauldDominionHatakMission.tscn", "hidden": true},
+	MISSION_TRAVEL_DOMINION_HATAK: {"name": "Operation Dominion — Ha'tak Flagship (OB-826)", "description": "Large-scale multi-wing Ha'tak assault (OB-826): infiltrate the Death Glider hangar bay (Room 19) with C4 sabotage, shatter the starboard Reactor Shaft (Room 18), defeat First Prime Herak inside Flagship Throne Hall (Room 17), destabilize the Pel'tak Bridge, and fight back to the Embarkation Stargate.", "scene": "res://scenes/main/SGCUATBase.tscn", "site": "res://scenes/mission/GoauldDominionHatakMission.tscn"},
+	MISSION_DOMINION_HATAK: {"name": "Goa'uld Dominion — Ha'tak Flagship Direct (OB-826)", "description": "Direct offworld launch onto the large Ha'tak Flagship OB-826 with Port Death Glider Hangar Bay (Room 19), Naquadah Reactor Shaft (Room 18), Throne Hall (Room 17), and Pel'tak Bridge.", "scene": "res://scenes/mission/GoauldDominionHatakMission.tscn", "hidden": true},
+	MISSION_TRAVEL_DOMINION_VILLAGE_RAID: {"name": "Act I — Skyburst Over P3X-208", "description": "Operation Goa'uld Dominion Act I: Deploy from SGC to P3X-208 under Death Glider air raids, rescue the village contact, destroy the orbital relay, recover the downed Glider flight transponder, and return safely.", "scene": "res://scenes/main/SGCUATBase.tscn", "site": "res://scenes/mission/GoauldDominionVillageRaidMission.tscn", "hidden": true},
+	MISSION_TRAVEL_DOMINION_OUTPOST: {"name": "Act II — Bastion on P3X-403", "description": "Operation Goa'uld Dominion Act II: Breach Bastion P3X-403's 16 m Reactor Shaft (Room 18), shatter cooling pylons, slice Comms Array raid keys, defeat Underlord Moloc, and outrun the self-destruct.", "scene": "res://scenes/main/SGCUATBase.tscn", "site": "res://scenes/mission/GoauldDominionOutpostMission.tscn", "hidden": true},
+	MISSION_TRAVEL_DOMINION_PYRAMID: {"name": "Act III — Pyramid of Osiris (P5C-353)", "description": "Operation Goa'uld Dominion Act III: Assault System Lord Osiris's Pyramid Vestibule (Room 20) & Ceremonial Throne Hall (Room 17), extract OB-826 Ha'tak vectors, and survive the sanctuary collapse.", "scene": "res://scenes/main/SGCUATBase.tscn", "site": "res://scenes/mission/GoauldDominionPyramidMission.tscn", "hidden": true},
+	MISSION_TRAVEL_DOMINION_ESCAPE: {"name": "Act V — Hyperdrive Collapse Escape (OB-826)", "description": "Operation Goa'uld Dominion Act V Finale: Break First Prime Herak's last-stand blockade under dynamic bulkhead locks, sever the Pel'tak hyperdrive failsafe, and run the gauntlet back to the Stargate.", "scene": "res://scenes/main/SGCUATBase.tscn", "site": "res://scenes/mission/GoauldDominionEscapeMission.tscn", "hidden": true},
+	MISSION_DOMINION_CAMPAIGN: {"name": "Campaign: Operation Goa'uld Dominion (5-Stage)", "description": "5-stage campaign across P3X-208 Air Raid, P3X-403 Bastion, P5C-353 Pyramid, Ha'tak Flagship OB-826 Assault, and Final Hyperdrive Collapse Escape. Deploy via SGC Level 28 Control Room (briefing on Level 27).", "scene": "res://scenes/main/SGCUATBase.tscn", "site": "res://scenes/mission/GoauldDominionVillageRaidMission.tscn", "campaign_id": "operation_goauld_dominion", "hidden": true},
 	MISSION_DRAFT_OPERATION: {"name": "Draft Operation — SGC Authoring Preview", "description": "Authoring draft mission launched deterministically from the SGC hub.", "scene": "res://scenes/main/SGCUATBase.tscn", "site": "res://scenes/mission/DraftModularMission.tscn", "hidden": true}
 }
 
@@ -154,7 +165,13 @@ const VALID_MODIFIER_IDS: PackedStringArray = [
 	"iron_discipline"
 ]
 
+const VALID_CAMPAIGN_IDS: PackedStringArray = [
+	"operation_hatak_strike",
+	"operation_goauld_dominion"
+]
+
 var selected_mission_id: String = MISSION_SGC_DEFENSE
+var selected_campaign_id: String = "operation_hatak_strike"
 var draft_mission_path: String = ""
 var mission_difficulty: int = DIFFICULTY_EASY
 var run_seed: int = 0
@@ -286,7 +303,16 @@ func parse_cli_arguments(custom_args: PackedStringArray = PackedStringArray()) -
 					i += 1
 					if MISSIONS.has(args[i]):
 						selected_mission_id = args[i]
+						if selected_mission_id == MISSION_DOMINION_CAMPAIGN:
+							selected_campaign_id = "operation_goauld_dominion"
 						result["mission"] = selected_mission_id
+			"--campaign":
+				if i + 1 < args.size() and not args[i + 1].begins_with("--"):
+					i += 1
+					var camp_id := args[i].strip_edges()
+					if VALID_CAMPAIGN_IDS.has(camp_id):
+						selected_campaign_id = camp_id
+						result["campaign"] = selected_campaign_id
 			"--mission-draft":
 				if i + 1 < args.size() and not args[i + 1].begins_with("--"):
 					i += 1
@@ -430,10 +456,12 @@ func disconnect_game(reset_settings: bool = true) -> void:
 	if reset_settings:
 		mission_difficulty = DIFFICULTY_EASY
 		selected_mission_id = MISSION_SGC_DEFENSE
+		selected_campaign_id = "operation_hatak_strike"
 		draft_mission_path = ""
 		run_seed = 0
 		selected_modifiers.clear()
 		draft_mission_changed.emit(draft_mission_path)
+		campaign_selection_changed.emit(selected_campaign_id)
 		mission_selection_changed.emit(selected_mission_id)
 		run_variation_changed.emit(run_seed, PackedStringArray(selected_modifiers))
 	mission_settings_changed.emit(mission_difficulty)
@@ -706,6 +734,7 @@ func register_player(p_name: String, p_class_id: String, p_identity: String = ""
 			if not draft_mission_path.is_empty():
 				sync_draft_mission_path.rpc_id(sender_id, draft_mission_path)
 			sync_mission_selection.rpc_id(sender_id, selected_mission_id)
+			sync_campaign_selection.rpc_id(sender_id, selected_campaign_id)
 			if run_seed > 0 or not selected_modifiers.is_empty():
 				sync_run_variation.rpc_id(sender_id, run_seed, PackedStringArray(selected_modifiers))
 			var campaign_mgr: Node = get_node_or_null("/root/CampaignManager")
@@ -1058,10 +1087,33 @@ func set_mission(mission_id: String) -> bool:
 		draft_mission_changed.emit(draft_mission_path)
 		if is_in_active_session() and is_server:
 			sync_draft_mission_path.rpc("")
+	if mission_id == MISSION_DOMINION_CAMPAIGN and selected_campaign_id != "operation_goauld_dominion":
+		set_campaign_id("operation_goauld_dominion")
 	selected_mission_id = mission_id
 	mission_selection_changed.emit(mission_id)
 	if is_in_active_session() and is_server: sync_mission_selection.rpc(mission_id)
 	return true
+
+
+func set_campaign_id(campaign_id: String) -> bool:
+	var clean := campaign_id.strip_edges()
+	if not VALID_CAMPAIGN_IDS.has(clean) or mission_started:
+		return false
+	if is_in_active_session() and not is_server:
+		return false
+	selected_campaign_id = clean
+	campaign_selection_changed.emit(selected_campaign_id)
+	if is_in_active_session() and is_server:
+		sync_campaign_selection.rpc(selected_campaign_id)
+	return true
+
+
+@rpc("authority", "call_remote", "reliable")
+func sync_campaign_selection(campaign_id: String) -> void:
+	if not VALID_CAMPAIGN_IDS.has(campaign_id) or mission_started:
+		return
+	selected_campaign_id = campaign_id
+	campaign_selection_changed.emit(selected_campaign_id)
 
 
 func switch_mission_in_session(next_mission_id: String) -> bool:

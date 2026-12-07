@@ -14,6 +14,17 @@ signal campaign_state_synced()
 const DEFAULT_SAVE_PATH: String = "user://campaign_save.json"
 const DEFAULT_RECORDS_PATH: String = "user://campaign_records.json"
 const CANONICAL_CAMPAIGN_PATH: String = "res://resources/campaigns/operation_hatak_strike.tres"
+const DOMINION_CAMPAIGN_PATH: String = "res://resources/campaigns/operation_goauld_dominion.tres"
+const CAMPAIGN_PATHS: Dictionary = {
+	"operation_hatak_strike": CANONICAL_CAMPAIGN_PATH,
+	"operation_goauld_dominion": DOMINION_CAMPAIGN_PATH
+}
+
+
+static func resolve_campaign_definition(campaign_id: String) -> CampaignDefinition:
+	var cid: String = campaign_id.strip_edges()
+	var path: String = str(CAMPAIGN_PATHS.get(cid, CANONICAL_CAMPAIGN_PATH))
+	return load(path) as CampaignDefinition
 
 var active_campaign: CampaignDefinition = null
 var is_campaign_active: bool = false
@@ -81,8 +92,10 @@ func start_campaign(
 		push_warning("CampaignManager: Only server can start a campaign.")
 		return
 
+	var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
 	if def == null:
-		def = load(CANONICAL_CAMPAIGN_PATH) as CampaignDefinition
+		var chosen_cid: String = net.selected_campaign_id if net != null else "operation_hatak_strike"
+		def = resolve_campaign_definition(chosen_cid)
 	if def == null:
 		push_error("CampaignManager: Failed to load campaign definition.")
 		return
@@ -92,7 +105,6 @@ func start_campaign(
 		push_error("CampaignManager: Campaign validation failed: %s" % str(errors))
 		return
 
-	var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
 	var resolved_tier: int = campaign_difficulty
 	if difficulty >= 0:
 		resolved_tier = MissionDifficulty.clamp_tier(difficulty)
@@ -129,7 +141,9 @@ func start_campaign(
 
 	var current_mission_id := get_current_mission_id()
 	if net != null and not net.mission_started:
-		net.set_mission(SGCNetworkManager.MISSION_CAMPAIGN_OPERATION)
+		if net.selected_mission_id != SGCNetworkManager.MISSION_DOMINION_CAMPAIGN:
+			net.set_mission(SGCNetworkManager.MISSION_CAMPAIGN_OPERATION)
+		net.set_campaign_id(active_campaign.campaign_id)
 		net.set_mission_difficulty(campaign_difficulty)
 		net.set_run_variation(run_seed, active_modifiers)
 
@@ -357,7 +371,9 @@ func advance_to_next_stage() -> bool:
 
 	var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
 	if net != null and not net.mission_started:
-		net.set_mission(SGCNetworkManager.MISSION_CAMPAIGN_OPERATION)
+		if net.selected_mission_id != SGCNetworkManager.MISSION_DOMINION_CAMPAIGN:
+			net.set_mission(SGCNetworkManager.MISSION_CAMPAIGN_OPERATION)
+		net.set_campaign_id(active_campaign.campaign_id)
 
 	if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
 		sync_campaign_state.rpc(get_state_snapshot())
@@ -601,6 +617,27 @@ func apply_carryover(player: PlayerController3D) -> bool:
 	if current_stage_index == 1 and has_discovered_fact("opt_outpost_armoury_ledger"):
 		player.smoke_grenades_count = mini(player.MAX_SMOKE_GRENADES, player.smoke_grenades_count + 1)
 		player.medkit_charges = mini(player.max_medkit_charges(), player.medkit_charges + 1)
+	if current_stage_index == 1 and has_discovered_fact("opt_dominion_glider_transponder"):
+		player.smoke_grenades_count = mini(player.MAX_SMOKE_GRENADES, player.smoke_grenades_count + 1)
+		if player.max_medkit_charges() > 0:
+			player.medkit_charges = mini(player.max_medkit_charges(), player.medkit_charges + 1)
+		else:
+			player.claymore_charges = mini(player.MAX_CLAYMORE_CHARGES, player.claymore_charges + 1)
+	elif current_stage_index == 2 and has_discovered_fact("opt_dominion_outpost_keys"):
+		player.c4_charges_remaining = mini(player.MAX_C4_CHARGES, player.c4_charges_remaining + 1)
+		player.smoke_grenades_count = mini(player.MAX_SMOKE_GRENADES, player.smoke_grenades_count + 1)
+	elif current_stage_index == 3 and has_discovered_fact("opt_dominion_pyramid_codex"):
+		player.c4_charges_remaining = mini(player.MAX_C4_CHARGES, player.c4_charges_remaining + 1)
+		if player.max_medkit_charges() > 0:
+			player.medkit_charges = mini(player.max_medkit_charges(), player.medkit_charges + 1)
+		else:
+			player.claymore_charges = mini(player.MAX_CLAYMORE_CHARGES, player.claymore_charges + 1)
+	elif current_stage_index == 4 and has_discovered_fact("opt_dominion_hatak_flank"):
+		player.smoke_grenades_count = mini(player.MAX_SMOKE_GRENADES, player.smoke_grenades_count + 1)
+		if player.max_medkit_charges() > 0:
+			player.medkit_charges = mini(player.max_medkit_charges(), player.medkit_charges + 1)
+		else:
+			player.claymore_charges = mini(player.MAX_CLAYMORE_CHARGES, player.claymore_charges + 1)
 	return true
 
 
@@ -692,7 +729,8 @@ func build_episode_debrief() -> Dictionary:
 		retry_total += int(stage_retries[rk])
 	var rating_info: Dictionary = MissionDifficulty.compute_campaign_rating(stage_history, campaign_difficulty, active_modifiers)
 	var total_losses: int = int(rating_info.get("total_losses", 0))
-	var threat_text: String = "Operation Ha'tak Strike ongoing — Threat telemetry remains active."
+	var op_label: String = active_campaign.title if active_campaign != null and not active_campaign.title.is_empty() else "Operation Ha'tak Strike"
+	var threat_text: String = "%s ongoing — Threat telemetry remains active." % op_label
 	if campaign_completed and active_campaign != null and active_campaign.stage_count() > 0:
 		var last_st: Dictionary = active_campaign.get_stage(active_campaign.stage_count() - 1)
 		threat_text = str(last_st.get("threat_payoff", "Original threat answered: Ha'tak orbital threat neutralized."))
@@ -796,13 +834,15 @@ func sync_campaign_state(state: Dictionary) -> void:
 	var cid: String = state.get("campaign_id", "")
 	if not cid.is_empty():
 		if active_campaign == null or active_campaign.campaign_id != cid:
-			if cid == "operation_hatak_strike":
-				active_campaign = load(CANONICAL_CAMPAIGN_PATH) as CampaignDefinition
+			if CAMPAIGN_PATHS.has(cid):
+				active_campaign = load(str(CAMPAIGN_PATHS[cid])) as CampaignDefinition
 	else:
 		active_campaign = null
 
 	var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
 	if net != null and is_campaign_active:
+		if not cid.is_empty():
+			net.selected_campaign_id = cid
 		net.mission_difficulty = campaign_difficulty
 		net.run_seed = run_seed
 		net.selected_modifiers = active_modifiers.duplicate()
@@ -878,8 +918,8 @@ func load_from_disk(path: String = DEFAULT_SAVE_PATH) -> bool:
 
 	var cid: String = data.get("campaign_id", "")
 	if not cid.is_empty():
-		if cid == "operation_hatak_strike":
-			active_campaign = load(CANONICAL_CAMPAIGN_PATH) as CampaignDefinition
+		if CAMPAIGN_PATHS.has(cid):
+			active_campaign = load(str(CAMPAIGN_PATHS[cid])) as CampaignDefinition
 	else:
 		active_campaign = null
 
@@ -889,7 +929,9 @@ func load_from_disk(path: String = DEFAULT_SAVE_PATH) -> bool:
 	if is_campaign_active and active_campaign != null:
 		var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
 		if net != null and not net.mission_started:
-			net.set_mission(SGCNetworkManager.MISSION_CAMPAIGN_OPERATION)
+			if net.selected_mission_id != SGCNetworkManager.MISSION_DOMINION_CAMPAIGN:
+				net.set_mission(SGCNetworkManager.MISSION_CAMPAIGN_OPERATION)
+			net.set_campaign_id(active_campaign.campaign_id)
 			net.set_mission_difficulty(campaign_difficulty)
 			net.set_run_variation(run_seed, active_modifiers)
 
@@ -915,9 +957,9 @@ func peek_saved_campaign(path: String = DEFAULT_SAVE_PATH) -> Dictionary:
 	if not bool(data.get("is_campaign_active", false)) or bool(data.get("campaign_completed", false)):
 		return {}
 	var cid: String = str(data.get("campaign_id", ""))
-	if cid != "operation_hatak_strike":
+	if not CAMPAIGN_PATHS.has(cid):
 		return {}
-	var def := load(CANONICAL_CAMPAIGN_PATH) as CampaignDefinition
+	var def := load(str(CAMPAIGN_PATHS[cid])) as CampaignDefinition
 	if def == null:
 		return {}
 	var stage_idx: int = clampi(int(data.get("current_stage_index", 0)), 0, maxi(0, def.stage_count() - 1))
@@ -925,6 +967,7 @@ func peek_saved_campaign(path: String = DEFAULT_SAVE_PATH) -> Dictionary:
 	return {
 		"valid": true,
 		"campaign_id": cid,
+		"title": def.title,
 		"current_stage_index": stage_idx,
 		"stage_count": def.stage_count(),
 		"stage_title": str(stage_data.get("stage_title", "Stage %d" % (stage_idx + 1))),

@@ -1,8 +1,10 @@
 extends SceneTree
-## Verifies the three large Goa'uld Dominion draft layouts & MissionDefinitions:
-##   1. goauld_dominion_outpost  (P3X-403, >=26 rooms, >=4 loops, 5 objectives, shielded boss)
-##   2. goauld_dominion_pyramid  (P5C-353, >=26 rooms, >=4 loops, 5 objectives, shielded boss)
-##   3. goauld_dominion_hatak    (OB-826,  >=26 rooms, >=4 loops, 5 objectives, shielded boss)
+## Verifies all five Goa'uld Dominion layouts & MissionDefinitions (published, draft_only == false):
+##   1. goauld_dominion_village_raid (village rescue + air raid)
+##   2. goauld_dominion_outpost      (P3X-403, >=27 rooms, >=5 loops, Room18 reactor)
+##   3. goauld_dominion_pyramid      (P5C-353, >=27 rooms, >=4 loops, Room20 + Room17)
+##   4. goauld_dominion_hatak        (OB-826,  >=26 rooms, >=6 loops, Room19 3-glider + Room18 + Room17)
+##   5. goauld_dominion_escape       (OB-826 Escape, >=26 rooms, >=6 loops, collapse bulkheads)
 
 
 const MAPS := [
@@ -31,6 +33,16 @@ const MAPS := [
 		"min_rooms": 26,
 		"min_loops": 6,
 		"min_patrols": 7,
+		"security_id": "bridge_blast_door",
+	},
+	{
+		"name": "escape",
+		"layout": "res://resources/levels/goauld_dominion_escape.tres",
+		"mission": "res://resources/missions/goauld_dominion_escape.tres",
+		"min_rooms": 26,
+		"min_loops": 6,
+		"min_patrols": 7,
+		"min_objectives": 4,
 		"security_id": "bridge_blast_door",
 	},
 ]
@@ -86,25 +98,34 @@ func run() -> void:
 		check(assembly.last_errors.is_empty(),
 			"%s LevelAssembly validate_and_bake clean: %s" % [map_name, str(assembly.last_errors)])
 		check(assembly.ready_for_navigation, "%s ready_for_navigation true" % map_name)
+		if map_name in ["hatak", "escape"]:
+			for slot_path: String in [
+				"glider_bay/Attachments/Interactions/cargo/vehicle_clearance",
+				"glider_bay/Attachments/Interactions/glider_bay_0/glider_bay_west",
+				"glider_bay/Attachments/Interactions/glider_bay_1/glider_bay_east",
+			]:
+				var prop := assembly.get_node_or_null(slot_path) as DeathGliderProp
+				check(prop != null, "%s mounts DeathGliderProp at %s" % [map_name, slot_path])
 		assembly.queue_free()
 		assembly = null
 		await _frames(3)
 
 		var mission: MissionDefinition = load(str(spec.mission)) as MissionDefinition
 		check(mission != null, "Loaded mission: " + map_name)
-		if map_name == "hatak":
-			check(not mission.draft_only, "hatak mission published (draft_only == false)")
-		else:
-			check(mission.draft_only, "%s mission marked draft_only" % map_name)
+		check(not mission.draft_only, "%s mission published (draft_only == false)" % map_name)
 		if map_name == "outpost":
 			check(layout.instance(&"power_generator").module.id == &"room18", "outpost power_generator upgraded to room18")
 		elif map_name == "pyramid":
 			check(layout.instance(&"gate").module.id == &"room20", "pyramid gate upgraded to room20")
 			check(layout.instance(&"upper_e2").module.id == &"room09", "pyramid upper_e2 upgraded to room09 adapter")
 			check(layout.instance(&"throne_room").module.id == &"room17", "pyramid throne_room upgraded to room17")
+		elif map_name in ["hatak", "escape"]:
+			check(layout.instance(&"glider_bay").module.id == &"room19", "%s glider_bay upgraded to room19" % map_name)
+			check(layout.instance(&"reactor_core").module.id == &"room18", "%s reactor_core upgraded to room18" % map_name)
+			check(layout.instance(&"flagship_throne").module.id == &"room17", "%s flagship_throne upgraded to room17" % map_name)
 		check(mission.has_operation_brief(), "%s has SGC operation brief" % map_name)
 		check(mission.return_mode == "stargate_dhd", "%s return_mode is stargate_dhd" % map_name)
-		check(mission.objectives.size() >= 5, "%s has >= 5 objectives" % map_name)
+		check(mission.objectives.size() >= int(spec.get("min_objectives", 5)), "%s has >= %d objectives" % [map_name, int(spec.get("min_objectives", 5))])
 		check(mission.patrols.size() >= int(spec.min_patrols), "%s patrols count met" % map_name)
 		check(mission.triggers.size() >= 3, "%s triggers count >= 3" % map_name)
 		check(mission.alarms.size() >= 3, "%s alarms count >= 3" % map_name)
@@ -135,6 +156,7 @@ func run() -> void:
 	var act1 := load("res://resources/missions/goauld_dominion_village_raid.tres") as MissionDefinition
 	check(act1 != null, "Loaded Act I mission goauld_dominion_village_raid.tres")
 	if act1 != null:
+		check(not act1.draft_only, "Act I village_raid published (draft_only == false)")
 		check(act1.air_raid_gliders >= 1, "Act I spawns DeathGlider air raid")
 		check(act1.has_rescue_survivor(), "Act I includes village rescue survivor objective")
 		var act1_issues: Array[Dictionary] = act1.validate_issues()
@@ -142,5 +164,5 @@ func run() -> void:
 		var act1_rt: Dictionary = await MissionAuthoring.validate_runtime(act1, root)
 		check(bool(act1_rt.get("ok", false)), "Act I validate_runtime clean: %s" % str(act1_rt))
 
-	print("PASS Goa'uld Dominion large maps & missions validated cleanly (village_raid, outpost, pyramid, hatak)")
+	print("PASS Goa'uld Dominion large maps & missions validated cleanly (village_raid, outpost, pyramid, hatak, escape)")
 	await preload("res://tests/support/finish.gd").success(self)

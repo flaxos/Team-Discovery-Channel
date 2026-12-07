@@ -319,10 +319,13 @@ func _complete_linked_objective() -> void:
 	var objs := world.get_node_or_null(^"Objectives") as MissionObjectives
 	if objs == null:
 		return
+	if linked_objective_id != &"":
+		objs.complete_by_id(linked_objective_id)
+		return
 	var active_obj := objs.current()
 	if active_obj == null:
 		return
-	if linked_objective_id != &"" and active_obj.id != linked_objective_id:
+	if linked_event_id != &"" and objs.complete_by_id(linked_event_id):
 		return
 	if active_obj.kind == "interact":
 		objs.complete_interaction(active_obj)
