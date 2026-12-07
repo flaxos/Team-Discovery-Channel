@@ -338,9 +338,13 @@ func notify_transponder_recovered(transponder: Node, _operative: Node) -> void:
 	if objectives == null or transponder == null:
 		return
 	var target_id: StringName = StringName(str(transponder.get("objective_id")))
-	var cur := objectives.current()
-	if cur != null and cur.id == target_id and cur.kind == "interact":
-		objectives.complete_interaction(cur)
+	if target_id != &"":
+		objectives.complete_by_id(target_id)
+
+
+func notify_transponder_dropped(_transponder: Node) -> void:
+	if objectives != null:
+		objectives._show()
 
 
 func _on_ally_entered(node: Node) -> void:

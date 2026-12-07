@@ -30,7 +30,7 @@ func setup(mission: MissionDefinition, assembly: LevelAssembly, players_containe
 	_destructibles.clear()
 	for objective in definition.objectives:
 		enabled.append(objective != null and objective.initially_enabled)
-		if objective.kind == "interact":
+		if objective.kind == "interact" and objective.attachment != &"":
 			var station := MissionInteractable.new()
 			station.name = "MissionInteract"
 			station.objectives = self
@@ -57,7 +57,7 @@ func rebind_definition(mission: MissionDefinition) -> void:
 	if definition != null:
 		for objective: MissionObjective in definition.objectives:
 			enabled.append(objective != null and objective.initially_enabled)
-			if objective != null and objective.kind == "interact":
+			if objective != null and objective.kind == "interact" and objective.attachment != &"":
 				var att_node: Node3D = _attachment_node(objective)
 				var station := att_node.get_node_or_null("MissionInteract") as MissionInteractable if att_node != null else null
 				if station != null:
@@ -145,8 +145,16 @@ func is_complete() -> bool:
 
 
 func position_of(objective: MissionObjective) -> Vector3:
-	if objective.kind == "interact" or objective.kind == "destructible" or objective.attachment != &"":
+	if objective.attachment != &"":
 		return _attachment_node(objective).global_position
+	if objective.id == &"recover_transponder":
+		var mission := MissionWorld.of(self)
+		var pickups: Node = mission.get_node_or_null("Pickups") if mission != null else null
+		if pickups != null:
+			for child: Node in pickups.get_children():
+				var xpdr := child as Node3D
+				if xpdr != null and not bool(xpdr.get(&"is_recovered")):
+					return xpdr.global_position
 	if objective.marker == &"":
 		return (level.get_node(str(objective.room)) as Node3D).global_position
 	return level.marker(objective.room, objective.marker)
@@ -208,6 +216,26 @@ func complete_destructible(objective: MissionObjective) -> bool:
 
 func destructible_target(objective_id: StringName) -> MissionDestructibleTarget:
 	return _destructibles.get(objective_id, null) as MissionDestructibleTarget
+
+
+func complete_by_id(objective_id: StringName) -> bool:
+	if not multiplayer.is_server() or definition == null or is_complete() or objective_id == &"":
+		return false
+	for i: int in range(definition.objectives.size()):
+		var obj := definition.objectives[i]
+		if obj == null or obj.id != objective_id or obj.kind == "extract":
+			continue
+		if not is_objective_enabled(i) or is_objective_completed(i):
+			return false
+		if advancement_allowed.is_valid() and not advancement_allowed.call():
+			return false
+		var next_completed := completed_mask | (1 << i)
+		var enabled_bits := _enabled_mask()
+		var next := _resolve_active_index_for(enabled_bits, next_completed)
+		SGCNetworkManager.mission_rpc(self, &"sync_state", [next, enabled_bits, next_completed])
+		sync_state(next, enabled_bits, next_completed)
+		return true
+	return false
 
 
 ## Called on server when an operative establishes contact with a rescue target.
