@@ -88,6 +88,8 @@ func _process(delta: float) -> void:
 
 ## Applies damage with source and damage type tagging.
 func take_damage(amount: float, source: Node = null, damage_type: String = "bullet") -> void:
+	if get_parent() is PlayerController3D and (get_parent() as PlayerController3D).dev_god_mode:
+		return
 	if not _can_mutate() or frozen or not is_finite(amount) or amount <= 0.0 or is_dead:
 		return
 
@@ -184,6 +186,8 @@ func revive(_reviver: Node = null) -> void:
 ## 2nd shot: Fatal electrical shock (drops target dead).
 ## 3rd shot: Disintegrates / vaporizes target completely (mesh dissolves).
 func apply_zat_shot(source: Node = null) -> void:
+	if get_parent() is PlayerController3D and (get_parent() as PlayerController3D).dev_god_mode:
+		return
 	if not _can_mutate() or frozen or is_vaporized:
 		return
 	if not is_dead:
@@ -228,6 +232,26 @@ func heal(amount: float) -> void:
 		return
 	current_health = minf(max_health, current_health + amount)
 	health_changed.emit(current_health, max_health)
+
+
+func dev_restore_full_health() -> void:
+	if not _can_mutate():
+		return
+	var was_down := is_downed or is_dead
+	is_dead = false
+	is_downed = false
+	is_stunned = false
+	is_vaporized = false
+	stun_timer = 0.0
+	zat_hits = 0
+	zat_window_timer = 0.0
+	_downed_grace_timer = 0.0
+	bleedout_timer = 0.0
+	current_health = max_health
+	health_changed.emit(current_health, max_health)
+	if was_down:
+		revived.emit()
+	_publish_state()
 
 	_publish_state()
 

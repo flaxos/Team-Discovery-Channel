@@ -19,11 +19,11 @@ size = Vector3(2.1, 0.08, 0.12)
 
 [sub_resource type="BoxMesh" id="panel_leaf_left"]
 material = ExtResource("bronze")
-size = Vector3(0.98, 2.4, 0.08)
+size = Vector3(1.02, 2.4, 0.08)
 
 [sub_resource type="BoxMesh" id="panel_leaf_right"]
 material = ExtResource("bronze")
-size = Vector3(0.98, 2.4, 0.08)
+size = Vector3(1.02, 2.4, 0.08)
 
 [sub_resource type="BoxMesh" id="relief_plate"]
 material = ExtResource("gold")

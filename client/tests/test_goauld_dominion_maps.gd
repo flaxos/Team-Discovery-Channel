@@ -92,7 +92,10 @@ func run() -> void:
 
 		var mission: MissionDefinition = load(str(spec.mission)) as MissionDefinition
 		check(mission != null, "Loaded mission: " + map_name)
-		check(mission.draft_only, "%s mission marked draft_only" % map_name)
+		if map_name == "hatak":
+			check(not mission.draft_only, "hatak mission published (draft_only == false)")
+		else:
+			check(mission.draft_only, "%s mission marked draft_only" % map_name)
 		check(mission.has_operation_brief(), "%s has SGC operation brief" % map_name)
 		check(mission.return_mode == "stargate_dhd", "%s return_mode is stargate_dhd" % map_name)
 		check(mission.objectives.size() >= 5, "%s has >= 5 objectives" % map_name)

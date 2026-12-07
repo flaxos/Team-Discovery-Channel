@@ -117,6 +117,8 @@ func visible_target() -> Node3D:
 			var body := child as Node3D
 			if is_uncontacted_hostage(body):
 				continue
+			if body is PlayerController3D and (body as PlayerController3D).dev_invisible_to_ai:
+				continue
 			var health := child.get_node_or_null("HealthComponent") as HealthComponent
 			if body != null and health != null and not health.is_dead:
 				(downed if health.is_downed else standing).append(body)

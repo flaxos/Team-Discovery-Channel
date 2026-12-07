@@ -19,6 +19,7 @@ const EXPEDITION_MISSION_IDS: Array[String] = [
 	"travel_mothership",
 	"mothership_objective",
 	"travel_survey_qualification",
+	"travel_dominion_hatak",
 	"mission_draft",
 ]
 const OUTPOST_WITHDRAWAL_VARIANTS: Array[Dictionary] = [

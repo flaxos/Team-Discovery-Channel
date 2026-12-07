@@ -122,7 +122,7 @@ Sprint 65 (Show-Like Mission Director Extensions) ──▶ Sprints 66 & 67
 * **Goal:** Stress-test every Goa'uld Dominion act under realistic 4-player dedicated-server load, lock frame-time budgets, verify visual quality in Forward+ captures, and conduct owner/co-op UAT sign-off.
 * **Deliverables:**
   1. Server AI & air-support frame-time benchmark (`p95 <= 16.6 ms` with 24 active Jaffa + 2 flying Death Gliders + 4 replicated players).
-  2. Visual & audio polish sweep: ambient Goa'uld synthesizer drone, staff/glider plasma mixing, HUD radio legibility, mute-friendly visual telegraph verification.
+  2. Visual & audio polish sweep: ambient Goa'uld synthesizer drone, staff/glider plasma mixing, HUD radio legibility, mute-friendly visual telegraph verification, and **Articulated Trinium Iris Deployment Animation (1.5–2.0 s)**: replace the instant `IrisFace.visible` toggle in `SGCGateTrim.gd` with an articulated multi-blade rotating Trinium shutter assembly sweeping radially open/closed over `1.5–2.0 s`, synchronized with metallic hydraulic/trinium deployment audio, mid-transit aperture blocking state, and rear blue event-horizon glow occlusion.
   3. Dedicated Linux release export smoke test + owner solo & 2–4 player human playtest review record under `docs/reviews/`.
 * **Human Sign-off Gates:**
   * Does fighting inside `Room17ThroneHall`, `Room18ReactorShaft`, and `Room19GliderBay` feel unmistakably like an episode set rather than linked boxes?

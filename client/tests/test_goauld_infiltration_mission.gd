@@ -104,7 +104,7 @@ func run() -> void:
 	root.add_child(main)
 	await frames(3)
 	var lobby := main.current_lobby as LobbyUI
-	assert(lobby.mission_option_button.item_count == 7, "CLI hidden direct mission adds itself alongside 6 public SGC entries (got %d)" % lobby.mission_option_button.item_count)
+	assert(lobby.mission_option_button.item_count == 8, "CLI hidden direct mission adds itself alongside 7 public SGC entries (got %d)" % lobby.mission_option_button.item_count)
 	assert(lobby.mission_option_button.get_item_metadata(lobby.mission_option_button.selected) == MISSION)
 	lobby._on_mission_selected(0)
 	assert(lobby.select_mission_by_id(MISSION))

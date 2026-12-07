@@ -30,9 +30,10 @@ func _ready() -> void:
 	add_child(collision)
 	var visual := MeshInstance3D.new()
 	var box := BoxMesh.new()
-	box.size = shape.size
+	# Oversize visual panel slightly so closed doors seal jambs, lintel, and threshold without distant slits.
+	box.size = Vector3(width + 0.06, height + 0.04, 0.22)
 	visual.mesh = box
-	visual.position = collision.position
+	visual.position = Vector3(0.0, height * 0.5 + 0.01, 0.0)
 	var material := StandardMaterial3D.new()
 	material.albedo_color = Color(0.45, 0.32, 0.2) if is_security else Color(0.23, 0.32, 0.35)
 	material.metallic = 0.4
