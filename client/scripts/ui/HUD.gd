@@ -397,6 +397,12 @@ func _on_restart_pressed() -> void:
 		get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	is_mission_ended = false
+	var coordinator: Node = get_parent()
+	while coordinator != null:
+		if coordinator.has_method(&"restart_mission_local"):
+			coordinator.call(&"restart_mission_local")
+			return
+		coordinator = coordinator.get_parent()
 	if net != null:
 		net.mission_started = false
 	var err := get_tree().reload_current_scene()

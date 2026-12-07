@@ -1046,7 +1046,7 @@ func _build_defense_debrief(victory: bool) -> Dictionary:
 				callsign = "OPERATIVE %d" % op.peer_id
 			var hc: HealthComponent = op.health_component
 			var standing: bool = hc != null and not hc.is_dead and not hc.is_downed and not bool(neutralized_players.get(op.peer_id, false))
-			if standing:
+			if victory and standing:
 				evac_names.append(callsign)
 			else:
 				lost_names.append(callsign)
@@ -1478,8 +1478,9 @@ func _start_foothold_defense() -> void:
 		hud.set_mission_banner("SGC EMERGENCY — FOOTHOLD STAGING", "INCURSIONS: 0 / %d | ARMOURY OPEN | EVAC -> %s" % [wave_manager.target_activations, SGC_DEFENSE_EVAC_TARGET_CODE])
 		hud.update_objective("EMERGENCY BRIEFING ([TAB]): GEAR UP AT LVL 28 ARMOURY — REPEL %d INCURSIONS & EVACUATE TO ALPHA SITE" % wave_manager.target_activations, Color(0.4, 0.9, 1.0))
 
-	# 6.0-second Armory staging period for operatives to gather munitions
-	var timer := get_tree().create_timer(6.0)
+	# Fair staging period for operatives to gather munitions in Armory before Red Alert
+	var staging_s: float = 10.0 if (wave_manager != null and wave_manager.difficulty == WaveManager.DifficultyTier.EASY) else 7.5
+	var timer := get_tree().create_timer(staging_s)
 	timer.timeout.connect(func() -> void:
 		if not is_instance_valid(self):
 			return

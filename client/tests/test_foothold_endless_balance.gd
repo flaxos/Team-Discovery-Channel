@@ -21,6 +21,7 @@ func _run_tests() -> void:
 	await _test_3_wave_over_wave_and_coop_scaling()
 	await _test_4_control_room_contestation_and_base_overrun()
 	await _test_5_snapshot_replication()
+	await _test_6_airman_turret_hysteresis_prevents_thrashing()
 
 	print("\n==================================================================")
 	print("  ALL FOOTHOLD ENDLESS & AIRMAN BALANCE TESTS PASSED!")
@@ -243,3 +244,73 @@ func _test_5_snapshot_replication() -> void:
 	client_waves.queue_free()
 	await process_frame
 	print("[TEST 5/5] PASS: Snapshot replication verified.")
+
+
+func _test_6_airman_turret_hysteresis_prevents_thrashing() -> void:
+	print("[TEST 6/6] Verifying Airman .50 cal turret mount/dismount hysteresis (zero 60Hz thrash)...")
+	var world := (load(GATE_ROOM_SCENE) as PackedScene).instantiate() as GateRoom
+	root.add_child(world)
+	await process_frame
+
+	var allies_node: Node = world.get_node_or_null("Allies")
+	var enemies_node: Node = world.get_node_or_null("Enemies")
+	assert(allies_node != null and enemies_node != null, "GateRoom Allies/Enemies nodes must exist")
+	for child: Node in allies_node.get_children():
+		child.queue_free()
+	await process_frame
+
+	var turret := (load(TURRET_SCENE) as PackedScene).instantiate() as DeployableTurret
+	turret.position = Vector3(0.0, 0.05, 8.0)
+	world.add_child(turret)
+
+	var airman := (load(AIRMAN_SCENE) as PackedScene).instantiate() as SGCAirmanAI
+	airman.position = Vector3(0.5, 0.05, 8.8)
+	allies_node.add_child(airman)
+	airman._modular_tactics = false
+
+	var counts := {"mounted": 0, "dismounted": 0}
+	airman.turret_mounted.connect(func(_t: DeployableTurret) -> void: counts["mounted"] += 1)
+	airman.turret_dismounted.connect(func(_t: DeployableTurret) -> void: counts["dismounted"] += 1)
+
+	for _i: int in range(10):
+		await physics_frame
+	assert(counts["mounted"] == 1 and airman.mounted_turret == turret,
+		"Airman should mount adjacent uncrewed turret once (mounted=%d)" % counts["mounted"])
+
+	# Spawn 2 Jaffa within close-quarters dismount range (4.5 m)
+	for j_idx: int in range(2):
+		var j := (load(JAFFA_SCENE) as PackedScene).instantiate() as JaffaAI
+		j.name = "TurretPressure_%d" % j_idx
+		j.position = Vector3(-1.5 + float(j_idx) * 3.0, 0.05, 5.0)
+		enemies_node.add_child(j)
+		j.set_physics_process(false)
+
+	for _i: int in range(35):
+		await physics_frame
+	assert(counts["dismounted"] == 1 and counts["mounted"] == 1,
+		"Airman must dismount cleanly without thrashing (mounted=%d, dismounted=%d)" % [counts["mounted"], counts["dismounted"]])
+
+	# Clear pressure, let cooldown expire, remount, then verify yielding to player also avoids immediate re-mount
+	for child: Node in enemies_node.get_children():
+		child.queue_free()
+	airman._turret_remount_cooldown = 0.0
+	airman.global_position = turret.global_position + Vector3(0.0, 0.0, 1.0)
+	for _i: int in range(10):
+		await physics_frame
+	assert(counts["mounted"] == 2 and airman.mounted_turret == turret,
+		"Airman remounts after threat clears and cooldown expires (mounted=%d)" % counts["mounted"])
+
+	var player := (load(PLAYER_SCENE) as PackedScene).instantiate() as PlayerController3D
+	player.name = "1"
+	player.position = turret.global_position + Vector3(1.8, 0.0, 0.0)
+	world.players_container.add_child(player)
+	player.set_physics_process(false)
+
+	for _i: int in range(25):
+		await physics_frame
+	assert(counts["dismounted"] == 2 and counts["mounted"] == 2,
+		"Yielding turret to nearby player must not bounce/re-mount (mounted=%d, dismounted=%d)" % [counts["mounted"], counts["dismounted"]])
+
+	world.queue_free()
+	await process_frame
+	print("[TEST 6/6] PASS: Zero turret mount/dismount thrashing under threat or player yield.")

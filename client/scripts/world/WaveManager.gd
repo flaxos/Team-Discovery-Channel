@@ -58,7 +58,7 @@ var peak_base_compromise: float = 0.0
 var control_room_contested: bool = false
 var contested_sectors: PackedStringArray = PackedStringArray()
 var base_overrun_failed: bool = false
-@export var base_compromise_rate_per_weight: float = 0.018
+@export var base_compromise_rate_per_weight: float = 0.015
 @export var base_compromise_recovery_rate: float = 0.025
 @export var inbound_chevron_interval_s: float = 0.95
 var sequence_token: int = 0
@@ -839,7 +839,11 @@ func _poll_base_sector_contestation(step_dt: float) -> void:
 	contested_sectors = sectors
 
 	if total_weight > 0:
-		var gain_rate: float = minf(0.07, float(total_weight) * base_compromise_rate_per_weight)
+		var max_gain_rate: float = (
+			0.032 if difficulty == DifficultyTier.EASY
+			else (0.048 if difficulty == DifficultyTier.MEDIUM else 0.065)
+		)
+		var gain_rate: float = minf(max_gain_rate, float(total_weight) * base_compromise_rate_per_weight)
 		base_compromise_progress = minf(1.0, base_compromise_progress + gain_rate * step_dt)
 	elif base_compromise_progress > 0.0:
 		base_compromise_progress = maxf(0.0, base_compromise_progress - base_compromise_recovery_rate * step_dt)
