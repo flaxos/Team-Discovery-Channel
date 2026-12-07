@@ -478,7 +478,7 @@ func _teleport_player(player: PlayerController3D, dest: Vector3) -> void:
 static func collect_pois(world: Node) -> Array[Dictionary]:
 	var pois: Array[Dictionary] = []
 	var seen := {}
-	if world == null or not is_instance_valid(world):
+	if world == null or not is_instance_valid(world) or not world.is_inside_tree():
 		return pois
 
 	var add_poi := func(pid: String, label_text: String, category: String, pos: Vector3) -> void:
@@ -498,18 +498,17 @@ static func collect_pois(world: Node) -> Array[Dictionary]:
 	var gates: Array[Node] = world.find_children("*", "StargateRing", true, false)
 	for i: int in range(gates.size()):
 		var gate := gates[i] as StargateRing
-		if gate == null:
+		if gate == null or not gate.is_inside_tree():
 			continue
 		var gate_pos: Vector3 = gate.horizon_exit_position(1, gate.global_position.y - 1.2)
-		if gate.is_inside_tree():
-			var fwd: Vector3 = gate.global_basis.z
-			fwd.y = 0.0
-			if fwd.length_squared() > 0.001:
-				fwd = fwd.normalized()
-			else:
-				fwd = Vector3.BACK
-			gate_pos = gate.global_position + fwd * 3.2
-			gate_pos.y = maxf(0.1, gate.global_position.y - 2.6)
+		var fwd: Vector3 = gate.global_basis.z
+		fwd.y = 0.0
+		if fwd.length_squared() > 0.001:
+			fwd = fwd.normalized()
+		else:
+			fwd = Vector3.BACK
+		gate_pos = gate.global_position + fwd * 3.2
+		gate_pos.y = maxf(0.1, gate.global_position.y - 2.6)
 		var gid: String = "stargate" if i == 0 else "stargate_%d" % (i + 1)
 		add_poi.call(gid, "Stargate" if i == 0 else "Stargate #%d" % (i + 1), "landmark", gate_pos)
 
@@ -517,7 +516,7 @@ static func collect_pois(world: Node) -> Array[Dictionary]:
 	var dialers: Array[Node] = world.find_children("*", "DHDDialer", true, false)
 	for i: int in range(dialers.size()):
 		var dialer := dialers[i] as DHDDialer
-		if dialer == null:
+		if dialer == null or not dialer.is_inside_tree():
 			continue
 		var dpos: Vector3 = dialer.global_position + dialer.global_basis.z.normalized() * 1.4
 		dpos.y = dialer.global_position.y
@@ -528,7 +527,7 @@ static func collect_pois(world: Node) -> Array[Dictionary]:
 	var rings_list: Array[Node] = world.find_children("*", "TransportRings", true, false)
 	for i: int in range(rings_list.size()):
 		var rings := rings_list[i] as TransportRings
-		if rings == null:
+		if rings == null or not rings.is_inside_tree():
 			continue
 		var rid: String = "rings" if i == 0 else "rings_%d" % (i + 1)
 		var rlabel: String = "Rings #%d" % (i + 1)
@@ -546,7 +545,7 @@ static func collect_pois(world: Node) -> Array[Dictionary]:
 	var gliders: Array[Node] = world.find_children("*", "DeathGliderProp", true, false)
 	for i: int in range(gliders.size()):
 		var glider := gliders[i] as DeathGliderProp
-		if glider == null:
+		if glider == null or not glider.is_inside_tree():
 			continue
 		var gpos: Vector3 = glider.global_position + glider.global_basis.z.normalized() * 5.2 + Vector3(0.0, 0.15, 0.0)
 		var glid: String = "glider" if i == 0 else "glider_%d" % (i + 1)
@@ -558,15 +557,15 @@ static func collect_pois(world: Node) -> Array[Dictionary]:
 		var ob_nodes: Array[Node] = world.find_children("*", "OutdoorBoundary", true, false)
 		if not ob_nodes.is_empty():
 			outdoor = ob_nodes[0] as OutdoorBoundary
-	if outdoor != null:
+	if outdoor != null and outdoor.is_inside_tree():
 		var arrival: Node3D = outdoor.marker_node(outdoor.arrival_marker)
-		if arrival != null:
+		if arrival != null and arrival.is_inside_tree():
 			add_poi.call("arrival", "Gate Arrival", "entry_exit", arrival.global_position + Vector3(0.0, 0.15, 0.0))
 		for dw: Dictionary in outdoor.configured_doorways():
 			var inst_id: StringName = dw.get("instance", &"") as StringName
 			var sock_id: StringName = dw.get("socket", &"") as StringName
 			var door := outdoor.exterior_door(inst_id, sock_id)
-			if door != null:
+			if door != null and door.is_inside_tree():
 				add_poi.call(
 					"door_%s_%s" % [str(inst_id), str(sock_id)],
 					"Door: %s/%s" % [str(inst_id), str(sock_id)],
@@ -607,10 +606,10 @@ static func collect_pois(world: Node) -> Array[Dictionary]:
 
 	# 8. Spawns fallback
 	var spawns := world.get_node_or_null("Spawns") as Node3D
-	if spawns != null:
+	if spawns != null and spawns.is_inside_tree():
 		for child: Node in spawns.get_children():
 			var sp := child as Node3D
-			if sp != null:
+			if sp != null and sp.is_inside_tree():
 				add_poi.call("spawn_" + str(sp.name).to_lower(), "Spawn: " + str(sp.name), "entry_exit", sp.global_position)
 
 	return pois
@@ -619,7 +618,7 @@ static func collect_pois(world: Node) -> Array[Dictionary]:
 ## Collects POIs across the active world and any sibling worlds registered on MissionSession.
 static func collect_session_pois(active_world: Node) -> Array[Dictionary]:
 	var pois: Array[Dictionary] = collect_pois(active_world)
-	if active_world == null or not is_instance_valid(active_world):
+	if active_world == null or not is_instance_valid(active_world) or not active_world.is_inside_tree():
 		return pois
 	var sess: MissionSession = active_world.get(&"session") as MissionSession
 	if sess == null or sess.worlds.size() < 2:
@@ -631,7 +630,7 @@ static func collect_session_pois(active_world: Node) -> Array[Dictionary]:
 
 	var home_world: Node = sess.home()
 	for w: Node in sess.worlds:
-		if w == null or not is_instance_valid(w) or w == active_world:
+		if w == null or not is_instance_valid(w) or not w.is_inside_tree() or w == active_world:
 			continue
 		var prefix: String = "sgc" if w == home_world else "site"
 		var w_pois: Array[Dictionary] = collect_pois(w)
@@ -673,14 +672,14 @@ static func collect_session_pois(active_world: Node) -> Array[Dictionary]:
 
 
 static func _resolve_module_poi(level: LevelAssembly, instance_id: StringName) -> Vector3:
-	if level == null:
+	if level == null or not level.is_inside_tree():
 		return Vector3.INF
 	var module := level.get_node_or_null(str(instance_id)) as Node3D
-	if module == null:
+	if module == null or not module.is_inside_tree():
 		return Vector3.INF
 	for marker_name: StringName in [&"entry", &"center", &"destination"]:
 		var marker := module.get_node_or_null("Markers/" + str(marker_name)) as Node3D
-		if marker != null:
+		if marker != null and marker.is_inside_tree():
 			return marker.global_position + Vector3(0.0, 0.15, 0.0)
 	var item: LevelModuleInstance = level.layout.instance(instance_id) if level.layout != null else null
 	if item != null and item.module != null:
