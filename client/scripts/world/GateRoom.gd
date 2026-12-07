@@ -570,6 +570,44 @@ func _setup_sector_shrouds() -> void:
 			shroud.add_child(sub_shroud)
 
 
+func _has_visual_sightline_to_entity(local_player: CharacterBody3D, entity: Node3D) -> bool:
+	var world_3d := get_world_3d()
+	if world_3d == null:
+		return false
+	var space_state := world_3d.direct_space_state
+	if space_state == null:
+		return false
+	var exclude: Array[RID] = [local_player.get_rid()]
+	if entity is CollisionObject3D:
+		exclude.append((entity as CollisionObject3D).get_rid())
+	var vantages: Array[Vector3] = []
+	var vp := get_viewport()
+	if vp != null:
+		var cam := vp.get_camera_3d()
+		if (
+			cam != null
+			and is_instance_valid(cam)
+			and cam.is_inside_tree()
+			and cam.global_position.distance_squared_to(local_player.global_position) <= 64.0
+		):
+			vantages.append(cam.global_position)
+	vantages.append(local_player.global_position + Vector3(0.0, 1.55, 0.0))
+	var targets: Array[Vector3] = [
+		entity.global_position + Vector3(0.0, 1.05, 0.0),
+		entity.global_position + Vector3(0.0, 1.65, 0.0),
+	]
+	for origin: Vector3 in vantages:
+		for target_pos: Vector3 in targets:
+			if origin.distance_squared_to(target_pos) < 0.01:
+				return true
+			var query := PhysicsRayQueryParameters3D.create(origin, target_pos)
+			query.collision_mask = 1
+			query.exclude = exclude
+			if space_state.intersect_ray(query).is_empty():
+				return true
+	return false
+
+
 func _update_sector_shrouding(local_sec: String, delta: float = 0.0) -> void:
 	if sector_shrouds.is_empty():
 		return
@@ -652,16 +690,20 @@ func _update_sector_shrouding(local_sec: String, delta: float = 0.0) -> void:
 				var jaffa_sec := get_current_sector(jaffa.global_position)
 				if jaffa_sec == local_sec:
 					jaffa.visible = true
-				elif jaffa_sec in adj and local_player != null:
-					# Only visible if operative has direct line of sight through open doorway
-					jaffa.visible = jaffa._has_line_of_sight(local_player)
+				elif local_player != null:
+					# Show any hostile with an unobstructed TPS camera or operative sightline across open doorways/corridors
+					jaffa.visible = _has_visual_sightline_to_entity(local_player, jaffa)
 				else:
-					# Non-adjacent / shrouded room: cull hostile entity
 					jaffa.visible = false
 			elif child is Node3D and is_instance_valid(child):
 				var enemy_node := child as Node3D
 				var e_sec := get_current_sector(enemy_node.global_position)
-				enemy_node.visible = (e_sec == local_sec)
+				if e_sec == local_sec:
+					enemy_node.visible = true
+				elif local_player != null:
+					enemy_node.visible = _has_visual_sightline_to_entity(local_player, enemy_node)
+				else:
+					enemy_node.visible = false
 
 	# Dynamic Fog of War: cull objective pickups in shrouded / unvisited sectors
 	var lab_patch := _lab_patch_drive if is_instance_valid(_lab_patch_drive) else null
@@ -1336,6 +1378,7 @@ func _is_sgc_expedition_active() -> bool:
 		SGCNetworkManager.MISSION_TRAVEL_ALPHA_SITE_RESCUE,
 		SGCNetworkManager.MISSION_TRAVEL_MOTHERSHIP,
 		SGCNetworkManager.MISSION_MOTHERSHIP_OBJECTIVE,
+		SGCNetworkManager.MISSION_TRAVEL_DOMINION_HATAK,
 		SGCNetworkManager.MISSION_DRAFT_OPERATION,
 	]:
 		return false

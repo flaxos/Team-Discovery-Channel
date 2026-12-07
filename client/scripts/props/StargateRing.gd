@@ -48,6 +48,22 @@ var locked_chevrons_count: int = 0
 @onready var extraction_area: Area3D = $ExtractionArea if has_node("ExtractionArea") else null
 @onready var chevron_container: Node3D = $Chevrons if has_node("Chevrons") else null
 @onready var gate_light: OmniLight3D = $GateLight if has_node("GateLight") else null
+@onready var rear_gate_light: OmniLight3D = $RearGateLight if has_node("RearGateLight") else null
+
+
+func _update_active_gate_lights() -> void:
+	if current_state == GateState.ACTIVE:
+		if gate_light != null:
+			gate_light.light_color = Color(0.2, 0.7, 1.0)
+			gate_light.light_energy = 0.45 if is_iris_closed else 2.5
+		if rear_gate_light != null:
+			rear_gate_light.light_color = Color(0.18, 0.62, 1.0)
+			rear_gate_light.light_energy = 3.2
+	elif current_state == GateState.INACTIVE:
+		if gate_light != null:
+			gate_light.light_energy = 0.0
+		if rear_gate_light != null:
+			rear_gate_light.light_energy = 0.0
 
 
 func _ready() -> void:
@@ -211,7 +227,14 @@ func toggle_iris() -> bool:
 @rpc("authority", "call_local", "reliable")
 func sync_iris_state(closed: bool) -> void:
 	is_iris_closed = closed
+	if is_iris_closed and current_state == GateState.KAWOOSH:
+		if kawoosh_mesh != null:
+			kawoosh_mesh.visible = false
+		if kawoosh_area != null:
+			kawoosh_area.set_deferred("monitoring", false)
 	_update_barriers()
+	if current_state == GateState.ACTIVE:
+		_update_active_gate_lights()
 	_play_sfx("res://audio/sfx_iris_open.wav", 65.0)
 	iris_state_changed.emit(is_iris_closed)
 	print("Stargate: SGC Iris %s." % ("CLOSED" if is_iris_closed else "OPENED"))
@@ -280,9 +303,7 @@ func sync_inbound_transit_horizon() -> void:
 		kawoosh_area.set_deferred("monitoring", false)
 	if event_horizon_mesh != null:
 		event_horizon_mesh.visible = true
-	if gate_light != null:
-		gate_light.light_color = Color(0.2, 0.7, 1.0)
-		gate_light.light_energy = 2.5
+	_update_active_gate_lights()
 	_update_barriers()
 	wormhole_opened.emit()
 
@@ -453,17 +474,35 @@ func sync_trigger_kawoosh() -> void:
 
 	# Cinematic camera shake for all active operatives
 	var players_node := MissionWorld.find(self, "Players")
+	var shake_amount: float = 0.25 if is_iris_closed else 0.85
 	if players_node != null:
 		for p in players_node.get_children():
 			if p is PlayerController3D:
-				p.add_screen_shake(0.85)
+				p.add_screen_shake(shake_amount)
+
+	if rear_gate_light != null:
+		rear_gate_light.light_color = Color(0.18, 0.62, 1.0)
+		rear_gate_light.light_energy = 5.5
+
+	if event_horizon_mesh != null:
+		event_horizon_mesh.visible = true
+
+	if is_iris_closed:
+		if gate_light != null:
+			gate_light.light_color = Color(0.2, 0.7, 1.0)
+			gate_light.light_energy = 0.65
+		if kawoosh_area != null:
+			kawoosh_area.monitoring = false
+		if kawoosh_mesh != null:
+			kawoosh_mesh.visible = false
+		kawoosh_tween = create_tween()
+		kawoosh_tween.tween_interval(kawoosh_duration_s)
+		kawoosh_tween.tween_callback(_finish_kawoosh.bind(activation_id))
+		return
 
 	if gate_light != null:
 		gate_light.light_color = Color(0.2, 0.7, 1.0)
 		gate_light.light_energy = 8.0
-
-	if event_horizon_mesh != null:
-		event_horizon_mesh.visible = true
 
 	# Enable lethal forward vaporization hitbox
 	if kawoosh_area != null:
@@ -501,8 +540,7 @@ func _stabilize_wormhole() -> void:
 		SGCNetworkManager.mission_rpc(self, &"sync_stabilized")
 	wormhole_opened.emit()
 	print("Stargate: Wormhole stabilized! Extraction aperture open.")
-	if gate_light != null:
-		gate_light.light_energy = 2.5
+	_update_active_gate_lights()
 	if multiplayer.has_multiplayer_peer() and multiplayer.is_server() and direction == GateDirection.OUTBOUND and extraction_authorized and extraction_area != null:
 		for body: Node in extraction_area.get_overlapping_bodies():
 			_on_extraction_entered(body)
@@ -520,6 +558,7 @@ func sync_stabilized() -> void:
 		kawoosh_mesh.hide()
 	if kawoosh_area != null:
 		kawoosh_area.set_deferred("monitoring", false)
+	_update_active_gate_lights()
 	wormhole_opened.emit()
 
 
@@ -564,8 +603,7 @@ func sync_close_wormhole() -> void:
 	locked_chevrons_count = 0
 	if event_horizon_mesh != null:
 		event_horizon_mesh.visible = false
-	if gate_light != null:
-		gate_light.light_energy = 0.0
+	_update_active_gate_lights()
 
 	_update_barriers()
 	_reset_chevron_visuals()

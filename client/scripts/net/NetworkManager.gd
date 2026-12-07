@@ -61,6 +61,8 @@ const MISSION_TRAVEL_OFFWORLD_VILLAGE: String = "travel_offworld_village"
 const MISSION_ALPHA_SITE_RESCUE: String = "alpha_site_rescue"
 const MISSION_TRAVEL_ALPHA_SITE_RESCUE: String = "travel_alpha_site_rescue"
 const MISSION_QUALIFICATION_SURVEY: String = "travel_survey_qualification"
+const MISSION_DOMINION_HATAK: String = "goauld_dominion_hatak"
+const MISSION_TRAVEL_DOMINION_HATAK: String = "travel_dominion_hatak"
 const MISSION_DRAFT_OPERATION: String = "mission_draft"
 ## "scene" is the mission's world. "site" adds a second world beside it (see
 ## MainGameCoordinator). "hidden" keeps an entry out of the lobby.
@@ -84,6 +86,8 @@ const MISSIONS: Dictionary = {
 	MISSION_ALPHA_SITE_RESCUE: {"name": "Alpha Site — Operative Rescue", "description": "Direct CSAR rescue launch (P4X-650): locate stranded Lt. Vance, escort him back to extraction, and extract together alive.", "scene": "res://scenes/mission/AlphaSiteRescueMission.tscn", "hidden": true},
 	MISSION_TRAVEL_ALPHA_SITE_RESCUE: {"name": "Operation Alpha Site Rescue — P4X-650", "description": "Combat search-and-rescue from SGC Level 27: prepare kit at Armoury, deploy to overrun Alpha Site outpost P4X-650, locate and escort Lt. Vance alive back to extraction, and bring both operatives and survivor home to debrief.", "scene": "res://scenes/main/SGCUATBase.tscn", "site": "res://scenes/mission/AlphaSiteRescueMission.tscn"},
 	MISSION_QUALIFICATION_SURVEY: {"name": "Qualification: The Missing Survey Ping — P2X-119", "description": "Optional supervised SGC exercise and offworld qualification on P2X-119. Practice base preparation, dialing, stealth route choice, telemetry recovery, and Earth DHD + GDO IDC return. Replayable anytime; practice supplies do not affect campaign records.", "scene": "res://scenes/main/SGCUATBase.tscn", "site": "res://scenes/mission/SurveyPingQualificationMission.tscn"},
+	MISSION_TRAVEL_DOMINION_HATAK: {"name": "Operation Dominion — Ha'tak Flagship (OB-826)", "description": "Large-scale multi-wing Ha'tak assault (OB-826): infiltrate the Death Glider hangar bay with C4 sabotage, overload the starboard Naquadah reactor, defeat the Flagship System Lord on the Throne approach, seize the Pel'tak Bridge, and fight back to the Embarkation Stargate.", "scene": "res://scenes/main/SGCUATBase.tscn", "site": "res://scenes/mission/GoauldDominionHatakMission.tscn"},
+	MISSION_DOMINION_HATAK: {"name": "Goa'uld Dominion — Ha'tak Flagship Direct (OB-826)", "description": "Direct offworld launch onto the large Ha'tak Flagship OB-826 with Port Death Glider Hangar Bay, Naquadah Reactor, Throne Hall, and Pel'tak Bridge.", "scene": "res://scenes/mission/GoauldDominionHatakMission.tscn", "hidden": true},
 	MISSION_DRAFT_OPERATION: {"name": "Draft Operation — SGC Authoring Preview", "description": "Authoring draft mission launched deterministically from the SGC hub.", "scene": "res://scenes/main/SGCUATBase.tscn", "site": "res://scenes/mission/DraftModularMission.tscn", "hidden": true}
 }
 

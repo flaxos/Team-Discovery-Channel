@@ -61,7 +61,7 @@ func run() -> void:
 	root.add_child(main)
 	await frames(3)
 	var lobby := main.current_lobby as LobbyUI
-	assert(lobby.mission_option_button.item_count == 8)
+	assert(lobby.mission_option_button.item_count == 9)
 	lobby.select_mission_by_id(MISSION)
 	assert(net.selected_mission_id == MISSION and lobby.difficulty_option_button.disabled)
 	assert("EXTRACTION" in lobby.start_game_button.text)

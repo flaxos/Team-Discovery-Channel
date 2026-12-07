@@ -6,6 +6,7 @@ extends CanvasLayer
 const SGCDialingConsoleScript = preload("res://scripts/props/SGCDialingConsole.gd")
 const SGCIrisConsoleScript = preload("res://scripts/props/SGCIrisConsole.gd")
 const RadialCommandWheelScript = preload("res://scripts/ui/RadialCommandWheel.gd")
+const DevConsoleScript = preload("res://scripts/ui/DevConsole.gd")
 
 class CrosshairControl extends Control:
 	var hud: TacticalHUD = null
@@ -113,6 +114,8 @@ var _prompt_poll_timer: float = 0.0
 var _last_ammo_color: Color = Color(-1.0, -1.0, -1.0, -1.0)
 var _heat_fill_stylebox: StyleBoxFlat = null
 var current_iris_console: SGCIrisConsoleScript = null
+var _iris_banner_token: int = 0
+var dev_console: DevConsoleScript = null
 
 ## Sprint 56-58: Expedition briefing / debrief overlay and compact moving recap card.
 var expedition_panel: PanelContainer = null
@@ -199,6 +202,9 @@ func _ready() -> void:
 	_create_expedition_briefing_ui()
 	_create_brief_recap_ui()
 	_create_qualification_coach_ui()
+	dev_console = DevConsoleScript.new()
+	dev_console.console_closed.connect(_on_dev_console_closed)
+	add_child(dev_console)
 	for passive_hud_name: String in ["VitalsPanel", "AmmoPanel", "TopBanner"]:
 		_set_mouse_ignore_recursive(get_node_or_null(passive_hud_name))
 	var km: Node = get_node_or_null("/root/KeybindingManager")
@@ -255,7 +261,16 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if event is InputEventKey and event.echo:
 		return
+	var console_toggle: bool = event is InputEventKey and event.pressed and (event.keycode == KEY_QUOTELEFT or event.keycode == KEY_F2)
+	if console_toggle and dev_console != null:
+		toggle_dev_console()
+		get_viewport().set_input_as_handled()
+		return
 	var escape: bool = event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE
+	if escape and dev_console != null and dev_console.visible:
+		dev_console.close_console()
+		get_viewport().set_input_as_handled()
+		return
 	if escape and expedition_panel != null and expedition_panel.visible:
 		close_expedition_briefing()
 		get_viewport().set_input_as_handled()
@@ -288,6 +303,23 @@ func toggle_keybindings_modal() -> void:
 
 
 func _on_keybindings_modal_closed() -> void:
+	if local_player != null and local_player.has_method("_update_mouse_mode"):
+		local_player._update_mouse_mode()
+	else:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func toggle_dev_console() -> void:
+	if dev_console == null or is_mission_ended:
+		return
+	if dev_console.visible:
+		dev_console.close_console()
+	else:
+		dev_console.open_console()
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _on_dev_console_closed() -> void:
 	if local_player != null and local_player.has_method("_update_mouse_mode"):
 		local_player._update_mouse_mode()
 	else:
@@ -804,6 +836,8 @@ func bind_local_player(player: PlayerController3D) -> void:
 
 	# Active weapon
 	_update_weapon_display()
+	if dev_console != null:
+		dev_console.bind_player(local_player)
 
 
 func _process(delta: float) -> void:
@@ -1595,9 +1629,17 @@ func bind_iris_console(iris_console: SGCIrisConsoleScript) -> void:
 		current_iris_console.auth_cancelled.connect(_on_iris_auth_cancelled)
 
 
+func _is_dhd_actively_accepting_input() -> bool:
+	return (
+		current_dhd != null
+		and current_dhd.current_phase in [DHDDialer.DialPhase.CHEVRONS, DHDDialer.DialPhase.GDO_AUTH]
+	)
+
+
 func _on_iris_auth_engaged(player: Node, _target_closed: bool) -> void:
 	if player is PlayerController3D and not player.is_local_authority:
 		return
+	_iris_banner_token += 1
 	if dhd_panel != null:
 		dhd_panel.visible = true
 	_render_iris_code()
@@ -1618,8 +1660,10 @@ func _on_iris_code_error() -> void:
 
 
 func _on_iris_auth_completed(closed: bool) -> void:
-	if current_dhd != null and current_dhd.active_dialer != null and current_dhd.active_dialer.is_local_authority:
+	if _is_dhd_actively_accepting_input() and current_dhd.active_dialer != null and current_dhd.active_dialer.is_local_authority:
 		return
+	_iris_banner_token += 1
+	var token: int = _iris_banner_token
 	if dhd_panel != null:
 		dhd_panel.visible = true
 	if glyph_container != null:
@@ -1631,14 +1675,19 @@ func _on_iris_auth_completed(closed: bool) -> void:
 		dhd_title.add_theme_color_override("font_color", Color(1.0, 0.72, 0.25) if closed else Color(0.2, 1.0, 0.4))
 	var timer := get_tree().create_timer(2.0)
 	timer.timeout.connect(func() -> void:
-		if is_instance_valid(dhd_panel) and (current_iris_console == null or current_iris_console.current_phase == SGCIrisConsoleScript.IrisAuthPhase.IDLE):
-			if current_dhd == null or current_dhd.current_phase == DHDDialer.DialPhase.INACTIVE:
-				dhd_panel.visible = false
+		if (
+			token == _iris_banner_token
+			and is_instance_valid(dhd_panel)
+			and (current_iris_console == null or current_iris_console.current_phase == SGCIrisConsoleScript.IrisAuthPhase.IDLE)
+			and not _is_dhd_actively_accepting_input()
+		):
+			dhd_panel.visible = false
 	)
 
 
 func _on_iris_auth_cancelled() -> void:
-	if current_dhd != null and current_dhd.active_dialer != null and current_dhd.active_dialer.is_local_authority:
+	_iris_banner_token += 1
+	if _is_dhd_actively_accepting_input() and current_dhd.active_dialer != null and current_dhd.active_dialer.is_local_authority:
 		return
 	if dhd_panel != null:
 		dhd_panel.visible = false

@@ -678,6 +678,8 @@ func _engage(target: Node3D, spread: bool) -> void:
 func hear(at: Vector3, radius: float, source: Node = null) -> void:
 	if profile != Profile.SENTRY or perception == null or not is_physics_processing():
 		return
+	if source is PlayerController3D and (source as PlayerController3D).dev_invisible_to_ai:
+		return
 	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
 		return
 	if source != null and is_instance_valid(source) and MissionWorld.of(source) != MissionWorld.of(self):
@@ -1683,6 +1685,8 @@ func _find_nearest_target() -> void:
 		for child in players_container.get_children():
 			var p := child as CharacterBody3D
 			if p != null:
+				if p is PlayerController3D and (p as PlayerController3D).dev_invisible_to_ai:
+					continue
 				var health := p.get_node_or_null("HealthComponent") as HealthComponent
 				if health != null and not health.is_dead:
 					(downed if health.is_downed else candidates).append(p)

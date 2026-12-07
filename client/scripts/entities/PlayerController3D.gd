@@ -156,6 +156,13 @@ var _camera_arm_fraction := 1.0
 var _camera_boom_distance := INF
 var _camera_probe: PhysicsShapeQueryParameters3D
 
+## Dev Console runtime test cheats (host / solo authority only).
+var dev_god_mode: bool = false
+var dev_noclip: bool = false
+var dev_invisible_to_ai: bool = false
+var _saved_collision_layer: int = 2
+var _saved_collision_mask: int = 129
+
 # Sprint 19: Dynamic Proximity Transparency / Fade on Player Model
 var original_visual_materials: Dictionary = {}
 var current_player_alpha: float = 1.0
@@ -360,6 +367,9 @@ func _is_ui_modal_open() -> bool:
 		var ep: Control = hud.get("expedition_panel") as Control
 		if ep != null and ep.visible:
 			return true
+		var dc: Control = hud.get("dev_console") as Control
+		if dc != null and dc.visible:
+			return true
 		return false
 	var world := MissionWorld.of(self)
 	var standalone_km := world.get_node_or_null("KeybindingsModal") as Control if world != null else null
@@ -368,6 +378,42 @@ func _is_ui_modal_open() -> bool:
 	if standalone_km != null and standalone_km.visible:
 		return true
 	return false
+
+
+func set_dev_god_mode(enabled: bool) -> void:
+	dev_god_mode = enabled
+	if enabled and health_component != null:
+		health_component.dev_restore_full_health()
+
+
+func set_dev_noclip(enabled: bool) -> void:
+	if dev_noclip == enabled:
+		return
+	dev_noclip = enabled
+	if enabled:
+		_saved_collision_layer = collision_layer
+		_saved_collision_mask = collision_mask
+		collision_layer = 0
+		collision_mask = 0
+		velocity = Vector3.ZERO
+	else:
+		collision_layer = _saved_collision_layer if _saved_collision_layer != 0 else 2
+		collision_mask = _saved_collision_mask if _saved_collision_mask != 0 else 131
+		velocity = Vector3.ZERO
+
+
+func set_dev_invisible_to_ai(enabled: bool) -> void:
+	dev_invisible_to_ai = enabled
+	if enabled:
+		var enemies: Node = MissionWorld.find(self, "Enemies")
+		if enemies != null:
+			for child: Node in enemies.get_children():
+				var jaffa := child as JaffaAI
+				if jaffa != null and is_instance_valid(jaffa):
+					if jaffa.current_target == self:
+						jaffa.current_target = null
+					if jaffa.perception != null and jaffa.perception.target == self:
+						jaffa.perception.calm()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -751,10 +797,31 @@ func _physics_process(delta: float) -> void:
 		_update_mouse_mode()
 		velocity.x = move_toward(velocity.x, 0.0, friction * delta)
 		velocity.z = move_toward(velocity.z, 0.0, friction * delta)
-		if not is_on_floor():
-			velocity.y -= gravity * delta
-		move_and_slide()
+		if not dev_noclip:
+			if not is_on_floor():
+				velocity.y -= gravity * delta
+			move_and_slide()
+		else:
+			velocity = Vector3.ZERO
 		_update_camera_and_occlusion(delta)
+		return
+
+	if dev_noclip:
+		var raw_fly := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+		var fly_basis: Basis = camera.global_basis if camera != null else global_basis
+		var wish := Vector3.ZERO
+		wish += fly_basis.x * raw_fly.x
+		wish += (-fly_basis.z) * (-raw_fly.y)
+		if Input.is_key_pressed(KEY_SPACE):
+			wish.y += 1.0
+		if Input.is_key_pressed(KEY_CTRL) or Input.is_action_pressed("crouch"):
+			wish.y -= 1.0
+		var fly_speed: float = base_speed * 2.5 if Input.is_action_pressed("sprint") else base_speed * 1.4
+		if wish.length_squared() > 0.001:
+			global_position += wish.normalized() * fly_speed * delta
+		velocity = Vector3.ZERO
+		_update_camera_and_occlusion(delta)
+		_process_aim()
 		return
 
 	# Handle dead state
