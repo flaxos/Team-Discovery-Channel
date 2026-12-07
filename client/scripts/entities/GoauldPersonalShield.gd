@@ -108,6 +108,22 @@ func is_active() -> bool:
 	return enabled and not frozen and not is_overloaded and energy > 0.0 and _owner_can_project_shield()
 
 
+func restore_full_shield() -> void:
+	var was_down := is_overloaded or energy < max_energy or not enabled
+	enabled = true
+	energy = max_energy
+	is_overloaded = false
+	overload_timer = 0.0
+	recharge_delay_timer = 0.0
+	_refresh_visuals()
+	if _can_mutate():
+		if was_down:
+			shield_restored.emit()
+		shield_state_changed.emit(is_active(), energy, max_energy, false)
+		if is_node_ready():
+			_publish_state("restore")
+
+
 func stand_down() -> void:
 	frozen = true
 	overload_timer = 0.0

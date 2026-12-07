@@ -18,6 +18,7 @@ var beacon_label: Label3D
 var advancement_allowed: Callable
 ## Optional mission-owned gate for extract completion (e.g. protected survivor arrival).
 var extraction_allowed: Callable
+var _destructibles: Dictionary = {}
 
 
 func setup(mission: MissionDefinition, assembly: LevelAssembly, players_container: Node) -> void:
@@ -26,6 +27,7 @@ func setup(mission: MissionDefinition, assembly: LevelAssembly, players_containe
 	players = players_container
 	enabled.clear()
 	completed_mask = 0
+	_destructibles.clear()
 	for objective in definition.objectives:
 		enabled.append(objective != null and objective.initially_enabled)
 		if objective.kind == "interact":
@@ -34,6 +36,13 @@ func setup(mission: MissionDefinition, assembly: LevelAssembly, players_containe
 			station.objectives = self
 			station.objective = objective
 			_attachment_node(objective).add_child(station)
+		elif objective.kind == "destructible":
+			var target := MissionDestructibleTarget.new()
+			target.name = "MissionDestructible"
+			target.objectives = self
+			target.objective = objective
+			_attachment_node(objective).add_child(target)
+			_destructibles[objective.id] = target
 	index = _resolve_active_index()
 	_build_beacon()
 	_show()
@@ -53,6 +62,12 @@ func rebind_definition(mission: MissionDefinition) -> void:
 				var station := att_node.get_node_or_null("MissionInteract") as MissionInteractable if att_node != null else null
 				if station != null:
 					station.objective = objective
+			elif objective != null and objective.kind == "destructible":
+				var att_dest: Node3D = _attachment_node(objective)
+				var dtarget := att_dest.get_node_or_null("MissionDestructible") as MissionDestructibleTarget if att_dest != null else null
+				if dtarget != null:
+					dtarget.objective = objective
+					dtarget.refresh()
 	index = _resolve_active_index()
 	_show()
 
@@ -130,7 +145,7 @@ func is_complete() -> bool:
 
 
 func position_of(objective: MissionObjective) -> Vector3:
-	if objective.kind == "interact" or objective.attachment != &"":
+	if objective.kind == "interact" or objective.kind == "destructible" or objective.attachment != &"":
 		return _attachment_node(objective).global_position
 	if objective.marker == &"":
 		return (level.get_node(str(objective.room)) as Node3D).global_position
@@ -184,6 +199,15 @@ func _physics_process(_delta: float) -> void:
 ## Called by the objective's station after the server validated the operative.
 func complete_interaction(objective: MissionObjective) -> bool:
 	return objective != null and objective == current() and _advance(index)
+
+
+## Called on server when a destructible target reaches 0 hull.
+func complete_destructible(objective: MissionObjective) -> bool:
+	return objective != null and objective == current() and _advance(index)
+
+
+func destructible_target(objective_id: StringName) -> MissionDestructibleTarget:
+	return _destructibles.get(objective_id, null) as MissionDestructibleTarget
 
 
 ## Called on server when an operative establishes contact with a rescue target.
@@ -285,31 +309,41 @@ func _build_beacon() -> void:
 		bindings.call(&"bind_waypoint_label", self, beacon_label)
 
 
-## Floor ring + through-wall label on the active objective (interact, reach, or extract).
+## Floor ring + through-wall label on the active objective (interact, destructible, reach, or extract).
 func _show() -> void:
+	for dt: Variant in _destructibles.values():
+		if is_instance_valid(dt) and dt is MissionDestructibleTarget:
+			(dt as MissionDestructibleTarget).refresh()
 	var objective := current()
 	beacon.visible = objective != null
 	if not beacon.visible:
 		return
 	var extraction := objective.kind == "extract"
 	var interaction := objective.kind == "interact"
+	var destructible := objective.kind == "destructible"
 	var rescue := objective.kind == "rescue_contact"
 	var mesh := beacon.mesh as CylinderMesh
-	var radius: float = 1.35 if interaction else objective.radius
+	var radius: float = 1.35 if (interaction or destructible) else objective.radius
 	mesh.top_radius = radius
 	mesh.bottom_radius = radius
 	var colour := (
 		Color(0.2, 1.0, 0.4)
 		if extraction
 		else (
-			Color(1.0, 0.78, 0.25)
-			if (interaction or rescue)
-			else Color(0.3, 0.8, 1.0)
+			Color(1.0, 0.36, 0.18)
+			if destructible
+			else (
+				Color(1.0, 0.78, 0.25)
+				if (interaction or rescue)
+				else Color(0.3, 0.8, 1.0)
+			)
 		)
 	)
 	(beacon.material_override as StandardMaterial3D).albedo_color = Color(colour, 0.3)
 	if extraction:
 		beacon_label.text = "EXTRACTION — DHD" if objective.attachment == &"dialling" else "EXTRACTION"
+	elif destructible:
+		beacon_label.text = objective.prompt.to_upper() if not objective.prompt.is_empty() else "DESTROY TARGET"
 	elif rescue:
 		beacon_label.text = "RESCUE CONTACT"
 	elif interaction:
@@ -318,4 +352,4 @@ func _show() -> void:
 		beacon_label.text = "OBJECTIVE"
 	beacon_label.modulate = colour
 	var pos := position_of(objective)
-	beacon.global_position = Vector3(pos.x, pos.y + (0.05 if not interaction else 0.0), pos.z)
+	beacon.global_position = Vector3(pos.x, pos.y + (0.05 if not (interaction or destructible) else 0.0), pos.z)

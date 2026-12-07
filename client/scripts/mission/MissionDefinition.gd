@@ -287,8 +287,10 @@ func validate_issues() -> Array[Dictionary]:
 			var item := layout.instance(objective.room)
 			if item == null:
 				issues.append(_issue_entry("unknown_objective_room", "objective", str(objective.id), "Unknown objective room: %s/%s" % [objective.id, objective.room], "Select an existing room ID from the layout.", [str(objective.room)]))
-			elif (objective.kind == "interact" or objective.attachment != &"") and attachment(objective) == null:
+			elif (objective.kind in ["interact", "destructible"] or objective.attachment != &"") and attachment(objective) == null:
 				issues.append(_issue_entry("unknown_objective_attachment", "objective", str(objective.id), "Unknown objective attachment: %s/%s" % [objective.room, objective.attachment], "Pick an active attachment ID present on that room's preset.", [str(objective.room)]))
+			if objective.kind == "destructible" and (not is_finite(objective.max_hull) or objective.max_hull <= 0.0):
+				issues.append(_issue_entry("invalid_destructible_hull", "objective", str(objective.id), "Destructible objective needs max_hull > 0: %s" % objective.id, "Set max_hull > 0 on destructible objectives.", [str(objective.room)]))
 		if objective.kind == "rescue_contact":
 			seen_rescue_contact = true
 		elif objective.kind == "extract" and objective.require_survivor and not seen_rescue_contact:
@@ -324,8 +326,8 @@ func validate_issues() -> Array[Dictionary]:
 			continue
 		var key := "%s/%s" % [alarm.room, alarm.attachment]
 		for objective: MissionObjective in objectives:
-			if objective != null and objective.kind == "interact" and "%s/%s" % [objective.room, objective.attachment] == key:
-				issues.append(_issue_entry("alarm_conflicts_objective", "alarm", key, "Alarm console is also an objective: " + key, "Use separate attachments for alarm consoles and mission interact objectives.", [str(alarm.room)]))
+			if objective != null and objective.kind in ["interact", "destructible"] and "%s/%s" % [objective.room, objective.attachment] == key:
+				issues.append(_issue_entry("alarm_conflicts_objective", "alarm", key, "Alarm console is also an objective: " + key, "Use separate attachments for alarm consoles and mission objectives.", [str(alarm.room)]))
 		if consoles.has(key):
 			issues.append(_issue_entry("duplicate_alarm_console", "alarm", key, "Duplicate alarm console: " + key, "Remove the duplicate alarm console entry.", [str(alarm.room)]))
 		consoles[key] = true
@@ -376,8 +378,20 @@ func validate_issues() -> Array[Dictionary]:
 				issues.append(_issue_entry("invalid_room_trigger", "trigger", tid, "Room trigger cannot also name an objective: %s" % trigger.id, "Clear objective_id on room_entered triggers."))
 			if str(trigger.room).strip_edges().is_empty() or layout.instance(trigger.room) == null:
 				issues.append(_issue_entry("unknown_trigger_room", "trigger", tid, "Unknown trigger room: %s/%s" % [trigger.id, trigger.room], "Set room to an existing layout room ID."))
+		elif trigger.condition == "stealth_preserved":
+			if trigger.objective_id != &"" and not ids.has(trigger.objective_id):
+				issues.append(_issue_entry("unknown_trigger_objective", "trigger", tid, "Unknown trigger objective: %s/%s" % [trigger.id, trigger.objective_id], "Set objective_id to one of the mission's objective IDs."))
+			if trigger.room != &"" and layout.instance(trigger.room) == null:
+				issues.append(_issue_entry("unknown_trigger_room", "trigger", tid, "Unknown trigger room: %s/%s" % [trigger.id, trigger.room], "Set room to an existing layout room ID."))
+		elif trigger.condition == "hull_threshold":
+			if not is_finite(trigger.threshold_ratio) or trigger.threshold_ratio < 0.0 or trigger.threshold_ratio > 1.0:
+				issues.append(_issue_entry("invalid_hull_threshold", "trigger", tid, "Hull threshold must be in [0.0, 1.0]: %s" % trigger.id, "Set threshold_ratio between 0.0 and 1.0."))
+			if trigger.objective_id != &"" and not ids.has(trigger.objective_id):
+				issues.append(_issue_entry("unknown_trigger_objective", "trigger", tid, "Unknown trigger objective: %s/%s" % [trigger.id, trigger.objective_id], "Set objective_id to one of the mission's objective IDs."))
+			if trigger.room != &"" and layout.instance(trigger.room) == null:
+				issues.append(_issue_entry("unknown_trigger_room", "trigger", tid, "Unknown trigger room: %s/%s" % [trigger.id, trigger.room], "Set room to an existing layout room ID."))
 		elif trigger.condition != "objective_completed":
-			issues.append(_issue_entry("unknown_trigger_condition", "trigger", tid, "Unknown mission condition: %s/%s" % [trigger.id, trigger.condition], "Use objective_completed, room_entered, alarm_raised, or alert_searching."))
+			issues.append(_issue_entry("unknown_trigger_condition", "trigger", tid, "Unknown mission condition: %s/%s" % [trigger.id, trigger.condition], "Use objective_completed, room_entered, alarm_raised, alert_searching, stealth_preserved, or hull_threshold."))
 		else:
 			if trigger.room != &"":
 				issues.append(_issue_entry("invalid_trigger_room_field", "trigger", tid, "Only room_entered triggers may name a room: %s" % trigger.id, "Clear room on objective_completed triggers."))
@@ -418,6 +432,31 @@ func validate_issues() -> Array[Dictionary]:
 				issues.append(_issue_entry("empty_notice_trigger", "trigger", tid, "Notice trigger needs a non-empty notice: %s" % trigger.id, "Enter the notice text shown to players."))
 			if trigger.security_id != &"" or trigger.target_objective_id != &"":
 				issues.append(_issue_entry("notice_targets_ref", "trigger", tid, "Notice trigger cannot target doors or objectives: %s" % trigger.id, "Clear security_id and target_objective_id."))
+			continue
+		if trigger.action == "play_radio_beat":
+			var has_beat_text := trigger.radio_beat != null and not trigger.radio_beat.text.strip_edges().is_empty()
+			if not has_beat_text and trigger.notice.strip_edges().is_empty():
+				issues.append(_issue_entry("empty_radio_beat", "trigger", tid, "Radio beat trigger needs text via radio_beat or notice: %s" % trigger.id, "Provide non-empty radio beat dialogue text."))
+			if trigger.security_id != &"" or trigger.target_objective_id != &"":
+				issues.append(_issue_entry("notice_targets_ref", "trigger", tid, "Radio beat trigger cannot target doors or objectives: %s" % trigger.id, "Clear security_id and target_objective_id."))
+			continue
+		if trigger.action == "spawn_boss_phase":
+			if trigger.boss_reinforce_count < 0 or trigger.boss_reinforce_count > 8:
+				issues.append(_issue_entry("invalid_boss_reinforce_count", "trigger", tid, "Boss phase escort count must be within [0, 8]: %s" % trigger.id, "Set boss_reinforce_count between 0 and 8."))
+			if trigger.security_id != &"" or trigger.target_objective_id != &"":
+				issues.append(_issue_entry("boss_phase_targets_ref", "trigger", tid, "Boss phase trigger cannot target doors or objectives: %s" % trigger.id, "Clear security_id and target_objective_id."))
+			continue
+		if trigger.action == "toggle_hazard_lock":
+			if trigger.target_objective_id != &"":
+				issues.append(_issue_entry("door_targets_objective", "trigger", tid, "Hazard lock trigger cannot target an objective: %s" % trigger.id, "Clear target_objective_id on door triggers."))
+			var hazard_matches := 0
+			for connection: LevelModuleConnection in layout.connections:
+				if connection.state == "security_door" and connection.security_id == trigger.security_id:
+					hazard_matches += 1
+			if str(trigger.security_id).strip_edges().is_empty() or hazard_matches != 1:
+				issues.append(_issue_entry("invalid_security_door", "trigger", tid, "Hazard lock trigger needs one named security door: %s/%s" % [trigger.id, trigger.security_id], "Match exactly one security_door connection's security_id."))
+			if trigger.duration_seconds < 0.0:
+				issues.append(_issue_entry("invalid_hazard_duration", "trigger", tid, "Hazard lock interval must be >= 0: %s" % trigger.id, "Set duration_seconds >= 0."))
 			continue
 		if trigger.action == "lock_door":
 			if trigger.target_objective_id != &"":

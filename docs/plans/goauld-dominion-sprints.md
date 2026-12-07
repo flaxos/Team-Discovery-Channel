@@ -83,6 +83,7 @@ Sprint 65 (Show-Like Mission Director Extensions) ──▶ Sprints 66 & 67
 
 ## Sprint 65: Show-Like Mission Director & Destructible Objectives
 
+* **Status:** **Implemented (7 December 2026)** — [review](docs/reviews/2026-12-07-sprint65-show-director.md) (`test_sprint65_show_director`, `test_sprint65_show_director_multiplayer`, `test_mission_events`, `test_sprint57_mission_authoring`, `test_sprint58_sgc_catalogue`, `test_goauld_dominion_maps`, `--profile mp-smoke` 6/6, `tools/tests` 70/70).
 * **Goal:** Extend `MissionObjective`, `MissionTrigger`, and `MissionSession` so large campaign maps play with television-episode pacing, multi-stage hardware destruction, dynamic stealth/loud divergence, and boss phases.
 * **Deliverables:**
   1. `MissionObjective` additive fields:

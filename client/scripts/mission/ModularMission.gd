@@ -163,6 +163,7 @@ func _ready() -> void:
 		events.setup(definition, level, objectives, alert)
 		events.configure_difficulty(active_difficulty, active_modifiers)
 		events.notice_shown.connect(_on_event_notice)
+		events.radio_beat_played.connect(_on_event_radio_beat)
 		events.trigger_fired.connect(_on_event_trigger_fired)
 		events.countdown_changed.connect(_on_countdown_changed)
 		events.timer_expired.connect(_on_timer_expired)
@@ -456,6 +457,11 @@ func apply_airman_order(issuer: PlayerController3D, command: int, point: Vector3
 func _on_event_notice(text: String) -> void:
 	if hud != null and not hud.is_mission_ended and not text.is_empty():
 		hud.show_squad_order_toast(text, 5.0)
+
+
+func _on_event_radio_beat(speaker: String, text: String, duration_seconds: float) -> void:
+	if hud != null and not hud.is_mission_ended and not text.is_empty():
+		hud.show_radio_beat(speaker, text, duration_seconds)
 
 
 func _on_event_trigger_fired(id: StringName) -> void:
