@@ -242,3 +242,11 @@ The lobby’s **Community Credits & Licences** window displays an exportable res
 | `client/resources/materials/village/conifer_needles.tres` | Offworld Conifer Needles | Team Discovery Channel project | [PBR material authoring tool](https://github.com/flaxos/Team-Discovery-Channel/blob/main/tools/author_pbr_materials.py) | Original project asset | Triplanar pine canopy foliage PBR on village perimeter trees | S |
 
 - **Changes:** Deterministic procedural seamless 512x512 albedo, normal, ORM, and emission maps authored via `tools/author_pbr_materials.py`.
+
+### Goa'uld Death Glider — Sprint 63
+
+| Asset file | Title | Creator | Source | Licence | Integration | Effort |
+|---|---|---|---|---|---|---|
+| `client/assets/vehicles/death_glider.glb` | Goa'uld Death Glider (`LOD0` + `LOD1`) | Team Discovery Channel project | [Death Glider authoring tool](https://github.com/flaxos/Team-Discovery-Channel/blob/main/tools/author_death_glider.py) | Original project asset | Dual-use hangar sabotage prop (`DeathGliderProp.tscn` in `Room19GliderBay` / `cargo_hangar`) and flying `LOD1` airframe | M |
+
+- **Changes:** Original Blender 4.2.23 LTS crescent-wing strike fighter mesh (`GliderHull_LOD0` 2,724 tris, `GliderHull_LOD1` 784 tris, six sockets) with 1024² lossless PNG albedo, OpenGL normal, ORM, and emission atlas generated with NumPy/Pillow; runtime applies D-015 matte override and mipmaps (`DeathGliderProp.gd`). [Work order and intake record](../docs/assets/intake/death_glider/work-order.json).

@@ -1,0 +1,139 @@
+{
+  "ok": true,
+  "file": "client/assets/vehicles/death_glider.glb",
+  "bytes": 4105348,
+  "sha256": "7bb29242a16d4420f1ff9ef8d4bb7305f15b838472608c7d8773861e2d7bc56b",
+  "scope": "GLB JSON declarations only; no full validation, engine import or licence clearance",
+  "generator": "Khronos glTF Blender I/O v4.2.83",
+  "declared_triangles_unique_meshes": 3508,
+  "meshes": [
+    {
+      "name": "GliderHull_LOD0",
+      "primitives": [
+        {
+          "mode": 4,
+          "declared_vertices": 1952,
+          "declared_triangles": 2724,
+          "attributes": [
+            "NORMAL",
+            "POSITION",
+            "TANGENT",
+            "TEXCOORD_0"
+          ],
+          "mesh_local_declared_bounds": {
+            "min": [
+              -4.25,
+              0,
+              -2.5999999046325684
+            ],
+            "max": [
+              4.25,
+              2.3499999046325684,
+              2.5999999046325684
+            ],
+            "size": [
+              8.5,
+              2.3499999046325684,
+              5.199999809265137
+            ]
+          },
+          "morph_targets": 0
+        }
+      ]
+    },
+    {
+      "name": "GliderHull_LOD1",
+      "primitives": [
+        {
+          "mode": 4,
+          "declared_vertices": 729,
+          "declared_triangles": 784,
+          "attributes": [
+            "NORMAL",
+            "POSITION",
+            "TANGENT",
+            "TEXCOORD_0"
+          ],
+          "mesh_local_declared_bounds": {
+            "min": [
+              -4.25,
+              0,
+              -2.5999999046325684
+            ],
+            "max": [
+              4.25,
+              2.3499999046325684,
+              2.5999999046325684
+            ],
+            "size": [
+              8.5,
+              2.3499999046325684,
+              5.199999809265137
+            ]
+          },
+          "morph_targets": 0
+        }
+      ]
+    }
+  ],
+  "node_names": [
+    "GliderHull_LOD0",
+    "GliderHull_LOD1",
+    "CanopyCore",
+    "MuzzleLeft",
+    "MuzzleRight",
+    "ThrusterLeft",
+    "ThrusterRight",
+    "C4Mount"
+  ],
+  "skins": [],
+  "animation_names": [],
+  "images": [
+    {
+      "name": "emission",
+      "mime_type": "image/png",
+      "declared_embedded": true
+    },
+    {
+      "name": "normal",
+      "mime_type": "image/png",
+      "declared_embedded": true
+    },
+    {
+      "name": "orm",
+      "mime_type": "image/png",
+      "declared_embedded": true
+    },
+    {
+      "name": "albedo",
+      "mime_type": "image/png",
+      "declared_embedded": true
+    }
+  ],
+  "materials": [
+    {
+      "name": "GoauldGliderHull",
+      "metallic_factor": 1.0,
+      "roughness_factor": 1.0,
+      "normal_texture": true,
+      "double_sided": false,
+      "alpha_mode": "OPAQUE"
+    }
+  ],
+  "required_extensions": [],
+  "external_dependencies": [],
+  "errors": [],
+  "manual_review": [
+    "Metallic materials require the mission-lighting/D-015 wrapper review",
+    "Verify transformed dimensions, source forward axis, sockets and visual quality in Godot"
+  ],
+  "work_order": {
+    "ok": true,
+    "scope": "Request validation only; no licence or engine/art approval",
+    "asset_id": "death_glider",
+    "status": "ready_for_intake",
+    "work_order_sha256": "5ef59c66f353cad555a259a6dd262cc10f5c07364b0cba89af939421f65182df",
+    "schema_sha256": "1a1c37dcd19d0d46bf5c5016487ea52054ef9c38e3b193075333abcb2baa8bb7",
+    "errors": []
+  }
+}

@@ -1,0 +1,159 @@
+{
+  "schema_version": "1.0",
+  "sprint_id": "AS63",
+  "asset_id": "death_glider",
+  "status": "ready_for_intake",
+  "kind": "rigid_model",
+  "purpose": "Dual-use Goa'uld Death Glider asset: docked/sabotageable DeathGliderProp in Room19GliderBay and cargo_hangar bays (Sprint 63) and flying LOD1 gunship for Sprint 64 offworld village air raids.",
+  "target": {
+    "scene": "res://scenes/props/DeathGliderProp.tscn",
+    "visual_branch": "VisualRoot",
+    "measurement_status": "measured",
+    "measurement_evidence": "docs/assets/intake/death_glider/baseline.json",
+    "units": "metres",
+    "up": "+Y",
+    "game_forward": "-Z",
+    "bounds_m": {
+      "min_m": [
+        -4.25,
+        0.0,
+        -2.6
+      ],
+      "max_m": [
+        4.25,
+        2.35,
+        2.6
+      ]
+    },
+    "anchors": [
+      {
+        "name": "CanopyCore",
+        "position_m": [0.0, 1.55, -0.35],
+        "purpose": "Cockpit canopy centre for camera framing and telegraph target reference."
+      },
+      {
+        "name": "MuzzleLeft",
+        "position_m": [-1.35, 0.42, -2.25],
+        "purpose": "Port staff-cannon muzzle origin (-Z forward) for Sprint 64 strafing bursts."
+      },
+      {
+        "name": "MuzzleRight",
+        "position_m": [1.35, 0.42, -2.25],
+        "purpose": "Starboard staff-cannon muzzle origin (-Z forward) for Sprint 64 strafing bursts."
+      },
+      {
+        "name": "ThrusterLeft",
+        "position_m": [-0.95, 0.78, 2.35],
+        "purpose": "Port aft engine thruster plume origin (+Z aft) for Sprint 64 exhaust & damage smoke."
+      },
+      {
+        "name": "ThrusterRight",
+        "position_m": [0.95, 0.78, 2.35],
+        "purpose": "Starboard aft engine thruster plume origin (+Z aft) for Sprint 64 exhaust & damage smoke."
+      },
+      {
+        "name": "C4Mount",
+        "position_m": [0.0, 0.72, -1.55],
+        "purpose": "Nose undercarriage sabotage bay anchor where planted C4 satchel attaches and detonates."
+      }
+    ],
+    "coordinate_space": "visual_parent_local"
+  },
+  "acquisition": {
+    "policy": "community_first_generated_gap",
+    "search_record": [
+      {
+        "page": "https://sketchfab.com/3d-models/inspired-by-stargate-sg-1-goa-uld-death-glider-814874dcf1334df38727c2132454787d",
+        "decision": "rejected",
+        "reason": "Ska-Ara Goa'uld Death Glider (11,783 faces) uses CC BY-NC-SA 4.0; NonCommercial clause fails repository licence gate."
+      },
+      {
+        "page": "https://sketchfab.com/3d-models/stargate-sg1-death-glider-oldmodel-b3cc0a0fedba44a9b7e25aa685680685",
+        "decision": "rejected",
+        "reason": "Ska-Ara older Death Glider model (10,714 faces) also uses CC BY-NC-SA 4.0; NonCommercial clause fails repository licence gate."
+      },
+      {
+        "page": "https://www.thingiverse.com/thing:4293847",
+        "decision": "rejected",
+        "reason": "Martin Taichl (taichl) CC BY printable Death Glider consists of multi-part 3D-printing STLs without UVs, PBR textures, or game-ready low-poly LODs."
+      },
+      {
+        "page": "https://www.thingiverse.com/thing:4948361",
+        "decision": "rejected",
+        "reason": "Alex2244 Low-poly Death Glider is CC BY-NC (NonCommercial) and game-derived."
+      }
+    ],
+    "selected_source": null,
+    "generation": {
+      "tool": "Repository generator tools/author_death_glider.py (Blender 4.2.23 LTS + NumPy/Pillow)",
+      "version": "Blender 4.2.23 LTS (Khronos glTF Blender I/O v4.2.83), Python 3.12.3",
+      "prompt": "Construct an original Goa'uld Death Glider crescent strike fighter matching the 8.5 x 2.35 x 5.2 m bay clearance with both GliderHull_LOD0 and GliderHull_LOD1 meshes, six named socket Empties, and one 1K lossless PBR quadrant atlas (basalt-bronze armor, gold inlay, obsidian canopy, plasma cannon barrels, glowing cyan thrusters).",
+      "references": [
+        {
+          "uri": "docs/assets/intake/death_glider/baseline.json",
+          "rights_note": "Only project hangar clearances and socket coordinates informed construction. No downloaded model or third-party pixels entered the mesh or maps."
+        }
+      ],
+      "processing_plan": "Generate 1024x1024 lossless RGB8 PNG textures via NumPy/Pillow, construct triangulated bmesh LOD0 (<= 18k tris) and LOD1 (<= 5.5k tris) with tangent attributes and glTF Material Output ORM packing in Blender 4.2.23 LTS, export binary GLB, verify with Khronos gltf-validator and asset_intake.py."
+    }
+  },
+  "geometry": {
+    "max_lod0_triangles": 18000,
+    "max_materials": 1,
+    "lod_triangle_limits": [
+      18000,
+      5500
+    ],
+    "uv_required": true
+  },
+  "rig": null,
+  "materials": [
+    {
+      "id": "goauld_glider_hull",
+      "resolution": 1024,
+      "albedo_space": "srgb",
+      "data_space": "linear",
+      "normal_convention": "opengl",
+      "orm_layout": {
+        "r": "ao",
+        "g": "roughness",
+        "b": "metallic"
+      },
+      "data_encoding": "lossless_png",
+      "alpha": "opaque",
+      "alpha_cutoff": null,
+      "metres_per_tile": null,
+      "palette": [
+        "#322F2C",
+        "#6A5230",
+        "#A4823E",
+        "#48DAFF"
+      ],
+      "surface_notes": "Single shared 1K atlas across hull/wings, canopy, cannon pods, and thrusters with lossless PNG maps and D-015 runtime matte enforcement."
+    }
+  ],
+  "budgets": {
+    "max_unique_texture_mib": 64,
+    "measurement_plan": "Decode all four 1K mip chains once per process, share ArrayMesh/material via WeakRef cache across docked/flying instances, and measure cold/cached instantiation in DeathGliderProp."
+  },
+  "preserve_gameplay": [
+    "collision",
+    "navigation",
+    "sockets",
+    "muzzle_and_interaction_anchors",
+    "stats_and_timing",
+    "network_authority",
+    "native_layout"
+  ],
+  "deliverables": [
+    "self_contained_glb",
+    "lossless_maps",
+    "recipe_or_export_settings",
+    "source_and_generation_provenance",
+    "intake_and_validator_reports",
+    "gameplay_wrapper",
+    "gpu_captures",
+    "export_proof"
+  ],
+  "acceptance_scenario": "DeathGliderProp loads inside Room19GliderBay (cargo_hangar & glider_bay_0..2 cradles), exposes tactical cover colliders under wings, switches cleanly between LOD0 and LOD1, replicates C4 arming -> scuttling -> late-join snapshot over ENet, and falls back to FallbackVisual on missing GLB."
+}
