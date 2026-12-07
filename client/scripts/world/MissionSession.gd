@@ -945,6 +945,9 @@ func capture_state(player: PlayerController3D) -> Dictionary:
 		"deployable_shields_count": player.deployable_shields_count,
 		"medkit_charges": player.medkit_charges,
 		"is_carrying_patch_rom": player.is_carrying_patch_rom,
+		"dev_god_mode": player.dev_god_mode,
+		"dev_noclip": player.dev_noclip,
+		"dev_invisible_to_ai": player.dev_invisible_to_ai,
 		"weapons": {}
 	}
 	var health: HealthComponent = player.health_component
@@ -1026,6 +1029,12 @@ func apply_state(player: PlayerController3D, state: Dictionary) -> void:
 	player.deployable_shields_count = state.get("deployable_shields_count", player.deployable_shields_count)
 	player.medkit_charges = state.get("medkit_charges", player.max_medkit_charges() if state.get("class_id", player.class_id) == SGCNetworkManager.CLASS_CARTER_TECH else 0)
 	player.is_carrying_patch_rom = state.get("is_carrying_patch_rom", false)
+	if bool(state.get("dev_god_mode", false)) or player.dev_god_mode:
+		player.set_dev_god_mode(bool(state.get("dev_god_mode", false)))
+	if bool(state.get("dev_noclip", false)) or player.dev_noclip:
+		player.set_dev_noclip(bool(state.get("dev_noclip", false)))
+	if bool(state.get("dev_invisible_to_ai", false)) or player.dev_invisible_to_ai:
+		player.set_dev_invisible_to_ai(bool(state.get("dev_invisible_to_ai", false)))
 
 
 const TRANSIT_EMERGE_DURATION_S: float = 0.42
@@ -1141,6 +1150,74 @@ func travel_player(player: PlayerController3D, from_world: Node = null) -> void:
 
 	player_traveled.emit(peer_id, from_world, to_world)
 	evaluate_outcome()
+
+
+## Teleports an operative directly to a destination in the same or a sibling world (Dev Console / UAT helper).
+func dev_teleport_player(player: PlayerController3D, target_world: Node, dest: Vector3) -> PlayerController3D:
+	if player == null or not is_instance_valid(player):
+		return null
+	var from_world: Node = MissionWorld.of(player)
+	if from_world == null:
+		from_world = world_of(player.peer_id)
+	if target_world == null or not is_instance_valid(target_world):
+		target_world = from_world
+	if player.mounted_turret != null and is_instance_valid(player.mounted_turret):
+		player.mounted_turret.dismount()
+		player.mounted_turret = null
+	if target_world == from_world or target_world == null or worlds.find(target_world) < 0:
+		player.global_position = dest
+		player.velocity = Vector3.ZERO
+		player._reset_camera_follow()
+		return player
+	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
+		return player
+
+	var peer_id: int = player.peer_id
+	if not participants.has(peer_id):
+		var label: String = player.player_callsign
+		if label == "OPERATIVE" and peer_id != 1:
+			label = "OPERATIVE %d" % peer_id
+		record_participant(peer_id, player.class_id, label)
+
+	var state: Dictionary = capture_state(player)
+	var players_container: Node3D = from_world.get(&"players_container") as Node3D
+	if players_container == null or not players_container.has_node(str(peer_id)):
+		return player
+	players_container.remove_child(player)
+	player.queue_free()
+
+	place(peer_id, target_world)
+	if target_world != home():
+		went_offworld[peer_id] = true
+		if _deploy_msec < 0:
+			_deploy_msec = Time.get_ticks_msec()
+		record_timeline_event("deploy_transit", {"peer_id": peer_id})
+		if is_sgc_expedition_enabled() and expedition_phase < ExpeditionPhase.DEPLOYED:
+			expedition_phase = ExpeditionPhase.DEPLOYED
+			broadcast_expedition_state()
+	elif from_world != home():
+		returned_home[peer_id] = true
+		record_timeline_event("return_transit", {"peer_id": peer_id})
+
+	target_world.call(&"_spawn_player", peer_id, state.get("class_id", SGCNetworkManager.CLASS_SG3_HEAVY), dest)
+	var new_player: PlayerController3D = null
+	var target_players: Node3D = target_world.get(&"players_container") as Node3D
+	if target_players != null:
+		new_player = target_players.get_node_or_null(str(peer_id)) as PlayerController3D
+		if new_player != null:
+			apply_state(new_player, state)
+			new_player.global_position = dest
+			new_player.velocity = Vector3.ZERO
+			new_player._reset_camera_follow()
+
+	if multiplayer.has_multiplayer_peer() and multiplayer.get_peers().has(peer_id):
+		sync_presentation_change.rpc_id(peer_id, worlds.find(target_world))
+	var local_id: int = multiplayer.get_unique_id() if multiplayer.has_multiplayer_peer() else 1
+	if peer_id == local_id:
+		present(target_world)
+
+	player_traveled.emit(peer_id, from_world, target_world)
+	return new_player
 
 
 @rpc("authority", "call_local", "reliable")

@@ -30,6 +30,7 @@ func run() -> void:
 	await _test_door_seals()
 	await _test_sgc_jaffa_sightlines_and_iris_kawoosh_and_hud()
 	await _test_dev_console_on_hatak_and_lobby_publish()
+	await _test_cross_world_dev_teleport_from_sgc()
 	print("PASS UAT fixes, DevConsole, Iris Kawoosh suppression & Ha'tak publish")
 	await preload("res://tests/support/finish.gd").success(self)
 
@@ -255,5 +256,84 @@ func _test_dev_console_on_hatak_and_lobby_publish() -> void:
 	check(not console.visible, "DevConsole closes cleanly")
 
 	hatak.queue_free()
+	await _frames(3)
+	net.disconnect_game(true)
+
+
+func _test_cross_world_dev_teleport_from_sgc() -> void:
+	var net := root.get_node("NetworkManager") as SGCNetworkManager
+	net.disconnect_game(true)
+	net.parse_cli_arguments(PackedStringArray([]))
+	net.set_mission(SGCNetworkManager.MISSION_SGC_DEFENSE)
+
+	var main := (load("res://scenes/main/Main.tscn") as PackedScene).instantiate() as MainGameCoordinator
+	root.add_child(main)
+	await _frames(3)
+	var lobby := main.current_lobby as LobbyUI
+	check(lobby != null, "Cross-world test: Lobby loaded")
+	check(lobby.select_mission_by_id(SGCNetworkManager.MISSION_TRAVEL_DOMINION_HATAK),
+		"Cross-world test: travel_dominion_hatak selectable")
+	check(net.host_game(0) == OK, "Cross-world test: host_game(0) succeeded")
+	lobby._on_start_game_pressed()
+
+	for _i: int in range(900):
+		if main.current_gate_room != null and main.current_site != null:
+			break
+		await _frames(1)
+	var home := main.current_gate_room as GateRoom
+	var site := main.current_site as ModularMission
+	var sess: MissionSession = main.session
+	check(home != null and site != null and sess != null, "Cross-world test: home, site, and session ready")
+	if not site.is_started:
+		await site.started
+	if site.level != null and not site.level.bake_finished:
+		await site.level.navigation_ready
+	await _frames(4)
+
+	check(sess.presented == home and home.is_presented and not site.is_presented,
+		"Cross-world test: operative starts in SGC hub")
+	var op_home := home.players_container.get_node_or_null("1") as PlayerController3D
+	check(op_home != null and home.hud != null and home.hud.dev_console != null,
+		"Cross-world test: host operative and SGC DevConsole present")
+
+	var console: DevConsoleScript = home.hud.dev_console
+	console.open_console()
+	var pois_out: String = console.execute_command("pois")
+	check("glider_bay" in pois_out and "site_stargate" in pois_out and "site" in pois_out,
+		"SGC DevConsole lists offworld POIs across MissionSession: " + pois_out)
+
+	console.execute_command("god on")
+	console.execute_command("invis on")
+	check(op_home.dev_god_mode and op_home.dev_invisible_to_ai,
+		"SGC DevConsole toggles god/invis before cross-world teleport")
+
+	var tp_res: String = console.execute_command("tp glider_bay")
+	check("Teleported to 'glider_bay'" in tp_res, "Cross-world tp glider_bay succeeded from SGC: " + tp_res)
+	await _frames(2)
+
+	check(not console.visible, "Old SGC DevConsole closed during cross-world teleport")
+	check(sess.world_of(1) == site and sess.presented == site and site.is_presented and not home.is_presented,
+		"Presentation and placement transferred cleanly to offworld site")
+	var op_site := site.players_container.get_node_or_null("1") as PlayerController3D
+	check(op_site != null, "Operative spawned in offworld site players container")
+	check(op_site.dev_god_mode and op_site.dev_invisible_to_ai,
+		"DevConsole god/invis flags preserved across cross-world transfer")
+	var gliders: Array[Node] = site.find_children("*", "DeathGliderProp", true, false)
+	check(not gliders.is_empty(), "Offworld site has DeathGliderProp in glider_bay")
+	var glider := gliders[0] as Node3D
+	check(op_site.global_position.distance_to(glider.global_position) < 28.0,
+		"Cross-world tp glider_bay landed near DeathGliderProp (dist=%.2f)" % op_site.global_position.distance_to(glider.global_position))
+
+	var site_console := site.hud.dev_console as DevConsoleScript
+	var tp_back: String = site_console.execute_command("tp gate_room")
+	check("Teleported to 'gate_room'" in tp_back, "Cross-world tp gate_room returns from site to SGC: " + tp_back)
+	await _frames(2)
+	check(sess.world_of(1) == home and sess.presented == home and home.is_presented,
+		"Presentation and placement returned to SGC hub")
+	var op_back := home.players_container.get_node_or_null("1") as PlayerController3D
+	check(op_back != null and op_back.dev_god_mode and op_back.dev_invisible_to_ai,
+		"Operative returned to SGC with dev flags preserved")
+
+	main.queue_free()
 	await _frames(3)
 	net.disconnect_game(true)

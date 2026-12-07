@@ -210,7 +210,7 @@ func _resolve_world() -> Node:
 
 func refresh_pois() -> void:
 	var world: Node = _resolve_world()
-	_cached_pois = collect_pois(world)
+	_cached_pois = collect_session_pois(world)
 	if _poi_container == null:
 		return
 	for child: Node in _poi_container.get_children():
@@ -402,8 +402,30 @@ func execute_command(raw_command: String) -> String:
 				var matched: Dictionary = _find_poi(target_key)
 				if not matched.is_empty():
 					var dest: Vector3 = matched.get("position", Vector3.ZERO) as Vector3
-					_teleport_player(player, dest)
+					var matched_world: Node = matched.get("world") as Node
+					var current_world: Node = MissionWorld.of(player)
 					var out: String = "Teleported to '%s' at %s" % [str(matched.get("id", "")), str(dest)]
+					if matched_world != null and matched_world != current_world:
+						var sess: MissionSession = null
+						if current_world != null:
+							sess = current_world.get(&"session") as MissionSession
+						if sess == null:
+							sess = matched_world.get(&"session") as MissionSession
+						if sess != null:
+							if visible:
+								close_console()
+							sess.dev_teleport_player(player, matched_world, dest)
+							var dest_hud: Node = matched_world.get(&"hud") as Node
+							if dest_hud != null and dest_hud.get("dev_console") != null:
+								var dest_console: Node = dest_hud.get("dev_console") as Node
+								if dest_console != null and dest_console.has_method(&"refresh_pois"):
+									dest_console.call(&"refresh_pois")
+									dest_console.call(&"_refresh_toggle_states")
+									dest_console.call(&"_append_log", out)
+							else:
+								_append_log(out)
+							return out
+					_teleport_player(player, dest)
 					_append_log(out)
 					return out
 				var miss: String = "Unknown POI or room_id: '%s' (run `pois` to list)." % target_key
@@ -469,6 +491,7 @@ static func collect_pois(world: Node) -> Array[Dictionary]:
 			"label": label_text,
 			"category": category,
 			"position": pos,
+			"world": world,
 		})
 
 	# 1. Stargate(s)
@@ -589,6 +612,62 @@ static func collect_pois(world: Node) -> Array[Dictionary]:
 			var sp := child as Node3D
 			if sp != null:
 				add_poi.call("spawn_" + str(sp.name).to_lower(), "Spawn: " + str(sp.name), "entry_exit", sp.global_position)
+
+	return pois
+
+
+## Collects POIs across the active world and any sibling worlds registered on MissionSession.
+static func collect_session_pois(active_world: Node) -> Array[Dictionary]:
+	var pois: Array[Dictionary] = collect_pois(active_world)
+	if active_world == null or not is_instance_valid(active_world):
+		return pois
+	var sess: MissionSession = active_world.get(&"session") as MissionSession
+	if sess == null or sess.worlds.size() < 2:
+		return pois
+
+	var seen: Dictionary = {}
+	for entry: Dictionary in pois:
+		seen[str(entry.get("id", ""))] = true
+
+	var home_world: Node = sess.home()
+	for w: Node in sess.worlds:
+		if w == null or not is_instance_valid(w) or w == active_world:
+			continue
+		var prefix: String = "sgc" if w == home_world else "site"
+		var w_pois: Array[Dictionary] = collect_pois(w)
+		if not w_pois.is_empty() and not seen.has(prefix):
+			var shortcut_pos: Vector3 = Vector3.INF
+			for candidate_id: String in ["stargate", "gate_room", "entry"]:
+				for wp: Dictionary in w_pois:
+					if str(wp.get("id", "")) == candidate_id:
+						shortcut_pos = wp.get("position", Vector3.ZERO) as Vector3
+						break
+				if shortcut_pos.is_finite():
+					break
+			if not shortcut_pos.is_finite():
+				shortcut_pos = w_pois[0].get("position", Vector3.ZERO) as Vector3
+			if shortcut_pos.is_finite():
+				seen[prefix] = true
+				pois.append({
+					"id": prefix,
+					"label": "SGC Hub" if w == home_world else "Offworld Site",
+					"category": "world_shortcut",
+					"position": shortcut_pos,
+					"world": w,
+				})
+		for wp: Dictionary in w_pois:
+			var pid: String = str(wp.get("id", ""))
+			if pid.is_empty():
+				continue
+			var final_id: String = pid if not seen.has(pid) else "%s_%s" % [prefix, pid]
+			if seen.has(final_id):
+				continue
+			seen[final_id] = true
+			var merged: Dictionary = wp.duplicate()
+			merged["id"] = final_id
+			merged["label"] = "%s (%s)" % [str(wp.get("label", pid)), prefix.to_upper()]
+			merged["world"] = w
+			pois.append(merged)
 
 	return pois
 
