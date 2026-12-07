@@ -11,6 +11,8 @@ const GOAULD_LORD := "res://scenes/entities/GoauldSystemLord.tscn"
 const NEAR_MISS_RADIUS := 1.15
 const AIRMAN := "res://scenes/entities/SGCAirman.tscn"
 const SURVIVOR := "res://scenes/entities/MissionSurvivor.tscn"
+const DEATH_GLIDER_SCENE_PATH := "res://scenes/npc/DeathGlider.tscn"
+const GLIDER_TRANSPONDER_SCENE_PATH := "res://scenes/props/GliderTransponder.tscn"
 const SquadOrders := preload("res://scripts/mission/ModularSquadOrders.gd")
 @export var definition: MissionDefinition
 var base_definition: MissionDefinition
@@ -22,6 +24,7 @@ var active_modifiers: Array[String] = []
 var active_variant: Dictionary = {}
 var active_patrol_plans: Array[Dictionary] = []
 var _patrols_spawned: int = 0
+var _air_raid_spawned: bool = false
 var _exiting: bool = false
 var _had_active_runner: bool = false
 var failure_reason: String = ""
@@ -31,6 +34,8 @@ var wayfinding_signs: Dictionary = {}
 @onready var outdoor: OutdoorBoundary = get_node_or_null("Exterior") as OutdoorBoundary
 @onready var objectives: MissionObjectives = $Objectives
 @onready var enemies: Node3D = $Enemies
+@onready var air_support: Node3D = get_node_or_null("AirSupport") as Node3D
+@onready var pickups_container: Node3D = get_node_or_null("Pickups") as Node3D
 @onready var alert: MissionAlert = $Alert
 @onready var events: MissionEvents = $Events
 
@@ -166,6 +171,8 @@ func _ready() -> void:
 	_build_junction_wayfinding()
 	if definition.airman_support or definition.has_rescue_survivor():
 		_setup_airman_spawner()
+	if (definition.air_raid_gliders > 0 or definition.air_raid_on_alarm or has_node("AirSupport")):
+		_ensure_air_support_spawners()
 	for rings: TransportRings in level.find_children("*", "TransportRings", true, false):
 		rings.enable_player_transport()
 	if DisplayServer.get_name() != "headless":
@@ -207,6 +214,8 @@ func _await_navigation_and_start(entry: Node3D) -> void:
 			push_error("ModularMission: " + error)
 		if setup_errors.is_empty():
 			_spawn_patrols()
+			if definition.air_raid_gliders > 0 and not definition.air_raid_on_alarm and not _air_raid_spawned:
+				spawn_air_raid(definition.air_raid_gliders)
 	_bind_dialing_and_gate()
 	is_started = true
 	started.emit()
@@ -259,6 +268,78 @@ func _setup_airman_spawner() -> void:
 	spawner.add_spawnable_scene(AIRMAN)
 	spawner.add_spawnable_scene(SURVIVOR)
 	add_child(spawner)
+
+
+func _ensure_air_support_spawners() -> void:
+	if air_support == null:
+		air_support = get_node_or_null("AirSupport") as Node3D
+	if air_support == null:
+		air_support = Node3D.new()
+		air_support.name = "AirSupport"
+		add_child(air_support)
+	if get_node_or_null("AirSpawner") == null:
+		var air_spawner := MultiplayerSpawner.new()
+		air_spawner.name = "AirSpawner"
+		air_spawner.spawn_path = NodePath("../AirSupport")
+		air_spawner.add_spawnable_scene(DEATH_GLIDER_SCENE_PATH)
+		add_child(air_spawner)
+	if pickups_container == null:
+		pickups_container = get_node_or_null("Pickups") as Node3D
+	if pickups_container == null:
+		pickups_container = Node3D.new()
+		pickups_container.name = "Pickups"
+		add_child(pickups_container)
+	if get_node_or_null("PickupSpawner") == null:
+		var pickup_spawner := MultiplayerSpawner.new()
+		pickup_spawner.name = "PickupSpawner"
+		pickup_spawner.spawn_path = NodePath("../Pickups")
+		pickup_spawner.add_spawnable_scene(GLIDER_TRANSPONDER_SCENE_PATH)
+		add_child(pickup_spawner)
+
+
+func spawn_air_raid(count: int = 1) -> Array[Node]:
+	var spawned: Array[Node] = []
+	if not multiplayer.is_server() or count <= 0:
+		return spawned
+	_ensure_air_support_spawners()
+	if air_support == null or not ResourceLoader.exists(DEATH_GLIDER_SCENE_PATH):
+		return spawned
+	var glider_scene := load(DEATH_GLIDER_SCENE_PATH) as PackedScene
+	if glider_scene == null:
+		return spawned
+	var loop_node := get_node_or_null("Exterior/AirRaidLoop") as Path3D
+	_air_raid_spawned = true
+	for i: int in range(count):
+		var glider := glider_scene.instantiate() as DeathGliderAI
+		if glider == null:
+			continue
+		glider.name = "DeathGlider_%d" % (air_support.get_child_count() + 1)
+		air_support.add_child(glider, true)
+		if loop_node != null:
+			glider.set_flight_path(loop_node)
+		if i > 0 and glider.has_method(&"set"):
+			glider.set(&"_path_distance", float(i) * 95.0)
+			glider.set(&"_state_timer", 2.0 + float(i) * 2.5)
+		spawned.append(glider)
+	if not spawned.is_empty():
+		show_tactical_notice("GOA'ULD DEATH GLIDER INBOUND — MAN .50 CAL OR SEEK COVER!")
+	return spawned
+
+
+func show_tactical_notice(text: String) -> void:
+	if hud == null or hud.is_mission_ended or text.is_empty():
+		return
+	hud.show_squad_order_toast(text, 3.6)
+
+
+func notify_transponder_recovered(transponder: Node, _operative: Node) -> void:
+	show_tactical_notice("GLIDER FLIGHT TRANSPONDER RECOVERED")
+	if objectives == null or transponder == null:
+		return
+	var target_id: StringName = StringName(str(transponder.get("objective_id")))
+	var cur := objectives.current()
+	if cur != null and cur.id == target_id and cur.kind == "interact":
+		objectives.complete_interaction(cur)
 
 
 func _on_ally_entered(node: Node) -> void:
@@ -531,6 +612,8 @@ func _show_hostiles() -> void:
 func _on_alert_changed(value: int) -> void:
 	if value == MissionAlert.Level.ALARM:
 		_had_active_runner = false
+		if multiplayer.is_server() and definition != null and definition.air_raid_on_alarm and not _air_raid_spawned:
+			spawn_air_raid(maxi(1, definition.air_raid_gliders))
 	if value > MissionAlert.Level.CALM and multiplayer.is_server() and session != null and session.has_method(&"mark_first_contact"):
 		session.call(&"mark_first_contact")
 	if multiplayer.is_server() and session != null and session.has_method(&"record_timeline_event"):

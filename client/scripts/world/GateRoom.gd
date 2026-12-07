@@ -1218,6 +1218,12 @@ func _stop_world_combat() -> void:
 	for node: Node in MissionWorld.in_group(self, &"plasma_bolt"):
 		if node is PlasmaBolt and node.mission_world == self:
 			node.stand_down()
+	for node: Node in MissionWorld.in_group(self, &"aerial_hostiles"):
+		if MissionWorld.of(node) == self and node.has_method(&"stand_down"):
+			node.call(&"stand_down")
+	for node: Node in MissionWorld.in_group(self, &"glider_transponder"):
+		if MissionWorld.of(node) == self and node.has_method(&"stand_down"):
+			node.call(&"stand_down")
 	for node: Node in MissionWorld.in_group(self, &"shock_grenade"):
 		if node.has_method(&"stand_down") and MissionWorld.of(node) == self:
 			node.call(&"stand_down")

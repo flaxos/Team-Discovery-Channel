@@ -27,6 +27,7 @@
 [ext_resource type="Material" path="res://resources/materials/village/cliff_rock.tres" id="25_cliff"]
 [ext_resource type="Material" path="res://resources/materials/village/conifer_bark.tres" id="26_bark"]
 [ext_resource type="PackedScene" path="res://scenes/props/AlphaPineTree.scn" id="28_pine"]
+[ext_resource type="PackedScene" path="res://scenes/props/DeployableTurret.tscn" id="29_turret"]
 
 [sub_resource type="BoxShape3D" id="ShapeSouthForestGround"]
 size = Vector3(116, 0.4, 88)
@@ -238,6 +239,21 @@ size = Vector3(2.8, 1.1, 1.4)
 [sub_resource type="CylinderShape3D" id="ShapeTrunk"]
 radius = 0.34
 height = 3.2
+
+[sub_resource type="Curve3D" id="Curve3D_AirRaidLoop"]
+closed = true
+bake_interval = 4.0
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 48, 52, 22, 0, 0, 0, 0, 0, 0, 34, 52, -10, 0, 0, 0, 0, 0, 0, 0, 52, -22, 0, 0, 0, 0, 0, 0, -34, 52, -10, 0, 0, 0, 0, 0, 0, -48, 52, 22, 0, 0, 0, 0, 0, 0, -34, 52, 54, 0, 0, 0, 0, 0, 0, 0, 52, 66, 0, 0, 0, 0, 0, 0, 34, 52, 54),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0)
+}
+
+[sub_resource type="BoxShape3D" id="ShapeSandbagCover"]
+size = Vector3(3.2, 0.88, 0.7)
+
+[sub_resource type="BoxMesh" id="MeshSandbagCover"]
+material = ExtResource("22_dirt")
+size = Vector3(3.2, 0.88, 0.7)
 
 [node name="GateRoom" type="Node3D"]
 script = ExtResource("1_mission")
@@ -781,6 +797,20 @@ shape = SubResource("ShapeLowBoulder")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
 mesh = SubResource("MeshLowBoulder")
 
+[node name="AASandbagsEast" type="StaticBody3D" parent="Exterior/Cover" groups=["cover", "exterior_cover"]]
+transform = Transform3D(0.707107, 0, 0.707107, 0, 1, 0, -0.707107, 0, 0.707107, 13.8, 0, 25.8)
+collision_layer = 1
+collision_mask = 0
+metadata/attachment_bounds = AABB(-1.6, 0, -0.35, 3.2, 0.88, 0.7)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Exterior/Cover/AASandbagsEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.44, 0)
+shape = SubResource("ShapeSandbagCover")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Exterior/Cover/AASandbagsEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.44, 0)
+mesh = SubResource("MeshSandbagCover")
+
 [node name="Props" type="Node3D" parent="Exterior"]
 
 [node name="LanternGateW" parent="Exterior/Props" instance=ExtResource("16_lantern")]
@@ -1318,6 +1348,16 @@ transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 3.5, 97)
 transform = Transform3D(-0.939693, 0, 0.34202, 0, 1, 0, -0.34202, 0, -0.939693, 5.0, 0, 89.5)
 stargate_path = NodePath("../Stargate")
 
+[node name="AATurretEast" parent="Exterior" instance=ExtResource("29_turret")]
+transform = Transform3D(0.707107, 0, 0.707107, 0, 1, 0, -0.707107, 0, 0.707107, 15.2, 0, 27.2)
+is_automated_sentry = false
+
+[node name="AirRaidLoop" type="Path3D" parent="Exterior"]
+curve = SubResource("Curve3D_AirRaidLoop")
+
+[node name="GliderCrashSite" type="Marker3D" parent="Exterior"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -38.0, 0.35, -18.0)
+
 [node name="Markers" type="Node3D" parent="Exterior"]
 
 [node name="gate_arrival" type="Marker3D" parent="Exterior/Markers"]
@@ -1372,5 +1412,17 @@ spawn_path = NodePath("../Players")
 [node name="EnemySpawner" type="MultiplayerSpawner" parent="."]
 _spawnable_scenes = PackedStringArray("res://scenes/entities/JaffaGuard.tscn", "res://scenes/entities/JaffaShockGuard.tscn", "res://scenes/entities/GoauldSystemLord.tscn")
 spawn_path = NodePath("../Enemies")
+
+[node name="AirSupport" type="Node3D" parent="."]
+
+[node name="AirSpawner" type="MultiplayerSpawner" parent="."]
+_spawnable_scenes = PackedStringArray("res://scenes/npc/DeathGlider.tscn")
+spawn_path = NodePath("../AirSupport")
+
+[node name="Pickups" type="Node3D" parent="."]
+
+[node name="PickupSpawner" type="MultiplayerSpawner" parent="."]
+_spawnable_scenes = PackedStringArray("res://scenes/props/GliderTransponder.tscn")
+spawn_path = NodePath("../Pickups")
 
 [node name="TacticalHUD" parent="." instance=ExtResource("5_hud")]

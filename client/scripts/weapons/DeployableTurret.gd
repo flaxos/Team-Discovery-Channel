@@ -15,6 +15,7 @@ const TurretVisual := preload("res://scripts/assets/M2TurretVisual.gd")
 @export var fire_rate_rpm: float = 500.0
 @export var damage: float = 52.0
 @export var auto_targeting_range: float = 28.0
+@export var manual_range_m: float = 140.0
 @export var is_automated_sentry: bool = false
 @export var mounted_spread_deg: float = 0.25
 @export var gun_shield_damage_reduction: float = 0.65
@@ -128,8 +129,19 @@ func _physics_process(delta: float) -> void:
 func _aim_head(target: Vector3) -> void:
 	if target == Vector3.ZERO or turret_head == null:
 		return
-	var flat_target := Vector3(target.x, turret_head.global_position.y, target.z)
-	if turret_head.global_position.distance_squared_to(flat_target) > 0.2:
+	var head_pos: Vector3 = turret_head.global_position
+	if is_instance_valid(mounted_player) and absf(target.y - head_pos.y) > 0.75:
+		var delta: Vector3 = target - head_pos
+		var horiz_dist: float = Vector2(delta.x, delta.z).length()
+		if horiz_dist > 0.45:
+			var max_up_tan: float = tan(deg_to_rad(55.0))
+			var max_down_tan: float = tan(deg_to_rad(20.0))
+			var clamped_dy: float = clampf(delta.y, -horiz_dist * max_down_tan, horiz_dist * max_up_tan)
+			var pitched_target: Vector3 = Vector3(target.x, head_pos.y + clamped_dy, target.z)
+			turret_head.look_at(pitched_target, Vector3.UP)
+			return
+	var flat_target := Vector3(target.x, head_pos.y, target.z)
+	if head_pos.distance_squared_to(flat_target) > 0.2:
 		turret_head.look_at(flat_target, Vector3.UP)
 
 
@@ -296,11 +308,12 @@ func _fire_shot(dir: Vector3, damage_scale: float = 1.0) -> void:
 	var origin: Vector3 = muzzle_point.global_position if muzzle_point != null else global_position + Vector3(0, 1.0, -0.8)
 
 	var space := get_world_3d().direct_space_state
-	var query := PhysicsRayQueryParameters3D.create(origin, origin + dir * auto_targeting_range)
+	var effective_range: float = manual_range_m if is_instance_valid(mounted_player) else auto_targeting_range
+	var query := PhysicsRayQueryParameters3D.create(origin, origin + dir * effective_range)
 	query.collision_mask = 1 | 4  # World and Jaffa
 
 	var result := space.intersect_ray(query)
-	var hit_pos := origin + dir * auto_targeting_range
+	var hit_pos := origin + dir * effective_range
 
 	if not result.is_empty():
 		hit_pos = result["position"]

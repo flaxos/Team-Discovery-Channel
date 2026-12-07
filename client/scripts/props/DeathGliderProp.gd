@@ -123,9 +123,13 @@ func _load_visual() -> void:
 
 
 func _get_or_load_cached_assets(path: String) -> Dictionary:
+	return get_or_load_cached_assets(get_tree() if is_inside_tree() else null, path)
+
+
+static func get_or_load_cached_assets(tree: SceneTree, path: String) -> Dictionary:
 	if path.is_empty():
 		return {}
-	var tree_root: Node = get_tree().root if is_inside_tree() else null
+	var tree_root: Node = tree.root if tree != null else null
 	var cache: Dictionary = tree_root.get_meta(CACHE_META, {}) if tree_root != null else {}
 	if cache.has(path):
 		var entry: Dictionary = cache[path]
