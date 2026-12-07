@@ -13,6 +13,19 @@ func run() -> void:
 	assert(deck.get_node_or_null("DhdKeyBanks") is MeshInstance3D)
 	assert(not (deck.get_node("Key01") as MeshInstance3D).visible)
 	assert((deck.get_node("Dome") as MeshInstance3D).material_override != null)
+	var exterior := dhd.get_node("Exterior") as Node3D
+	var casing := exterior.get_node_or_null("OffworldDhdBody") as MeshInstance3D
+	assert(casing != null and casing.mesh != null and casing.visible)
+	var bounds := casing.mesh.get_aabb()
+	assert(bounds.position.y >= 0.0 and bounds.end.y < 1.24)
+	assert(bounds.size.x > 0.90 and bounds.size.x <= 1.0)
+	assert(bounds.size.z > 0.94 and bounds.size.z <= 1.0)
+	assert(not (exterior.get_node("Foot") as MeshInstance3D).visible)
+	assert(not (exterior.get_node("Trunk") as MeshInstance3D).visible)
+	assert(not (deck.get_node("DeckDish") as MeshInstance3D).visible)
+	assert((deck.get_node("Dome") as MeshInstance3D).visible)
+	var trigger := dhd.get_node("InteractArea/CollisionShape3D") as CollisionShape3D
+	assert(is_equal_approx((trigger.shape as CylinderShape3D).radius, 2.4))
 	var band := RingTransportVfx._installed_band()
 	assert(band != null)
 	var size := band.get_aabb().size
