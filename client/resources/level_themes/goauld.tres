@@ -1820,13 +1820,573 @@ local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
 
 [sub_resource type="Resource" id="v226"]
 script = ExtResource("3")
+id = &"room13_Floor0"
+slot = &"Floor0"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/floor_1600x20x300.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v227"]
+script = ExtResource("3")
+id = &"room13_Roof1"
+slot = &"Roof1"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/ceiling_1600x20x300.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v228"]
+script = ExtResource("3")
+id = &"room13_Floor2"
+slot = &"Floor2"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/floor_1600x20x300.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v229"]
+script = ExtResource("3")
+id = &"room13_Roof3"
+slot = &"Roof3"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/ceiling_1600x20x300.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v230"]
+script = ExtResource("3")
+id = &"room13_Floor4"
+slot = &"Floor4"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/floor_1600x20x300.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v231"]
+script = ExtResource("3")
+id = &"room13_Roof5"
+slot = &"Roof5"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/ceiling_1600x20x300.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v232"]
+script = ExtResource("3")
+id = &"room13_Floor6"
+slot = &"Floor6"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/floor_1560x20x230.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v233"]
+script = ExtResource("3")
+id = &"room13_Roof7"
+slot = &"Roof7"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/ceiling_1560x20x230.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v234"]
+script = ExtResource("3")
+id = &"room13_Floor8"
+slot = &"Floor8"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/floor_1560x20x500.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v235"]
+script = ExtResource("3")
+id = &"room13_Roof9"
+slot = &"Roof9"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/ceiling_1560x20x500.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v236"]
+script = ExtResource("3")
+id = &"room13_Floor10"
+slot = &"Floor10"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/floor_1580x20x150.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v237"]
+script = ExtResource("3")
+id = &"room13_Roof11"
+slot = &"Roof11"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/ceiling_1580x20x150.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v238"]
+script = ExtResource("3")
+id = &"room13_Floor12"
+slot = &"Floor12"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/floor_1560x20x350.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v239"]
+script = ExtResource("3")
+id = &"room13_Roof13"
+slot = &"Roof13"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/ceiling_1560x20x350.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v240"]
+script = ExtResource("3")
+id = &"room13_Floor14"
+slot = &"Floor14"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/floor_1560x20x230.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v241"]
+script = ExtResource("3")
+id = &"room13_Roof15"
+slot = &"Roof15"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/ceiling_1560x20x230.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v242"]
+script = ExtResource("3")
+id = &"room13_Floor16"
+slot = &"Floor16"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/floor_300x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v243"]
+script = ExtResource("3")
+id = &"room13_Roof17"
+slot = &"Roof17"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/ceiling_300x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v244"]
+script = ExtResource("3")
+id = &"room13_Floor18"
+slot = &"Floor18"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/floor_300x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v245"]
+script = ExtResource("3")
+id = &"room13_Roof19"
+slot = &"Roof19"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/ceiling_300x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v246"]
+script = ExtResource("3")
+id = &"room13_Floor20"
+slot = &"Floor20"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/floor_300x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v247"]
+script = ExtResource("3")
+id = &"room13_Roof21"
+slot = &"Roof21"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/ceiling_300x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v248"]
+script = ExtResource("3")
+id = &"room13_Floor22"
+slot = &"Floor22"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/floor_300x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v249"]
+script = ExtResource("3")
+id = &"room13_Roof23"
+slot = &"Roof23"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/ceiling_300x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v250"]
+script = ExtResource("3")
+id = &"room13_Floor24"
+slot = &"Floor24"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/floor_20x20x150.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v251"]
+script = ExtResource("3")
+id = &"room13_Roof25"
+slot = &"Roof25"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/ceiling_20x20x150.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v252"]
+script = ExtResource("3")
+id = &"room13_Header27"
+slot = &"Header27"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x60x300.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v253"]
+script = ExtResource("3")
+id = &"room13_Header29"
+slot = &"Header29"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x60x300.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v254"]
+script = ExtResource("3")
+id = &"room13_Header31"
+slot = &"Header31"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x60x300.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v255"]
+script = ExtResource("3")
+id = &"room13_Wall32"
+slot = &"Wall32"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/wall_20x340x230_corner_corner.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v256"]
+script = ExtResource("3")
+id = &"room13_Wall33"
+slot = &"Wall33"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/wall_20x340x500_corner_corner.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v257"]
+script = ExtResource("3")
+id = &"room13_Wall34"
+slot = &"Wall34"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/wall_20x340x500_corner_corner_d.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v258"]
+script = ExtResource("3")
+id = &"room13_Wall35"
+slot = &"Wall35"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/wall_20x340x230_corner_corner_b.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v259"]
+script = ExtResource("3")
+id = &"room13_Wall36"
+slot = &"Wall36"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/wall_20x340x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v260"]
+script = ExtResource("3")
+id = &"room13_Wall37"
+slot = &"Wall37"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/wall_20x340x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v261"]
+script = ExtResource("3")
+id = &"room13_Wall38"
+slot = &"Wall38"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/wall_20x340x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v262"]
+script = ExtResource("3")
+id = &"room13_Wall39"
+slot = &"Wall39"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/wall_20x340x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v263"]
+script = ExtResource("3")
+id = &"room13_Wall40"
+slot = &"Wall40"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/wall_20x340x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v264"]
+script = ExtResource("3")
+id = &"room13_Wall41"
+slot = &"Wall41"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/wall_20x340x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v265"]
+script = ExtResource("3")
+id = &"room13_Wall42"
+slot = &"Wall42"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/wall_20x340x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v266"]
+script = ExtResource("3")
+id = &"room13_Wall43"
+slot = &"Wall43"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/wall_20x340x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v267"]
+script = ExtResource("3")
+id = &"room13_Wall44"
+slot = &"Wall44"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/wall_20x340x230_corner_corner_b.tscn"
+local_transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v268"]
+script = ExtResource("3")
+id = &"room13_Wall45"
+slot = &"Wall45"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/wall_20x340x350_corner_corner.tscn"
+local_transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v269"]
+script = ExtResource("3")
+id = &"room13_Wall46"
+slot = &"Wall46"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/wall_20x340x350_corner_corner_b.tscn"
+local_transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v270"]
+script = ExtResource("3")
+id = &"room13_Wall47"
+slot = &"Wall47"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/wall_20x340x230_corner_corner.tscn"
+local_transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v271"]
+script = ExtResource("3")
+id = &"room13_Header49"
+slot = &"Header49"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x60x300.tscn"
+local_transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v272"]
+script = ExtResource("3")
+id = &"room13_Header51"
+slot = &"Header51"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x60x600.tscn"
+local_transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v273"]
+script = ExtResource("3")
+id = &"room13_Header53"
+slot = &"Header53"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x60x300.tscn"
+local_transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v274"]
+script = ExtResource("3")
+id = &"room13_Header55"
+slot = &"Header55"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x60x300.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v275"]
+script = ExtResource("3")
+id = &"room13_Header57"
+slot = &"Header57"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x60x300.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v276"]
+script = ExtResource("3")
+id = &"room13_Wall58"
+slot = &"Wall58"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/wall_20x340x230_jamb_corner.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v277"]
+script = ExtResource("3")
+id = &"room13_Wall59"
+slot = &"Wall59"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/wall_20x340x500_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v278"]
+script = ExtResource("3")
+id = &"room13_Wall60"
+slot = &"Wall60"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/wall_20x340x230_corner_jamb.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v279"]
+script = ExtResource("3")
+id = &"room13_Wall61"
+slot = &"Wall61"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/wall_20x340x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v280"]
+script = ExtResource("3")
+id = &"room13_Wall62"
+slot = &"Wall62"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/wall_20x340x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v281"]
+script = ExtResource("3")
+id = &"room13_Wall63"
+slot = &"Wall63"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/wall_20x340x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v282"]
+script = ExtResource("3")
+id = &"room13_Wall64"
+slot = &"Wall64"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/wall_20x340x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v283"]
+script = ExtResource("3")
+id = &"room13_Wall65"
+slot = &"Wall65"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/wall_20x340x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v284"]
+script = ExtResource("3")
+id = &"room13_Wall66"
+slot = &"Wall66"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/wall_20x340x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v285"]
+script = ExtResource("3")
+id = &"room13_Wall67"
+slot = &"Wall67"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/wall_20x340x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v286"]
+script = ExtResource("3")
+id = &"room13_Wall68"
+slot = &"Wall68"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/wall_20x340x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v287"]
+script = ExtResource("3")
+id = &"room13_Wall69"
+slot = &"Wall69"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/wall_20x340x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v288"]
+script = ExtResource("3")
+id = &"room13_Wall70"
+slot = &"Wall70"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/wall_20x340x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v289"]
+script = ExtResource("3")
+id = &"room13_Wall71"
+slot = &"Wall71"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/wall_20x340x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v290"]
+script = ExtResource("3")
+id = &"room13_Wall72"
+slot = &"Wall72"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/wall_20x340x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v291"]
+script = ExtResource("3")
+id = &"room13_Wall73"
+slot = &"Wall73"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/wall_20x340x230_corner_jamb.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v292"]
+script = ExtResource("3")
+id = &"room13_Wall74"
+slot = &"Wall74"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/wall_20x340x500_jamb_jamb_b.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v293"]
+script = ExtResource("3")
+id = &"room13_Wall75"
+slot = &"Wall75"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/wall_20x340x230_jamb_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v294"]
+script = ExtResource("3")
+id = &"room13_Header77"
+slot = &"Header77"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x60x300.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v295"]
+script = ExtResource("3")
+id = &"room13_Header79"
+slot = &"Header79"
+module_ids = PackedStringArray("room13")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x60x300.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v296"]
+script = ExtResource("3")
 id = &"room14_Floor0"
 slot = &"Floor0"
 module_ids = PackedStringArray("room14")
 scene_path = "res://scenes/level/themes/goauld/floor_300x20x200.tscn"
 local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 
-[sub_resource type="Resource" id="v227"]
+[sub_resource type="Resource" id="v297"]
 script = ExtResource("3")
 id = &"room14_Roof0"
 slot = &"Roof0"
@@ -1834,7 +2394,7 @@ module_ids = PackedStringArray("room14")
 scene_path = "res://scenes/level/themes/goauld/ceiling_300x20x200.tscn"
 local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 
-[sub_resource type="Resource" id="v228"]
+[sub_resource type="Resource" id="v298"]
 script = ExtResource("3")
 id = &"room14_Handrail-1_0"
 slot = &"Handrail-1_0"
@@ -1842,7 +2402,7 @@ module_ids = PackedStringArray("room14")
 scene_path = "res://scenes/level/themes/goauld/rail_4x6x200.tscn"
 local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 
-[sub_resource type="Resource" id="v229"]
+[sub_resource type="Resource" id="v299"]
 script = ExtResource("3")
 id = &"room14_Handrail1_0"
 slot = &"Handrail1_0"
@@ -1850,7 +2410,7 @@ module_ids = PackedStringArray("room14")
 scene_path = "res://scenes/level/themes/goauld/rail_4x6x200.tscn"
 local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 
-[sub_resource type="Resource" id="v230"]
+[sub_resource type="Resource" id="v300"]
 script = ExtResource("3")
 id = &"room14_Floor1"
 slot = &"Floor1"
@@ -1858,7 +2418,7 @@ module_ids = PackedStringArray("room14")
 scene_path = "res://scenes/level/themes/goauld/floor_300x20x1265.tscn"
 local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 
-[sub_resource type="Resource" id="v231"]
+[sub_resource type="Resource" id="v301"]
 script = ExtResource("3")
 id = &"room14_Roof1"
 slot = &"Roof1"
@@ -1866,7 +2426,7 @@ module_ids = PackedStringArray("room14")
 scene_path = "res://scenes/level/themes/goauld/ceiling_300x20x1265.tscn"
 local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 
-[sub_resource type="Resource" id="v232"]
+[sub_resource type="Resource" id="v302"]
 script = ExtResource("3")
 id = &"room14_Handrail-1_1"
 slot = &"Handrail-1_1"
@@ -1874,7 +2434,7 @@ module_ids = PackedStringArray("room14")
 scene_path = "res://scenes/level/themes/goauld/rail_4x6x1265.tscn"
 local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 
-[sub_resource type="Resource" id="v233"]
+[sub_resource type="Resource" id="v303"]
 script = ExtResource("3")
 id = &"room14_Handrail1_1"
 slot = &"Handrail1_1"
@@ -1882,7 +2442,7 @@ module_ids = PackedStringArray("room14")
 scene_path = "res://scenes/level/themes/goauld/rail_4x6x1265.tscn"
 local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 
-[sub_resource type="Resource" id="v234"]
+[sub_resource type="Resource" id="v304"]
 script = ExtResource("3")
 id = &"room14_Floor2"
 slot = &"Floor2"
@@ -1890,7 +2450,7 @@ module_ids = PackedStringArray("room14")
 scene_path = "res://scenes/level/themes/goauld/floor_300x20x200.tscn"
 local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 
-[sub_resource type="Resource" id="v235"]
+[sub_resource type="Resource" id="v305"]
 script = ExtResource("3")
 id = &"room14_Roof2"
 slot = &"Roof2"
@@ -1898,7 +2458,7 @@ module_ids = PackedStringArray("room14")
 scene_path = "res://scenes/level/themes/goauld/ceiling_300x20x200_b.tscn"
 local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 
-[sub_resource type="Resource" id="v236"]
+[sub_resource type="Resource" id="v306"]
 script = ExtResource("3")
 id = &"room14_Handrail-1_2"
 slot = &"Handrail-1_2"
@@ -1906,7 +2466,7 @@ module_ids = PackedStringArray("room14")
 scene_path = "res://scenes/level/themes/goauld/rail_4x6x200.tscn"
 local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 
-[sub_resource type="Resource" id="v237"]
+[sub_resource type="Resource" id="v307"]
 script = ExtResource("3")
 id = &"room14_Handrail1_2"
 slot = &"Handrail1_2"
@@ -1914,7 +2474,7 @@ module_ids = PackedStringArray("room14")
 scene_path = "res://scenes/level/themes/goauld/rail_4x6x200.tscn"
 local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 
-[sub_resource type="Resource" id="v238"]
+[sub_resource type="Resource" id="v308"]
 script = ExtResource("3")
 id = &"room14_Wall-1"
 slot = &"Wall-1"
@@ -1922,7 +2482,7 @@ module_ids = PackedStringArray("room14")
 scene_path = "res://scenes/level/themes/goauld/wall_20x740x1600_ramp.tscn"
 local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 
-[sub_resource type="Resource" id="v239"]
+[sub_resource type="Resource" id="v309"]
 script = ExtResource("3")
 id = &"room14_Wall1"
 slot = &"Wall1"
@@ -1930,7 +2490,7 @@ module_ids = PackedStringArray("room14")
 scene_path = "res://scenes/level/themes/goauld/wall_20x740x1600_ramp_b.tscn"
 local_transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
 
-[sub_resource type="Resource" id="v240"]
+[sub_resource type="Resource" id="v310"]
 script = ExtResource("3")
 id = &"room14_Headerlower"
 slot = &"Headerlower"
@@ -1938,7 +2498,7 @@ module_ids = PackedStringArray("room14")
 scene_path = "res://scenes/level/themes/goauld/lintel_20x60x300.tscn"
 local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
 
-[sub_resource type="Resource" id="v241"]
+[sub_resource type="Resource" id="v311"]
 script = ExtResource("3")
 id = &"room14_Headerupper"
 slot = &"Headerupper"
@@ -1946,7 +2506,7 @@ module_ids = PackedStringArray("room14")
 scene_path = "res://scenes/level/themes/goauld/lintel_20x60x300_b.tscn"
 local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
 
-[sub_resource type="Resource" id="v242"]
+[sub_resource type="Resource" id="v312"]
 script = ExtResource("3")
 id = &"room15_Floor0"
 slot = &"Floor0"
@@ -1954,7 +2514,7 @@ module_ids = PackedStringArray("room15")
 scene_path = "res://scenes/level/themes/goauld/floor_760x20x760.tscn"
 local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 
-[sub_resource type="Resource" id="v243"]
+[sub_resource type="Resource" id="v313"]
 script = ExtResource("3")
 id = &"room15_Roof1"
 slot = &"Roof1"
@@ -1962,7 +2522,7 @@ module_ids = PackedStringArray("room15")
 scene_path = "res://scenes/level/themes/goauld/ceiling_760x20x760.tscn"
 local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 
-[sub_resource type="Resource" id="v244"]
+[sub_resource type="Resource" id="v314"]
 script = ExtResource("3")
 id = &"room15_Floor2"
 slot = &"Floor2"
@@ -1970,7 +2530,7 @@ module_ids = PackedStringArray("room15")
 scene_path = "res://scenes/level/themes/goauld/floor_300x20x20.tscn"
 local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 
-[sub_resource type="Resource" id="v245"]
+[sub_resource type="Resource" id="v315"]
 script = ExtResource("3")
 id = &"room15_Roof3"
 slot = &"Roof3"
@@ -1978,7 +2538,7 @@ module_ids = PackedStringArray("room15")
 scene_path = "res://scenes/level/themes/goauld/ceiling_300x20x20.tscn"
 local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 
-[sub_resource type="Resource" id="v246"]
+[sub_resource type="Resource" id="v316"]
 script = ExtResource("3")
 id = &"room15_Floor4"
 slot = &"Floor4"
@@ -1986,7 +2546,7 @@ module_ids = PackedStringArray("room15")
 scene_path = "res://scenes/level/themes/goauld/floor_300x20x20.tscn"
 local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 
-[sub_resource type="Resource" id="v247"]
+[sub_resource type="Resource" id="v317"]
 script = ExtResource("3")
 id = &"room15_Roof5"
 slot = &"Roof5"
@@ -1994,7 +2554,7 @@ module_ids = PackedStringArray("room15")
 scene_path = "res://scenes/level/themes/goauld/ceiling_300x20x20.tscn"
 local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 
-[sub_resource type="Resource" id="v248"]
+[sub_resource type="Resource" id="v318"]
 script = ExtResource("3")
 id = &"room15_Wall6"
 slot = &"Wall6"
@@ -2002,7 +2562,7 @@ module_ids = PackedStringArray("room15")
 scene_path = "res://scenes/level/themes/goauld/wall_20x1040x760_corner_corner.tscn"
 local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 
-[sub_resource type="Resource" id="v249"]
+[sub_resource type="Resource" id="v319"]
 script = ExtResource("3")
 id = &"room15_Wall7"
 slot = &"Wall7"
@@ -2010,7 +2570,7 @@ module_ids = PackedStringArray("room15")
 scene_path = "res://scenes/level/themes/goauld/wall_20x1040x20_jamb_jamb.tscn"
 local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
 
-[sub_resource type="Resource" id="v250"]
+[sub_resource type="Resource" id="v320"]
 script = ExtResource("3")
 id = &"room15_Wall8"
 slot = &"Wall8"
@@ -2018,7 +2578,7 @@ module_ids = PackedStringArray("room15")
 scene_path = "res://scenes/level/themes/goauld/wall_20x1040x20_jamb_jamb.tscn"
 local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
 
-[sub_resource type="Resource" id="v251"]
+[sub_resource type="Resource" id="v321"]
 script = ExtResource("3")
 id = &"room15_Wall9"
 slot = &"Wall9"
@@ -2026,7 +2586,7 @@ module_ids = PackedStringArray("room15")
 scene_path = "res://scenes/level/themes/goauld/wall_20x1040x20_jamb_jamb.tscn"
 local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
 
-[sub_resource type="Resource" id="v252"]
+[sub_resource type="Resource" id="v322"]
 script = ExtResource("3")
 id = &"room15_Wall10"
 slot = &"Wall10"
@@ -2034,7 +2594,7 @@ module_ids = PackedStringArray("room15")
 scene_path = "res://scenes/level/themes/goauld/wall_20x1040x20_jamb_jamb.tscn"
 local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
 
-[sub_resource type="Resource" id="v253"]
+[sub_resource type="Resource" id="v323"]
 script = ExtResource("3")
 id = &"room15_Wall11"
 slot = &"Wall11"
@@ -2042,7 +2602,7 @@ module_ids = PackedStringArray("room15")
 scene_path = "res://scenes/level/themes/goauld/wall_20x1040x760_corner_corner.tscn"
 local_transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
 
-[sub_resource type="Resource" id="v254"]
+[sub_resource type="Resource" id="v324"]
 script = ExtResource("3")
 id = &"room15_Header13"
 slot = &"Header13"
@@ -2050,7 +2610,7 @@ module_ids = PackedStringArray("room15")
 scene_path = "res://scenes/level/themes/goauld/lintel_20x760x300.tscn"
 local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
 
-[sub_resource type="Resource" id="v255"]
+[sub_resource type="Resource" id="v325"]
 script = ExtResource("3")
 id = &"room15_Wall14"
 slot = &"Wall14"
@@ -2058,7 +2618,7 @@ module_ids = PackedStringArray("room15")
 scene_path = "res://scenes/level/themes/goauld/wall_20x1040x230_jamb_corner.tscn"
 local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
 
-[sub_resource type="Resource" id="v256"]
+[sub_resource type="Resource" id="v326"]
 script = ExtResource("3")
 id = &"room15_Wall15"
 slot = &"Wall15"
@@ -2066,7 +2626,7 @@ module_ids = PackedStringArray("room15")
 scene_path = "res://scenes/level/themes/goauld/wall_20x1040x230_corner_jamb.tscn"
 local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
 
-[sub_resource type="Resource" id="v257"]
+[sub_resource type="Resource" id="v327"]
 script = ExtResource("3")
 id = &"room15_Wall16"
 slot = &"Wall16"
@@ -2074,7 +2634,7 @@ module_ids = PackedStringArray("room15")
 scene_path = "res://scenes/level/themes/goauld/wall_20x1040x230_corner_jamb.tscn"
 local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
 
-[sub_resource type="Resource" id="v258"]
+[sub_resource type="Resource" id="v328"]
 script = ExtResource("3")
 id = &"room15_Wall17"
 slot = &"Wall17"
@@ -2082,13 +2642,2749 @@ module_ids = PackedStringArray("room15")
 scene_path = "res://scenes/level/themes/goauld/wall_20x1040x230_jamb_corner.tscn"
 local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
 
-[sub_resource type="Resource" id="v259"]
+[sub_resource type="Resource" id="v329"]
 script = ExtResource("3")
 id = &"room15_Header19"
 slot = &"Header19"
 module_ids = PackedStringArray("room15")
 scene_path = "res://scenes/level/themes/goauld/lintel_20x760x300.tscn"
 local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v330"]
+script = ExtResource("3")
+id = &"room17_Floor0"
+slot = &"Floor0"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/floor_2400x20x300.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v331"]
+script = ExtResource("3")
+id = &"room17_Roof1"
+slot = &"Roof1"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/ceiling_2400x20x300.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v332"]
+script = ExtResource("3")
+id = &"room17_Floor2"
+slot = &"Floor2"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/floor_2400x20x300.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v333"]
+script = ExtResource("3")
+id = &"room17_Roof3"
+slot = &"Roof3"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/ceiling_2400x20x300.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v334"]
+script = ExtResource("3")
+id = &"room17_Floor4"
+slot = &"Floor4"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/floor_2400x20x300.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v335"]
+script = ExtResource("3")
+id = &"room17_Roof5"
+slot = &"Roof5"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/ceiling_2400x20x300.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v336"]
+script = ExtResource("3")
+id = &"room17_Floor6"
+slot = &"Floor6"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/floor_2400x20x300.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v337"]
+script = ExtResource("3")
+id = &"room17_Roof7"
+slot = &"Roof7"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/ceiling_2400x20x300.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v338"]
+script = ExtResource("3")
+id = &"room17_Floor8"
+slot = &"Floor8"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/floor_2360x20x230.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v339"]
+script = ExtResource("3")
+id = &"room17_Roof9"
+slot = &"Roof9"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/ceiling_2360x20x230.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v340"]
+script = ExtResource("3")
+id = &"room17_Floor10"
+slot = &"Floor10"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/floor_2360x20x500.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v341"]
+script = ExtResource("3")
+id = &"room17_Roof11"
+slot = &"Roof11"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/ceiling_2360x20x500.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v342"]
+script = ExtResource("3")
+id = &"room17_Floor12"
+slot = &"Floor12"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/floor_2360x20x500.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v343"]
+script = ExtResource("3")
+id = &"room17_Roof13"
+slot = &"Roof13"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/ceiling_2360x20x500.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v344"]
+script = ExtResource("3")
+id = &"room17_Floor14"
+slot = &"Floor14"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/floor_2360x20x500.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v345"]
+script = ExtResource("3")
+id = &"room17_Roof15"
+slot = &"Roof15"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/ceiling_2360x20x500.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v346"]
+script = ExtResource("3")
+id = &"room17_Floor16"
+slot = &"Floor16"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/floor_2360x20x230.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v347"]
+script = ExtResource("3")
+id = &"room17_Roof17"
+slot = &"Roof17"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/ceiling_2360x20x230.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v348"]
+script = ExtResource("3")
+id = &"room17_Floor18"
+slot = &"Floor18"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/floor_300x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v349"]
+script = ExtResource("3")
+id = &"room17_Roof19"
+slot = &"Roof19"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/ceiling_300x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v350"]
+script = ExtResource("3")
+id = &"room17_Floor20"
+slot = &"Floor20"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/floor_300x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v351"]
+script = ExtResource("3")
+id = &"room17_Roof21"
+slot = &"Roof21"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/ceiling_300x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v352"]
+script = ExtResource("3")
+id = &"room17_Floor22"
+slot = &"Floor22"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/floor_600x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v353"]
+script = ExtResource("3")
+id = &"room17_Roof23"
+slot = &"Roof23"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/ceiling_600x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v354"]
+script = ExtResource("3")
+id = &"room17_Floor24"
+slot = &"Floor24"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/floor_600x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v355"]
+script = ExtResource("3")
+id = &"room17_Roof25"
+slot = &"Roof25"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/ceiling_600x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v356"]
+script = ExtResource("3")
+id = &"room17_Floor26"
+slot = &"Floor26"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/floor_300x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v357"]
+script = ExtResource("3")
+id = &"room17_Roof27"
+slot = &"Roof27"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/ceiling_300x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v358"]
+script = ExtResource("3")
+id = &"room17_Floor28"
+slot = &"Floor28"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/floor_300x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v359"]
+script = ExtResource("3")
+id = &"room17_Roof29"
+slot = &"Roof29"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/ceiling_300x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v360"]
+script = ExtResource("3")
+id = &"room17_Header31"
+slot = &"Header31"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x1120x300.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v361"]
+script = ExtResource("3")
+id = &"room17_Header33"
+slot = &"Header33"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x1120x300.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v362"]
+script = ExtResource("3")
+id = &"room17_Header35"
+slot = &"Header35"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x1120x300.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v363"]
+script = ExtResource("3")
+id = &"room17_Header37"
+slot = &"Header37"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x1120x300.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v364"]
+script = ExtResource("3")
+id = &"room17_Wall38"
+slot = &"Wall38"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x230_corner_corner.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v365"]
+script = ExtResource("3")
+id = &"room17_Wall39"
+slot = &"Wall39"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x500_corner_corner.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v366"]
+script = ExtResource("3")
+id = &"room17_Wall40"
+slot = &"Wall40"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x500_corner_corner.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v367"]
+script = ExtResource("3")
+id = &"room17_Wall41"
+slot = &"Wall41"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x500_corner_corner.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v368"]
+script = ExtResource("3")
+id = &"room17_Wall42"
+slot = &"Wall42"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x230_corner_corner_b.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v369"]
+script = ExtResource("3")
+id = &"room17_Wall43"
+slot = &"Wall43"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v370"]
+script = ExtResource("3")
+id = &"room17_Wall44"
+slot = &"Wall44"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v371"]
+script = ExtResource("3")
+id = &"room17_Wall45"
+slot = &"Wall45"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v372"]
+script = ExtResource("3")
+id = &"room17_Wall46"
+slot = &"Wall46"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v373"]
+script = ExtResource("3")
+id = &"room17_Wall47"
+slot = &"Wall47"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v374"]
+script = ExtResource("3")
+id = &"room17_Wall48"
+slot = &"Wall48"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v375"]
+script = ExtResource("3")
+id = &"room17_Wall49"
+slot = &"Wall49"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v376"]
+script = ExtResource("3")
+id = &"room17_Wall50"
+slot = &"Wall50"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v377"]
+script = ExtResource("3")
+id = &"room17_Wall51"
+slot = &"Wall51"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v378"]
+script = ExtResource("3")
+id = &"room17_Wall52"
+slot = &"Wall52"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v379"]
+script = ExtResource("3")
+id = &"room17_Wall53"
+slot = &"Wall53"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v380"]
+script = ExtResource("3")
+id = &"room17_Wall54"
+slot = &"Wall54"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v381"]
+script = ExtResource("3")
+id = &"room17_Wall55"
+slot = &"Wall55"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x230_corner_corner_b.tscn"
+local_transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v382"]
+script = ExtResource("3")
+id = &"room17_Wall56"
+slot = &"Wall56"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x500_corner_corner.tscn"
+local_transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v383"]
+script = ExtResource("3")
+id = &"room17_Wall57"
+slot = &"Wall57"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x500_corner_corner.tscn"
+local_transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v384"]
+script = ExtResource("3")
+id = &"room17_Wall58"
+slot = &"Wall58"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x500_corner_corner.tscn"
+local_transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v385"]
+script = ExtResource("3")
+id = &"room17_Wall59"
+slot = &"Wall59"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x230_corner_corner.tscn"
+local_transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v386"]
+script = ExtResource("3")
+id = &"room17_Header61"
+slot = &"Header61"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x1120x300.tscn"
+local_transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v387"]
+script = ExtResource("3")
+id = &"room17_Header63"
+slot = &"Header63"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x1120x300.tscn"
+local_transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v388"]
+script = ExtResource("3")
+id = &"room17_Header65"
+slot = &"Header65"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x1120x300.tscn"
+local_transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v389"]
+script = ExtResource("3")
+id = &"room17_Header67"
+slot = &"Header67"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x1120x300.tscn"
+local_transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v390"]
+script = ExtResource("3")
+id = &"room17_Header69"
+slot = &"Header69"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x1120x300.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v391"]
+script = ExtResource("3")
+id = &"room17_Header71"
+slot = &"Header71"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x1120x600.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v392"]
+script = ExtResource("3")
+id = &"room17_Header73"
+slot = &"Header73"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x1120x300.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v393"]
+script = ExtResource("3")
+id = &"room17_Wall74"
+slot = &"Wall74"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x230_jamb_corner.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v394"]
+script = ExtResource("3")
+id = &"room17_Wall75"
+slot = &"Wall75"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x350_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v395"]
+script = ExtResource("3")
+id = &"room17_Wall76"
+slot = &"Wall76"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x350_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v396"]
+script = ExtResource("3")
+id = &"room17_Wall77"
+slot = &"Wall77"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x230_corner_jamb.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v397"]
+script = ExtResource("3")
+id = &"room17_Wall78"
+slot = &"Wall78"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v398"]
+script = ExtResource("3")
+id = &"room17_Wall79"
+slot = &"Wall79"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v399"]
+script = ExtResource("3")
+id = &"room17_Wall80"
+slot = &"Wall80"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v400"]
+script = ExtResource("3")
+id = &"room17_Wall81"
+slot = &"Wall81"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v401"]
+script = ExtResource("3")
+id = &"room17_Wall82"
+slot = &"Wall82"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v402"]
+script = ExtResource("3")
+id = &"room17_Wall83"
+slot = &"Wall83"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v403"]
+script = ExtResource("3")
+id = &"room17_Wall84"
+slot = &"Wall84"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v404"]
+script = ExtResource("3")
+id = &"room17_Wall85"
+slot = &"Wall85"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v405"]
+script = ExtResource("3")
+id = &"room17_Wall86"
+slot = &"Wall86"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v406"]
+script = ExtResource("3")
+id = &"room17_Wall87"
+slot = &"Wall87"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v407"]
+script = ExtResource("3")
+id = &"room17_Wall88"
+slot = &"Wall88"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v408"]
+script = ExtResource("3")
+id = &"room17_Wall89"
+slot = &"Wall89"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v409"]
+script = ExtResource("3")
+id = &"room17_Wall90"
+slot = &"Wall90"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v410"]
+script = ExtResource("3")
+id = &"room17_Wall91"
+slot = &"Wall91"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v411"]
+script = ExtResource("3")
+id = &"room17_Wall92"
+slot = &"Wall92"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v412"]
+script = ExtResource("3")
+id = &"room17_Wall93"
+slot = &"Wall93"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v413"]
+script = ExtResource("3")
+id = &"room17_Wall94"
+slot = &"Wall94"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x230_corner_jamb.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v414"]
+script = ExtResource("3")
+id = &"room17_Wall95"
+slot = &"Wall95"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x350_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v415"]
+script = ExtResource("3")
+id = &"room17_Wall96"
+slot = &"Wall96"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x350_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v416"]
+script = ExtResource("3")
+id = &"room17_Wall97"
+slot = &"Wall97"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x230_jamb_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v417"]
+script = ExtResource("3")
+id = &"room17_Header99"
+slot = &"Header99"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x1120x300.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v418"]
+script = ExtResource("3")
+id = &"room17_Header101"
+slot = &"Header101"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x1120x600.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v419"]
+script = ExtResource("3")
+id = &"room17_Header103"
+slot = &"Header103"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x1120x300.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v420"]
+script = ExtResource("3")
+id = &"room17_Pillar0"
+slot = &"Pillar0"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/detail_120x1400x120.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v421"]
+script = ExtResource("3")
+id = &"room17_DetailPillar0Base"
+slot = &"DetailPillar0Base"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/detail_150x50x150.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v422"]
+script = ExtResource("3")
+id = &"room17_DetailPillar0Crown"
+slot = &"DetailPillar0Crown"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/detail_155x120x155.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v423"]
+script = ExtResource("3")
+id = &"room17_Pillar1"
+slot = &"Pillar1"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/detail_120x1400x120.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v424"]
+script = ExtResource("3")
+id = &"room17_DetailPillar1Base"
+slot = &"DetailPillar1Base"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/detail_150x50x150.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v425"]
+script = ExtResource("3")
+id = &"room17_DetailPillar1Crown"
+slot = &"DetailPillar1Crown"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/detail_155x120x155.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v426"]
+script = ExtResource("3")
+id = &"room17_Pillar2"
+slot = &"Pillar2"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/detail_120x1400x120.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v427"]
+script = ExtResource("3")
+id = &"room17_DetailPillar2Base"
+slot = &"DetailPillar2Base"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/detail_150x50x150.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v428"]
+script = ExtResource("3")
+id = &"room17_DetailPillar2Crown"
+slot = &"DetailPillar2Crown"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/detail_155x120x155.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v429"]
+script = ExtResource("3")
+id = &"room17_Pillar3"
+slot = &"Pillar3"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/detail_120x1400x120.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v430"]
+script = ExtResource("3")
+id = &"room17_DetailPillar3Base"
+slot = &"DetailPillar3Base"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/detail_150x50x150.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v431"]
+script = ExtResource("3")
+id = &"room17_DetailPillar3Crown"
+slot = &"DetailPillar3Crown"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/detail_155x120x155.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v432"]
+script = ExtResource("3")
+id = &"room17_Pillar4"
+slot = &"Pillar4"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/detail_120x1400x120.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v433"]
+script = ExtResource("3")
+id = &"room17_DetailPillar4Base"
+slot = &"DetailPillar4Base"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/detail_150x50x150.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v434"]
+script = ExtResource("3")
+id = &"room17_DetailPillar4Crown"
+slot = &"DetailPillar4Crown"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/detail_155x120x155.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v435"]
+script = ExtResource("3")
+id = &"room17_Pillar5"
+slot = &"Pillar5"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/detail_120x1400x120.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v436"]
+script = ExtResource("3")
+id = &"room17_DetailPillar5Base"
+slot = &"DetailPillar5Base"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/detail_150x50x150.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v437"]
+script = ExtResource("3")
+id = &"room17_DetailPillar5Crown"
+slot = &"DetailPillar5Crown"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/detail_155x120x155.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v438"]
+script = ExtResource("3")
+id = &"room17_DetailCoverPlinthEastN"
+slot = &"DetailCoverPlinthEastN"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/detail_120x110x240.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v439"]
+script = ExtResource("3")
+id = &"room17_DetailCoverPlinthEastS"
+slot = &"DetailCoverPlinthEastS"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/detail_120x110x240.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v440"]
+script = ExtResource("3")
+id = &"room17_DetailMezzanineW"
+slot = &"DetailMezzanineW"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/detail_220x40x2800.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v441"]
+script = ExtResource("3")
+id = &"room17_DetailMezzanineE"
+slot = &"DetailMezzanineE"
+module_ids = PackedStringArray("room17")
+scene_path = "res://scenes/level/themes/goauld/detail_220x40x2800.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v442"]
+script = ExtResource("3")
+id = &"room18_Floor0"
+slot = &"Floor0"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/floor_2400x20x300.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v443"]
+script = ExtResource("3")
+id = &"room18_Roof1"
+slot = &"Roof1"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/ceiling_2400x20x300.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v444"]
+script = ExtResource("3")
+id = &"room18_Floor2"
+slot = &"Floor2"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/floor_2400x20x300.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v445"]
+script = ExtResource("3")
+id = &"room18_Roof3"
+slot = &"Roof3"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/ceiling_2400x20x300.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v446"]
+script = ExtResource("3")
+id = &"room18_Floor4"
+slot = &"Floor4"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/floor_2400x20x300.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v447"]
+script = ExtResource("3")
+id = &"room18_Roof5"
+slot = &"Roof5"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/ceiling_2400x20x300.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v448"]
+script = ExtResource("3")
+id = &"room18_Floor6"
+slot = &"Floor6"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/floor_2360x20x230.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v449"]
+script = ExtResource("3")
+id = &"room18_Roof7"
+slot = &"Roof7"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/ceiling_2360x20x230.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v450"]
+script = ExtResource("3")
+id = &"room18_Floor8"
+slot = &"Floor8"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/floor_2360x20x500.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v451"]
+script = ExtResource("3")
+id = &"room18_Roof9"
+slot = &"Roof9"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/ceiling_2360x20x500.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v452"]
+script = ExtResource("3")
+id = &"room18_Floor10"
+slot = &"Floor10"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/floor_2360x20x500.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v453"]
+script = ExtResource("3")
+id = &"room18_Roof11"
+slot = &"Roof11"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/ceiling_2360x20x500.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v454"]
+script = ExtResource("3")
+id = &"room18_Floor12"
+slot = &"Floor12"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/floor_2360x20x230.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v455"]
+script = ExtResource("3")
+id = &"room18_Roof13"
+slot = &"Roof13"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/ceiling_2360x20x230.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v456"]
+script = ExtResource("3")
+id = &"room18_Floor14"
+slot = &"Floor14"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/floor_300x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v457"]
+script = ExtResource("3")
+id = &"room18_Roof15"
+slot = &"Roof15"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/ceiling_300x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v458"]
+script = ExtResource("3")
+id = &"room18_Floor16"
+slot = &"Floor16"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/floor_300x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v459"]
+script = ExtResource("3")
+id = &"room18_Roof17"
+slot = &"Roof17"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/ceiling_300x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v460"]
+script = ExtResource("3")
+id = &"room18_Floor18"
+slot = &"Floor18"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/floor_600x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v461"]
+script = ExtResource("3")
+id = &"room18_Roof19"
+slot = &"Roof19"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/ceiling_600x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v462"]
+script = ExtResource("3")
+id = &"room18_Floor20"
+slot = &"Floor20"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/floor_600x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v463"]
+script = ExtResource("3")
+id = &"room18_Roof21"
+slot = &"Roof21"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/ceiling_600x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v464"]
+script = ExtResource("3")
+id = &"room18_Floor22"
+slot = &"Floor22"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/floor_300x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v465"]
+script = ExtResource("3")
+id = &"room18_Roof23"
+slot = &"Roof23"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/ceiling_300x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v466"]
+script = ExtResource("3")
+id = &"room18_Floor24"
+slot = &"Floor24"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/floor_300x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v467"]
+script = ExtResource("3")
+id = &"room18_Roof25"
+slot = &"Roof25"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/ceiling_300x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v468"]
+script = ExtResource("3")
+id = &"room18_Header27"
+slot = &"Header27"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x1320x300.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v469"]
+script = ExtResource("3")
+id = &"room18_Header29"
+slot = &"Header29"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x1320x300.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v470"]
+script = ExtResource("3")
+id = &"room18_Header31"
+slot = &"Header31"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x1320x300.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v471"]
+script = ExtResource("3")
+id = &"room18_Wall32"
+slot = &"Wall32"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1600x230_corner_corner.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v472"]
+script = ExtResource("3")
+id = &"room18_Wall33"
+slot = &"Wall33"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1600x500_corner_corner.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v473"]
+script = ExtResource("3")
+id = &"room18_Wall34"
+slot = &"Wall34"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1600x500_corner_corner.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v474"]
+script = ExtResource("3")
+id = &"room18_Wall35"
+slot = &"Wall35"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1600x230_corner_corner_b.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v475"]
+script = ExtResource("3")
+id = &"room18_Wall36"
+slot = &"Wall36"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1600x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v476"]
+script = ExtResource("3")
+id = &"room18_Wall37"
+slot = &"Wall37"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1600x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v477"]
+script = ExtResource("3")
+id = &"room18_Wall38"
+slot = &"Wall38"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1600x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v478"]
+script = ExtResource("3")
+id = &"room18_Wall39"
+slot = &"Wall39"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1600x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v479"]
+script = ExtResource("3")
+id = &"room18_Wall40"
+slot = &"Wall40"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1600x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v480"]
+script = ExtResource("3")
+id = &"room18_Wall41"
+slot = &"Wall41"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1600x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v481"]
+script = ExtResource("3")
+id = &"room18_Wall42"
+slot = &"Wall42"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1600x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v482"]
+script = ExtResource("3")
+id = &"room18_Wall43"
+slot = &"Wall43"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1600x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v483"]
+script = ExtResource("3")
+id = &"room18_Wall44"
+slot = &"Wall44"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1600x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v484"]
+script = ExtResource("3")
+id = &"room18_Wall45"
+slot = &"Wall45"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1600x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v485"]
+script = ExtResource("3")
+id = &"room18_Wall46"
+slot = &"Wall46"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1600x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v486"]
+script = ExtResource("3")
+id = &"room18_Wall47"
+slot = &"Wall47"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1600x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v487"]
+script = ExtResource("3")
+id = &"room18_Wall48"
+slot = &"Wall48"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1600x230_corner_corner_b.tscn"
+local_transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v488"]
+script = ExtResource("3")
+id = &"room18_Wall49"
+slot = &"Wall49"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1600x500_corner_corner.tscn"
+local_transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v489"]
+script = ExtResource("3")
+id = &"room18_Wall50"
+slot = &"Wall50"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1600x500_corner_corner.tscn"
+local_transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v490"]
+script = ExtResource("3")
+id = &"room18_Wall51"
+slot = &"Wall51"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1600x230_corner_corner.tscn"
+local_transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v491"]
+script = ExtResource("3")
+id = &"room18_Header53"
+slot = &"Header53"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x1320x300.tscn"
+local_transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v492"]
+script = ExtResource("3")
+id = &"room18_Header55"
+slot = &"Header55"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x1320x300.tscn"
+local_transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v493"]
+script = ExtResource("3")
+id = &"room18_Header57"
+slot = &"Header57"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x1320x300.tscn"
+local_transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v494"]
+script = ExtResource("3")
+id = &"room18_Header59"
+slot = &"Header59"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x1320x300.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v495"]
+script = ExtResource("3")
+id = &"room18_Header61"
+slot = &"Header61"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x1320x600.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v496"]
+script = ExtResource("3")
+id = &"room18_Header63"
+slot = &"Header63"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x1320x300.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v497"]
+script = ExtResource("3")
+id = &"room18_Wall64"
+slot = &"Wall64"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1600x230_jamb_corner.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v498"]
+script = ExtResource("3")
+id = &"room18_Wall65"
+slot = &"Wall65"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1600x350_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v499"]
+script = ExtResource("3")
+id = &"room18_Wall66"
+slot = &"Wall66"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1600x350_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v500"]
+script = ExtResource("3")
+id = &"room18_Wall67"
+slot = &"Wall67"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1600x230_corner_jamb.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v501"]
+script = ExtResource("3")
+id = &"room18_Wall68"
+slot = &"Wall68"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1600x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v502"]
+script = ExtResource("3")
+id = &"room18_Wall69"
+slot = &"Wall69"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1600x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v503"]
+script = ExtResource("3")
+id = &"room18_Wall70"
+slot = &"Wall70"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1600x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v504"]
+script = ExtResource("3")
+id = &"room18_Wall71"
+slot = &"Wall71"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1600x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v505"]
+script = ExtResource("3")
+id = &"room18_Wall72"
+slot = &"Wall72"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1600x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v506"]
+script = ExtResource("3")
+id = &"room18_Wall73"
+slot = &"Wall73"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1600x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v507"]
+script = ExtResource("3")
+id = &"room18_Wall74"
+slot = &"Wall74"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1600x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v508"]
+script = ExtResource("3")
+id = &"room18_Wall75"
+slot = &"Wall75"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1600x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v509"]
+script = ExtResource("3")
+id = &"room18_Wall76"
+slot = &"Wall76"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1600x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v510"]
+script = ExtResource("3")
+id = &"room18_Wall77"
+slot = &"Wall77"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1600x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v511"]
+script = ExtResource("3")
+id = &"room18_Wall78"
+slot = &"Wall78"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1600x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v512"]
+script = ExtResource("3")
+id = &"room18_Wall79"
+slot = &"Wall79"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1600x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v513"]
+script = ExtResource("3")
+id = &"room18_Wall80"
+slot = &"Wall80"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1600x230_corner_jamb.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v514"]
+script = ExtResource("3")
+id = &"room18_Wall81"
+slot = &"Wall81"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1600x350_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v515"]
+script = ExtResource("3")
+id = &"room18_Wall82"
+slot = &"Wall82"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1600x350_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v516"]
+script = ExtResource("3")
+id = &"room18_Wall83"
+slot = &"Wall83"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1600x230_jamb_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v517"]
+script = ExtResource("3")
+id = &"room18_Header85"
+slot = &"Header85"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x1320x300.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v518"]
+script = ExtResource("3")
+id = &"room18_Header87"
+slot = &"Header87"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x1320x600.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v519"]
+script = ExtResource("3")
+id = &"room18_Header89"
+slot = &"Header89"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x1320x300.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v520"]
+script = ExtResource("3")
+id = &"room18_ReactorCoreColumn"
+slot = &"ReactorCoreColumn"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/detail_300x1600x300.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v521"]
+script = ExtResource("3")
+id = &"room18_DetailCoreRingLower"
+slot = &"DetailCoreRingLower"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/detail_340x70x340.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v522"]
+script = ExtResource("3")
+id = &"room18_DetailCoreRingMid"
+slot = &"DetailCoreRingMid"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/detail_340x90x340.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v523"]
+script = ExtResource("3")
+id = &"room18_DetailCoreRingUpper"
+slot = &"DetailCoreRingUpper"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/detail_340x70x340_b.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v524"]
+script = ExtResource("3")
+id = &"room18_DetailCatwalkRingW"
+slot = &"DetailCatwalkRingW"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/detail_180x35x1800.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v525"]
+script = ExtResource("3")
+id = &"room18_DetailCatwalkRingE"
+slot = &"DetailCatwalkRingE"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/detail_180x35x1800.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v526"]
+script = ExtResource("3")
+id = &"room18_DetailCatwalkBridgeS"
+slot = &"DetailCatwalkBridgeS"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/detail_1400x35x180.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v527"]
+script = ExtResource("3")
+id = &"room18_DetailCoverPylon0"
+slot = &"DetailCoverPylon0"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/detail_110x115x110.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v528"]
+script = ExtResource("3")
+id = &"room18_DetailCoverPylon1"
+slot = &"DetailCoverPylon1"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/detail_110x115x110.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v529"]
+script = ExtResource("3")
+id = &"room18_DetailCoverPylon2"
+slot = &"DetailCoverPylon2"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/detail_110x115x110.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v530"]
+script = ExtResource("3")
+id = &"room18_DetailCoverPylon3"
+slot = &"DetailCoverPylon3"
+module_ids = PackedStringArray("room18")
+scene_path = "res://scenes/level/themes/goauld/detail_110x115x110.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v531"]
+script = ExtResource("3")
+id = &"room19_Floor0"
+slot = &"Floor0"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/floor_3200x20x300.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v532"]
+script = ExtResource("3")
+id = &"room19_Roof1"
+slot = &"Roof1"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/ceiling_3200x20x300.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v533"]
+script = ExtResource("3")
+id = &"room19_Floor2"
+slot = &"Floor2"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/floor_3200x20x300.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v534"]
+script = ExtResource("3")
+id = &"room19_Roof3"
+slot = &"Roof3"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/ceiling_3200x20x300.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v535"]
+script = ExtResource("3")
+id = &"room19_Floor4"
+slot = &"Floor4"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/floor_3200x20x300.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v536"]
+script = ExtResource("3")
+id = &"room19_Roof5"
+slot = &"Roof5"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/ceiling_3200x20x300.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v537"]
+script = ExtResource("3")
+id = &"room19_Floor6"
+slot = &"Floor6"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/floor_3160x20x1030.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v538"]
+script = ExtResource("3")
+id = &"room19_Roof7"
+slot = &"Roof7"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/ceiling_3160x20x1030.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v539"]
+script = ExtResource("3")
+id = &"room19_Floor8"
+slot = &"Floor8"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/floor_3160x20x500.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v540"]
+script = ExtResource("3")
+id = &"room19_Roof9"
+slot = &"Roof9"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/ceiling_3160x20x500.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v541"]
+script = ExtResource("3")
+id = &"room19_Floor10"
+slot = &"Floor10"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/floor_3160x20x500.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v542"]
+script = ExtResource("3")
+id = &"room19_Roof11"
+slot = &"Roof11"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/ceiling_3160x20x500.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v543"]
+script = ExtResource("3")
+id = &"room19_Floor12"
+slot = &"Floor12"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/floor_3160x20x1030.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v544"]
+script = ExtResource("3")
+id = &"room19_Roof13"
+slot = &"Roof13"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/ceiling_3160x20x1030.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v545"]
+script = ExtResource("3")
+id = &"room19_Floor14"
+slot = &"Floor14"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/floor_300x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v546"]
+script = ExtResource("3")
+id = &"room19_Roof15"
+slot = &"Roof15"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/ceiling_300x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v547"]
+script = ExtResource("3")
+id = &"room19_Floor16"
+slot = &"Floor16"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/floor_600x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v548"]
+script = ExtResource("3")
+id = &"room19_Roof17"
+slot = &"Roof17"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/ceiling_600x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v549"]
+script = ExtResource("3")
+id = &"room19_Floor18"
+slot = &"Floor18"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/floor_1200x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v550"]
+script = ExtResource("3")
+id = &"room19_Roof19"
+slot = &"Roof19"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/ceiling_1200x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v551"]
+script = ExtResource("3")
+id = &"room19_Floor20"
+slot = &"Floor20"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/floor_300x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v552"]
+script = ExtResource("3")
+id = &"room19_Roof21"
+slot = &"Roof21"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/ceiling_300x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v553"]
+script = ExtResource("3")
+id = &"room19_Header23"
+slot = &"Header23"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x1120x300.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v554"]
+script = ExtResource("3")
+id = &"room19_Header25"
+slot = &"Header25"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x1120x300.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v555"]
+script = ExtResource("3")
+id = &"room19_Header27"
+slot = &"Header27"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x1120x300.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v556"]
+script = ExtResource("3")
+id = &"room19_Wall28"
+slot = &"Wall28"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x1030_corner_corner.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v557"]
+script = ExtResource("3")
+id = &"room19_Wall29"
+slot = &"Wall29"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x500_corner_corner.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v558"]
+script = ExtResource("3")
+id = &"room19_Wall30"
+slot = &"Wall30"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x500_corner_corner.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v559"]
+script = ExtResource("3")
+id = &"room19_Wall31"
+slot = &"Wall31"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x1030_corner_corner_b.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v560"]
+script = ExtResource("3")
+id = &"room19_Wall32"
+slot = &"Wall32"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v561"]
+script = ExtResource("3")
+id = &"room19_Wall33"
+slot = &"Wall33"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v562"]
+script = ExtResource("3")
+id = &"room19_Wall34"
+slot = &"Wall34"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v563"]
+script = ExtResource("3")
+id = &"room19_Wall35"
+slot = &"Wall35"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v564"]
+script = ExtResource("3")
+id = &"room19_Wall36"
+slot = &"Wall36"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v565"]
+script = ExtResource("3")
+id = &"room19_Wall37"
+slot = &"Wall37"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v566"]
+script = ExtResource("3")
+id = &"room19_Wall38"
+slot = &"Wall38"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v567"]
+script = ExtResource("3")
+id = &"room19_Wall39"
+slot = &"Wall39"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v568"]
+script = ExtResource("3")
+id = &"room19_Wall40"
+slot = &"Wall40"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x1030_corner_corner_b.tscn"
+local_transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v569"]
+script = ExtResource("3")
+id = &"room19_Wall41"
+slot = &"Wall41"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x500_corner_corner.tscn"
+local_transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v570"]
+script = ExtResource("3")
+id = &"room19_Wall42"
+slot = &"Wall42"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x500_corner_corner.tscn"
+local_transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v571"]
+script = ExtResource("3")
+id = &"room19_Wall43"
+slot = &"Wall43"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x1030_corner_corner.tscn"
+local_transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v572"]
+script = ExtResource("3")
+id = &"room19_Header45"
+slot = &"Header45"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x1120x300.tscn"
+local_transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v573"]
+script = ExtResource("3")
+id = &"room19_Header47"
+slot = &"Header47"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x1120x300.tscn"
+local_transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v574"]
+script = ExtResource("3")
+id = &"room19_Header49"
+slot = &"Header49"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x1120x300.tscn"
+local_transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v575"]
+script = ExtResource("3")
+id = &"room19_Header51"
+slot = &"Header51"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x400x1200.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v576"]
+script = ExtResource("3")
+id = &"room19_Wall52"
+slot = &"Wall52"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x980_jamb_corner.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v577"]
+script = ExtResource("3")
+id = &"room19_Wall53"
+slot = &"Wall53"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x980_corner_jamb.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v578"]
+script = ExtResource("3")
+id = &"room19_Wall54"
+slot = &"Wall54"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v579"]
+script = ExtResource("3")
+id = &"room19_Wall55"
+slot = &"Wall55"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v580"]
+script = ExtResource("3")
+id = &"room19_Wall56"
+slot = &"Wall56"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v581"]
+script = ExtResource("3")
+id = &"room19_Wall57"
+slot = &"Wall57"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v582"]
+script = ExtResource("3")
+id = &"room19_Wall58"
+slot = &"Wall58"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v583"]
+script = ExtResource("3")
+id = &"room19_Wall59"
+slot = &"Wall59"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v584"]
+script = ExtResource("3")
+id = &"room19_Wall60"
+slot = &"Wall60"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v585"]
+script = ExtResource("3")
+id = &"room19_Wall61"
+slot = &"Wall61"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v586"]
+script = ExtResource("3")
+id = &"room19_Wall62"
+slot = &"Wall62"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v587"]
+script = ExtResource("3")
+id = &"room19_Wall63"
+slot = &"Wall63"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v588"]
+script = ExtResource("3")
+id = &"room19_Wall64"
+slot = &"Wall64"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v589"]
+script = ExtResource("3")
+id = &"room19_Wall65"
+slot = &"Wall65"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v590"]
+script = ExtResource("3")
+id = &"room19_Wall66"
+slot = &"Wall66"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x230_corner_jamb.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v591"]
+script = ExtResource("3")
+id = &"room19_Wall67"
+slot = &"Wall67"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x350_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v592"]
+script = ExtResource("3")
+id = &"room19_Wall68"
+slot = &"Wall68"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x1150_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v593"]
+script = ExtResource("3")
+id = &"room19_Wall69"
+slot = &"Wall69"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x230_jamb_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v594"]
+script = ExtResource("3")
+id = &"room19_Header71"
+slot = &"Header71"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x1120x300.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v595"]
+script = ExtResource("3")
+id = &"room19_Header73"
+slot = &"Header73"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x1120x600.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v596"]
+script = ExtResource("3")
+id = &"room19_Header75"
+slot = &"Header75"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x1120x300.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v597"]
+script = ExtResource("3")
+id = &"room19_DetailLaunchRailW"
+slot = &"DetailLaunchRailW"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/detail_80x3x2200.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v598"]
+script = ExtResource("3")
+id = &"room19_DetailLaunchRailC"
+slot = &"DetailLaunchRailC"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/detail_120x3x2400.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v599"]
+script = ExtResource("3")
+id = &"room19_DetailLaunchRailE"
+slot = &"DetailLaunchRailE"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/detail_80x3x2400.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v600"]
+script = ExtResource("3")
+id = &"room19_DetailGantryTrussN"
+slot = &"DetailGantryTrussN"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/detail_2800x70x140.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v601"]
+script = ExtResource("3")
+id = &"room19_DetailGantryTrussS"
+slot = &"DetailGantryTrussS"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/detail_2800x70x140.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v602"]
+script = ExtResource("3")
+id = &"room19_DetailCoverBarricadeW"
+slot = &"DetailCoverBarricadeW"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/detail_100x110x300.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v603"]
+script = ExtResource("3")
+id = &"room19_DetailCoverBarricadeE"
+slot = &"DetailCoverBarricadeE"
+module_ids = PackedStringArray("room19")
+scene_path = "res://scenes/level/themes/goauld/detail_100x110x300.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v604"]
+script = ExtResource("3")
+id = &"room20_Floor0"
+slot = &"Floor0"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/floor_2400x20x300.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v605"]
+script = ExtResource("3")
+id = &"room20_Roof1"
+slot = &"Roof1"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/ceiling_2400x20x300.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v606"]
+script = ExtResource("3")
+id = &"room20_Floor2"
+slot = &"Floor2"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/floor_2360x20x1030.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v607"]
+script = ExtResource("3")
+id = &"room20_Roof3"
+slot = &"Roof3"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/ceiling_2360x20x1030.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v608"]
+script = ExtResource("3")
+id = &"room20_Floor4"
+slot = &"Floor4"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/floor_2360x20x1030.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v609"]
+script = ExtResource("3")
+id = &"room20_Roof5"
+slot = &"Roof5"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/ceiling_2360x20x1030.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v610"]
+script = ExtResource("3")
+id = &"room20_Floor6"
+slot = &"Floor6"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/floor_300x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v611"]
+script = ExtResource("3")
+id = &"room20_Roof7"
+slot = &"Roof7"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/ceiling_300x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v612"]
+script = ExtResource("3")
+id = &"room20_Floor8"
+slot = &"Floor8"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/floor_300x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v613"]
+script = ExtResource("3")
+id = &"room20_Roof9"
+slot = &"Roof9"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/ceiling_300x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v614"]
+script = ExtResource("3")
+id = &"room20_Floor10"
+slot = &"Floor10"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/floor_1200x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v615"]
+script = ExtResource("3")
+id = &"room20_Roof11"
+slot = &"Roof11"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/ceiling_1200x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v616"]
+script = ExtResource("3")
+id = &"room20_Floor12"
+slot = &"Floor12"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/floor_600x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v617"]
+script = ExtResource("3")
+id = &"room20_Roof13"
+slot = &"Roof13"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/ceiling_600x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v618"]
+script = ExtResource("3")
+id = &"room20_Floor14"
+slot = &"Floor14"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/floor_300x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v619"]
+script = ExtResource("3")
+id = &"room20_Roof15"
+slot = &"Roof15"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/ceiling_300x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v620"]
+script = ExtResource("3")
+id = &"room20_Floor16"
+slot = &"Floor16"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/floor_300x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v621"]
+script = ExtResource("3")
+id = &"room20_Roof17"
+slot = &"Roof17"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/ceiling_300x20x20.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v622"]
+script = ExtResource("3")
+id = &"room20_Header19"
+slot = &"Header19"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x1120x300.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v623"]
+script = ExtResource("3")
+id = &"room20_Wall20"
+slot = &"Wall20"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x1030_corner_corner.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v624"]
+script = ExtResource("3")
+id = &"room20_Wall21"
+slot = &"Wall21"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x1030_corner_corner_b.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v625"]
+script = ExtResource("3")
+id = &"room20_Wall22"
+slot = &"Wall22"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v626"]
+script = ExtResource("3")
+id = &"room20_Wall23"
+slot = &"Wall23"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v627"]
+script = ExtResource("3")
+id = &"room20_Wall24"
+slot = &"Wall24"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v628"]
+script = ExtResource("3")
+id = &"room20_Wall25"
+slot = &"Wall25"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v629"]
+script = ExtResource("3")
+id = &"room20_Wall26"
+slot = &"Wall26"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v630"]
+script = ExtResource("3")
+id = &"room20_Wall27"
+slot = &"Wall27"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v631"]
+script = ExtResource("3")
+id = &"room20_Wall28"
+slot = &"Wall28"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v632"]
+script = ExtResource("3")
+id = &"room20_Wall29"
+slot = &"Wall29"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v633"]
+script = ExtResource("3")
+id = &"room20_Wall30"
+slot = &"Wall30"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v634"]
+script = ExtResource("3")
+id = &"room20_Wall31"
+slot = &"Wall31"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v635"]
+script = ExtResource("3")
+id = &"room20_Wall32"
+slot = &"Wall32"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v636"]
+script = ExtResource("3")
+id = &"room20_Wall33"
+slot = &"Wall33"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v637"]
+script = ExtResource("3")
+id = &"room20_Wall34"
+slot = &"Wall34"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x1030_corner_corner_b.tscn"
+local_transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v638"]
+script = ExtResource("3")
+id = &"room20_Wall35"
+slot = &"Wall35"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x1030_corner_corner.tscn"
+local_transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v639"]
+script = ExtResource("3")
+id = &"room20_Header37"
+slot = &"Header37"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x1120x300.tscn"
+local_transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v640"]
+script = ExtResource("3")
+id = &"room20_Header39"
+slot = &"Header39"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x1120x300.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v641"]
+script = ExtResource("3")
+id = &"room20_Header41"
+slot = &"Header41"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x400x1200.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v642"]
+script = ExtResource("3")
+id = &"room20_Header43"
+slot = &"Header43"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x1120x300.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v643"]
+script = ExtResource("3")
+id = &"room20_Wall44"
+slot = &"Wall44"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x230_jamb_corner.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v644"]
+script = ExtResource("3")
+id = &"room20_Wall45"
+slot = &"Wall45"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x50_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v645"]
+script = ExtResource("3")
+id = &"room20_Wall46"
+slot = &"Wall46"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x50_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v646"]
+script = ExtResource("3")
+id = &"room20_Wall47"
+slot = &"Wall47"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x230_corner_jamb.tscn"
+local_transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v647"]
+script = ExtResource("3")
+id = &"room20_Wall48"
+slot = &"Wall48"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v648"]
+script = ExtResource("3")
+id = &"room20_Wall49"
+slot = &"Wall49"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v649"]
+script = ExtResource("3")
+id = &"room20_Wall50"
+slot = &"Wall50"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v650"]
+script = ExtResource("3")
+id = &"room20_Wall51"
+slot = &"Wall51"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x20_corner_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v651"]
+script = ExtResource("3")
+id = &"room20_Wall52"
+slot = &"Wall52"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x230_corner_jamb.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v652"]
+script = ExtResource("3")
+id = &"room20_Wall53"
+slot = &"Wall53"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x350_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v653"]
+script = ExtResource("3")
+id = &"room20_Wall54"
+slot = &"Wall54"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x350_jamb_jamb.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v654"]
+script = ExtResource("3")
+id = &"room20_Wall55"
+slot = &"Wall55"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/wall_20x1400x230_jamb_corner.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v655"]
+script = ExtResource("3")
+id = &"room20_Header57"
+slot = &"Header57"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x1120x300.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v656"]
+script = ExtResource("3")
+id = &"room20_Header59"
+slot = &"Header59"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x1120x600.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v657"]
+script = ExtResource("3")
+id = &"room20_Header61"
+slot = &"Header61"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/lintel_20x1120x300.tscn"
+local_transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="v658"]
+script = ExtResource("3")
+id = &"room20_Obelisk0"
+slot = &"Obelisk0"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/detail_140x1400x140.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v659"]
+script = ExtResource("3")
+id = &"room20_DetailObelisk0Base"
+slot = &"DetailObelisk0Base"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/detail_170x50x170.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v660"]
+script = ExtResource("3")
+id = &"room20_DetailObelisk0Crown"
+slot = &"DetailObelisk0Crown"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/detail_175x120x175.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v661"]
+script = ExtResource("3")
+id = &"room20_Obelisk1"
+slot = &"Obelisk1"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/detail_140x1400x140.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v662"]
+script = ExtResource("3")
+id = &"room20_DetailObelisk1Base"
+slot = &"DetailObelisk1Base"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/detail_170x50x170.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v663"]
+script = ExtResource("3")
+id = &"room20_DetailObelisk1Crown"
+slot = &"DetailObelisk1Crown"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/detail_175x120x175.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v664"]
+script = ExtResource("3")
+id = &"room20_Obelisk2"
+slot = &"Obelisk2"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/detail_140x1400x140.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v665"]
+script = ExtResource("3")
+id = &"room20_DetailObelisk2Base"
+slot = &"DetailObelisk2Base"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/detail_170x50x170.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v666"]
+script = ExtResource("3")
+id = &"room20_DetailObelisk2Crown"
+slot = &"DetailObelisk2Crown"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/detail_175x120x175.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v667"]
+script = ExtResource("3")
+id = &"room20_Obelisk3"
+slot = &"Obelisk3"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/detail_140x1400x140.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v668"]
+script = ExtResource("3")
+id = &"room20_DetailObelisk3Base"
+slot = &"DetailObelisk3Base"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/detail_170x50x170.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v669"]
+script = ExtResource("3")
+id = &"room20_DetailObelisk3Crown"
+slot = &"DetailObelisk3Crown"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/detail_175x120x175.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v670"]
+script = ExtResource("3")
+id = &"room20_DetailCoverVestibuleW"
+slot = &"DetailCoverVestibuleW"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/detail_120x110x220.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[sub_resource type="Resource" id="v671"]
+script = ExtResource("3")
+id = &"room20_DetailCoverVestibuleE"
+slot = &"DetailCoverVestibuleE"
+module_ids = PackedStringArray("room20")
+scene_path = "res://scenes/level/themes/goauld/detail_120x110x220.tscn"
+local_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 
 [resource]
 script = ExtResource("1")
@@ -2100,6 +5396,6 @@ fallback_id = &"neutral"
 compatible_families = PackedStringArray("corridor", "chamber", "adapter", "vertical")
 lighting = ExtResource("2")
 materials = {"ceiling": ExtResource("ceiling"), "detail": ExtResource("bronze"), "door_frame": ExtResource("bronze"), "floor": ExtResource("floor_runner"), "portal": ExtResource("portal"), "prop": ExtResource("prop"), "wall": ExtResource("basalt")}
-variants = Array[ExtResource("3")]([SubResource("v0"), SubResource("v1"), SubResource("v2"), SubResource("v3"), SubResource("v4"), SubResource("v5"), SubResource("v6"), SubResource("v7"), SubResource("v8"), SubResource("v9"), SubResource("v10"), SubResource("v11"), SubResource("v12"), SubResource("v13"), SubResource("v14"), SubResource("v15"), SubResource("v16"), SubResource("v17"), SubResource("v18"), SubResource("v19"), SubResource("v20"), SubResource("v21"), SubResource("v22"), SubResource("v23"), SubResource("v24"), SubResource("v25"), SubResource("v26"), SubResource("v27"), SubResource("v28"), SubResource("v29"), SubResource("v30"), SubResource("v31"), SubResource("v32"), SubResource("v33"), SubResource("v34"), SubResource("v35"), SubResource("v36"), SubResource("v37"), SubResource("v38"), SubResource("v39"), SubResource("v40"), SubResource("v41"), SubResource("v42"), SubResource("v43"), SubResource("v44"), SubResource("v45"), SubResource("v46"), SubResource("v47"), SubResource("v48"), SubResource("v49"), SubResource("v50"), SubResource("v51"), SubResource("v52"), SubResource("v53"), SubResource("v54"), SubResource("v55"), SubResource("v56"), SubResource("v57"), SubResource("v58"), SubResource("v59"), SubResource("v60"), SubResource("v61"), SubResource("v62"), SubResource("v63"), SubResource("v64"), SubResource("v65"), SubResource("v66"), SubResource("v67"), SubResource("v68"), SubResource("v69"), SubResource("v70"), SubResource("v71"), SubResource("v72"), SubResource("v73"), SubResource("v74"), SubResource("v75"), SubResource("v76"), SubResource("v77"), SubResource("v78"), SubResource("v79"), SubResource("v80"), SubResource("v81"), SubResource("v82"), SubResource("v83"), SubResource("v84"), SubResource("v85"), SubResource("v86"), SubResource("v87"), SubResource("v88"), SubResource("v89"), SubResource("v90"), SubResource("v91"), SubResource("v92"), SubResource("v93"), SubResource("v94"), SubResource("v95"), SubResource("v96"), SubResource("v97"), SubResource("v98"), SubResource("v99"), SubResource("v100"), SubResource("v101"), SubResource("v102"), SubResource("v103"), SubResource("v104"), SubResource("v105"), SubResource("v106"), SubResource("v107"), SubResource("v108"), SubResource("v109"), SubResource("v110"), SubResource("v111"), SubResource("v112"), SubResource("v113"), SubResource("v114"), SubResource("v115"), SubResource("v116"), SubResource("v117"), SubResource("v118"), SubResource("v119"), SubResource("v120"), SubResource("v121"), SubResource("v122"), SubResource("v123"), SubResource("v124"), SubResource("v125"), SubResource("v126"), SubResource("v127"), SubResource("v128"), SubResource("v129"), SubResource("v130"), SubResource("v131"), SubResource("v132"), SubResource("v133"), SubResource("v134"), SubResource("v135"), SubResource("v136"), SubResource("v137"), SubResource("v138"), SubResource("v139"), SubResource("v140"), SubResource("v141"), SubResource("v142"), SubResource("v143"), SubResource("v144"), SubResource("v145"), SubResource("v146"), SubResource("v147"), SubResource("v148"), SubResource("v149"), SubResource("v150"), SubResource("v151"), SubResource("v152"), SubResource("v153"), SubResource("v154"), SubResource("v155"), SubResource("v156"), SubResource("v157"), SubResource("v158"), SubResource("v159"), SubResource("v160"), SubResource("v161"), SubResource("v162"), SubResource("v163"), SubResource("v164"), SubResource("v165"), SubResource("v166"), SubResource("v167"), SubResource("v168"), SubResource("v169"), SubResource("v170"), SubResource("v171"), SubResource("v172"), SubResource("v173"), SubResource("v174"), SubResource("v175"), SubResource("v176"), SubResource("v177"), SubResource("v178"), SubResource("v179"), SubResource("v180"), SubResource("v181"), SubResource("v182"), SubResource("v183"), SubResource("v184"), SubResource("v185"), SubResource("v186"), SubResource("v187"), SubResource("v188"), SubResource("v189"), SubResource("v190"), SubResource("v191"), SubResource("v192"), SubResource("v193"), SubResource("v194"), SubResource("v195"), SubResource("v196"), SubResource("v197"), SubResource("v198"), SubResource("v199"), SubResource("v200"), SubResource("v201"), SubResource("v202"), SubResource("v203"), SubResource("v204"), SubResource("v205"), SubResource("v206"), SubResource("v207"), SubResource("v208"), SubResource("v209"), SubResource("v210"), SubResource("v211"), SubResource("v212"), SubResource("v213"), SubResource("v214"), SubResource("v215"), SubResource("v216"), SubResource("v217"), SubResource("v218"), SubResource("v219"), SubResource("v220"), SubResource("v221"), SubResource("v222"), SubResource("v223"), SubResource("v224"), SubResource("v225"), SubResource("v226"), SubResource("v227"), SubResource("v228"), SubResource("v229"), SubResource("v230"), SubResource("v231"), SubResource("v232"), SubResource("v233"), SubResource("v234"), SubResource("v235"), SubResource("v236"), SubResource("v237"), SubResource("v238"), SubResource("v239"), SubResource("v240"), SubResource("v241"), SubResource("v242"), SubResource("v243"), SubResource("v244"), SubResource("v245"), SubResource("v246"), SubResource("v247"), SubResource("v248"), SubResource("v249"), SubResource("v250"), SubResource("v251"), SubResource("v252"), SubResource("v253"), SubResource("v254"), SubResource("v255"), SubResource("v256"), SubResource("v257"), SubResource("v258"), SubResource("v259")])
+variants = Array[ExtResource("3")]([SubResource("v0"), SubResource("v1"), SubResource("v2"), SubResource("v3"), SubResource("v4"), SubResource("v5"), SubResource("v6"), SubResource("v7"), SubResource("v8"), SubResource("v9"), SubResource("v10"), SubResource("v11"), SubResource("v12"), SubResource("v13"), SubResource("v14"), SubResource("v15"), SubResource("v16"), SubResource("v17"), SubResource("v18"), SubResource("v19"), SubResource("v20"), SubResource("v21"), SubResource("v22"), SubResource("v23"), SubResource("v24"), SubResource("v25"), SubResource("v26"), SubResource("v27"), SubResource("v28"), SubResource("v29"), SubResource("v30"), SubResource("v31"), SubResource("v32"), SubResource("v33"), SubResource("v34"), SubResource("v35"), SubResource("v36"), SubResource("v37"), SubResource("v38"), SubResource("v39"), SubResource("v40"), SubResource("v41"), SubResource("v42"), SubResource("v43"), SubResource("v44"), SubResource("v45"), SubResource("v46"), SubResource("v47"), SubResource("v48"), SubResource("v49"), SubResource("v50"), SubResource("v51"), SubResource("v52"), SubResource("v53"), SubResource("v54"), SubResource("v55"), SubResource("v56"), SubResource("v57"), SubResource("v58"), SubResource("v59"), SubResource("v60"), SubResource("v61"), SubResource("v62"), SubResource("v63"), SubResource("v64"), SubResource("v65"), SubResource("v66"), SubResource("v67"), SubResource("v68"), SubResource("v69"), SubResource("v70"), SubResource("v71"), SubResource("v72"), SubResource("v73"), SubResource("v74"), SubResource("v75"), SubResource("v76"), SubResource("v77"), SubResource("v78"), SubResource("v79"), SubResource("v80"), SubResource("v81"), SubResource("v82"), SubResource("v83"), SubResource("v84"), SubResource("v85"), SubResource("v86"), SubResource("v87"), SubResource("v88"), SubResource("v89"), SubResource("v90"), SubResource("v91"), SubResource("v92"), SubResource("v93"), SubResource("v94"), SubResource("v95"), SubResource("v96"), SubResource("v97"), SubResource("v98"), SubResource("v99"), SubResource("v100"), SubResource("v101"), SubResource("v102"), SubResource("v103"), SubResource("v104"), SubResource("v105"), SubResource("v106"), SubResource("v107"), SubResource("v108"), SubResource("v109"), SubResource("v110"), SubResource("v111"), SubResource("v112"), SubResource("v113"), SubResource("v114"), SubResource("v115"), SubResource("v116"), SubResource("v117"), SubResource("v118"), SubResource("v119"), SubResource("v120"), SubResource("v121"), SubResource("v122"), SubResource("v123"), SubResource("v124"), SubResource("v125"), SubResource("v126"), SubResource("v127"), SubResource("v128"), SubResource("v129"), SubResource("v130"), SubResource("v131"), SubResource("v132"), SubResource("v133"), SubResource("v134"), SubResource("v135"), SubResource("v136"), SubResource("v137"), SubResource("v138"), SubResource("v139"), SubResource("v140"), SubResource("v141"), SubResource("v142"), SubResource("v143"), SubResource("v144"), SubResource("v145"), SubResource("v146"), SubResource("v147"), SubResource("v148"), SubResource("v149"), SubResource("v150"), SubResource("v151"), SubResource("v152"), SubResource("v153"), SubResource("v154"), SubResource("v155"), SubResource("v156"), SubResource("v157"), SubResource("v158"), SubResource("v159"), SubResource("v160"), SubResource("v161"), SubResource("v162"), SubResource("v163"), SubResource("v164"), SubResource("v165"), SubResource("v166"), SubResource("v167"), SubResource("v168"), SubResource("v169"), SubResource("v170"), SubResource("v171"), SubResource("v172"), SubResource("v173"), SubResource("v174"), SubResource("v175"), SubResource("v176"), SubResource("v177"), SubResource("v178"), SubResource("v179"), SubResource("v180"), SubResource("v181"), SubResource("v182"), SubResource("v183"), SubResource("v184"), SubResource("v185"), SubResource("v186"), SubResource("v187"), SubResource("v188"), SubResource("v189"), SubResource("v190"), SubResource("v191"), SubResource("v192"), SubResource("v193"), SubResource("v194"), SubResource("v195"), SubResource("v196"), SubResource("v197"), SubResource("v198"), SubResource("v199"), SubResource("v200"), SubResource("v201"), SubResource("v202"), SubResource("v203"), SubResource("v204"), SubResource("v205"), SubResource("v206"), SubResource("v207"), SubResource("v208"), SubResource("v209"), SubResource("v210"), SubResource("v211"), SubResource("v212"), SubResource("v213"), SubResource("v214"), SubResource("v215"), SubResource("v216"), SubResource("v217"), SubResource("v218"), SubResource("v219"), SubResource("v220"), SubResource("v221"), SubResource("v222"), SubResource("v223"), SubResource("v224"), SubResource("v225"), SubResource("v226"), SubResource("v227"), SubResource("v228"), SubResource("v229"), SubResource("v230"), SubResource("v231"), SubResource("v232"), SubResource("v233"), SubResource("v234"), SubResource("v235"), SubResource("v236"), SubResource("v237"), SubResource("v238"), SubResource("v239"), SubResource("v240"), SubResource("v241"), SubResource("v242"), SubResource("v243"), SubResource("v244"), SubResource("v245"), SubResource("v246"), SubResource("v247"), SubResource("v248"), SubResource("v249"), SubResource("v250"), SubResource("v251"), SubResource("v252"), SubResource("v253"), SubResource("v254"), SubResource("v255"), SubResource("v256"), SubResource("v257"), SubResource("v258"), SubResource("v259"), SubResource("v260"), SubResource("v261"), SubResource("v262"), SubResource("v263"), SubResource("v264"), SubResource("v265"), SubResource("v266"), SubResource("v267"), SubResource("v268"), SubResource("v269"), SubResource("v270"), SubResource("v271"), SubResource("v272"), SubResource("v273"), SubResource("v274"), SubResource("v275"), SubResource("v276"), SubResource("v277"), SubResource("v278"), SubResource("v279"), SubResource("v280"), SubResource("v281"), SubResource("v282"), SubResource("v283"), SubResource("v284"), SubResource("v285"), SubResource("v286"), SubResource("v287"), SubResource("v288"), SubResource("v289"), SubResource("v290"), SubResource("v291"), SubResource("v292"), SubResource("v293"), SubResource("v294"), SubResource("v295"), SubResource("v296"), SubResource("v297"), SubResource("v298"), SubResource("v299"), SubResource("v300"), SubResource("v301"), SubResource("v302"), SubResource("v303"), SubResource("v304"), SubResource("v305"), SubResource("v306"), SubResource("v307"), SubResource("v308"), SubResource("v309"), SubResource("v310"), SubResource("v311"), SubResource("v312"), SubResource("v313"), SubResource("v314"), SubResource("v315"), SubResource("v316"), SubResource("v317"), SubResource("v318"), SubResource("v319"), SubResource("v320"), SubResource("v321"), SubResource("v322"), SubResource("v323"), SubResource("v324"), SubResource("v325"), SubResource("v326"), SubResource("v327"), SubResource("v328"), SubResource("v329"), SubResource("v330"), SubResource("v331"), SubResource("v332"), SubResource("v333"), SubResource("v334"), SubResource("v335"), SubResource("v336"), SubResource("v337"), SubResource("v338"), SubResource("v339"), SubResource("v340"), SubResource("v341"), SubResource("v342"), SubResource("v343"), SubResource("v344"), SubResource("v345"), SubResource("v346"), SubResource("v347"), SubResource("v348"), SubResource("v349"), SubResource("v350"), SubResource("v351"), SubResource("v352"), SubResource("v353"), SubResource("v354"), SubResource("v355"), SubResource("v356"), SubResource("v357"), SubResource("v358"), SubResource("v359"), SubResource("v360"), SubResource("v361"), SubResource("v362"), SubResource("v363"), SubResource("v364"), SubResource("v365"), SubResource("v366"), SubResource("v367"), SubResource("v368"), SubResource("v369"), SubResource("v370"), SubResource("v371"), SubResource("v372"), SubResource("v373"), SubResource("v374"), SubResource("v375"), SubResource("v376"), SubResource("v377"), SubResource("v378"), SubResource("v379"), SubResource("v380"), SubResource("v381"), SubResource("v382"), SubResource("v383"), SubResource("v384"), SubResource("v385"), SubResource("v386"), SubResource("v387"), SubResource("v388"), SubResource("v389"), SubResource("v390"), SubResource("v391"), SubResource("v392"), SubResource("v393"), SubResource("v394"), SubResource("v395"), SubResource("v396"), SubResource("v397"), SubResource("v398"), SubResource("v399"), SubResource("v400"), SubResource("v401"), SubResource("v402"), SubResource("v403"), SubResource("v404"), SubResource("v405"), SubResource("v406"), SubResource("v407"), SubResource("v408"), SubResource("v409"), SubResource("v410"), SubResource("v411"), SubResource("v412"), SubResource("v413"), SubResource("v414"), SubResource("v415"), SubResource("v416"), SubResource("v417"), SubResource("v418"), SubResource("v419"), SubResource("v420"), SubResource("v421"), SubResource("v422"), SubResource("v423"), SubResource("v424"), SubResource("v425"), SubResource("v426"), SubResource("v427"), SubResource("v428"), SubResource("v429"), SubResource("v430"), SubResource("v431"), SubResource("v432"), SubResource("v433"), SubResource("v434"), SubResource("v435"), SubResource("v436"), SubResource("v437"), SubResource("v438"), SubResource("v439"), SubResource("v440"), SubResource("v441"), SubResource("v442"), SubResource("v443"), SubResource("v444"), SubResource("v445"), SubResource("v446"), SubResource("v447"), SubResource("v448"), SubResource("v449"), SubResource("v450"), SubResource("v451"), SubResource("v452"), SubResource("v453"), SubResource("v454"), SubResource("v455"), SubResource("v456"), SubResource("v457"), SubResource("v458"), SubResource("v459"), SubResource("v460"), SubResource("v461"), SubResource("v462"), SubResource("v463"), SubResource("v464"), SubResource("v465"), SubResource("v466"), SubResource("v467"), SubResource("v468"), SubResource("v469"), SubResource("v470"), SubResource("v471"), SubResource("v472"), SubResource("v473"), SubResource("v474"), SubResource("v475"), SubResource("v476"), SubResource("v477"), SubResource("v478"), SubResource("v479"), SubResource("v480"), SubResource("v481"), SubResource("v482"), SubResource("v483"), SubResource("v484"), SubResource("v485"), SubResource("v486"), SubResource("v487"), SubResource("v488"), SubResource("v489"), SubResource("v490"), SubResource("v491"), SubResource("v492"), SubResource("v493"), SubResource("v494"), SubResource("v495"), SubResource("v496"), SubResource("v497"), SubResource("v498"), SubResource("v499"), SubResource("v500"), SubResource("v501"), SubResource("v502"), SubResource("v503"), SubResource("v504"), SubResource("v505"), SubResource("v506"), SubResource("v507"), SubResource("v508"), SubResource("v509"), SubResource("v510"), SubResource("v511"), SubResource("v512"), SubResource("v513"), SubResource("v514"), SubResource("v515"), SubResource("v516"), SubResource("v517"), SubResource("v518"), SubResource("v519"), SubResource("v520"), SubResource("v521"), SubResource("v522"), SubResource("v523"), SubResource("v524"), SubResource("v525"), SubResource("v526"), SubResource("v527"), SubResource("v528"), SubResource("v529"), SubResource("v530"), SubResource("v531"), SubResource("v532"), SubResource("v533"), SubResource("v534"), SubResource("v535"), SubResource("v536"), SubResource("v537"), SubResource("v538"), SubResource("v539"), SubResource("v540"), SubResource("v541"), SubResource("v542"), SubResource("v543"), SubResource("v544"), SubResource("v545"), SubResource("v546"), SubResource("v547"), SubResource("v548"), SubResource("v549"), SubResource("v550"), SubResource("v551"), SubResource("v552"), SubResource("v553"), SubResource("v554"), SubResource("v555"), SubResource("v556"), SubResource("v557"), SubResource("v558"), SubResource("v559"), SubResource("v560"), SubResource("v561"), SubResource("v562"), SubResource("v563"), SubResource("v564"), SubResource("v565"), SubResource("v566"), SubResource("v567"), SubResource("v568"), SubResource("v569"), SubResource("v570"), SubResource("v571"), SubResource("v572"), SubResource("v573"), SubResource("v574"), SubResource("v575"), SubResource("v576"), SubResource("v577"), SubResource("v578"), SubResource("v579"), SubResource("v580"), SubResource("v581"), SubResource("v582"), SubResource("v583"), SubResource("v584"), SubResource("v585"), SubResource("v586"), SubResource("v587"), SubResource("v588"), SubResource("v589"), SubResource("v590"), SubResource("v591"), SubResource("v592"), SubResource("v593"), SubResource("v594"), SubResource("v595"), SubResource("v596"), SubResource("v597"), SubResource("v598"), SubResource("v599"), SubResource("v600"), SubResource("v601"), SubResource("v602"), SubResource("v603"), SubResource("v604"), SubResource("v605"), SubResource("v606"), SubResource("v607"), SubResource("v608"), SubResource("v609"), SubResource("v610"), SubResource("v611"), SubResource("v612"), SubResource("v613"), SubResource("v614"), SubResource("v615"), SubResource("v616"), SubResource("v617"), SubResource("v618"), SubResource("v619"), SubResource("v620"), SubResource("v621"), SubResource("v622"), SubResource("v623"), SubResource("v624"), SubResource("v625"), SubResource("v626"), SubResource("v627"), SubResource("v628"), SubResource("v629"), SubResource("v630"), SubResource("v631"), SubResource("v632"), SubResource("v633"), SubResource("v634"), SubResource("v635"), SubResource("v636"), SubResource("v637"), SubResource("v638"), SubResource("v639"), SubResource("v640"), SubResource("v641"), SubResource("v642"), SubResource("v643"), SubResource("v644"), SubResource("v645"), SubResource("v646"), SubResource("v647"), SubResource("v648"), SubResource("v649"), SubResource("v650"), SubResource("v651"), SubResource("v652"), SubResource("v653"), SubResource("v654"), SubResource("v655"), SubResource("v656"), SubResource("v657"), SubResource("v658"), SubResource("v659"), SubResource("v660"), SubResource("v661"), SubResource("v662"), SubResource("v663"), SubResource("v664"), SubResource("v665"), SubResource("v666"), SubResource("v667"), SubResource("v668"), SubResource("v669"), SubResource("v670"), SubResource("v671")])
 decoration_slots = PackedStringArray("ceiling", "detail", "door_frame", "floor", "portal", "prop", "wall")
 art_status = "authored"

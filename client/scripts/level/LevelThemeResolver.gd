@@ -6,6 +6,8 @@ const DIRECTORY = "res://resources/level_themes/"
 const SLOTS: PackedStringArray = ["floor", "ceiling", "door_frame", "portal", "wall", "detail", "prop"]
 static var _themes: Dictionary = {}
 static var _theme_files: PackedStringArray = []
+static var _validated_scene_paths: Dictionary = {}
+static var _validated_scenes: Dictionary = {}
 
 
 static func definitions() -> Array[LevelVisualTheme]:
@@ -71,6 +73,13 @@ static func compatible(theme: LevelVisualTheme, item: LevelModuleInstance) -> bo
 
 
 static func validate_scene(scene: PackedScene, seen: Dictionary = {}) -> PackedStringArray:
+	var cache_key := (
+		scene.resource_path
+		if seen.is_empty() and not Engine.is_editor_hint() and not scene.resource_path.is_empty()
+		else ""
+	)
+	if not cache_key.is_empty() and _validated_scenes.has(cache_key):
+		return (_validated_scenes[cache_key] as PackedStringArray).duplicate()
 	var errors := PackedStringArray()
 	seen = seen.duplicate()
 	if seen.has(scene.get_instance_id()):
@@ -98,6 +107,8 @@ static func validate_scene(scene: PackedScene, seen: Dictionary = {}) -> PackedS
 				and state.get_node_property_value(i, j) != null
 			):
 				errors.append("Cosmetic scene cannot contain scripts")
+	if not cache_key.is_empty():
+		_validated_scenes[cache_key] = errors.duplicate()
 	return errors
 
 
@@ -129,6 +140,7 @@ static func validate_theme(theme: LevelVisualTheme) -> PackedStringArray:
 		):
 			errors.append("Invalid lighting palette: " + str(cursor.id))
 		var ids := {}
+		var checked_paths := {}
 		for variant in cursor.variants:
 			if variant == null:
 				errors.append("Null theme variant: " + str(cursor.id))
@@ -142,14 +154,27 @@ static func validate_theme(theme: LevelVisualTheme) -> PackedStringArray:
 			):
 				errors.append("Invalid theme variant: %s/%s" % [cursor.id, variant.id])
 			ids[variant.id] = true
-			if not variant.scene_path.is_empty() and ResourceLoader.exists(variant.scene_path):
-				var scene := load(variant.scene_path) as PackedScene
-				if scene == null:
-					errors.append(
-						"Theme variant must reference a PackedScene: " + variant.scene_path
-					)
-				else:
-					errors.append_array(validate_scene(scene))
+			if not variant.scene_path.is_empty():
+				var path := variant.scene_path
+				if checked_paths.has(path):
+					errors.append_array(checked_paths[path] as PackedStringArray)
+				elif not Engine.is_editor_hint() and _validated_scene_paths.has(path):
+					var cached := _validated_scene_paths[path] as PackedStringArray
+					checked_paths[path] = cached
+					errors.append_array(cached)
+				elif ResourceLoader.exists(path):
+					var path_errors := PackedStringArray()
+					var scene := load(path) as PackedScene
+					if scene == null:
+						path_errors.append(
+							"Theme variant must reference a PackedScene: " + path
+						)
+					else:
+						path_errors.append_array(validate_scene(scene))
+					checked_paths[path] = path_errors
+					if not Engine.is_editor_hint():
+						_validated_scene_paths[path] = path_errors
+					errors.append_array(path_errors)
 		if cursor.fallback_id == &"":
 			break
 		if not themes.has(cursor.fallback_id):

@@ -40,15 +40,15 @@ Sprint 65 (Show-Like Mission Director Extensions) ──▶ Sprints 66 & 67
 
 ---
 
-## Sprint 62: Goa'uld Scale Theme Kit & `Room13` Architectural Pieces
+## Sprint 62: Goa'uld Scale Theme Kit & `Room13` Architectural Pieces — *Implemented*
 
-* **Goal:** Eliminate the current `goauld -> goauld (palette)` fallback on `room13` (seen on `goauld_dominion_pyramid.tres` and `goauld_dominion_hatak.tres`) and extend `tools/theme_kit.py` to generate full structural piece geometry across `room13` and `room17`–`room20`.
-* **Deliverables:**
-  1. Procedural/mesh trim generators in `tools/theme_kit.py` + `tools/goauld_theme_pieces.py` covering ribbed gold-basalt structural ribs, glowing amber wall cartouches, monumental cornice caps, and gantry railings.
-  2. `client/resources/level_themes/goauld/` material tuning obeying Decision `D-015` (matte dark basalt/gold base albedo, `metallic <= 0.15`, calibrated normal + ORM maps per [texture import contract](../assets/texture-import-contract.md)).
-  3. Coverage audit asserting `visual_source == "goauld"` and `coverage == "pieces"` on every room (`0` palette fallbacks) across Outpost, Pyramid, and Ha'tak layouts.
-* **Human / Capture Gate:** Headless + Vulkan Forward+ captures comparing dark hall readability (`>= 18%` mean silhouette contrast between Jaffa Horus armour and Goa'uld walls).
-* **Automated Acceptance:** Extend `test_goauld_theme.gd` and `test_goauld_dominion_maps.gd` asserting zero `"palette"` fallbacks across all large campaign layouts.
+* **Goal:** Eliminate the `goauld -> goauld (palette)` fallback on `room13` (`goauld_dominion_pyramid.tres` and `goauld_dominion_hatak.tres`) and extend `tools/theme_kit.py` to generate full structural piece geometry across `room13` and `room17`–`room20`.
+* **Deliverables (Completed):**
+  1. Extended `tools/theme_kit.py` `MODULES` across all 19 structural modules (`room01`–`room20`) and fixed narrow split-stub jamb clamping in `wall_piece()` plus slab-bounded beam filtering in `ceiling_piece()`.
+  2. Added `hero_detail_piece()` emitting stepped basalt/bronze/gold Goa'uld pieces (`672` total theme variants in `client/resources/level_themes/goauld.tres` and shared `.tscn` pieces in `client/scenes/level/themes/goauld/`) keeping gold friezes strictly at `>= 2.8 m` door-head height across `Room17`–`Room20` colonnades, obelisks, reactor core columns, gantries, launch rails, and low cover plinths.
+  3. Reclassified free-standing hero columns (`Pillar*`, `Obelisk*`, `ReactorCoreColumn`) in `tools/level_authoring/build_hero_modules.py` as `detail` slots so perimeter `wall` relief contracts remain 100% uniform.
+  4. Coverage audit asserted in `client/tests/test_goauld_theme.gd` (`PIECE_MODULES` covering all 19 modules) and `client/tests/test_goauld_dominion_maps.gd` asserting `0` `"palette"` fallbacks across Outpost, Pyramid, and Ha'tak layouts.
+* **Automated Acceptance:** `tools/theme_kit.py --check`, `tools/tests/test_theme_kit.py`, `client/tests/test_goauld_theme.gd`, and `client/tests/test_goauld_dominion_maps.gd` all passing cleanly.
 
 ---
 

@@ -250,33 +250,33 @@ size = Vector3(3.0, 2.8, 0.2)
 size = Vector3(3.0, 11.2, 0.2)
 [sub_resource type="BoxMesh" id="m61"]
 size = Vector3(3.0, 11.2, 0.2)
-[sub_resource type="BoxMesh" id="hero_mesh_WallObelisk0"]
+[sub_resource type="BoxMesh" id="hero_mesh_Obelisk0"]
 size = Vector3(1.4, 14.0, 1.4)
-[sub_resource type="BoxShape3D" id="hero_shape_WallObelisk0"]
+[sub_resource type="BoxShape3D" id="hero_shape_Obelisk0"]
 size = Vector3(1.4, 14.0, 1.4)
 [sub_resource type="BoxMesh" id="hero_mesh_DetailObelisk0Base"]
 size = Vector3(1.7, 0.5, 1.7)
 [sub_resource type="BoxMesh" id="hero_mesh_DetailObelisk0Crown"]
 size = Vector3(1.75, 1.2, 1.75)
-[sub_resource type="BoxMesh" id="hero_mesh_WallObelisk1"]
+[sub_resource type="BoxMesh" id="hero_mesh_Obelisk1"]
 size = Vector3(1.4, 14.0, 1.4)
-[sub_resource type="BoxShape3D" id="hero_shape_WallObelisk1"]
+[sub_resource type="BoxShape3D" id="hero_shape_Obelisk1"]
 size = Vector3(1.4, 14.0, 1.4)
 [sub_resource type="BoxMesh" id="hero_mesh_DetailObelisk1Base"]
 size = Vector3(1.7, 0.5, 1.7)
 [sub_resource type="BoxMesh" id="hero_mesh_DetailObelisk1Crown"]
 size = Vector3(1.75, 1.2, 1.75)
-[sub_resource type="BoxMesh" id="hero_mesh_WallObelisk2"]
+[sub_resource type="BoxMesh" id="hero_mesh_Obelisk2"]
 size = Vector3(1.4, 14.0, 1.4)
-[sub_resource type="BoxShape3D" id="hero_shape_WallObelisk2"]
+[sub_resource type="BoxShape3D" id="hero_shape_Obelisk2"]
 size = Vector3(1.4, 14.0, 1.4)
 [sub_resource type="BoxMesh" id="hero_mesh_DetailObelisk2Base"]
 size = Vector3(1.7, 0.5, 1.7)
 [sub_resource type="BoxMesh" id="hero_mesh_DetailObelisk2Crown"]
 size = Vector3(1.75, 1.2, 1.75)
-[sub_resource type="BoxMesh" id="hero_mesh_WallObelisk3"]
+[sub_resource type="BoxMesh" id="hero_mesh_Obelisk3"]
 size = Vector3(1.4, 14.0, 1.4)
-[sub_resource type="BoxShape3D" id="hero_shape_WallObelisk3"]
+[sub_resource type="BoxShape3D" id="hero_shape_Obelisk3"]
 size = Vector3(1.4, 14.0, 1.4)
 [sub_resource type="BoxMesh" id="hero_mesh_DetailObelisk3Base"]
 size = Vector3(1.7, 0.5, 1.7)
@@ -1012,17 +1012,17 @@ position = Vector3(8.0, 0.0, 15.5)
 [node name="prop" type="Marker3D" parent="Markers"]
 [node name="interaction" type="Marker3D" parent="Markers"]
 [node name="cover" type="Marker3D" parent="Markers"]
-[node name="WallObelisk0" type="MeshInstance3D" parent="Visuals"]
+[node name="Obelisk0" type="MeshInstance3D" parent="Visuals"]
 position = Vector3(1.5, 7.0, 1.5)
-mesh = SubResource("hero_mesh_WallObelisk0")
+mesh = SubResource("hero_mesh_Obelisk0")
 material_override = SubResource("mat")
-metadata/visual_slot = "WallObelisk0"
+metadata/visual_slot = "Obelisk0"
 metadata/dimensions = Vector3(1.4, 14.0, 1.4)
-[node name="WallObelisk0" type="StaticBody3D" parent="Structure/Collision"]
+[node name="Obelisk0" type="StaticBody3D" parent="Structure/Collision"]
 position = Vector3(1.5, 7.0, 1.5)
 collision_layer = 1
-[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/WallObelisk0"]
-shape = SubResource("hero_shape_WallObelisk0")
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Obelisk0"]
+shape = SubResource("hero_shape_Obelisk0")
 [node name="DetailObelisk0Base" type="MeshInstance3D" parent="Visuals"]
 position = Vector3(1.5, 0.25, 1.5)
 mesh = SubResource("hero_mesh_DetailObelisk0Base")
@@ -1035,17 +1035,17 @@ mesh = SubResource("hero_mesh_DetailObelisk0Crown")
 material_override = SubResource("mat")
 metadata/visual_slot = "DetailObelisk0Crown"
 metadata/dimensions = Vector3(1.75, 1.2, 1.75)
-[node name="WallObelisk1" type="MeshInstance3D" parent="Visuals"]
+[node name="Obelisk1" type="MeshInstance3D" parent="Visuals"]
 position = Vector3(14.5, 7.0, 1.5)
-mesh = SubResource("hero_mesh_WallObelisk1")
+mesh = SubResource("hero_mesh_Obelisk1")
 material_override = SubResource("mat")
-metadata/visual_slot = "WallObelisk1"
+metadata/visual_slot = "Obelisk1"
 metadata/dimensions = Vector3(1.4, 14.0, 1.4)
-[node name="WallObelisk1" type="StaticBody3D" parent="Structure/Collision"]
+[node name="Obelisk1" type="StaticBody3D" parent="Structure/Collision"]
 position = Vector3(14.5, 7.0, 1.5)
 collision_layer = 1
-[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/WallObelisk1"]
-shape = SubResource("hero_shape_WallObelisk1")
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Obelisk1"]
+shape = SubResource("hero_shape_Obelisk1")
 [node name="DetailObelisk1Base" type="MeshInstance3D" parent="Visuals"]
 position = Vector3(14.5, 0.25, 1.5)
 mesh = SubResource("hero_mesh_DetailObelisk1Base")
@@ -1058,17 +1058,17 @@ mesh = SubResource("hero_mesh_DetailObelisk1Crown")
 material_override = SubResource("mat")
 metadata/visual_slot = "DetailObelisk1Crown"
 metadata/dimensions = Vector3(1.75, 1.2, 1.75)
-[node name="WallObelisk2" type="MeshInstance3D" parent="Visuals"]
+[node name="Obelisk2" type="MeshInstance3D" parent="Visuals"]
 position = Vector3(1.5, 7.0, 17.5)
-mesh = SubResource("hero_mesh_WallObelisk2")
+mesh = SubResource("hero_mesh_Obelisk2")
 material_override = SubResource("mat")
-metadata/visual_slot = "WallObelisk2"
+metadata/visual_slot = "Obelisk2"
 metadata/dimensions = Vector3(1.4, 14.0, 1.4)
-[node name="WallObelisk2" type="StaticBody3D" parent="Structure/Collision"]
+[node name="Obelisk2" type="StaticBody3D" parent="Structure/Collision"]
 position = Vector3(1.5, 7.0, 17.5)
 collision_layer = 1
-[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/WallObelisk2"]
-shape = SubResource("hero_shape_WallObelisk2")
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Obelisk2"]
+shape = SubResource("hero_shape_Obelisk2")
 [node name="DetailObelisk2Base" type="MeshInstance3D" parent="Visuals"]
 position = Vector3(1.5, 0.25, 17.5)
 mesh = SubResource("hero_mesh_DetailObelisk2Base")
@@ -1081,17 +1081,17 @@ mesh = SubResource("hero_mesh_DetailObelisk2Crown")
 material_override = SubResource("mat")
 metadata/visual_slot = "DetailObelisk2Crown"
 metadata/dimensions = Vector3(1.75, 1.2, 1.75)
-[node name="WallObelisk3" type="MeshInstance3D" parent="Visuals"]
+[node name="Obelisk3" type="MeshInstance3D" parent="Visuals"]
 position = Vector3(14.5, 7.0, 17.5)
-mesh = SubResource("hero_mesh_WallObelisk3")
+mesh = SubResource("hero_mesh_Obelisk3")
 material_override = SubResource("mat")
-metadata/visual_slot = "WallObelisk3"
+metadata/visual_slot = "Obelisk3"
 metadata/dimensions = Vector3(1.4, 14.0, 1.4)
-[node name="WallObelisk3" type="StaticBody3D" parent="Structure/Collision"]
+[node name="Obelisk3" type="StaticBody3D" parent="Structure/Collision"]
 position = Vector3(14.5, 7.0, 17.5)
 collision_layer = 1
-[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/WallObelisk3"]
-shape = SubResource("hero_shape_WallObelisk3")
+[node name="Shape" type="CollisionShape3D" parent="Structure/Collision/Obelisk3"]
+shape = SubResource("hero_shape_Obelisk3")
 [node name="DetailObelisk3Base" type="MeshInstance3D" parent="Visuals"]
 position = Vector3(14.5, 0.25, 17.5)
 mesh = SubResource("hero_mesh_DetailObelisk3Base")
