@@ -1,38 +1,40 @@
-[gd_resource type="Resource" script_class="LevelLayout" load_steps=90 format=3]
+[gd_resource type="Resource" script_class="LevelLayout" load_steps=92 format=3]
 
-[ext_resource type="Script" path="res://scripts/level/LevelModuleConnection.gd" id="1_euy6s"]
-[ext_resource type="Script" path="res://scripts/level/LevelModuleInstance.gd" id="2_ytv72"]
-[ext_resource type="Script" path="res://scripts/level/LevelRoomOverride.gd" id="3_tnsgs"]
-[ext_resource type="Resource" path="res://resources/level_modules/Room04Chamber.tres" id="4_8vom3"]
-[ext_resource type="Resource" path="res://resources/room_presets/mothership_cargo.tres" id="5_ymqed"]
-[ext_resource type="Script" path="res://scripts/level/LevelTransportEndpoint.gd" id="6_25vbn"]
-[ext_resource type="Resource" path="res://resources/level_modules/Room16HangarShell.tres" id="7_3nrij"]
-[ext_resource type="Resource" path="res://resources/room_presets/stargate_dhd.tres" id="8_igfrb"]
-[ext_resource type="Resource" path="res://resources/level_modules/Room11LargeChamber.tres" id="9_cn2aj"]
-[ext_resource type="Resource" path="res://resources/room_presets/armoury.tres" id="10_07n42"]
-[ext_resource type="Resource" path="res://resources/room_presets/cargo_hangar.tres" id="11_8p2mg"]
-[ext_resource type="Resource" path="res://resources/room_presets/mothership_checkpoint.tres" id="12_bvhbp"]
-[ext_resource type="Resource" path="res://resources/room_presets/jaffa_barracks.tres" id="13_xbcuf"]
-[ext_resource type="Resource" path="res://resources/level_modules/Room10LongChamber.tres" id="14_iaxbj"]
-[ext_resource type="Resource" path="res://resources/room_presets/mothership_engineering.tres" id="15_i6f0t"]
-[ext_resource type="Resource" path="res://resources/room_presets/cargo.tres" id="16_s58ub"]
-[ext_resource type="Resource" path="res://resources/level_modules/Room13SpecialHall.tres" id="17_udpep"]
-[ext_resource type="Resource" path="res://resources/room_presets/generator.tres" id="18_tsn5y"]
-[ext_resource type="Resource" path="res://resources/level_modules/Room15TransportChamber.tres" id="19_a6mjn"]
-[ext_resource type="Resource" path="res://resources/room_presets/ring_transport.tres" id="20_72wxg"]
-[ext_resource type="Resource" path="res://resources/level_modules/Room14Ramp4m.tres" id="21_hoxaq"]
-[ext_resource type="Resource" path="res://resources/level_modules/Room05XJunction.tres" id="22_acfbn"]
-[ext_resource type="Resource" path="res://resources/room_presets/security_control.tres" id="23_dbyt0"]
-[ext_resource type="Resource" path="res://resources/room_presets/sarcophagus.tres" id="24_8iq3d"]
-[ext_resource type="Resource" path="res://resources/room_presets/security_checkpoint.tres" id="25_fxx8y"]
-[ext_resource type="Resource" path="res://resources/room_presets/ceremonial.tres" id="26_e40xs"]
-[ext_resource type="Resource" path="res://resources/room_presets/observation_communications.tres" id="27_8200e"]
-[ext_resource type="Resource" path="res://resources/room_presets/mothership_bridge.tres" id="28_fm30b"]
-[ext_resource type="Script" path="res://scripts/level/LevelLayout.gd" id="29_k6jwk"]
-[ext_resource type="Script" path="res://scripts/level/LevelThemeZone.gd" id="30_wfaah"]
+[ext_resource type="Script" path="res://scripts/level/LevelModuleConnection.gd" id="1_j8pxs"]
+[ext_resource type="Script" path="res://scripts/level/LevelModuleInstance.gd" id="2_fukjd"]
+[ext_resource type="Script" path="res://scripts/level/LevelRoomOverride.gd" id="3_qfvxx"]
+[ext_resource type="Resource" path="res://resources/level_modules/Room04Chamber.tres" id="4_u2sym"]
+[ext_resource type="Resource" path="res://resources/room_presets/mothership_cargo.tres" id="5_qqhtn"]
+[ext_resource type="Script" path="res://scripts/level/LevelTransportEndpoint.gd" id="6_xjp17"]
+[ext_resource type="Resource" path="res://resources/level_modules/Room16HangarShell.tres" id="7_oor3y"]
+[ext_resource type="Resource" path="res://resources/room_presets/stargate_dhd.tres" id="8_s6dt6"]
+[ext_resource type="Resource" path="res://resources/level_modules/Room11LargeChamber.tres" id="9_gmlr2"]
+[ext_resource type="Resource" path="res://resources/room_presets/armoury.tres" id="10_iq4dq"]
+[ext_resource type="Resource" path="res://resources/room_presets/mothership_checkpoint.tres" id="11_ekoq2"]
+[ext_resource type="Resource" path="res://resources/room_presets/jaffa_barracks.tres" id="12_1vv6c"]
+[ext_resource type="Resource" path="res://resources/level_modules/Room10LongChamber.tres" id="13_pld6m"]
+[ext_resource type="Resource" path="res://resources/room_presets/mothership_engineering.tres" id="14_1es5i"]
+[ext_resource type="Resource" path="res://resources/room_presets/cargo.tres" id="15_0sqdo"]
+[ext_resource type="Resource" path="res://resources/level_modules/Room15TransportChamber.tres" id="16_hinu1"]
+[ext_resource type="Resource" path="res://resources/room_presets/ring_transport.tres" id="17_xmu8y"]
+[ext_resource type="Resource" path="res://resources/level_modules/Room14Ramp4m.tres" id="18_p271k"]
+[ext_resource type="Resource" path="res://resources/level_modules/Room05XJunction.tres" id="19_hnrxb"]
+[ext_resource type="Resource" path="res://resources/room_presets/security_control.tres" id="20_1rpjb"]
+[ext_resource type="Resource" path="res://resources/room_presets/sarcophagus.tres" id="21_vtgk6"]
+[ext_resource type="Resource" path="res://resources/room_presets/security_checkpoint.tres" id="22_jn05o"]
+[ext_resource type="Resource" path="res://resources/room_presets/observation_communications.tres" id="23_u3tfr"]
+[ext_resource type="Resource" path="res://resources/room_presets/mothership_bridge.tres" id="24_bcs5l"]
+[ext_resource type="Resource" path="res://resources/level_modules/Room19GliderBay.tres" id="25_c6hjk"]
+[ext_resource type="Resource" path="res://resources/room_presets/cargo_hangar.tres" id="26_loyqr"]
+[ext_resource type="Resource" path="res://resources/level_modules/Room18ReactorShaft.tres" id="27_scba2"]
+[ext_resource type="Resource" path="res://resources/room_presets/generator.tres" id="28_vlh23"]
+[ext_resource type="Resource" path="res://resources/level_modules/Room17ThroneHall.tres" id="29_wp3q4"]
+[ext_resource type="Resource" path="res://resources/room_presets/ceremonial.tres" id="30_tpy4b"]
+[ext_resource type="Script" path="res://scripts/level/LevelLayout.gd" id="31_1cyr0"]
+[ext_resource type="Script" path="res://scripts/level/LevelThemeZone.gd" id="32_wcvj3"]
 
-[sub_resource type="Resource" id="Resource_ih5y1"]
-script = ExtResource("1_euy6s")
+[sub_resource type="Resource" id="Resource_varyc"]
+script = ExtResource("1_j8pxs")
 from_instance = &"embark_airlock"
 from_socket = &"north"
 to_instance = &"gate"
@@ -41,8 +43,8 @@ security_id = &""
 initially_locked = false
 state = "open"
 
-[sub_resource type="Resource" id="Resource_ui8et"]
-script = ExtResource("1_euy6s")
+[sub_resource type="Resource" id="Resource_tjmns"]
+script = ExtResource("1_j8pxs")
 from_instance = &"embark_airlock"
 from_socket = &"south"
 to_instance = &"lower_spine"
@@ -51,8 +53,8 @@ security_id = &""
 initially_locked = false
 state = "door"
 
-[sub_resource type="Resource" id="Resource_b4x26"]
-script = ExtResource("1_euy6s")
+[sub_resource type="Resource" id="Resource_5anuv"]
+script = ExtResource("1_j8pxs")
 from_instance = &"lower_spine"
 from_socket = &"west_00"
 to_instance = &"glider_prep"
@@ -61,8 +63,8 @@ security_id = &""
 initially_locked = false
 state = "door"
 
-[sub_resource type="Resource" id="Resource_isa3p"]
-script = ExtResource("1_euy6s")
+[sub_resource type="Resource" id="Resource_you6m"]
+script = ExtResource("1_j8pxs")
 from_instance = &"lower_spine"
 from_socket = &"west_01"
 to_instance = &"glider_armoury"
@@ -71,8 +73,8 @@ security_id = &""
 initially_locked = false
 state = "door"
 
-[sub_resource type="Resource" id="Resource_cgdr5"]
-script = ExtResource("1_euy6s")
+[sub_resource type="Resource" id="Resource_4kddf"]
+script = ExtResource("1_j8pxs")
 from_instance = &"glider_prep"
 from_socket = &"south"
 to_instance = &"glider_armoury"
@@ -81,18 +83,8 @@ security_id = &""
 initially_locked = false
 state = "door"
 
-[sub_resource type="Resource" id="Resource_lg37l"]
-script = ExtResource("1_euy6s")
-from_instance = &"glider_prep"
-from_socket = &"west"
-to_instance = &"glider_bay"
-to_socket = &"south_00"
-security_id = &""
-initially_locked = false
-state = "open"
-
-[sub_resource type="Resource" id="Resource_5a8u7"]
-script = ExtResource("1_euy6s")
+[sub_resource type="Resource" id="Resource_6vax7"]
+script = ExtResource("1_j8pxs")
 from_instance = &"lower_spine"
 from_socket = &"east_00"
 to_instance = &"eng_checkpoint"
@@ -101,8 +93,8 @@ security_id = &""
 initially_locked = false
 state = "door"
 
-[sub_resource type="Resource" id="Resource_7kv5x"]
-script = ExtResource("1_euy6s")
+[sub_resource type="Resource" id="Resource_as5n4"]
+script = ExtResource("1_j8pxs")
 from_instance = &"eng_checkpoint"
 from_socket = &"east"
 to_instance = &"eng_barracks"
@@ -111,8 +103,8 @@ security_id = &""
 initially_locked = false
 state = "door"
 
-[sub_resource type="Resource" id="Resource_uh5st"]
-script = ExtResource("1_euy6s")
+[sub_resource type="Resource" id="Resource_u5ov6"]
+script = ExtResource("1_j8pxs")
 from_instance = &"eng_barracks"
 from_socket = &"south"
 to_instance = &"eng_bay"
@@ -121,8 +113,8 @@ security_id = &""
 initially_locked = false
 state = "door"
 
-[sub_resource type="Resource" id="Resource_lt7b0"]
-script = ExtResource("1_euy6s")
+[sub_resource type="Resource" id="Resource_4vw2d"]
+script = ExtResource("1_j8pxs")
 from_instance = &"eng_bay"
 from_socket = &"west_01"
 to_instance = &"eng_return"
@@ -131,18 +123,8 @@ security_id = &""
 initially_locked = false
 state = "door"
 
-[sub_resource type="Resource" id="Resource_6wyjr"]
-script = ExtResource("1_euy6s")
-from_instance = &"eng_bay"
-from_socket = &"south"
-to_instance = &"reactor_core"
-to_socket = &"north_00"
-security_id = &""
-initially_locked = false
-state = "door"
-
-[sub_resource type="Resource" id="Resource_nq2pm"]
-script = ExtResource("1_euy6s")
+[sub_resource type="Resource" id="Resource_bpgne"]
+script = ExtResource("1_j8pxs")
 from_instance = &"eng_bay"
 from_socket = &"east_00"
 to_instance = &"ring_lower"
@@ -151,8 +133,8 @@ security_id = &""
 initially_locked = false
 state = "door"
 
-[sub_resource type="Resource" id="Resource_fyawp"]
-script = ExtResource("1_euy6s")
+[sub_resource type="Resource" id="Resource_3eham"]
+script = ExtResource("1_j8pxs")
 from_instance = &"lower_spine"
 from_socket = &"south_00"
 to_instance = &"lower_aft_node"
@@ -161,8 +143,8 @@ security_id = &""
 initially_locked = false
 state = "door"
 
-[sub_resource type="Resource" id="Resource_o1cnk"]
-script = ExtResource("1_euy6s")
+[sub_resource type="Resource" id="Resource_o1n0f"]
+script = ExtResource("1_j8pxs")
 from_instance = &"lower_spine"
 from_socket = &"south_01"
 to_instance = &"lower_stbd_node"
@@ -171,8 +153,8 @@ security_id = &""
 initially_locked = false
 state = "door"
 
-[sub_resource type="Resource" id="Resource_kgjgu"]
-script = ExtResource("1_euy6s")
+[sub_resource type="Resource" id="Resource_6qrk1"]
+script = ExtResource("1_j8pxs")
 from_instance = &"eng_return"
 from_socket = &"west"
 to_instance = &"lower_stbd_node"
@@ -181,8 +163,8 @@ security_id = &""
 initially_locked = false
 state = "door"
 
-[sub_resource type="Resource" id="Resource_p7ix6"]
-script = ExtResource("1_euy6s")
+[sub_resource type="Resource" id="Resource_c6csd"]
+script = ExtResource("1_j8pxs")
 from_instance = &"lower_aft_node"
 from_socket = &"east"
 to_instance = &"lower_stbd_node"
@@ -191,8 +173,8 @@ security_id = &""
 initially_locked = false
 state = "door"
 
-[sub_resource type="Resource" id="Resource_kvsbj"]
-script = ExtResource("1_euy6s")
+[sub_resource type="Resource" id="Resource_a5jh7"]
+script = ExtResource("1_j8pxs")
 from_instance = &"lower_aft_node"
 from_socket = &"south"
 to_instance = &"deck_ramp"
@@ -201,8 +183,8 @@ security_id = &""
 initially_locked = false
 state = "door"
 
-[sub_resource type="Resource" id="Resource_3lt28"]
-script = ExtResource("1_euy6s")
+[sub_resource type="Resource" id="Resource_xfqlh"]
+script = ExtResource("1_j8pxs")
 from_instance = &"deck_ramp"
 from_socket = &"upper"
 to_instance = &"upper_spine"
@@ -211,8 +193,8 @@ security_id = &""
 initially_locked = false
 state = "open"
 
-[sub_resource type="Resource" id="Resource_t7wae"]
-script = ExtResource("1_euy6s")
+[sub_resource type="Resource" id="Resource_kl0bv"]
+script = ExtResource("1_j8pxs")
 from_instance = &"upper_spine"
 from_socket = &"west"
 to_instance = &"upper_w"
@@ -221,8 +203,8 @@ security_id = &""
 initially_locked = false
 state = "door"
 
-[sub_resource type="Resource" id="Resource_61mnd"]
-script = ExtResource("1_euy6s")
+[sub_resource type="Resource" id="Resource_r54vd"]
+script = ExtResource("1_j8pxs")
 from_instance = &"upper_w"
 from_socket = &"west"
 to_instance = &"ring_upper"
@@ -231,8 +213,8 @@ security_id = &""
 initially_locked = false
 state = "door"
 
-[sub_resource type="Resource" id="Resource_5at60"]
-script = ExtResource("1_euy6s")
+[sub_resource type="Resource" id="Resource_6bp7t"]
+script = ExtResource("1_j8pxs")
 from_instance = &"upper_spine"
 from_socket = &"east"
 to_instance = &"upper_security"
@@ -241,8 +223,8 @@ security_id = &""
 initially_locked = false
 state = "door"
 
-[sub_resource type="Resource" id="Resource_1g6sm"]
-script = ExtResource("1_euy6s")
+[sub_resource type="Resource" id="Resource_tqers"]
+script = ExtResource("1_j8pxs")
 from_instance = &"upper_security"
 from_socket = &"east"
 to_instance = &"royal_sarcophagus"
@@ -251,8 +233,8 @@ security_id = &""
 initially_locked = false
 state = "door"
 
-[sub_resource type="Resource" id="Resource_tlhck"]
-script = ExtResource("1_euy6s")
+[sub_resource type="Resource" id="Resource_fji4o"]
+script = ExtResource("1_j8pxs")
 from_instance = &"upper_spine"
 from_socket = &"south"
 to_instance = &"throne_approach"
@@ -261,8 +243,28 @@ security_id = &""
 initially_locked = false
 state = "door"
 
-[sub_resource type="Resource" id="Resource_47uah"]
-script = ExtResource("1_euy6s")
+[sub_resource type="Resource" id="Resource_cbgs5"]
+script = ExtResource("1_j8pxs")
+from_instance = &"glider_prep"
+from_socket = &"west"
+to_instance = &"glider_bay"
+to_socket = &"south_00"
+security_id = &""
+initially_locked = false
+state = "open"
+
+[sub_resource type="Resource" id="Resource_mws2j"]
+script = ExtResource("1_j8pxs")
+from_instance = &"eng_bay"
+from_socket = &"south"
+to_instance = &"reactor_core"
+to_socket = &"north_00"
+security_id = &""
+initially_locked = false
+state = "door"
+
+[sub_resource type="Resource" id="Resource_yh8px"]
+script = ExtResource("1_j8pxs")
 from_instance = &"throne_approach"
 from_socket = &"south"
 to_instance = &"flagship_throne"
@@ -271,28 +273,48 @@ security_id = &""
 initially_locked = false
 state = "door"
 
-[sub_resource type="Resource" id="Resource_hasav"]
-script = ExtResource("1_euy6s")
+[sub_resource type="Resource" id="Resource_pdsu6"]
+script = ExtResource("1_j8pxs")
 from_instance = &"royal_sarcophagus"
 from_socket = &"south"
-to_instance = &"upper_flank_e"
-to_socket = &"north"
+to_instance = &"flagship_throne"
+to_socket = &"north_02"
 security_id = &""
 initially_locked = false
 state = "door"
 
-[sub_resource type="Resource" id="Resource_hlflg"]
-script = ExtResource("1_euy6s")
-from_instance = &"flagship_throne"
+[sub_resource type="Resource" id="Resource_skld0"]
+script = ExtResource("1_j8pxs")
+from_instance = &"command_overlook"
 from_socket = &"east_00"
+to_instance = &"flagship_throne"
+to_socket = &"west_00"
+security_id = &""
+initially_locked = false
+state = "door"
+
+[sub_resource type="Resource" id="Resource_dbh3e"]
+script = ExtResource("1_j8pxs")
+from_instance = &"command_overlook"
+from_socket = &"east_01"
+to_instance = &"flagship_throne"
+to_socket = &"west_01"
+security_id = &""
+initially_locked = false
+state = "door"
+
+[sub_resource type="Resource" id="Resource_utsku"]
+script = ExtResource("1_j8pxs")
+from_instance = &"royal_sarcophagus"
+from_socket = &"east_01"
 to_instance = &"upper_flank_e"
 to_socket = &"west"
 security_id = &""
 initially_locked = false
 state = "door"
 
-[sub_resource type="Resource" id="Resource_jefc6"]
-script = ExtResource("1_euy6s")
+[sub_resource type="Resource" id="Resource_midxu"]
+script = ExtResource("1_j8pxs")
 from_instance = &"upper_flank_e"
 from_socket = &"south"
 to_instance = &"upper_flank_e2"
@@ -301,28 +323,18 @@ security_id = &""
 initially_locked = false
 state = "door"
 
-[sub_resource type="Resource" id="Resource_26qg1"]
-script = ExtResource("1_euy6s")
-from_instance = &"flagship_throne"
-from_socket = &"west_00"
-to_instance = &"command_overlook"
+[sub_resource type="Resource" id="Resource_xh2oa"]
+script = ExtResource("1_j8pxs")
+from_instance = &"upper_flank_e2"
+from_socket = &"west"
+to_instance = &"flagship_throne"
 to_socket = &"east_00"
 security_id = &""
 initially_locked = false
 state = "door"
 
-[sub_resource type="Resource" id="Resource_w0jma"]
-script = ExtResource("1_euy6s")
-from_instance = &"flagship_throne"
-from_socket = &"west_01"
-to_instance = &"command_overlook"
-to_socket = &"east_01"
-security_id = &""
-initially_locked = false
-state = "door"
-
-[sub_resource type="Resource" id="Resource_bejr8"]
-script = ExtResource("1_euy6s")
+[sub_resource type="Resource" id="Resource_u03nv"]
+script = ExtResource("1_j8pxs")
 from_instance = &"flagship_throne"
 from_socket = &"south_00"
 to_instance = &"peltak_bridge"
@@ -331,280 +343,234 @@ security_id = &"bridge_blast_door"
 initially_locked = false
 state = "security_door"
 
-[sub_resource type="Resource" id="Resource_a3d4r"]
-script = ExtResource("1_euy6s")
-from_instance = &"flagship_throne"
-from_socket = &"south_01"
-to_instance = &"peltak_bridge"
-to_socket = &"north_01"
-security_id = &""
-initially_locked = false
-state = "door"
-
-[sub_resource type="Resource" id="Resource_kicgm"]
-script = ExtResource("2_ytv72")
+[sub_resource type="Resource" id="Resource_7b2q0"]
+script = ExtResource("2_fukjd")
 id = &"embark_airlock"
-module = ExtResource("4_8vom3")
+module = ExtResource("4_u2sym")
 deck = &"deck0"
-transport_endpoints = Array[ExtResource("6_25vbn")]([])
+transport_endpoints = Array[ExtResource("6_xjp17")]([])
 socket_decks = {}
 position = Vector2(0, 0)
 quarter_turn = 0
 available_sockets = PackedStringArray()
 tags = PackedStringArray()
 style = &"neutral"
-room_preset = ExtResource("5_ymqed")
-attachment_overrides = Array[ExtResource("3_tnsgs")]([])
+room_preset = ExtResource("5_qqhtn")
+attachment_overrides = Array[ExtResource("3_qfvxx")]([])
 theme_id = &""
 theme_zone = &""
 role = &"mothership_cargo"
 
-[sub_resource type="Resource" id="Resource_mn458"]
-script = ExtResource("2_ytv72")
+[sub_resource type="Resource" id="Resource_4rx8g"]
+script = ExtResource("2_fukjd")
 id = &"gate"
-module = ExtResource("7_3nrij")
+module = ExtResource("7_oor3y")
 deck = &"deck0"
-transport_endpoints = Array[ExtResource("6_25vbn")]([])
+transport_endpoints = Array[ExtResource("6_xjp17")]([])
 socket_decks = {}
 position = Vector2(-2.44784e-06, -32)
 quarter_turn = 0
 available_sockets = PackedStringArray()
 tags = PackedStringArray()
 style = &"neutral"
-room_preset = ExtResource("8_igfrb")
-attachment_overrides = Array[ExtResource("3_tnsgs")]([])
+room_preset = ExtResource("8_s6dt6")
+attachment_overrides = Array[ExtResource("3_qfvxx")]([])
 theme_id = &""
 theme_zone = &""
 role = &"stargate_dhd"
 
-[sub_resource type="Resource" id="Resource_ek6b0"]
-script = ExtResource("2_ytv72")
+[sub_resource type="Resource" id="Resource_q4133"]
+script = ExtResource("2_fukjd")
 id = &"lower_spine"
-module = ExtResource("9_cn2aj")
+module = ExtResource("9_gmlr2")
 deck = &"deck0"
-transport_endpoints = Array[ExtResource("6_25vbn")]([])
+transport_endpoints = Array[ExtResource("6_xjp17")]([])
 socket_decks = {}
 position = Vector2(0, 8)
 quarter_turn = 0
 available_sockets = PackedStringArray()
 tags = PackedStringArray()
 style = &"neutral"
-room_preset = ExtResource("5_ymqed")
-attachment_overrides = Array[ExtResource("3_tnsgs")]([])
+room_preset = ExtResource("5_qqhtn")
+attachment_overrides = Array[ExtResource("3_qfvxx")]([])
 theme_id = &""
 theme_zone = &""
 role = &"mothership_cargo"
 
-[sub_resource type="Resource" id="Resource_w3if5"]
-script = ExtResource("2_ytv72")
+[sub_resource type="Resource" id="Resource_kklon"]
+script = ExtResource("2_fukjd")
 id = &"glider_prep"
-module = ExtResource("4_8vom3")
+module = ExtResource("4_u2sym")
 deck = &"deck0"
-transport_endpoints = Array[ExtResource("6_25vbn")]([])
+transport_endpoints = Array[ExtResource("6_xjp17")]([])
 socket_decks = {}
 position = Vector2(-8, 8)
 quarter_turn = 0
 available_sockets = PackedStringArray()
 tags = PackedStringArray()
 style = &"neutral"
-room_preset = ExtResource("5_ymqed")
-attachment_overrides = Array[ExtResource("3_tnsgs")]([])
+room_preset = ExtResource("5_qqhtn")
+attachment_overrides = Array[ExtResource("3_qfvxx")]([])
 theme_id = &""
 theme_zone = &""
 role = &"mothership_cargo"
 
-[sub_resource type="Resource" id="Resource_w80dj"]
-script = ExtResource("2_ytv72")
+[sub_resource type="Resource" id="Resource_db0bi"]
+script = ExtResource("2_fukjd")
 id = &"glider_armoury"
-module = ExtResource("4_8vom3")
+module = ExtResource("4_u2sym")
 deck = &"deck0"
-transport_endpoints = Array[ExtResource("6_25vbn")]([])
+transport_endpoints = Array[ExtResource("6_xjp17")]([])
 socket_decks = {}
 position = Vector2(-8, 16)
 quarter_turn = 0
 available_sockets = PackedStringArray()
 tags = PackedStringArray()
 style = &"neutral"
-room_preset = ExtResource("10_07n42")
-attachment_overrides = Array[ExtResource("3_tnsgs")]([])
+room_preset = ExtResource("10_iq4dq")
+attachment_overrides = Array[ExtResource("3_qfvxx")]([])
 theme_id = &""
 theme_zone = &""
 role = &"armoury"
 
-[sub_resource type="Resource" id="Resource_iwieu"]
-script = ExtResource("2_ytv72")
-id = &"glider_bay"
-module = ExtResource("7_3nrij")
-deck = &"deck0"
-transport_endpoints = Array[ExtResource("6_25vbn")]([])
-socket_decks = {}
-position = Vector2(-40, 8)
-quarter_turn = 1
-available_sockets = PackedStringArray()
-tags = PackedStringArray()
-style = &"neutral"
-room_preset = ExtResource("11_8p2mg")
-attachment_overrides = Array[ExtResource("3_tnsgs")]([])
-theme_id = &""
-theme_zone = &""
-role = &"cargo_hangar"
-
-[sub_resource type="Resource" id="Resource_u754g"]
-script = ExtResource("2_ytv72")
+[sub_resource type="Resource" id="Resource_tyll0"]
+script = ExtResource("2_fukjd")
 id = &"eng_checkpoint"
-module = ExtResource("4_8vom3")
+module = ExtResource("4_u2sym")
 deck = &"deck0"
-transport_endpoints = Array[ExtResource("6_25vbn")]([])
+transport_endpoints = Array[ExtResource("6_xjp17")]([])
 socket_decks = {}
 position = Vector2(16, 8)
 quarter_turn = 0
 available_sockets = PackedStringArray()
 tags = PackedStringArray()
 style = &"neutral"
-room_preset = ExtResource("12_bvhbp")
-attachment_overrides = Array[ExtResource("3_tnsgs")]([])
+room_preset = ExtResource("11_ekoq2")
+attachment_overrides = Array[ExtResource("3_qfvxx")]([])
 theme_id = &""
 theme_zone = &""
 role = &"mothership_checkpoint"
 
-[sub_resource type="Resource" id="Resource_txswh"]
-script = ExtResource("2_ytv72")
+[sub_resource type="Resource" id="Resource_xqy8j"]
+script = ExtResource("2_fukjd")
 id = &"eng_barracks"
-module = ExtResource("4_8vom3")
+module = ExtResource("4_u2sym")
 deck = &"deck0"
-transport_endpoints = Array[ExtResource("6_25vbn")]([])
+transport_endpoints = Array[ExtResource("6_xjp17")]([])
 socket_decks = {}
 position = Vector2(24, 8)
 quarter_turn = 0
 available_sockets = PackedStringArray()
 tags = PackedStringArray()
 style = &"neutral"
-room_preset = ExtResource("13_xbcuf")
-attachment_overrides = Array[ExtResource("3_tnsgs")]([])
+room_preset = ExtResource("12_1vv6c")
+attachment_overrides = Array[ExtResource("3_qfvxx")]([])
 theme_id = &""
 theme_zone = &""
 role = &"jaffa_barracks"
 
-[sub_resource type="Resource" id="Resource_tmaaf"]
-script = ExtResource("2_ytv72")
+[sub_resource type="Resource" id="Resource_ndye0"]
+script = ExtResource("2_fukjd")
 id = &"eng_bay"
-module = ExtResource("14_iaxbj")
+module = ExtResource("13_pld6m")
 deck = &"deck0"
-transport_endpoints = Array[ExtResource("6_25vbn")]([])
+transport_endpoints = Array[ExtResource("6_xjp17")]([])
 socket_decks = {}
 position = Vector2(24, 16)
 quarter_turn = 0
 available_sockets = PackedStringArray()
 tags = PackedStringArray()
 style = &"neutral"
-room_preset = ExtResource("15_i6f0t")
-attachment_overrides = Array[ExtResource("3_tnsgs")]([])
+room_preset = ExtResource("14_1es5i")
+attachment_overrides = Array[ExtResource("3_qfvxx")]([])
 theme_id = &""
 theme_zone = &""
 role = &"mothership_engineering"
 
-[sub_resource type="Resource" id="Resource_1vfah"]
-script = ExtResource("2_ytv72")
+[sub_resource type="Resource" id="Resource_h41bb"]
+script = ExtResource("2_fukjd")
 id = &"eng_return"
-module = ExtResource("4_8vom3")
+module = ExtResource("4_u2sym")
 deck = &"deck0"
-transport_endpoints = Array[ExtResource("6_25vbn")]([])
+transport_endpoints = Array[ExtResource("6_xjp17")]([])
 socket_decks = {}
 position = Vector2(16, 24)
 quarter_turn = 0
 available_sockets = PackedStringArray()
 tags = PackedStringArray()
 style = &"neutral"
-room_preset = ExtResource("16_s58ub")
-attachment_overrides = Array[ExtResource("3_tnsgs")]([])
+room_preset = ExtResource("15_0sqdo")
+attachment_overrides = Array[ExtResource("3_qfvxx")]([])
 theme_id = &""
 theme_zone = &""
 role = &"cargo"
 
-[sub_resource type="Resource" id="Resource_xpxt8"]
-script = ExtResource("2_ytv72")
-id = &"reactor_core"
-module = ExtResource("17_udpep")
-deck = &"deck0"
-transport_endpoints = Array[ExtResource("6_25vbn")]([])
-socket_decks = {}
-position = Vector2(24, 32)
-quarter_turn = 0
-available_sockets = PackedStringArray()
-tags = PackedStringArray()
-style = &"neutral"
-room_preset = ExtResource("18_tsn5y")
-attachment_overrides = Array[ExtResource("3_tnsgs")]([])
-theme_id = &""
-theme_zone = &""
-role = &"generator"
-
-[sub_resource type="Resource" id="Resource_r3kbf"]
-script = ExtResource("6_25vbn")
+[sub_resource type="Resource" id="Resource_qhh6w"]
+script = ExtResource("6_xjp17")
 id = &"lower_to_upper"
 kind = "rings"
 target_id = &"upper_to_lower"
 anchor = &"transport"
 node_path = NodePath("Attachments/Interactions/transport/Rings")
 
-[sub_resource type="Resource" id="Resource_nj5wh"]
-script = ExtResource("2_ytv72")
+[sub_resource type="Resource" id="Resource_tlwjn"]
+script = ExtResource("2_fukjd")
 id = &"ring_lower"
-module = ExtResource("19_a6mjn")
+module = ExtResource("16_hinu1")
 deck = &"deck0"
-transport_endpoints = Array[ExtResource("6_25vbn")]([SubResource("Resource_r3kbf")])
+transport_endpoints = Array[ExtResource("6_xjp17")]([SubResource("Resource_qhh6w")])
 socket_decks = {}
 position = Vector2(32, 16)
 quarter_turn = 1
 available_sockets = PackedStringArray()
 tags = PackedStringArray()
 style = &"neutral"
-room_preset = ExtResource("20_72wxg")
-attachment_overrides = Array[ExtResource("3_tnsgs")]([])
+room_preset = ExtResource("17_xmu8y")
+attachment_overrides = Array[ExtResource("3_qfvxx")]([])
 theme_id = &""
 theme_zone = &""
 role = &"ring_transport"
 
-[sub_resource type="Resource" id="Resource_l4u8o"]
-script = ExtResource("2_ytv72")
+[sub_resource type="Resource" id="Resource_qu10d"]
+script = ExtResource("2_fukjd")
 id = &"lower_aft_node"
-module = ExtResource("4_8vom3")
+module = ExtResource("4_u2sym")
 deck = &"deck0"
-transport_endpoints = Array[ExtResource("6_25vbn")]([])
+transport_endpoints = Array[ExtResource("6_xjp17")]([])
 socket_decks = {}
 position = Vector2(0, 24)
 quarter_turn = 0
 available_sockets = PackedStringArray()
 tags = PackedStringArray()
 style = &"neutral"
-attachment_overrides = Array[ExtResource("3_tnsgs")]([])
+attachment_overrides = Array[ExtResource("3_qfvxx")]([])
 theme_id = &""
 theme_zone = &""
 role = &""
 
-[sub_resource type="Resource" id="Resource_4ds5t"]
-script = ExtResource("2_ytv72")
+[sub_resource type="Resource" id="Resource_3tijw"]
+script = ExtResource("2_fukjd")
 id = &"lower_stbd_node"
-module = ExtResource("4_8vom3")
+module = ExtResource("4_u2sym")
 deck = &"deck0"
-transport_endpoints = Array[ExtResource("6_25vbn")]([])
+transport_endpoints = Array[ExtResource("6_xjp17")]([])
 socket_decks = {}
 position = Vector2(8, 24)
 quarter_turn = 0
 available_sockets = PackedStringArray()
 tags = PackedStringArray()
 style = &"neutral"
-attachment_overrides = Array[ExtResource("3_tnsgs")]([])
+attachment_overrides = Array[ExtResource("3_qfvxx")]([])
 theme_id = &""
 theme_zone = &""
 role = &""
 
-[sub_resource type="Resource" id="Resource_v3mcq"]
-script = ExtResource("2_ytv72")
+[sub_resource type="Resource" id="Resource_y0qrw"]
+script = ExtResource("2_fukjd")
 id = &"deck_ramp"
-module = ExtResource("21_hoxaq")
+module = ExtResource("18_p271k")
 deck = &"deck0"
-transport_endpoints = Array[ExtResource("6_25vbn")]([])
+transport_endpoints = Array[ExtResource("6_xjp17")]([])
 socket_decks = {
 "lower": "deck0",
 "upper": "upper"
@@ -614,224 +580,260 @@ quarter_turn = 0
 available_sockets = PackedStringArray()
 tags = PackedStringArray()
 style = &"neutral"
-attachment_overrides = Array[ExtResource("3_tnsgs")]([])
+attachment_overrides = Array[ExtResource("3_qfvxx")]([])
 theme_id = &""
 theme_zone = &""
 role = &""
 
-[sub_resource type="Resource" id="Resource_yhvit"]
-script = ExtResource("2_ytv72")
+[sub_resource type="Resource" id="Resource_oucig"]
+script = ExtResource("2_fukjd")
 id = &"upper_spine"
-module = ExtResource("22_acfbn")
+module = ExtResource("19_hnrxb")
 deck = &"upper"
-transport_endpoints = Array[ExtResource("6_25vbn")]([])
+transport_endpoints = Array[ExtResource("6_xjp17")]([])
 socket_decks = {}
 position = Vector2(0, 48)
 quarter_turn = 0
 available_sockets = PackedStringArray()
 tags = PackedStringArray()
 style = &"neutral"
-attachment_overrides = Array[ExtResource("3_tnsgs")]([])
+attachment_overrides = Array[ExtResource("3_qfvxx")]([])
 theme_id = &""
 theme_zone = &""
 role = &""
 
-[sub_resource type="Resource" id="Resource_evcne"]
-script = ExtResource("2_ytv72")
+[sub_resource type="Resource" id="Resource_b12w4"]
+script = ExtResource("2_fukjd")
 id = &"upper_w"
-module = ExtResource("4_8vom3")
+module = ExtResource("4_u2sym")
 deck = &"upper"
-transport_endpoints = Array[ExtResource("6_25vbn")]([])
+transport_endpoints = Array[ExtResource("6_xjp17")]([])
 socket_decks = {}
 position = Vector2(-8, 48)
 quarter_turn = 0
 available_sockets = PackedStringArray()
 tags = PackedStringArray()
 style = &"neutral"
-attachment_overrides = Array[ExtResource("3_tnsgs")]([])
+attachment_overrides = Array[ExtResource("3_qfvxx")]([])
 theme_id = &""
 theme_zone = &""
 role = &""
 
-[sub_resource type="Resource" id="Resource_obre6"]
-script = ExtResource("6_25vbn")
+[sub_resource type="Resource" id="Resource_metig"]
+script = ExtResource("6_xjp17")
 id = &"upper_to_lower"
 kind = "rings"
 target_id = &"lower_to_upper"
 anchor = &"transport"
 node_path = NodePath("Attachments/Interactions/transport/Rings")
 
-[sub_resource type="Resource" id="Resource_yu34a"]
-script = ExtResource("2_ytv72")
+[sub_resource type="Resource" id="Resource_0ufca"]
+script = ExtResource("2_fukjd")
 id = &"ring_upper"
-module = ExtResource("19_a6mjn")
+module = ExtResource("16_hinu1")
 deck = &"upper"
-transport_endpoints = Array[ExtResource("6_25vbn")]([SubResource("Resource_obre6")])
+transport_endpoints = Array[ExtResource("6_xjp17")]([SubResource("Resource_metig")])
 socket_decks = {}
 position = Vector2(-16, 48)
 quarter_turn = 3
 available_sockets = PackedStringArray()
 tags = PackedStringArray()
 style = &"neutral"
-room_preset = ExtResource("20_72wxg")
-attachment_overrides = Array[ExtResource("3_tnsgs")]([])
+room_preset = ExtResource("17_xmu8y")
+attachment_overrides = Array[ExtResource("3_qfvxx")]([])
 theme_id = &""
 theme_zone = &""
 role = &"ring_transport"
 
-[sub_resource type="Resource" id="Resource_1ixa8"]
-script = ExtResource("2_ytv72")
+[sub_resource type="Resource" id="Resource_vjefw"]
+script = ExtResource("2_fukjd")
 id = &"upper_security"
-module = ExtResource("4_8vom3")
+module = ExtResource("4_u2sym")
 deck = &"upper"
-transport_endpoints = Array[ExtResource("6_25vbn")]([])
+transport_endpoints = Array[ExtResource("6_xjp17")]([])
 socket_decks = {}
 position = Vector2(8, 48)
 quarter_turn = 0
 available_sockets = PackedStringArray()
 tags = PackedStringArray()
 style = &"neutral"
-room_preset = ExtResource("23_dbyt0")
-attachment_overrides = Array[ExtResource("3_tnsgs")]([])
+room_preset = ExtResource("20_1rpjb")
+attachment_overrides = Array[ExtResource("3_qfvxx")]([])
 theme_id = &""
 theme_zone = &""
 role = &"security_control"
 
-[sub_resource type="Resource" id="Resource_iuesy"]
-script = ExtResource("2_ytv72")
+[sub_resource type="Resource" id="Resource_r7qst"]
+script = ExtResource("2_fukjd")
 id = &"royal_sarcophagus"
-module = ExtResource("14_iaxbj")
+module = ExtResource("13_pld6m")
 deck = &"upper"
-transport_endpoints = Array[ExtResource("6_25vbn")]([])
+transport_endpoints = Array[ExtResource("6_xjp17")]([])
 socket_decks = {}
 position = Vector2(16, 48)
 quarter_turn = 0
 available_sockets = PackedStringArray()
 tags = PackedStringArray()
 style = &"neutral"
-room_preset = ExtResource("24_8iq3d")
-attachment_overrides = Array[ExtResource("3_tnsgs")]([])
+room_preset = ExtResource("21_vtgk6")
+attachment_overrides = Array[ExtResource("3_qfvxx")]([])
 theme_id = &""
 theme_zone = &""
 role = &"sarcophagus"
 
-[sub_resource type="Resource" id="Resource_s2bie"]
-script = ExtResource("2_ytv72")
+[sub_resource type="Resource" id="Resource_rql12"]
+script = ExtResource("2_fukjd")
 id = &"throne_approach"
-module = ExtResource("4_8vom3")
+module = ExtResource("4_u2sym")
 deck = &"upper"
-transport_endpoints = Array[ExtResource("6_25vbn")]([])
+transport_endpoints = Array[ExtResource("6_xjp17")]([])
 socket_decks = {}
 position = Vector2(0, 56)
 quarter_turn = 0
 available_sockets = PackedStringArray()
 tags = PackedStringArray()
 style = &"neutral"
-room_preset = ExtResource("25_fxx8y")
-attachment_overrides = Array[ExtResource("3_tnsgs")]([])
+room_preset = ExtResource("22_jn05o")
+attachment_overrides = Array[ExtResource("3_qfvxx")]([])
 theme_id = &""
 theme_zone = &""
 role = &"security_checkpoint"
 
-[sub_resource type="Resource" id="Resource_bgekn"]
-script = ExtResource("2_ytv72")
-id = &"flagship_throne"
-module = ExtResource("17_udpep")
-deck = &"upper"
-transport_endpoints = Array[ExtResource("6_25vbn")]([])
-socket_decks = {}
-position = Vector2(0, 64)
-quarter_turn = 0
-available_sockets = PackedStringArray()
-tags = PackedStringArray()
-style = &"neutral"
-room_preset = ExtResource("26_e40xs")
-attachment_overrides = Array[ExtResource("3_tnsgs")]([])
-theme_id = &""
-theme_zone = &""
-role = &"ceremonial"
-
-[sub_resource type="Resource" id="Resource_o7dqm"]
-script = ExtResource("2_ytv72")
+[sub_resource type="Resource" id="Resource_c1oxk"]
+script = ExtResource("2_fukjd")
 id = &"upper_flank_e"
-module = ExtResource("4_8vom3")
+module = ExtResource("4_u2sym")
 deck = &"upper"
-transport_endpoints = Array[ExtResource("6_25vbn")]([])
+transport_endpoints = Array[ExtResource("6_xjp17")]([])
 socket_decks = {}
-position = Vector2(16, 64)
+position = Vector2(24, 56)
 quarter_turn = 0
 available_sockets = PackedStringArray()
 tags = PackedStringArray()
 style = &"neutral"
-attachment_overrides = Array[ExtResource("3_tnsgs")]([])
+attachment_overrides = Array[ExtResource("3_qfvxx")]([])
 theme_id = &""
 theme_zone = &""
 role = &""
 
-[sub_resource type="Resource" id="Resource_d13f7"]
-script = ExtResource("2_ytv72")
+[sub_resource type="Resource" id="Resource_lb1fk"]
+script = ExtResource("2_fukjd")
 id = &"upper_flank_e2"
-module = ExtResource("4_8vom3")
+module = ExtResource("4_u2sym")
 deck = &"upper"
-transport_endpoints = Array[ExtResource("6_25vbn")]([])
+transport_endpoints = Array[ExtResource("6_xjp17")]([])
 socket_decks = {}
-position = Vector2(16, 72)
+position = Vector2(24, 64)
 quarter_turn = 0
 available_sockets = PackedStringArray()
 tags = PackedStringArray()
 style = &"neutral"
-attachment_overrides = Array[ExtResource("3_tnsgs")]([])
+attachment_overrides = Array[ExtResource("3_qfvxx")]([])
 theme_id = &""
 theme_zone = &""
 role = &""
 
-[sub_resource type="Resource" id="Resource_y0mw2"]
-script = ExtResource("2_ytv72")
+[sub_resource type="Resource" id="Resource_kd8id"]
+script = ExtResource("2_fukjd")
 id = &"command_overlook"
-module = ExtResource("14_iaxbj")
+module = ExtResource("13_pld6m")
 deck = &"upper"
-transport_endpoints = Array[ExtResource("6_25vbn")]([])
+transport_endpoints = Array[ExtResource("6_xjp17")]([])
 socket_decks = {}
 position = Vector2(-8, 64)
 quarter_turn = 0
 available_sockets = PackedStringArray()
 tags = PackedStringArray()
 style = &"neutral"
-room_preset = ExtResource("27_8200e")
-attachment_overrides = Array[ExtResource("3_tnsgs")]([])
+room_preset = ExtResource("23_u3tfr")
+attachment_overrides = Array[ExtResource("3_qfvxx")]([])
 theme_id = &""
 theme_zone = &""
 role = &"observation_communications"
 
-[sub_resource type="Resource" id="Resource_cck56"]
-script = ExtResource("2_ytv72")
+[sub_resource type="Resource" id="Resource_574ec"]
+script = ExtResource("2_fukjd")
 id = &"peltak_bridge"
-module = ExtResource("9_cn2aj")
+module = ExtResource("9_gmlr2")
 deck = &"upper"
-transport_endpoints = Array[ExtResource("6_25vbn")]([])
+transport_endpoints = Array[ExtResource("6_xjp17")]([])
 socket_decks = {}
-position = Vector2(0, 88)
+position = Vector2(0, 96)
 quarter_turn = 0
 available_sockets = PackedStringArray()
 tags = PackedStringArray()
 style = &"neutral"
-room_preset = ExtResource("28_fm30b")
-attachment_overrides = Array[ExtResource("3_tnsgs")]([])
+room_preset = ExtResource("24_bcs5l")
+attachment_overrides = Array[ExtResource("3_qfvxx")]([])
 theme_id = &""
 theme_zone = &""
 role = &"mothership_bridge"
 
+[sub_resource type="Resource" id="Resource_dg0qw"]
+script = ExtResource("2_fukjd")
+id = &"glider_bay"
+module = ExtResource("25_c6hjk")
+deck = &"deck0"
+transport_endpoints = Array[ExtResource("6_xjp17")]([])
+socket_decks = {}
+position = Vector2(-48, 8)
+quarter_turn = 1
+available_sockets = PackedStringArray()
+tags = PackedStringArray()
+style = &"neutral"
+room_preset = ExtResource("26_loyqr")
+attachment_overrides = Array[ExtResource("3_qfvxx")]([])
+theme_id = &""
+theme_zone = &""
+role = &"cargo_hangar"
+
+[sub_resource type="Resource" id="Resource_1lgfg"]
+script = ExtResource("2_fukjd")
+id = &"reactor_core"
+module = ExtResource("27_scba2")
+deck = &"deck0"
+transport_endpoints = Array[ExtResource("6_xjp17")]([])
+socket_decks = {}
+position = Vector2(24, 32)
+quarter_turn = 0
+available_sockets = PackedStringArray()
+tags = PackedStringArray()
+style = &"neutral"
+room_preset = ExtResource("28_vlh23")
+attachment_overrides = Array[ExtResource("3_qfvxx")]([])
+theme_id = &""
+theme_zone = &""
+role = &"generator"
+
+[sub_resource type="Resource" id="Resource_wmdta"]
+script = ExtResource("2_fukjd")
+id = &"flagship_throne"
+module = ExtResource("29_wp3q4")
+deck = &"upper"
+transport_endpoints = Array[ExtResource("6_xjp17")]([])
+socket_decks = {}
+position = Vector2(0, 64)
+quarter_turn = 0
+available_sockets = PackedStringArray()
+tags = PackedStringArray()
+style = &"neutral"
+room_preset = ExtResource("30_tpy4b")
+attachment_overrides = Array[ExtResource("3_qfvxx")]([])
+theme_id = &""
+theme_zone = &""
+role = &"ceremonial"
+
 [resource]
-script = ExtResource("29_k6jwk")
+script = ExtResource("31_1cyr0")
 schema_version = 1
 decks = {
 "deck0": 0.0,
 "upper": 4.0
 }
 default_theme = &"goauld"
-theme_zones = Array[ExtResource("30_wfaah")]([])
-instances = Array[ExtResource("2_ytv72")]([SubResource("Resource_kicgm"), SubResource("Resource_mn458"), SubResource("Resource_ek6b0"), SubResource("Resource_w3if5"), SubResource("Resource_w80dj"), SubResource("Resource_iwieu"), SubResource("Resource_u754g"), SubResource("Resource_txswh"), SubResource("Resource_tmaaf"), SubResource("Resource_1vfah"), SubResource("Resource_xpxt8"), SubResource("Resource_nj5wh"), SubResource("Resource_l4u8o"), SubResource("Resource_4ds5t"), SubResource("Resource_v3mcq"), SubResource("Resource_yhvit"), SubResource("Resource_evcne"), SubResource("Resource_yu34a"), SubResource("Resource_1ixa8"), SubResource("Resource_iuesy"), SubResource("Resource_s2bie"), SubResource("Resource_bgekn"), SubResource("Resource_o7dqm"), SubResource("Resource_d13f7"), SubResource("Resource_y0mw2"), SubResource("Resource_cck56")])
-connections = Array[ExtResource("1_euy6s")]([SubResource("Resource_ih5y1"), SubResource("Resource_ui8et"), SubResource("Resource_b4x26"), SubResource("Resource_isa3p"), SubResource("Resource_cgdr5"), SubResource("Resource_lg37l"), SubResource("Resource_5a8u7"), SubResource("Resource_7kv5x"), SubResource("Resource_uh5st"), SubResource("Resource_lt7b0"), SubResource("Resource_6wyjr"), SubResource("Resource_nq2pm"), SubResource("Resource_fyawp"), SubResource("Resource_o1cnk"), SubResource("Resource_kgjgu"), SubResource("Resource_p7ix6"), SubResource("Resource_kvsbj"), SubResource("Resource_3lt28"), SubResource("Resource_t7wae"), SubResource("Resource_61mnd"), SubResource("Resource_5at60"), SubResource("Resource_1g6sm"), SubResource("Resource_tlhck"), SubResource("Resource_47uah"), SubResource("Resource_hasav"), SubResource("Resource_hlflg"), SubResource("Resource_jefc6"), SubResource("Resource_26qg1"), SubResource("Resource_w0jma"), SubResource("Resource_bejr8"), SubResource("Resource_a3d4r")])
+theme_zones = Array[ExtResource("32_wcvj3")]([])
+instances = Array[ExtResource("2_fukjd")]([SubResource("Resource_7b2q0"), SubResource("Resource_4rx8g"), SubResource("Resource_q4133"), SubResource("Resource_kklon"), SubResource("Resource_db0bi"), SubResource("Resource_tyll0"), SubResource("Resource_xqy8j"), SubResource("Resource_ndye0"), SubResource("Resource_h41bb"), SubResource("Resource_tlwjn"), SubResource("Resource_qu10d"), SubResource("Resource_3tijw"), SubResource("Resource_y0qrw"), SubResource("Resource_oucig"), SubResource("Resource_b12w4"), SubResource("Resource_0ufca"), SubResource("Resource_vjefw"), SubResource("Resource_r7qst"), SubResource("Resource_rql12"), SubResource("Resource_c1oxk"), SubResource("Resource_lb1fk"), SubResource("Resource_kd8id"), SubResource("Resource_574ec"), SubResource("Resource_dg0qw"), SubResource("Resource_1lgfg"), SubResource("Resource_wmdta")])
+connections = Array[ExtResource("1_j8pxs")]([SubResource("Resource_varyc"), SubResource("Resource_tjmns"), SubResource("Resource_5anuv"), SubResource("Resource_you6m"), SubResource("Resource_4kddf"), SubResource("Resource_6vax7"), SubResource("Resource_as5n4"), SubResource("Resource_u5ov6"), SubResource("Resource_4vw2d"), SubResource("Resource_bpgne"), SubResource("Resource_3eham"), SubResource("Resource_o1n0f"), SubResource("Resource_6qrk1"), SubResource("Resource_c6csd"), SubResource("Resource_a5jh7"), SubResource("Resource_xfqlh"), SubResource("Resource_kl0bv"), SubResource("Resource_r54vd"), SubResource("Resource_6bp7t"), SubResource("Resource_tqers"), SubResource("Resource_fji4o"), SubResource("Resource_cbgs5"), SubResource("Resource_mws2j"), SubResource("Resource_yh8px"), SubResource("Resource_pdsu6"), SubResource("Resource_skld0"), SubResource("Resource_dbh3e"), SubResource("Resource_utsku"), SubResource("Resource_midxu"), SubResource("Resource_xh2oa"), SubResource("Resource_u03nv")])
 entry_instance = &"gate"
 entry_marker = &"entry"
 destination_instance = &"peltak_bridge"

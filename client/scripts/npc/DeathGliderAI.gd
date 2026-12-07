@@ -127,6 +127,11 @@ func _ready() -> void:
 		health_component.died.connect(_on_died)
 
 	var is_srv: bool = not multiplayer.has_multiplayer_peer() or multiplayer.is_server()
+	var net: Node = get_node_or_null("/root/NetworkManager")
+	if net != null and net.has_signal(&"mission_restart_preparing"):
+		var on_restarting := Callable(self, &"_on_mission_restart_preparing")
+		if not net.is_connected(&"mission_restart_preparing", on_restarting):
+			net.connect(&"mission_restart_preparing", on_restarting)
 	if is_srv:
 		_resolve_flight_path()
 		_state_timer = orbit_duration_s
@@ -140,6 +145,11 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	_combat_stopped = true
+	var net: Node = get_node_or_null("/root/NetworkManager")
+	if net != null and net.has_signal(&"mission_restart_preparing"):
+		var on_restarting := Callable(self, &"_on_mission_restart_preparing")
+		if net.is_connected(&"mission_restart_preparing", on_restarting):
+			net.disconnect(&"mission_restart_preparing", on_restarting)
 	if _telegraph_laser != null and is_instance_valid(_telegraph_laser):
 		_telegraph_laser.visible = false
 
@@ -736,9 +746,20 @@ func _broadcast_state(p_state: int, p_target: Vector3, p_hp: float) -> void:
 	_sync_packets_sent += 1
 
 
+func _on_mission_restart_preparing() -> void:
+	_combat_stopped = true
+	set_physics_process(false)
+
+
 func _request_late_join_snapshot() -> void:
-	if not is_inside_tree() or not multiplayer.has_multiplayer_peer() or multiplayer.is_server():
+	if _combat_stopped or is_queued_for_deletion() or not is_inside_tree():
 		return
+	if not multiplayer.has_multiplayer_peer() or multiplayer.is_server():
+		return
+	var net: Node = get_node_or_null("/root/NetworkManager")
+	if net != null and bool(net.call(&"is_in_active_session")) and multiplayer == net.multiplayer:
+		if not bool(net.get("mission_started")) or bool(net.get("restart_pending")):
+			return
 	if multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
 		request_glider_snapshot.rpc_id(1)
 

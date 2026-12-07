@@ -11,6 +11,12 @@ static func resolved(item: LevelModuleInstance) -> Array[LevelRoomAttachment]:
 	for attachment in item.room_preset.attachments:
 		if attachment == null:
 			continue
+		if (
+			not attachment.compatible_modules.is_empty()
+			and item.module != null
+			and not (str(item.module.id) in attachment.compatible_modules)
+		):
+			continue
 		var value := attachment.duplicate() as LevelRoomAttachment
 		var disabled := false
 		for override in item.attachment_overrides:

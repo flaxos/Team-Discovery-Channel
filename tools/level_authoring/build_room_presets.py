@@ -77,7 +77,9 @@ PRESETS = [
  ('cargo_hangar','Cargo bay / glider hangar',['room16','room19'],[
      dict(id='vehicle_clearance',position=(0,0,0),scene='DeathGliderProp',anchor='cargo',bounds=(-4.25,0.02,-2.6,8.5,2.4,5.2),component='vehicle',approach=(0,0,-4.0)),
      prop('cargo_left',(0,0,20),(2,2,2),(1.8,0,0)),prop('cargo_right',(18.2,0,20),(2,2,2),(0,0,-2.0)),
-     marker('access_control',(0,0,25),'system',['doors.access']),marker('cargo_objective',(8,0,13.5),'objective')],['vehicle.future','doors.access']),
+     marker('access_control',(0,0,25),'system',['doors.access']),marker('cargo_objective',(8,0,13.5),'objective'),
+     dict(id='glider_bay_west',position=(0,0,0),scene='DeathGliderProp',anchor='glider_bay_0',bounds=(-4.25,0.02,-2.6,8.5,2.4,5.2),component='vehicle',approach=(0,0,3.8),required=False,compatible_modules=['room19']),
+     dict(id='glider_bay_east',position=(0,0,0),scene='DeathGliderProp',anchor='glider_bay_1',bounds=(-4.25,0.02,-2.6,8.5,2.4,5.2),component='vehicle',approach=(0,0,3.8),required=False,compatible_modules=['room19'])],['vehicle.future','doors.access']),
  ('ceremonial','Throne / ceremonial',['room13','room16','room17'],[
      prop('dais',(4,0,12),(3,.15,3),(0,0,-3),'equipment'),
      prop('throne',(4,.15,12),(1,1.8,1),(0,-.15,-3),'equipment'),
@@ -126,6 +128,7 @@ def bake():
             elif a.get('bounds'):
                 lines.append('bounds = AABB('+','.join(map(str,a['bounds']))+')')
             if a.get('refs'):lines.append('references = '+packed(a['refs']))
+            if a.get('compatible_modules'):lines.append('compatible_modules = '+packed(a['compatible_modules']))
         lines += ['[resource]','script = ExtResource("1")',f'id = &"{id}"',f'label = {json.dumps(label)}','compatible_modules = '+packed(modules),
                   'attachments = Array[ExtResource("2")](['+', '.join(f'SubResource("a{i}")' for i in range(len(attachments)))+'])','system_references = '+packed(systems), 'description = '+json.dumps(label+' configuration with reusable equipment and reachable markers; no mission progression.'), 'synonyms = '+packed(ALIASES[id])]
         (output/(id+'.tres')).write_text('\n'.join(lines)+'\n')

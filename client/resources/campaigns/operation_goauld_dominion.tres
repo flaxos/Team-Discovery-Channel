@@ -1,0 +1,125 @@
+[gd_resource type="Resource" script_class="CampaignDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/campaign/CampaignDefinition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+campaign_id = "operation_goauld_dominion"
+title = "Operation Goa'uld Dominion"
+description = "Five-act campaign uniting Death Glider village defense on P3X-208, Bastion sabotage on P3X-403, System Lord Osiris's Pyramid Sanctuary on P5C-353, dual-flank assault aboard Ha'tak Flagship OB-826, and the final hyperdrive collapse gauntlet."
+stages = [{
+"briefing": "Deploy to timber village P3X-208 under active Death Glider air raids. Rescue the village informant, shatter the East Annex orbital relay, repel or down the orbiting Death Glider to salvage its flight transponder, download North Outpost vectors, and escort the survivor home through the exterior Stargate.",
+"chevron_sequence": ["UP", "LEFT", "RIGHT", "DOWN", "UP", "RIGHT", "DOWN"],
+"decision_cue": "Pin the Death Glider using the eastern .50 cal sandbag gun or suppressed LMG fire during breakoffs, and finish the orbital relay before raising the compound alarm.",
+"discovery_question": "Where are System Lord raiders staging their regional Death Glider patrols over P3X-208?",
+"hud_deployment_brief": "ACT I/V (P3X-208): RESCUE INFORMANT, DOWN DEATH GLIDER & RECOVER TRANSPONDER — DIAL AT CONTROL ROOM (LVL 27 BRIEFING)",
+"intel_unlocked_description": "Death Glider Flight Transponder (P3X-403) — pinpoints the Goa'uld Outpost Bastion Gate address",
+"mission_id": "travel_dominion_village_raid",
+"objective_variants": [{
+"id": "standard",
+"label": "STANDARD DIRECTIVE"
+}, {
+"id": "intercept_air_convoy",
+"label": "EAST FLANK CONVEYANCE"
+}],
+"optional_intel_id": "opt_dominion_glider_transponder",
+"optional_intel_payoff": "ACT I QUIET INTEL: Encrypted transponder cipher exposed P3X-403 Bastion patrol rotation — claim +1 bonus Smoke & Medkit at SGC.",
+"optional_intel_title": "P3X-208 Transponder Approach Cipher",
+"optional_intel_trigger_id": "act1_stealth_relay_beat",
+"stage_id": "act_1_village_raid",
+"stage_title": "Act I: Skyburst Over P3X-208",
+"target_objectives_summary": "1. Rescue P3X-208 village contact\n2. Destroy East Annex orbital relay\n3. Recover downed Death Glider transponder\n4. Download command vectors & escort survivor home",
+"threat_payoff": "P3X-208 informant evacuated; Death Glider transponder locked onto Goa'uld Bastion P3X-403."
+}, {
+"briefing": "Follow the recovered P3X-208 transponder to Bastion P3X-403. Breach the 16 m Reactor Shaft (Room 18) to shatter its dual cooling pylons, slice orbital raid keys from Comms Array, unlock Upper Command Seal ahead of Underlord Moloc's Phase 2 guard, and outrun the 150 s detonation.",
+"chevron_sequence": ["RIGHT", "UP", "RIGHT", "LEFT", "DOWN", "UP", "LEFT"],
+"decision_cue": "Use the lower Transport Rings or eastern flank to reach Comms Array before raising alarm, keeping the Upper Bridge breach coordinated.",
+"discovery_question": "Which System Lord sanctuary is coordinating the P3X-208 glider sweep from P3X-403?",
+"hud_deployment_brief": "ACT II/V (P3X-403): SHATTER REACTOR SHAFT PYLONS & DECODE OUTPOST KEYS — DIAL AT CONTROL ROOM",
+"intel_unlocked_description": "Outpost Raid Navigation Keys (P5C-353) — reveals System Lord Osiris's Pyramid Sanctuary Gate address",
+"mission_id": "travel_dominion_outpost",
+"objective_variants": [{
+"id": "standard",
+"label": "STANDARD BREACH"
+}, {
+"id": "deep_intel",
+"label": "LAB MANIFEST RECON"
+}],
+"optional_intel_id": "opt_dominion_outpost_keys",
+"optional_intel_payoff": "ACT II QUIET INTEL: Quiet Comms slice revealed P5C-353 cloister seal timing — claim +1 bonus C4 & Smoke at SGC.",
+"optional_intel_title": "P3X-403 Quiet Nav Cipher",
+"optional_intel_trigger_id": "stealth_nav_radio",
+"stage_id": "act_2_outpost_bastion",
+"stage_title": "Act II: Bastion on P3X-403",
+"target_objectives_summary": "1. Shatter both cooling pylons in Room 18 Reactor Shaft\n2. Download raid nav keys from Comms Array\n3. Release Upper Command Seal & overload Bridge (Moloc Phase 2)\n4. Escape 150 s detonation to Stargate",
+"threat_payoff": "P3X-403 Bastion crippled; outpost navigation keys traced to System Lord Osiris on P5C-353."
+}, {
+"briefing": "Gate into System Lord Osiris's monumental Pyramid Vestibule (Room 20) on P5C-353. Shatter the subterranean Vault Generator, extract the Ha'tak Dock Codex (OB-826) from Pyramid Archive, open East Cloister Seal, overcome Osiris in the 24x32 m Throne Hall (Room 17), and escape the 160 s sanctuary collapse.",
+"chevron_sequence": ["DOWN", "RIGHT", "UP", "LEFT", "DOWN", "UP", "RIGHT"],
+"decision_cue": "Recover Archive Codex quietly for Ha'tak hangar schematics, then use stepped dais plinths in Room 17 Throne Hall against Osiris's Phase 2 Horus guards.",
+"discovery_question": "Where is System Lord Osiris mooring the Flagship orchestrating the Dominion offensive?",
+"hud_deployment_brief": "ACT III/V (P5C-353): RECOVER OB-826 CODEX & NEUTRALIZE OSIRIS THRONE DAIS — DIAL AT CONTROL ROOM",
+"intel_unlocked_description": "Ha'tak Orbital Dock Codex (OB-826) — locks Flagship Embarkation Address & Room 19 Hangar schematics",
+"mission_id": "travel_dominion_pyramid",
+"objective_variants": [{
+"id": "standard",
+"label": "STANDARD ASSAULT"
+}, {
+"id": "prisoner_sweep",
+"label": "DETENTION SWEEP"
+}],
+"optional_intel_id": "opt_dominion_pyramid_codex",
+"optional_intel_payoff": "ACT III QUIET INTEL: Unalerted Archive decrypt mapped Port Glider Wing catapults on OB-826 — claim +1 bonus C4 & Medkit at SGC.",
+"optional_intel_title": "OB-826 Orbital Dock Archive Codex",
+"optional_intel_trigger_id": "codex_stealth_radio",
+"stage_id": "act_3_system_lord_pyramid",
+"stage_title": "Act III: Pyramid of Osiris (P5C-353)",
+"target_objectives_summary": "1. Destroy subterranean Vault Generator\n2. Recover OB-826 Ha'tak Codex from Archive\n3. Drop Throne Seal & neutralize Osiris in Room 17 Throne Hall\n4. Escape 160 s collapse to Pyramid Vestibule Stargate",
+"threat_payoff": "Osiris's Pyramid sanctuary collapsed; OB-826 Ha'tak Flagship gate address and hangar schematics secured."
+}, {
+"briefing": "Dial directly aboard Ha'tak Flagship OB-826. C4 docked Death Gliders in Port Hangar Bay (Room 19), destroy cooling pylons in Starboard Reactor Shaft (Room 18), defeat First Prime Herak inside Flagship Throne Hall (Room 17), unlock the Pel'tak Blast Door, and destabilize the helm.",
+"chevron_sequence": ["UP", "UP", "RIGHT", "LEFT", "DOWN", "RIGHT", "UP"],
+"decision_cue": "Hit Port Glider Bay first for under-wing cover combat or breach Starboard Reactor quietly via Engineering before forcing the Pel'tak Bridge.",
+"discovery_question": "How do we lock OB-826 onto a terminal hyperdrive collapse vector despite Herak's blast seals?",
+"hud_deployment_brief": "ACT IV/V (OB-826): SABOTAGE ROOM 19 GLIDER BAY, ROOM 18 REACTOR & DESTABILIZE PEL'TAK — DIAL AT CONTROL ROOM",
+"intel_unlocked_description": "Pel'tak Destabilization Vector — forces Final Hyperdrive Damper Purge & Last-Stand Escape",
+"mission_id": "travel_dominion_hatak",
+"objective_variants": [{
+"id": "standard",
+"label": "STANDARD STRIKE"
+}, {
+"id": "scuttle_glider_ordnance",
+"label": "GLIDER ORDNANCE PURGE"
+}],
+"optional_intel_id": "opt_dominion_hatak_flank",
+"optional_intel_payoff": "ACT IV QUIET INTEL: Silent Starboard Reactor sabotage kept upper Transport Rings unguarded — claim +1 bonus Smoke & Medkit at SGC.",
+"optional_intel_title": "OB-826 Reactor Interlock Bypass",
+"optional_intel_trigger_id": "stealth_reactor_beat",
+"stage_id": "act_4_hatak_flagship",
+"stage_title": "Act IV: Ha'tak Flagship Assault (OB-826)",
+"target_objectives_summary": "1. Sabotage 3 Death Gliders in Room 19 Port Bay\n2. Destroy Room 18 Reactor Shaft core\n3. Override Pel'tak Blast Door & break Herak in Room 17\n4. Destabilize Pel'tak Helm & fight back to Stargate",
+"threat_payoff": "OB-826 weapons disabled and hyperdrive destabilized; final failsafe lock isolated for purge team."
+}, {
+"briefing": "Final Act aboard collapsing Ha'tak OB-826: release Upper Security bulkhead interlocks, shatter Starboard Reactor hyperdrive dampers (135 s collapse + dynamic bulkhead locks), sever the Pel'tak hyperdrive failsafe under cyclic blast doors, survive First Prime Herak's last-stand wave, and escape to Earth for final campaign debrief.",
+"chevron_sequence": ["LEFT", "UP", "DOWN", "RIGHT", "UP", "LEFT", "UP"],
+"decision_cue": "When central spine & Throne bulkheads slam shut (`lock_door`), reroute immediately through Royal Sarcophagus flanks or upper Transport Rings back down to the Embarkation Stargate.",
+"discovery_question": "Can SG-1 purge Herak's hyperdrive failsafe and extract alive before OB-826 tears apart?",
+"hud_deployment_brief": "ACT V/V FINALE (OB-826): PURGE HYPERDRIVE FAILSAFE & RUN BULKHEAD GAUNTLET TO EARTH — DIAL AT CONTROL ROOM",
+"intel_unlocked_description": "Flagship OB-826 Vaporized — Goa'uld Dominion Offensive Broken",
+"mission_id": "travel_dominion_escape",
+"objective_variants": [{
+"id": "standard",
+"label": "COLLAPSE ESCAPE"
+}, {
+"id": "purge_glider_ordnance",
+"label": "RESERVE AUXILIARIES"
+}],
+"optional_intel_id": "",
+"optional_intel_payoff": "",
+"optional_intel_title": "",
+"optional_intel_trigger_id": "",
+"stage_id": "act_5_hyperdrive_escape",
+"stage_title": "Act V: Hyperdrive Collapse Escape (OB-826)",
+"target_objectives_summary": "1. Release Upper Security bulkhead interlocks\n2. Shatter Reactor Shaft damper coils (135 s collapse & bulkhead slams)\n3. Sever Pel'tak hyperdrive failsafe & break Herak's last stand\n4. Escape cyclic bulkheads via Wings/Rings & extract to SGC",
+"threat_payoff": "Dominion Campaign Complete: P3X-208 rescued, P3X-403 Bastion & P5C-353 Pyramid neutralised, and System Lord Flagship OB-826 destroyed in hyperspace collapse."
+}]

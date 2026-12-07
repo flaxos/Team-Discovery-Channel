@@ -4,6 +4,8 @@ extends Control
 ## Handles Host/Join actions, operative class selection, and squad roster updates.
 
 @onready var mission_option_button: OptionButton = %MissionOptionButton
+@onready var campaign_hbox: Control = %CampaignHBox if has_node("%CampaignHBox") else null
+@onready var campaign_option_button: OptionButton = %CampaignOptionButton if has_node("%CampaignOptionButton") else null
 @onready var mission_description_label: Label = %MissionDescriptionLabel
 
 @onready var player_name_edit: LineEdit = %PlayerNameEdit
@@ -60,6 +62,8 @@ func _ready() -> void:
 		start_fresh_campaign_button.pressed.connect(_on_start_fresh_campaign_pressed)
 	class_option_button.item_selected.connect(_on_class_selected)
 	mission_option_button.item_selected.connect(_on_mission_selected)
+	if campaign_option_button != null:
+		campaign_option_button.item_selected.connect(_on_campaign_selected)
 	difficulty_option_button.item_selected.connect(_on_difficulty_selected)
 	if show_dev_missions_check != null:
 		show_dev_missions_check.toggled.connect(_on_show_dev_missions_toggled)
@@ -173,6 +177,8 @@ func _connect_network_signals() -> void:
 	if _network_manager == null:
 		return
 	_network_manager.mission_selection_changed.connect(_on_mission_selection_changed)
+	if _network_manager.has_signal(&"campaign_selection_changed"):
+		_network_manager.campaign_selection_changed.connect(_on_campaign_selection_changed)
 	_network_manager.mission_settings_changed.connect(_on_mission_settings_changed)
 	_network_manager.run_variation_changed.connect(_on_run_variation_changed)
 	_network_manager.server_started.connect(_on_server_started)
@@ -205,6 +211,7 @@ func _exit_tree() -> void:
 		return
 	var connections: Array[Dictionary] = [
 		{"signal": _network_manager.mission_selection_changed, "callback": _on_mission_selection_changed},
+		{"signal": _network_manager.campaign_selection_changed, "callback": _on_campaign_selection_changed},
 		{"signal": _network_manager.mission_settings_changed, "callback": _on_mission_settings_changed},
 		{"signal": _network_manager.run_variation_changed, "callback": _on_run_variation_changed},
 		{"signal": _network_manager.server_started, "callback": _on_server_started},
@@ -291,7 +298,7 @@ func _on_start_game_pressed() -> void:
 	var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
 	if net != null and net.is_server:
 		var campaign_mgr: Node = get_node_or_null("/root/CampaignManager")
-		if net.selected_mission_id == SGCNetworkManager.MISSION_CAMPAIGN_OPERATION:
+		if _is_campaign_selected(net.selected_mission_id):
 			if campaign_mgr != null:
 				var active_unfinished: bool = bool(campaign_mgr.get("is_campaign_active")) and not bool(campaign_mgr.get("campaign_completed"))
 				if not active_unfinished:
@@ -302,6 +309,10 @@ func _on_start_game_pressed() -> void:
 		elif campaign_mgr != null and bool(campaign_mgr.get("is_campaign_active")) and campaign_mgr.has_method(&"deactivate_without_deleting_save"):
 			campaign_mgr.call(&"deactivate_without_deleting_save")
 		net.request_start_game()
+
+
+func _is_campaign_selected(mission_id: String) -> bool:
+	return mission_id in [SGCNetworkManager.MISSION_CAMPAIGN_OPERATION, SGCNetworkManager.MISSION_DOMINION_CAMPAIGN]
 
 
 func _on_start_fresh_campaign_pressed() -> void:
@@ -348,16 +359,17 @@ func _update_ui_state() -> void:
 
 	var campaign_mgr: Node = get_node_or_null("/root/CampaignManager")
 	var mission_id: String = net.selected_mission_id if net != null else SGCNetworkManager.MISSION_SGC_DEFENSE
+	var is_campaign_op: bool = _is_campaign_selected(mission_id)
 	var supports_diff: bool = net == null or MissionDifficulty.supports_difficulty_selection(mission_id)
 	var has_disk_save: bool = (
-		mission_id == SGCNetworkManager.MISSION_CAMPAIGN_OPERATION
+		is_campaign_op
 		and (not is_connected or is_server)
 		and campaign_mgr != null
 		and campaign_mgr.has_method(&"has_saved_campaign")
 		and bool(campaign_mgr.call(&"has_saved_campaign"))
 	)
 	var resuming_campaign: bool = (
-		mission_id == SGCNetworkManager.MISSION_CAMPAIGN_OPERATION
+		is_campaign_op
 		and campaign_mgr != null
 		and (
 			(bool(campaign_mgr.get("is_campaign_active")) and not bool(campaign_mgr.get("campaign_completed")))
@@ -376,6 +388,8 @@ func _update_ui_state() -> void:
 		start_fresh_campaign_button.visible = is_server and resuming_campaign
 		start_fresh_campaign_button.disabled = not is_server or (net != null and net.mission_started)
 	mission_option_button.disabled = (is_connected and not is_server) or (net != null and net.mission_started)
+	if campaign_option_button != null:
+		campaign_option_button.disabled = (is_connected and not is_server) or (net != null and net.mission_started) or resuming_campaign
 	difficulty_option_button.disabled = (
 		(is_connected and not is_server)
 		or (net != null and net.mission_started)
@@ -505,16 +519,33 @@ func _setup_mission_options() -> void:
 			continue
 		mission_option_button.add_item(meta["name"])
 		mission_option_button.set_item_metadata(mission_option_button.item_count - 1, mission_id)
+	if campaign_option_button != null and campaign_option_button.item_count == 0:
+		campaign_option_button.add_item("Operation Ha'tak Strike (3 Stages)")
+		campaign_option_button.set_item_metadata(0, "operation_hatak_strike")
+		campaign_option_button.add_item("Operation Goa'uld Dominion (5 Stages)")
+		campaign_option_button.set_item_metadata(1, "operation_goauld_dominion")
 	_sync_mission_selection()
 
 func _sync_mission_selection() -> void:
 	var net := get_node_or_null("/root/NetworkManager") as SGCNetworkManager
 	var mission_id := net.selected_mission_id if net != null else SGCNetworkManager.MISSION_SGC_DEFENSE
+	var is_campaign_op: bool = _is_campaign_selected(mission_id)
+	var chosen_cid: String = net.selected_campaign_id if net != null else "operation_hatak_strike"
 	for i in range(mission_option_button.item_count):
 		if mission_option_button.get_item_metadata(i) == mission_id: mission_option_button.select(i)
+	if campaign_hbox != null:
+		campaign_hbox.visible = is_campaign_op
+	if campaign_option_button != null:
+		for c_idx: int in range(campaign_option_button.item_count):
+			if str(campaign_option_button.get_item_metadata(c_idx)) == chosen_cid:
+				campaign_option_button.select(c_idx)
+				break
 	mission_description_label.text = SGCNetworkManager.MISSIONS[mission_id]["description"]
+	if mission_id == SGCNetworkManager.MISSION_CAMPAIGN_OPERATION and chosen_cid == "operation_goauld_dominion":
+		mission_description_label.text = SGCNetworkManager.MISSIONS[SGCNetworkManager.MISSION_DOMINION_CAMPAIGN]["description"]
 	start_game_button.text = {
-		SGCNetworkManager.MISSION_CAMPAIGN_OPERATION: "LAUNCH CAMPAIGN OPERATION",
+		SGCNetworkManager.MISSION_CAMPAIGN_OPERATION: "LAUNCH DOMINION CAMPAIGN" if chosen_cid == "operation_goauld_dominion" else "LAUNCH CAMPAIGN OPERATION",
+		SGCNetworkManager.MISSION_DOMINION_CAMPAIGN: "LAUNCH DOMINION CAMPAIGN",
 		SGCNetworkManager.MISSION_SGC_UAT: "LAUNCH UAT BASE",
 		SGCNetworkManager.MISSION_MODULAR_EXTRACTION: "LAUNCH EXTRACTION UAT",
 		SGCNetworkManager.MISSION_GOAULD_INFILTRATION: "LAUNCH INFILTRATION",
@@ -531,15 +562,19 @@ func _sync_mission_selection() -> void:
 		SGCNetworkManager.MISSION_TRAVEL_ALPHA_SITE_RESCUE: "LAUNCH ALPHA SITE RESCUE",
 		SGCNetworkManager.MISSION_QUALIFICATION_SURVEY: "LAUNCH QUALIFICATION EXERCISE",
 		SGCNetworkManager.MISSION_TRAVEL_DOMINION_HATAK: "LAUNCH HA'TAK FLAGSHIP",
-		SGCNetworkManager.MISSION_DOMINION_HATAK: "LAUNCH HA'TAK DIRECT"
+		SGCNetworkManager.MISSION_DOMINION_HATAK: "LAUNCH HA'TAK DIRECT",
+		SGCNetworkManager.MISSION_TRAVEL_DOMINION_VILLAGE_RAID: "LAUNCH DOMINION ACT I",
+		SGCNetworkManager.MISSION_TRAVEL_DOMINION_OUTPOST: "LAUNCH DOMINION ACT II",
+		SGCNetworkManager.MISSION_TRAVEL_DOMINION_PYRAMID: "LAUNCH DOMINION ACT III",
+		SGCNetworkManager.MISSION_TRAVEL_DOMINION_ESCAPE: "LAUNCH DOMINION ACT V"
 	}.get(mission_id, "LAUNCH SGC DEFENSE")
 
 	var campaign_mgr: Node = get_node_or_null("/root/CampaignManager")
 	var saved_preview: Dictionary = {}
 	var can_peek_disk: bool = (net == null or not net.is_in_active_session() or net.is_server)
-	if mission_id == SGCNetworkManager.MISSION_CAMPAIGN_OPERATION and campaign_mgr != null and not bool(campaign_mgr.get("is_campaign_active")) and can_peek_disk and campaign_mgr.has_method(&"peek_saved_campaign"):
+	if is_campaign_op and campaign_mgr != null and not bool(campaign_mgr.get("is_campaign_active")) and can_peek_disk and campaign_mgr.has_method(&"peek_saved_campaign"):
 		saved_preview = campaign_mgr.call(&"peek_saved_campaign") as Dictionary
-	if mission_id == SGCNetworkManager.MISSION_CAMPAIGN_OPERATION and campaign_mgr != null and bool(campaign_mgr.get("is_campaign_active")) and not bool(campaign_mgr.get("campaign_completed")):
+	if is_campaign_op and campaign_mgr != null and bool(campaign_mgr.get("is_campaign_active")) and not bool(campaign_mgr.get("campaign_completed")):
 		var stage_idx: int = int(campaign_mgr.get("current_stage_index"))
 		var stage_data: Dictionary = campaign_mgr.call(&"get_current_stage")
 		var total: int = int(campaign_mgr.get("active_campaign").stage_count()) if campaign_mgr.get("active_campaign") != null else 3
@@ -564,7 +599,7 @@ func _sync_mission_selection() -> void:
 			stage_idx + 1, total, str(saved_preview.get("stage_title", "")), tier_label, seed_val, stage_summary
 		]
 		start_game_button.text = "RESUME CAMPAIGN (STAGE %d/%d)" % [stage_idx + 1, total]
-	elif mission_id == SGCNetworkManager.MISSION_CAMPAIGN_OPERATION and campaign_mgr != null and campaign_mgr.has_method(&"get_career_records"):
+	elif is_campaign_op and campaign_mgr != null and campaign_mgr.has_method(&"get_career_records"):
 		var rec: Dictionary = campaign_mgr.call(&"get_career_records")
 		var clears: int = int(rec.get("total_completions", 0))
 		if clears > 0:
@@ -590,6 +625,25 @@ func select_mission_by_id(mission_id: String) -> bool:
 
 func _on_mission_selected(index: int) -> void:
 	if _network_manager != null: _network_manager.set_mission(str(mission_option_button.get_item_metadata(index)))
+	_update_ui_state()
+
+
+func _on_campaign_selected(index: int) -> void:
+	if _network_manager != null and campaign_option_button != null:
+		_network_manager.set_campaign_id(str(campaign_option_button.get_item_metadata(index)))
+	_update_ui_state()
+
+
+func select_campaign_by_id(campaign_id: String) -> bool:
+	if _network_manager == null or not _network_manager.set_campaign_id(campaign_id):
+		return false
+	if _is_campaign_selected(_network_manager.selected_mission_id) == false:
+		_network_manager.set_mission(SGCNetworkManager.MISSION_CAMPAIGN_OPERATION)
+	_update_ui_state()
+	return true
+
+
+func _on_campaign_selection_changed(_campaign_id: String) -> void:
 	_update_ui_state()
 
 func _on_mission_selection_changed(_mission_id: String) -> void:

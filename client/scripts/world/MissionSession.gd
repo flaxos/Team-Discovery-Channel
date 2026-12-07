@@ -20,6 +20,10 @@ const EXPEDITION_MISSION_IDS: Array[String] = [
 	"mothership_objective",
 	"travel_survey_qualification",
 	"travel_dominion_hatak",
+	"travel_dominion_village_raid",
+	"travel_dominion_outpost",
+	"travel_dominion_pyramid",
+	"travel_dominion_escape",
 	"mission_draft",
 ]
 const OUTPOST_WITHDRAWAL_VARIANTS: Array[Dictionary] = [
@@ -359,18 +363,11 @@ func _enter_debrief_ready_phase() -> void:
 	broadcast_expedition_state()
 
 
-func complete_direct_extract_return(site_world: Node) -> void:
-	if result >= 0 or not multiplayer.is_server() or worlds.size() < 2:
-		return
-	var site_def: Resource = active_site_definition()
-	var mode: String = str(site_def.get(&"return_mode")) if site_def != null else "direct_extract"
-	if mode != "direct_extract":
-		return
+func _recover_survivor_to_home(site_world: Node, require_extract_zone: bool = true) -> bool:
+	if site_world == null or worlds.size() < 2:
+		return false
 	var home_world: Node = home()
-	if home_world != null:
-		var home_gate: StargateRing = home_world.get(&"stargate_mesh") as StargateRing
-		if home_gate != null and home_gate.is_iris_closed and not home_gate.iris_safety_locked:
-			home_gate.set_iris_closed(false)
+	var site_def: Resource = active_site_definition()
 	var site_objectives: Variant = site_world.get(&"objectives")
 	var extract_obj: Resource = null
 	if site_def != null:
@@ -382,6 +379,7 @@ func complete_direct_extract_return(site_world: Node) -> void:
 					extract_obj = obj_r
 	var site_survivors: Array[Node] = MissionWorld.in_group(site_world, &"mission_survivor")
 	var survivor_recovered: bool = site_survivors.is_empty() and not requires_survivor_home()
+	var site_gate: StargateRing = site_world.get(&"stargate_mesh") as StargateRing
 	if not site_survivors.is_empty():
 		survivor_recovered = true
 		for s: Node in site_survivors:
@@ -393,8 +391,16 @@ func complete_direct_extract_return(site_world: Node) -> void:
 			if not bool(s.get(&"is_contacted")):
 				survivor_recovered = false
 				break
+			var in_zone: bool = false
 			if extract_obj != null and site_objectives != null and site_objectives.has_method(&"inside"):
-				if not bool(site_objectives.call(&"inside", s, extract_obj)):
+				in_zone = bool(site_objectives.call(&"inside", s, extract_obj))
+			elif not require_extract_zone:
+				in_zone = site_gate == null or (s is Node3D and (s as Node3D).global_position.distance_to(site_gate.global_position) <= 12.0)
+			if not in_zone and require_extract_zone:
+				survivor_recovered = false
+				break
+			if not in_zone and not require_extract_zone:
+				if site_gate == null or not (s is Node3D) or (s as Node3D).global_position.distance_to(site_gate.global_position) > 12.0:
 					survivor_recovered = false
 					break
 	if survivor_recovered and not site_survivors.is_empty():
@@ -420,8 +426,24 @@ func complete_direct_extract_return(site_world: Node) -> void:
 				if s_parent != null:
 					s_parent.remove_child(s)
 				s.queue_free()
-	else:
+	elif not survivor_recovered:
 		survivor_returned_home = false
+	return survivor_recovered
+
+
+func complete_direct_extract_return(site_world: Node) -> void:
+	if result >= 0 or not multiplayer.is_server() or worlds.size() < 2:
+		return
+	var site_def: Resource = active_site_definition()
+	var mode: String = str(site_def.get(&"return_mode")) if site_def != null else "direct_extract"
+	if mode != "direct_extract":
+		return
+	var home_world: Node = home()
+	if home_world != null:
+		var home_gate: StargateRing = home_world.get(&"stargate_mesh") as StargateRing
+		if home_gate != null and home_gate.is_iris_closed and not home_gate.iris_safety_locked:
+			home_gate.set_iris_closed(false)
+	var survivor_recovered: bool = _recover_survivor_to_home(site_world, true)
 	record_timeline_event("return_authorized", {
 		"mode": "direct_extract",
 		"survivor_recovered": survivor_recovered
@@ -1115,6 +1137,10 @@ func travel_player(player: PlayerController3D, from_world: Node = null) -> void:
 	elif from_world != home():
 		returned_home[peer_id] = true
 		record_timeline_event("return_transit", {"peer_id": peer_id})
+		if requires_survivor_home() and not survivor_returned_home:
+			var site_objs: Variant = from_world.get(&"objectives")
+			if site_objs != null and bool(site_objs.call(&"is_complete")):
+				_recover_survivor_to_home(from_world, false)
 
 	# Compute destination landing spot and event-horizon emergence point
 	var landing_pos: Vector3
@@ -1198,6 +1224,10 @@ func dev_teleport_player(player: PlayerController3D, target_world: Node, dest: V
 	elif from_world != home():
 		returned_home[peer_id] = true
 		record_timeline_event("return_transit", {"peer_id": peer_id})
+		if requires_survivor_home() and not survivor_returned_home:
+			var site_objs: Variant = from_world.get(&"objectives")
+			if site_objs != null and bool(site_objs.call(&"is_complete")):
+				_recover_survivor_to_home(from_world, false)
 
 	target_world.call(&"_spawn_player", peer_id, state.get("class_id", SGCNetworkManager.CLASS_SG3_HEAVY), dest)
 	var new_player: PlayerController3D = null
@@ -1272,7 +1302,7 @@ func is_campaign_expedition() -> bool:
 	if worlds.size() < 2:
 		return false
 	var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
-	if net == null or net.selected_mission_id != SGCNetworkManager.MISSION_CAMPAIGN_OPERATION:
+	if net == null or net.selected_mission_id not in [SGCNetworkManager.MISSION_CAMPAIGN_OPERATION, SGCNetworkManager.MISSION_DOMINION_CAMPAIGN]:
 		return false
 	var campaign_mgr: Node = get_node_or_null("/root/CampaignManager")
 	return campaign_mgr != null and bool(campaign_mgr.get("is_campaign_active"))

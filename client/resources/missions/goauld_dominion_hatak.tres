@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="MissionDefinition" load_steps=31 format=3]
+[gd_resource type="Resource" script_class="MissionDefinition" load_steps=38 format=3]
 
 [ext_resource type="Script" path="res://scripts/mission/MissionAlarm.gd" id="1_b2vr1"]
 [ext_resource type="Resource" path="res://resources/levels/goauld_dominion_hatak.tres" id="2_ej2q4"]
@@ -9,49 +9,51 @@
 [ext_resource type="Script" path="res://scripts/mission/MissionDefinition.gd" id="7_pkplx"]
 [ext_resource type="Script" path="res://scripts/mission/MissionTrigger.gd" id="8_sbfak"]
 
-[sub_resource type="Resource" id="Resource_1vstj"]
+[sub_resource type="Resource" id="Resource_b2vr1"]
 script = ExtResource("1_b2vr1")
 room = &"eng_checkpoint"
 attachment = &"console"
 raise_time = 4.0
 prompt = "DISABLE ALARM"
 
-[sub_resource type="Resource" id="Resource_unxlk"]
+[sub_resource type="Resource" id="Resource_ej2q4"]
 script = ExtResource("1_b2vr1")
 room = &"command_overlook"
 attachment = &"console"
 raise_time = 4.0
 prompt = "DISABLE ALARM"
 
-[sub_resource type="Resource" id="Resource_cb85e"]
+[sub_resource type="Resource" id="Resource_qt6rj"]
 script = ExtResource("1_b2vr1")
 room = &"throne_approach"
 attachment = &"console"
 raise_time = 4.5
 prompt = "DISABLE ALARM"
 
-[sub_resource type="Resource" id="Resource_4qrg6"]
+[sub_resource type="Resource" id="Resource_74d6f"]
 script = ExtResource("4_74d6f")
 id = &"destroy_glider_ammo"
-kind = "interact"
+kind = "destructible"
 room = &"glider_armoury"
 marker = &""
 attachment = &"console"
 radius = 3.0
 initially_enabled = true
 require_survivor = false
+max_hull = 180.0
+allow_c4_instant = true
 text = "Destroy Death Glider ordnance console in Glider Armoury"
-prompt = "Rig Glider Ordnance"
+prompt = "DESTROY ORDNANCE RACK"
 
-[sub_resource type="Resource" id="Resource_hcwid"]
+[sub_resource type="Resource" id="Resource_5urdn"]
 script = ExtResource("3_qt6rj")
 id = &"scuttle_glider_ordnance"
 label = "Destroy Glider Ordnance"
-briefing_note = "Detonate Glider Armoury staff cannon munitions before gating out."
+briefing_note = "Destroy Death Glider staff cannon munitions rack in Glider Armoury before gating out."
 insert_before_id = &"extract_gate"
-bonus_objectives = Array[ExtResource("4_74d6f")]([SubResource("Resource_4qrg6")])
+bonus_objectives = Array[ExtResource("4_74d6f")]([SubResource("Resource_74d6f")])
 
-[sub_resource type="Resource" id="Resource_plrqd"]
+[sub_resource type="Resource" id="Resource_2lh7q"]
 script = ExtResource("4_74d6f")
 id = &"sabotage_glider_bay"
 kind = "interact"
@@ -61,23 +63,27 @@ attachment = &"cargo_objective"
 radius = 3.0
 initially_enabled = true
 require_survivor = false
-text = "Sabotage Port Death Glider launch catapults"
-prompt = "Rig Death Glider Catapults"
+max_hull = 250.0
+allow_c4_instant = true
+text = "Sabotage docked Death Gliders in Room 19 Port Hangar Bay (C4 any Glider or rig catapults)"
+prompt = "Rig Death Glider Wing"
 
-[sub_resource type="Resource" id="Resource_2kgqm"]
+[sub_resource type="Resource" id="Resource_pkplx"]
 script = ExtResource("4_74d6f")
 id = &"overload_scale_reactor"
-kind = "interact"
+kind = "destructible"
 room = &"reactor_core"
 marker = &""
 attachment = &"system_objective"
-radius = 3.0
+radius = 3.5
 initially_enabled = true
 require_survivor = false
-text = "Overload Starboard Naquadah Reactor Core"
-prompt = "Overload Flagship Reactor"
+max_hull = 320.0
+allow_c4_instant = true
+text = "Destroy Naquadah Core Cooling Pylons inside 16 m Starboard Reactor Shaft"
+prompt = "DESTROY REACTOR CORE"
 
-[sub_resource type="Resource" id="Resource_s7hj1"]
+[sub_resource type="Resource" id="Resource_sbfak"]
 script = ExtResource("4_74d6f")
 id = &"override_bridge_seal"
 kind = "interact"
@@ -87,10 +93,12 @@ attachment = &"security_console"
 radius = 3.0
 initially_enabled = true
 require_survivor = false
-text = "Override Pel'tak blast seal from Upper Security"
+max_hull = 250.0
+allow_c4_instant = true
+text = "Release Pel'tak Blast Door interlock from Upper Security"
 prompt = "Release Pel'tak Blast Door"
 
-[sub_resource type="Resource" id="Resource_v2ygu"]
+[sub_resource type="Resource" id="Resource_1vstj"]
 script = ExtResource("4_74d6f")
 id = &"seize_peltak_helm"
 kind = "interact"
@@ -100,10 +108,12 @@ attachment = &"bridge_console"
 radius = 3.0
 initially_enabled = true
 require_survivor = false
-text = "Lock Flagship weapons & hyperdrive on Pel'tak Helm"
-prompt = "Scuttle Pel'tak Bridge"
+max_hull = 250.0
+allow_c4_instant = true
+text = "Destabilize Flagship weapons & hyperdrive on Pel'tak Helm"
+prompt = "Destabilize Pel'tak Bridge"
 
-[sub_resource type="Resource" id="Resource_0au7s"]
+[sub_resource type="Resource" id="Resource_unxlk"]
 script = ExtResource("4_74d6f")
 id = &"extract_gate"
 kind = "extract"
@@ -113,10 +123,12 @@ attachment = &"dialling"
 radius = 4.5
 initially_enabled = true
 require_survivor = false
-text = "Return to Embarkation Stargate & dial home"
+max_hull = 250.0
+allow_c4_instant = true
+text = "Withdraw to Embarkation Stargate & dial home"
 prompt = "Dial Home Stargate"
 
-[sub_resource type="Resource" id="Resource_kpnub"]
+[sub_resource type="Resource" id="Resource_cb85e"]
 script = ExtResource("5_5urdn")
 rooms = PackedStringArray("embark_airlock", "lower_spine", "lower_aft_node", "lower_stbd_node")
 marker = &"patrol"
@@ -127,7 +139,7 @@ combat_role = "trooper"
 lead_role = "officer"
 boss_name = ""
 
-[sub_resource type="Resource" id="Resource_v8pat"]
+[sub_resource type="Resource" id="Resource_4qrg6"]
 script = ExtResource("5_5urdn")
 rooms = PackedStringArray("glider_prep", "glider_armoury", "glider_bay")
 marker = &"patrol"
@@ -138,7 +150,7 @@ combat_role = "grenadier"
 lead_role = "officer"
 boss_name = ""
 
-[sub_resource type="Resource" id="Resource_tmosy"]
+[sub_resource type="Resource" id="Resource_hcwid"]
 script = ExtResource("5_5urdn")
 rooms = PackedStringArray("eng_checkpoint", "eng_barracks", "eng_bay", "eng_return")
 marker = &"patrol"
@@ -149,7 +161,7 @@ combat_role = "heavy"
 lead_role = "officer"
 boss_name = ""
 
-[sub_resource type="Resource" id="Resource_ep7qp"]
+[sub_resource type="Resource" id="Resource_plrqd"]
 script = ExtResource("5_5urdn")
 rooms = PackedStringArray("reactor_core")
 marker = &"patrol"
@@ -160,7 +172,7 @@ combat_role = "heavy"
 lead_role = "heavy"
 boss_name = ""
 
-[sub_resource type="Resource" id="Resource_2vnk6"]
+[sub_resource type="Resource" id="Resource_2kgqm"]
 script = ExtResource("5_5urdn")
 rooms = PackedStringArray("upper_spine", "upper_security", "royal_sarcophagus", "upper_flank_e", "upper_flank_e2")
 marker = &"patrol"
@@ -171,7 +183,7 @@ combat_role = "grenadier"
 lead_role = "officer"
 boss_name = ""
 
-[sub_resource type="Resource" id="Resource_ftp8d"]
+[sub_resource type="Resource" id="Resource_s7hj1"]
 script = ExtResource("5_5urdn")
 rooms = PackedStringArray("flagship_throne", "command_overlook", "throne_approach")
 marker = &"patrol"
@@ -182,7 +194,7 @@ combat_role = "goauld_lord"
 lead_role = "goauld_lord"
 boss_name = "First Prime Herak"
 
-[sub_resource type="Resource" id="Resource_au2n4"]
+[sub_resource type="Resource" id="Resource_v2ygu"]
 script = ExtResource("5_5urdn")
 rooms = PackedStringArray("peltak_bridge")
 marker = &"patrol"
@@ -193,7 +205,7 @@ combat_role = "heavy"
 lead_role = "officer"
 boss_name = ""
 
-[sub_resource type="Resource" id="Resource_le1dg"]
+[sub_resource type="Resource" id="Resource_0au7s"]
 script = ExtResource("6_2lh7q")
 room = &"eng_barracks"
 attachment = &"console"
@@ -205,7 +217,7 @@ combat_role = "trooper"
 lead_role = "officer"
 boss_name = ""
 
-[sub_resource type="Resource" id="Resource_o1k0p"]
+[sub_resource type="Resource" id="Resource_kpnub"]
 script = ExtResource("6_2lh7q")
 room = &"glider_prep"
 attachment = &"console"
@@ -217,68 +229,199 @@ combat_role = "grenadier"
 lead_role = "officer"
 boss_name = ""
 
-[sub_resource type="Resource" id="Resource_kluus"]
+[sub_resource type="Resource" id="Resource_v8pat"]
+script = ExtResource("8_sbfak")
+id = &"hatak_opening_beat"
+condition = "room_entered"
+objective_id = &""
+room = &"gate"
+threshold_ratio = 0.5
+target_actor_name = &""
+action = "play_radio_beat"
+security_id = &""
+target_objective_id = &""
+duration_seconds = 5.0
+timer_label = ""
+speaker = "COL. HARRIGAN"
+notice = "Inside Ha'tak OB-826. Cripple the Room 19 Glider Wing and Starboard Reactor Shaft, then push Herak's Throne Hall."
+boss_reinforce_count = 2
+
+[sub_resource type="Resource" id="Resource_tmosy"]
+script = ExtResource("8_sbfak")
+id = &"sabotage_glider_bay"
+condition = "objective_completed"
+objective_id = &"sabotage_glider_bay"
+room = &""
+threshold_ratio = 0.5
+target_actor_name = &""
+action = "play_radio_beat"
+security_id = &""
+target_objective_id = &""
+duration_seconds = 4.5
+timer_label = ""
+speaker = "MAJ. CARTER"
+notice = "Port Hangar catapults offline — Death Glider wing scuttled across Room 19!"
+boss_reinforce_count = 2
+
+[sub_resource type="Resource" id="Resource_ep7qp"]
+script = ExtResource("8_sbfak")
+id = &"reactor_half_radio"
+condition = "hull_threshold"
+objective_id = &"overload_scale_reactor"
+room = &""
+threshold_ratio = 0.5
+target_actor_name = &""
+action = "play_radio_beat"
+security_id = &""
+target_objective_id = &""
+duration_seconds = 4.0
+timer_label = ""
+speaker = "MAJ. CARTER"
+notice = "Starboard Reactor containment at 50% — sustain fire or breach it with C4!"
+boss_reinforce_count = 2
+
+[sub_resource type="Resource" id="Resource_2vnk6"]
+script = ExtResource("8_sbfak")
+id = &"stealth_reactor_beat"
+condition = "stealth_preserved"
+objective_id = &"overload_scale_reactor"
+room = &""
+threshold_ratio = 0.5
+target_actor_name = &""
+action = "play_radio_beat"
+security_id = &""
+target_objective_id = &""
+duration_seconds = 4.5
+timer_label = ""
+speaker = "GEN. HAMMOND"
+notice = "Quiet Reactor Shaft strike confirmed. Use the Royal Sarcophagus flank around Herak's Throne Hall."
+boss_reinforce_count = 2
+
+[sub_resource type="Resource" id="Resource_ftp8d"]
 script = ExtResource("8_sbfak")
 id = &"unlock_peltak_blast_door"
 condition = "objective_completed"
 objective_id = &"override_bridge_seal"
 room = &""
+threshold_ratio = 0.5
+target_actor_name = &""
 action = "release_door"
 security_id = &"bridge_blast_door"
 target_objective_id = &""
 duration_seconds = 0.0
 timer_label = ""
-notice = "Pel'tak blast door disengaged — storm the Flagship Bridge!"
+speaker = "SGC COMMAND"
+notice = "Pel'tak blast door disengaged — storm First Prime Herak's Throne Hall & Bridge!"
+boss_reinforce_count = 2
 
-[sub_resource type="Resource" id="Resource_xnn1b"]
+[sub_resource type="Resource" id="Resource_au2n4"]
+script = ExtResource("8_sbfak")
+id = &"herak_phase_two"
+condition = "hull_threshold"
+objective_id = &""
+room = &"flagship_throne"
+threshold_ratio = 0.5
+target_actor_name = &"First Prime Herak"
+action = "spawn_boss_phase"
+security_id = &""
+target_objective_id = &""
+duration_seconds = 0.0
+timer_label = ""
+speaker = "SGC COMMAND"
+notice = "FIRST PRIME HERAK RESTORES SHIELD — HORUS ESCORT DEPLOYED IN THRONE HALL!"
+boss_reinforce_count = 2
+
+[sub_resource type="Resource" id="Resource_le1dg"]
 script = ExtResource("8_sbfak")
 id = &"start_hatak_collapse"
 condition = "objective_completed"
 objective_id = &"seize_peltak_helm"
 room = &""
+threshold_ratio = 0.5
+target_actor_name = &""
 action = "start_timer"
 security_id = &""
 target_objective_id = &""
 duration_seconds = 180.0
 timer_label = "FLAGSHIP HYPERDRIVE COLLAPSE"
-notice = "Flagship scuttle timer started — extract via the Stargate!"
+speaker = "SGC COMMAND"
+notice = "Hyperdrive core destabilized! Withdraw to the Embarkation Stargate!"
+boss_reinforce_count = 2
 
-[sub_resource type="Resource" id="Resource_mv2aw"]
+[sub_resource type="Resource" id="Resource_o1k0p"]
+script = ExtResource("8_sbfak")
+id = &"peltak_destabilize_beat"
+condition = "objective_completed"
+objective_id = &"seize_peltak_helm"
+room = &""
+threshold_ratio = 0.5
+target_actor_name = &""
+action = "play_radio_beat"
+security_id = &""
+target_objective_id = &""
+duration_seconds = 4.5
+timer_label = ""
+speaker = "MAJ. CARTER"
+notice = "Pel'tak helm locked on overload vector — bulkhead locks cycling, evacuate to Stargate!"
+boss_reinforce_count = 2
+
+[sub_resource type="Resource" id="Resource_kluus"]
+script = ExtResource("8_sbfak")
+id = &"hazard_bridge_seal_cycle"
+condition = "objective_completed"
+objective_id = &"seize_peltak_helm"
+room = &""
+threshold_ratio = 0.5
+target_actor_name = &""
+action = "toggle_hazard_lock"
+security_id = &"bridge_blast_door"
+target_objective_id = &""
+duration_seconds = 16.0
+timer_label = ""
+speaker = "SGC COMMAND"
+notice = "PEL'TAK BLAST DOOR CYCLING UNDER HYPERDRIVE COLLAPSE"
+boss_reinforce_count = 2
+
+[sub_resource type="Resource" id="Resource_xnn1b"]
 script = ExtResource("8_sbfak")
 id = &"alert_hatak_notice"
 condition = "alarm_raised"
 objective_id = &""
 room = &""
-action = "show_notice"
+threshold_ratio = 0.5
+target_actor_name = &""
+action = "play_radio_beat"
 security_id = &""
 target_objective_id = &""
-duration_seconds = 0.0
+duration_seconds = 4.5
 timer_label = ""
-notice = "Ha'tak battlestations sounded — Jaffa crews scrambling from Engineering & Glider Prep!"
+speaker = "MAJ. CARTER"
+notice = "Ha'tak battlestations sounded — Jaffa teams scrambling from Engineering & Glider Prep!"
+boss_reinforce_count = 2
 
 [resource]
 script = ExtResource("7_pkplx")
-title = "Goa'uld Dominion: Ha'tak Flagship (OB-826)"
+title = "Goa'uld Dominion IV: Ha'tak Flagship (OB-826)"
 layout = ExtResource("2_ej2q4")
-objectives = Array[ExtResource("4_74d6f")]([SubResource("Resource_plrqd"), SubResource("Resource_2kgqm"), SubResource("Resource_s7hj1"), SubResource("Resource_v2ygu"), SubResource("Resource_0au7s")])
-patrols = Array[ExtResource("5_5urdn")]([SubResource("Resource_kpnub"), SubResource("Resource_v8pat"), SubResource("Resource_tmosy"), SubResource("Resource_ep7qp"), SubResource("Resource_2vnk6"), SubResource("Resource_ftp8d"), SubResource("Resource_au2n4")])
-alarms = Array[ExtResource("1_b2vr1")]([SubResource("Resource_1vstj"), SubResource("Resource_unxlk"), SubResource("Resource_cb85e")])
-reinforcements = Array[ExtResource("6_2lh7q")]([SubResource("Resource_le1dg"), SubResource("Resource_o1k0p")])
-triggers = Array[ExtResource("8_sbfak")]([SubResource("Resource_kluus"), SubResource("Resource_xnn1b"), SubResource("Resource_mv2aw")])
+objectives = Array[ExtResource("4_74d6f")]([SubResource("Resource_2lh7q"), SubResource("Resource_pkplx"), SubResource("Resource_sbfak"), SubResource("Resource_1vstj"), SubResource("Resource_unxlk")])
+patrols = Array[ExtResource("5_5urdn")]([SubResource("Resource_cb85e"), SubResource("Resource_4qrg6"), SubResource("Resource_hcwid"), SubResource("Resource_plrqd"), SubResource("Resource_2kgqm"), SubResource("Resource_s7hj1"), SubResource("Resource_v2ygu")])
+alarms = Array[ExtResource("1_b2vr1")]([SubResource("Resource_b2vr1"), SubResource("Resource_ej2q4"), SubResource("Resource_qt6rj")])
+reinforcements = Array[ExtResource("6_2lh7q")]([SubResource("Resource_0au7s"), SubResource("Resource_kpnub")])
+triggers = Array[ExtResource("8_sbfak")]([SubResource("Resource_v8pat"), SubResource("Resource_tmosy"), SubResource("Resource_ep7qp"), SubResource("Resource_2vnk6"), SubResource("Resource_ftp8d"), SubResource("Resource_au2n4"), SubResource("Resource_le1dg"), SubResource("Resource_o1k0p"), SubResource("Resource_kluus"), SubResource("Resource_xnn1b")])
 airman_support = false
-objective_variants = Array[ExtResource("3_qt6rj")]([SubResource("Resource_hcwid")])
+objective_variants = Array[ExtResource("3_qt6rj")]([SubResource("Resource_5urdn")])
 exterior_markers = PackedStringArray()
 exterior_portals = PackedStringArray()
 operation_id = &"goauld_dominion_hatak"
 draft_only = false
 practice_only = false
 target_code = "OB-826"
-short_brief = "Full-scale Ha'tak Mothership with Port Death Glider Hangar Bay, Starboard Naquadah Reactor, Flagship Throne & Pel'tak Bridge."
-brief_what_happened = "P5C-353's codex revealed the Flagship orchestrating regional village raids: a Ha'tak warship moored in orbit above OB-826."
-brief_must_bring_back = "Sabotage of the Port Death Glider Hangar Wing, Starboard Reactor overload, Pel'tak Helm seizure, and live return via Shipboard Gate."
-brief_unknowns = "Royal First Prime squads defend the Throne approach ahead of the Pel'tak blast doors."
-brief_precautions = "Glider Bay and Reactor wings sit on opposite flanks of the Lower Spine; coordinate two fireteams or clear one flank before ascending."
-brief_how_to_return = "Overloading the Pel'tak Helm triggers a 180 s hyperdrive collapse. Fight down through the Deck Ramp or Transport Rings to Gate."
+short_brief = "Act IV: Sabotage 3 docked Death Gliders in Room 19 Hangar Bay, shatter Reactor Shaft cooling coils, defeat First Prime Herak in Throne Hall, and destabilize the Pel'tak Bridge."
+brief_what_happened = "P5C-353's archive codex locked SGC onto System Lord flagship OB-826 — orchestrating the P3X-208 air raids and P3X-403 bastion supply line."
+brief_must_bring_back = "C4 sabotage of the Port Death Glider Hangar Wing, Starboard Reactor Shaft demolition, and Pel'tak Bridge hyperdrive destabilization."
+brief_unknowns = "First Prime Herak's shield capacity in the 24x32 m Ceremonial Throne Hall and reserve Horus deployment timing."
+brief_precautions = "Glider Bay (Room 19) mounts three Death Gliders for under-wing cover & C4 breach. Destabilizing the Pel'tak triggers a 180 s collapse with cyclic blast door locks."
+brief_how_to_return = "Fight down the main ramp or upper Transport Rings to the Embarkation Stargate and dial Earth during the 180 s hyperdrive instability window."
 kit_suggestions = PackedStringArray("Suppressed MP5 or P90 for tight corridor flanks", "Zat\'nik\'tel for quiet sentry takedowns", "Breaching charges & smoke for Command Seals")
 return_mode = "stargate_dhd"
 require_host_orders = false
@@ -286,9 +429,11 @@ require_gdo_idc = false
 return_gate_room = &"gate"
 return_dhd_attachment = &"dialling"
 require_survivor_home = false
-debrief_evidence = PackedStringArray("Death Glider launch wing sabotaged", "Naquadah scale reactor destabilized", "Pel\'tak Bridge seized & scuttled")
-next_assignment_victory = "Ha'tak Flagship destroyed in orbit — Goa'uld Dominion offensive broken across the sector."
-next_assignment_alerted = "Flagship scuttled under continuous Death Glider crew counter-attack."
-next_assignment_failure = "Boarding team lost aboard OB-826 Flagship prior to extraction."
+debrief_evidence = PackedStringArray("Port Death Glider Hangar Wing Scuttled", "Starboard Naquadah Reactor Shaft Crippled", "Pel\'tak Helm Locked Into Hyperdrive Destabilization")
+next_assignment_victory = "Pel'tak helm locked for hyperdrive collapse — deploy final purge team under Act V to break First Prime Herak's failsafe."
+next_assignment_alerted = "Flagship battlestations engaged; hyperdrive destabilization telemetry recovered for Act V."
+next_assignment_failure = "Boarding strike team lost aboard OB-826 prior to extraction."
 campaign_next_stage_id = &""
 recommended_next_mission_id = ""
+air_raid_gliders = 0
+air_raid_on_alarm = false

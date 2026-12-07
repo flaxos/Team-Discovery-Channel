@@ -50,6 +50,7 @@ static func supports_difficulty_selection(mission_id: String) -> bool:
 	return mission_id in [
 		"sgc_defense",
 		"campaign_operation",
+		"campaign_dominion",
 		"travel_infiltration",
 		"travel_mothership",
 		"mothership_objective",
@@ -58,7 +59,12 @@ static func supports_difficulty_selection(mission_id: String) -> bool:
 		"alpha_site_rescue",
 		"travel_alpha_site_rescue",
 		"travel_dominion_hatak",
-		"goauld_dominion_hatak"
+		"goauld_dominion_hatak",
+		"travel_dominion_village_raid",
+		"travel_dominion_outpost",
+		"travel_dominion_pyramid",
+		"travel_dominion_escape",
+		"goauld_dominion_escape"
 	]
 
 

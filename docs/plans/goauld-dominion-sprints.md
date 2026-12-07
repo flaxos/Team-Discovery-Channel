@@ -111,6 +111,7 @@ Sprint 65 (Show-Like Mission Director Extensions) ──▶ Sprints 66 & 67
 
 ## Sprint 67: Acts IV–V Ha'tak Flagship Finale & `operation_goauld_dominion`
 
+* **Status:** **Implemented (8 December 2026)** — [review](docs/reviews/2026-12-08-sprint67-hatak-finale-campaign.md) (`test_sprint67_dominion_campaign`, `test_sprint67_dominion_campaign_multiplayer`, `test_sprint67_dominion_campaign_dedicated`, `test_goauld_dominion_maps`, `test_campaign_*`, `test_sprint66_acts_1_to_3`, `test_sprint65_*`, `test_sprint64_*`, `test_sprint60_*`, `--profile mp-smoke` 6/6, `catalogue --verify`, and `tools/tests` 70/70 OK; Act IV upgraded with `room19` + 3 `DeathGliderProp`s/`room18`/`room17`; Act V `goauld_dominion_escape.tres` + dynamic bulkheads authored; 5-stage `operation_goauld_dominion.tres` wired; `draft_only = false` cleared across all 5 acts).
 * **Goal:** Upgrade `goauld_dominion_hatak.tres` into the two-stage monumental Ha'tak Flagship assault & collapse finale (`Room19GliderBay`, `Room18ReactorShaft`, `Room17ThroneHall`), wire `operation_goauld_dominion.tres` campaign progression, and promote all stages out of `draft_only`.
 * **Deliverables:**
   1. **Act IV (`goauld_dominion_hatak.tres` v2)**: Swap `glider_bay` -> `room19` (`Room19GliderBay`) populated with 3 interactive `DeathGliderProp` hulls, upgrade `reactor_core` -> `room18`, upgrade `flagship_throne` -> `room17`, and author Pel'tak blast-door sabotage + hyperdrive destabilization triggers.
