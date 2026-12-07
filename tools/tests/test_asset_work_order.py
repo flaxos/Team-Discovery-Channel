@@ -101,6 +101,14 @@ class AssetWorkOrders(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('budget', json.loads(result.stdout)['errors'][0])
 
+    def test_goauld_dominion_sprint_ids_as61_to_as68(self):
+        for sprint_id in ('AS61', 'AS63', 'AS68'):
+            with self.subTest(valid=sprint_id):
+                self.assertTrue(self.validate(lambda o, s=sprint_id: o.update(sprint_id=s))['ok'])
+        for sprint_id in ('AS60', 'AS69'):
+            with self.subTest(invalid=sprint_id):
+                self.assertFalse(self.validate(lambda o, s=sprint_id: o.update(sprint_id=s))['ok'])
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -52,15 +52,14 @@ Sprint 65 (Show-Like Mission Director Extensions) ──▶ Sprints 66 & 67
 
 ---
 
-## Sprint 63: Dual-Use Death Glider Intake & Docked Hangar Sabotage
+## Sprint 63: Dual-Use Death Glider Intake & Docked Hangar Sabotage — *Implemented*
 
 * **Goal:** Acquire/prepare the single canonical `death_glider.glb` asset and ship its stationary/interactive **Hangar Prop** role (`DeathGliderProp.tscn`) for `Room19GliderBay` and bastion staging wings.
-* **Dependencies:** Schema update in [asset-work-order.schema.json](../assets/asset-work-order.schema.json) widening `sprint_id` regex from `^AS(0[7-9]|[12][0-9]|3[0-5])$` to include `AS61–AS68`.
-* **Deliverables:**
-  1. Asset work order & intake recipe under `tools/asset_recipes/` processed via `pack_model_glb.gd` (`client/assets/vehicles/death_glider.glb`) + licence provenance in `credits/ATTRIBUTIONS.md`, following [community asset playbook](../assets/community-asset-playbook.md).
-  2. Visual envelope & LOD contract: `~8.5 m` crescent wingspan, `5.2 m` length; `LOD0 <= 18,000` tris (docked close combat), `LOD1 <= 5,500` tris (airframe overflight); `D-015` matte metallic cap; explicit node sockets `CanopyCore`, `MuzzleLeft`, `MuzzleRight`, `ThrusterLeft`, `ThrusterRight`, `C4Mount`.
-  3. Interactive `client/scenes/props/DeathGliderProp.tscn` fitted into `Room19GliderBay` cradles (and fallback `cargo_hangar` bay), adding `"cover"` box colliders under wings + scuttled damage state on objective completion.
-* **Automated Acceptance:** `sync_asset_credits.py --check`, Khronos GLTF validation (0 errors), `test_sprint63_death_glider_prop.gd` verifying C4 sabotage replication & late-join state sync.
+* **Deliverables (Completed):**
+  1. Widened `sprint_id` regex in [asset-work-order.schema.json](../assets/asset-work-order.schema.json) (`^AS(0[7-9]|[12][0-9]|3[0-5]|6[1-8])$`), recorded community-search rejections under the NC/STL gates (`docs/assets/intake/death_glider/work-order.json`, [Sprint 63 review](../reviews/2026-12-07-sprint63-death-glider.md)), authored deterministic `tools/author_death_glider.py` generating `client/assets/vehicles/death_glider.glb`, verified `0` Khronos validator errors, and updated `credits/ATTRIBUTIONS.md` (`sync_asset_credits.py --check`: `43` entries).
+  2. Visual envelope & LOD contract: `8.50 × 2.35 × 5.20 m` crescent airframe, `GliderHull_LOD0` (`2,724` tris `<= 18,000`), `GliderHull_LOD1` (`784` tris `<= 5,500`), single shared 1K lossless PNG material (`D-015` matte `metallic = 0.0` + mipmaps at runtime), and all 6 socket nodes (`CanopyCore`, `MuzzleLeft`, `MuzzleRight`, `ThrusterLeft`, `ThrusterRight`, `C4Mount`).
+  3. Interactive `client/scenes/props/DeathGliderProp.tscn` + `DeathGliderProp.gd` fitted into `cargo_hangar.tres` (`Room19GliderBay` & `Room16HangarShell`), exposing under-wing `"cover"` colliders (`WingCoverLeft`, `WingCoverRight`, `HullCollision`), LOD toggle, `FallbackVisual`, and server-authoritative C4 sabotage (`INTACT -> ARMED -> SCUTTLED`) + late-join snapshot replication.
+* **Automated Acceptance:** `sync_asset_credits.py --check`, `test_asset_work_order.py`, Khronos `gltf-validator` (0 errors, 0 warnings), and `test_sprint63_death_glider_prop.gd` passing cleanly.
 
 ---
 

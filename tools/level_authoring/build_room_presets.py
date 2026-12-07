@@ -75,8 +75,8 @@ PRESETS = [
      marker('commander',(4,0,4),'spawn'),marker('display',(4,0,1),'system',['command.display']),
      marker('security_access',(4,0,0),'system',['doors.access'])],['command.display','doors.access']),
  ('cargo_hangar','Cargo bay / glider hangar',['room16','room19'],[
-     dict(id='vehicle_clearance',position=(0,0,0),anchor='cargo',bounds=(-3,.02,-4,6,5,8),component='clearance',approach=(0,0,-6.5)),
-     prop('cargo_left',(0,0,20),(2,2,2),(1.8,0,0)),prop('cargo_right',(16,0,20),(2,2,2),(-1.8,0,0)),
+     dict(id='vehicle_clearance',position=(0,0,0),scene='DeathGliderProp',anchor='cargo',bounds=(-4.25,0.02,-2.6,8.5,2.4,5.2),component='vehicle',approach=(0,0,-4.0)),
+     prop('cargo_left',(0,0,20),(2,2,2),(1.8,0,0)),prop('cargo_right',(18.2,0,20),(2,2,2),(0,0,-2.0)),
      marker('access_control',(0,0,25),'system',['doors.access']),marker('cargo_objective',(8,0,13.5),'objective')],['vehicle.future','doors.access']),
  ('ceremonial','Throne / ceremonial',['room13','room16','room17'],[
      prop('dais',(4,0,12),(3,.15,3),(0,0,-3),'equipment'),

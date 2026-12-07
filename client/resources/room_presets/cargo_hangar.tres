@@ -1,14 +1,16 @@
 [gd_resource type="Resource" script_class="LevelRoomPreset" format=3]
 [ext_resource type="Script" path="res://scripts/level/LevelRoomPreset.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/level/LevelRoomAttachment.gd" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/props/DeathGliderProp.tscn" id="DeathGliderProp"]
 [sub_resource type="Resource" id="a0"]
 script = ExtResource("2")
 id = &"vehicle_clearance"
-component = &"clearance"
+component = &"vehicle"
 local_transform = Transform3D(1,0,0,0,1,0,0,0,1,0,0,0)
-approach = Vector3(0,0,-6.5)
+approach = Vector3(0,0,-4.0)
 anchor = &"cargo"
-bounds = AABB(-3,0.02,-4,6,5,8)
+scene = ExtResource("DeathGliderProp")
+bounds = AABB(-4.25,0.02,-2.6,8.5,2.4,5.2)
 [sub_resource type="Resource" id="a1"]
 script = ExtResource("2")
 id = &"cargo_left"
@@ -21,8 +23,8 @@ bounds = AABB(-1.0,0,-1.0,2,2,2)
 script = ExtResource("2")
 id = &"cargo_right"
 component = &"prop"
-local_transform = Transform3D(1,0,0,0,1,0,0,0,1,16,0,20)
-approach = Vector3(-1.8,0,0)
+local_transform = Transform3D(1,0,0,0,1,0,0,0,1,18.2,0,20)
+approach = Vector3(0,0,-2.0)
 placeholder_size = Vector3(2,2,2)
 bounds = AABB(-1.0,0,-1.0,2,2,2)
 [sub_resource type="Resource" id="a3"]
