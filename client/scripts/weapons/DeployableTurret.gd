@@ -361,6 +361,7 @@ static func show_turret_fx(parent: Node, origin: Vector3, hit_point: Vector3) ->
 
 	if ResourceLoader.exists("res://audio/sfx_m249.wav"):
 		var audio := AudioStreamPlayer3D.new()
+		audio.bus = &"SFX"
 		audio.stream = load("res://audio/sfx_m249.wav")
 		audio.max_distance = 60.0
 		audio.unit_size = 12.0

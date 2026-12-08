@@ -9,6 +9,7 @@ extends RefCounted
 ## function is never freed.
 const GROUP := &"mission_world"
 const FIND_CACHE_META := &"_world_find_cache"
+const FIND_MISS_CACHE_META := &"_world_find_miss_cache"
 
 
 ## The nearest ancestor of `node` (or `node` itself) that is a world. Outside any world it
@@ -44,9 +45,25 @@ static func find(node: Node, wanted: String) -> Node:
 		if cached != null and cached.is_inside_tree() and world.is_ancestor_of(cached) and str(cached.name) == wanted:
 			return cached
 		cache.erase(wanted)
+	var miss_cache: Dictionary
+	if world.has_meta(FIND_MISS_CACHE_META):
+		miss_cache = world.get_meta(FIND_MISS_CACHE_META) as Dictionary
+	else:
+		miss_cache = {}
+		world.set_meta(FIND_MISS_CACHE_META, miss_cache)
+	var now_msec: int = Time.get_ticks_msec()
+	var child_sig: int = world.get_child_count()
+	var miss_entry: Variant = miss_cache.get(wanted)
+	if miss_entry is Vector2i:
+		var me := miss_entry as Vector2i
+		if me.x == child_sig and now_msec < me.y:
+			return null
 	var found := world.find_child(wanted, true, false)
 	if found != null:
 		cache[wanted] = weakref(found)
+		miss_cache.erase(wanted)
+	else:
+		miss_cache[wanted] = Vector2i(child_sig, now_msec + 500)
 	return found
 
 

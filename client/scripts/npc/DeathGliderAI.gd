@@ -25,6 +25,7 @@ const PLASMA_BOLT_PATH: String = "res://scenes/entities/PlasmaBolt.tscn"
 const TRANSPONDER_SCENE_PATH: String = "res://scenes/props/GliderTransponder.tscn"
 const SFX_SHRIEK_PATH: String = "res://audio/sfx_kawoosh.wav"
 const SFX_EXPLOSION_PATH: String = "res://audio/sfx_explosion.wav"
+const SFX_GLIDER_PLASMA_PATH: String = "res://audio/sfx_glider_plasma.wav"
 const SYNC_INTERVAL_S: float = 0.068  # ~14.7 Hz (strictly <= 15 Hz sync cap).
 
 @export var flight_path_override: NodePath = NodePath("")
@@ -78,6 +79,8 @@ var _has_net_pose: bool = false
 var _plasma_bolt_scene: PackedScene = null
 var _transponder_scene: PackedScene = null
 var _thruster_mat: StandardMaterial3D = null
+var _telegraph_ground_ring: MeshInstance3D = null
+var _telegraph_ring_mat: StandardMaterial3D = null
 
 @onready var health_component: HealthComponent = $HealthComponent if has_node("HealthComponent") else null
 @onready var _collision_shape: CollisionShape3D = $CollisionShape3D if has_node("CollisionShape3D") else null
@@ -108,6 +111,7 @@ func _ready() -> void:
 	add_to_group(&"aerial_hostiles")
 	_apply_glb_visual()
 	_cache_scenes()
+	_ensure_telegraph_ground_ring()
 	if _telegraph_laser != null:
 		_telegraph_laser.visible = false
 	if _smoke_left != null:
@@ -152,6 +156,8 @@ func _exit_tree() -> void:
 			net.disconnect(&"mission_restart_preparing", on_restarting)
 	if _telegraph_laser != null and is_instance_valid(_telegraph_laser):
 		_telegraph_laser.visible = false
+	if _telegraph_ground_ring != null and is_instance_valid(_telegraph_ground_ring):
+		_telegraph_ground_ring.visible = false
 
 
 func _physics_process(delta: float) -> void:
@@ -252,6 +258,8 @@ func stand_down() -> void:
 	_combat_stopped = true
 	if _telegraph_laser != null:
 		_telegraph_laser.visible = false
+	if _telegraph_ground_ring != null:
+		_telegraph_ground_ring.visible = false
 	if is_in_group(&"aerial_hostiles"):
 		remove_from_group(&"aerial_hostiles")
 
@@ -509,8 +517,8 @@ func _select_strafe_target() -> Vector3:
 		var clearing: Node3D = mission.get_node_or_null("Exterior/ClearingFocus") as Node3D
 		if clearing != null:
 			best_pos = Vector3(clearing.global_position.x, clearing.global_position.y + 0.25, clearing.global_position.z)
-		else:
-			best_pos = mission.to_global(Vector3(0.0, 0.25, 22.0))
+		elif mission is Node3D:
+			best_pos = (mission as Node3D).to_global(Vector3(0.0, 0.25, 22.0))
 
 	for p: Node in MissionWorld.in_group(self, &"players"):
 		var op := p as PlayerController3D
@@ -546,10 +554,14 @@ func _fire_wing_bolt() -> void:
 	bolt.speed = plasma_bolt_speed_mps
 	bolt.damage = plasma_bolt_damage
 	bolt.max_lifetime_s = 3.0
+	bolt.fire_sound_path = SFX_GLIDER_PLASMA_PATH
+	bolt.fire_volume_db = -3.0
+	bolt.fire_pitch_jitter = 0.06
+	bolt.fire_max_distance = 120.0
 	bolt.initialize(origin, dir, self, true)
 	strafe_fired.emit(origin, aim_point)
 	if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
-		SGCNetworkManager.mission_rpc(self, &"sync_strafe_bolt_fx", [origin, dir])
+		SGCNetworkManager.mission_rpc(self, &"sync_strafe_bolt_fx", [origin, dir], health_component)
 
 
 func _advance_along_curve(speed_mps: float, target_altitude: float, delta: float) -> void:
@@ -608,7 +620,7 @@ func _get_curve() -> Curve3D:
 	if _fallback_curve == null:
 		_fallback_curve = Curve3D.new()
 		var mission := MissionWorld.of(self)
-		var center: Vector3 = mission.to_global(Vector3(0.0, cruise_altitude_agl, 22.0)) if mission != null else Vector3(0.0, cruise_altitude_agl, 22.0)
+		var center: Vector3 = (mission as Node3D).to_global(Vector3(0.0, cruise_altitude_agl, 22.0)) if mission is Node3D else Vector3(0.0, cruise_altitude_agl, 22.0)
 		var rx: float = 54.0
 		var rz: float = 46.0
 		for i: int in range(8):
@@ -707,6 +719,40 @@ func _update_visual_effects(_delta: float) -> void:
 				var up_axis: Vector3 = Vector3.FORWARD if absf(diff_w.normalized().dot(Vector3.UP)) > 0.98 else Vector3.UP
 				_telegraph_laser.look_at(last_telegraph_target, up_axis)
 				_telegraph_laser.scale = Vector3(1.0, 1.0, dist)
+		if _telegraph_ground_ring != null:
+			_telegraph_ground_ring.visible = show_laser
+			if show_laser and is_inside_tree():
+				_telegraph_ground_ring.global_position = last_telegraph_target + Vector3(0.0, 0.14, 0.0)
+				_telegraph_ground_ring.global_rotation = Vector3.ZERO
+				var pulse_t: float = 0.5 + 0.5 * sin(float(Time.get_ticks_msec()) * 0.014)
+				var r_scale: float = 0.85 + pulse_t * 0.30
+				_telegraph_ground_ring.scale = Vector3(r_scale, 1.0, r_scale)
+				if _telegraph_ring_mat != null:
+					_telegraph_ring_mat.albedo_color = Color(1.0, 0.25 + 0.35 * pulse_t, 0.10, 0.55 + 0.35 * pulse_t)
+
+
+func _ensure_telegraph_ground_ring() -> void:
+	if _visuals == null or _telegraph_ground_ring != null:
+		return
+	var ring := MeshInstance3D.new()
+	ring.name = "GroundTelegraphRing"
+	ring.top_level = true
+	ring.visible = false
+	var torus := TorusMesh.new()
+	torus.inner_radius = 2.6
+	torus.outer_radius = 3.25
+	torus.rings = 32
+	torus.ring_segments = 8
+	ring.mesh = torus
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.albedo_color = Color(1.0, 0.30, 0.12, 0.82)
+	ring.material_override = mat
+	_visuals.add_child(ring)
+	_telegraph_ground_ring = ring
+	_telegraph_ring_mat = mat
 
 
 func _transition_state(next_state: State) -> void:
@@ -723,6 +769,8 @@ func _transition_state(next_state: State) -> void:
 func _step_network_sync(delta: float) -> void:
 	if not multiplayer.has_multiplayer_peer() or not multiplayer.is_server():
 		return
+	if current_state == State.DESTROYED or current_state == State.FORCED_WITHDRAWAL:
+		return
 	_sync_window_sim_s += delta
 	_sync_timer += delta
 	if _sync_timer < SYNC_INTERVAL_S:
@@ -732,7 +780,8 @@ func _step_network_sync(delta: float) -> void:
 	SGCNetworkManager.mission_rpc(
 		self,
 		&"sync_glider_pose",
-		[position, rotation, int(current_state), last_telegraph_target, hp_now]
+		[position, rotation, int(current_state), last_telegraph_target, hp_now],
+		health_component
 	)
 	_sync_packets_sent += 1
 
@@ -741,7 +790,8 @@ func _broadcast_state(p_state: int, p_target: Vector3, p_hp: float) -> void:
 	SGCNetworkManager.mission_rpc(
 		self,
 		&"sync_glider_state",
-		[position, rotation, p_state, p_target, p_hp]
+		[position, rotation, p_state, p_target, p_hp],
+		health_component
 	)
 	_sync_packets_sent += 1
 
@@ -813,6 +863,8 @@ func sync_glider_state(p_pos: Vector3, p_rot: Vector3, p_state: int, p_target: V
 		collision_layer = 0
 		if _telegraph_laser != null:
 			_telegraph_laser.visible = false
+		if _telegraph_ground_ring != null:
+			_telegraph_ground_ring.visible = false
 	if current_state == State.FORCED_WITHDRAWAL and _visuals != null:
 		_visuals.visible = false
 	if int(prev) != p_state:
@@ -835,6 +887,10 @@ func sync_strafe_bolt_fx(p_origin: Vector3, p_dir: Vector3) -> void:
 	bolt.speed = plasma_bolt_speed_mps
 	bolt.damage = 0.0  # Visual client copy; server runs authoritative bolt hit.
 	bolt.max_lifetime_s = 2.0
+	bolt.fire_sound_path = SFX_GLIDER_PLASMA_PATH
+	bolt.fire_volume_db = -3.0
+	bolt.fire_pitch_jitter = 0.06
+	bolt.fire_max_distance = 120.0
 	bolt.initialize(p_origin, p_dir, self, true)
 	bolt.collision_mask = 1  # Stop on world only visually.
 
@@ -897,13 +953,13 @@ func play_crash_explosion_fx(p_pos: Vector3) -> void:
 
 func _play_shriek_on_all() -> void:
 	if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
-		SGCNetworkManager.mission_rpc(self, &"play_dive_shriek_fx", [global_position])
+		SGCNetworkManager.mission_rpc(self, &"play_dive_shriek_fx", [global_position], health_component)
 	play_dive_shriek_fx(global_position)
 
 
 func _play_crash_explosion_all(crash_pos: Vector3) -> void:
 	if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
-		SGCNetworkManager.mission_rpc(self, &"play_crash_explosion_fx", [crash_pos])
+		SGCNetworkManager.mission_rpc(self, &"play_crash_explosion_fx", [crash_pos], health_component)
 	play_crash_explosion_fx(crash_pos)
 
 
@@ -915,7 +971,10 @@ func _notify_hud_status(msg: String) -> void:
 	var mission := MissionWorld.of(self)
 	if mission != null and mission.has_method(&"show_tactical_notice"):
 		mission.call(&"show_tactical_notice", msg)
-	elif not DisplayServer.get_name() == "headless":
-		var hud := MissionWorld.find(self, "HUD")
+	else:
+		var hud_node: Variant = mission.get(&"hud") if mission != null else MissionWorld.find(self, "HUD")
+		var hud := hud_node as Node
+		if hud == null:
+			hud = MissionWorld.find(self, "TacticalHUD")
 		if hud != null and hud.has_method(&"show_squad_order_toast"):
 			hud.call(&"show_squad_order_toast", msg, 3.2)

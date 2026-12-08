@@ -1324,6 +1324,7 @@ func _play_door_sfx() -> void:
 		return
 	if ResourceLoader.exists("res://audio/sfx_door_hydraulic.wav"):
 		var audio := AudioStreamPlayer3D.new()
+		audio.bus = &"SFX"
 		audio.stream = load("res://audio/sfx_door_hydraulic.wav")
 		audio.max_distance = 60.0
 		audio.unit_size = 14.0

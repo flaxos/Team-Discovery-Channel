@@ -1387,6 +1387,7 @@ func _hold_prop_cover(delta: float) -> void:
 		_set_crouching(false)
 		# Fire over the top: the muzzle sits clear above the prop, not inside it.
 		if staff_mount != null:
+			_staff_pose_state = -1
 			staff_mount.position.y = OVER_COVER_STAFF_HEIGHT
 		_peek = 0.7
 		fire_timer = fire_interval_s + randf_range(-0.3, 0.3)
@@ -1589,8 +1590,17 @@ func _process_advance_state(delta: float) -> void:
 		_advance_towards(current_target.global_position, delta, move_speed)
 
 
+var _applied_crouch_state: int = -1
+var _staff_pose_state: int = -1
+
+
 func _set_crouching(crouched: bool) -> void:
+	var wanted_state: int = 1 if crouched else 0
 	is_crouching = crouched
+	if _applied_crouch_state == wanted_state:
+		return
+	_applied_crouch_state = wanted_state
+	_staff_pose_state = -1
 	var target_y: float = -0.35 if crouched else 0.0
 	var col_y: float = 0.65 if crouched else 0.95
 	var staff_y: float = 0.75 if crouched else (1.05 if is_shock_guard else 1.0)
@@ -1604,15 +1614,17 @@ func _set_crouching(crouched: bool) -> void:
 
 
 func _set_staff_ready_position() -> void:
-	if staff_mount == null:
+	if staff_mount == null or _staff_pose_state == 1:
 		return
+	_staff_pose_state = 1
 	staff_mount.position = Vector3(0.05, 0.75 if is_crouching else 1.1, -0.4)
 	staff_mount.rotation_degrees = Vector3(-6.0, 0.0, 0.0)
 
 
 func _reset_staff_position() -> void:
-	if staff_mount == null:
+	if staff_mount == null or _staff_pose_state == 0:
 		return
+	_staff_pose_state = 0
 	staff_mount.position = Vector3(
 		0.38 if is_shock_guard else 0.35,
 		0.75 if is_crouching else (1.05 if is_shock_guard else 1.0),

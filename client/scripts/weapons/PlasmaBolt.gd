@@ -9,6 +9,10 @@ signal exploded(impact_point: Vector3)
 @export var damage: float = 55.0
 @export var max_lifetime_s: float = 5.0
 @export var is_enemy_bolt: bool = true
+@export var fire_sound_path: String = "res://audio/sfx_staff_fire.wav"
+@export var fire_volume_db: float = -4.5
+@export var fire_pitch_jitter: float = 0.08
+@export var fire_max_distance: float = 60.0
 
 var shooter: Node = null
 var mission_world: Node
@@ -64,13 +68,27 @@ func stand_down() -> void:
 func _play_fire_sound() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
-	if ResourceLoader.exists("res://audio/sfx_staff_fire.wav"):
-		var audio := AudioStreamPlayer3D.new()
-		audio.stream = load("res://audio/sfx_staff_fire.wav")
-		audio.max_distance = 60.0
-		audio.unit_size = 12.0
+	# Player weapons already trigger their fire SFX via WeaponBase; avoid double playback.
+	if shooter is PlayerController3D:
+		return
+	if fire_sound_path.is_empty() or not ResourceLoader.exists(fire_sound_path):
+		return
+	var audio := AudioStreamPlayer3D.new()
+	audio.bus = &"SFX"
+	audio.stream = load(fire_sound_path)
+	audio.volume_db = fire_volume_db
+	if fire_pitch_jitter > 0.0:
+		audio.pitch_scale = randf_range(maxf(0.5, 1.0 - fire_pitch_jitter), 1.0 + fire_pitch_jitter)
+	audio.max_distance = fire_max_distance
+	audio.unit_size = 12.0
+	var fx_ctx: Node = MissionWorld.fx_parent(self)
+	if fx_ctx != null:
+		fx_ctx.add_child(audio)
+		audio.global_position = global_position
+	else:
 		add_child(audio)
-		audio.play()
+	audio.finished.connect(audio.queue_free)
+	audio.play()
 
 
 func _on_body_entered(body: Node) -> void:

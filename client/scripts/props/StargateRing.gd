@@ -11,17 +11,21 @@ signal wormhole_opened()
 signal wormhole_closed()
 signal player_extracted(player: Node)
 signal iris_state_changed(closed: bool)
+signal iris_transit_finished(closed: bool)
 signal travel_blocked(player: Node, reason: String)
 signal iris_safety_lock_changed(locked: bool, reason: String)
 
 enum GateState { INACTIVE, DIALING, KAWOOSH, ACTIVE }
 enum GateDirection { NONE, INBOUND, OUTBOUND }
 
+const IRIS_TRANSIT_DURATION_S: float = 1.65
+
 var direction: GateDirection = GateDirection.NONE
 var extraction_authorized: bool = false
 var activation_id: int = 0
 var kawoosh_tween: Tween = null
 var is_iris_closed: bool = false
+var iris_closure: float = 0.0
 var iris_safety_locked: bool = false
 var iris_safety_reason: String = ""
 var is_encoding_chevron: bool = false
@@ -37,6 +41,7 @@ var _rear_barrier: StaticBody3D = null
 @export var kawoosh_reach_m: float = 4.5
 @export var kawoosh_duration_s: float = 1.2
 @export var chevron_encode_duration_s: float = 1.25
+@export var iris_transit_duration_s: float = IRIS_TRANSIT_DURATION_S
 @export var post_transit_linger_s: float = 8.0
 @export var inbound_transit_linger_s: float = 6.0
 
@@ -56,7 +61,7 @@ func _update_active_gate_lights() -> void:
 	if current_state == GateState.ACTIVE:
 		if gate_light != null:
 			gate_light.light_color = Color(0.2, 0.7, 1.0)
-			gate_light.light_energy = 0.45 if is_iris_closed else 2.5
+			gate_light.light_energy = lerpf(2.5, 0.35, clampf(iris_closure, 0.0, 1.0))
 		if rear_gate_light != null:
 			rear_gate_light.light_color = Color(0.18, 0.62, 1.0)
 			rear_gate_light.light_energy = 3.2
@@ -65,6 +70,37 @@ func _update_active_gate_lights() -> void:
 			gate_light.light_energy = 0.0
 		if rear_gate_light != null:
 			rear_gate_light.light_energy = 0.0
+
+
+func is_iris_blocking() -> bool:
+	return is_iris_closed or iris_closure > 0.08
+
+
+func is_iris_in_transit() -> bool:
+	var target: float = 1.0 if is_iris_closed else 0.0
+	return not is_equal_approx(iris_closure, target)
+
+
+func _advance_iris_closure(delta: float) -> void:
+	var target: float = 1.0 if is_iris_closed else 0.0
+	if is_equal_approx(iris_closure, target):
+		iris_closure = target
+		return
+	var was_blocking: bool = is_iris_blocking()
+	var rate: float = 1.0 / maxf(0.1, iris_transit_duration_s)
+	iris_closure = move_toward(iris_closure, target, delta * rate)
+	if current_state == GateState.ACTIVE or current_state == GateState.KAWOOSH:
+		if current_state == GateState.ACTIVE:
+			_update_active_gate_lights()
+		elif gate_light != null:
+			gate_light.light_energy = lerpf(0.65, 0.35, clampf(iris_closure, 0.0, 1.0)) if is_iris_blocking() else lerpf(8.0, 0.55, clampf(iris_closure, 0.0, 1.0))
+	if was_blocking != is_iris_blocking():
+		_update_barriers()
+	if is_equal_approx(iris_closure, target):
+		iris_closure = target
+		_update_barriers()
+		_update_active_gate_lights()
+		iris_transit_finished.emit(is_iris_closed)
 
 
 func _ready() -> void:
@@ -79,6 +115,9 @@ func _ready() -> void:
 		kawoosh_mesh.visible = false
 	if event_horizon_mesh != null:
 		event_horizon_mesh.visible = false
+		event_horizon_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if rear_gate_light != null and DisplayServer.get_name() != "headless":
+		rear_gate_light.shadow_enabled = true
 	_update_barriers()
 	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
 		request_gate_snapshot.rpc_id(1)
@@ -113,7 +152,7 @@ func _setup_one_way_barriers() -> void:
 
 func _update_barriers() -> void:
 	if _aperture_barrier != null:
-		var block_front: bool = is_iris_closed or (current_state == GateState.ACTIVE and direction == GateDirection.INBOUND)
+		var block_front: bool = is_iris_blocking() or (current_state == GateState.ACTIVE and direction == GateDirection.INBOUND)
 		_aperture_barrier.collision_layer = 1 if block_front else 0
 	if _rear_barrier != null:
 		var block_rear: bool = current_state == GateState.ACTIVE
@@ -121,6 +160,7 @@ func _update_barriers() -> void:
 
 
 func _process(delta: float) -> void:
+	_advance_iris_closure(delta)
 	if is_encoding_chevron and encoding_duration_s > 0.0:
 		encoding_elapsed_s = minf(encoding_elapsed_s + delta, encoding_duration_s)
 		var pulse: float = 0.5 + 0.5 * sin(encoding_elapsed_s * 14.0)
@@ -170,14 +210,14 @@ func sync_gate_snapshot(
 	locked_chevrons_count = chevrons
 	extraction_authorized = authorized
 	is_iris_closed = iris_closed
+	iris_closure = 1.0 if iris_closed else 0.0
 	iris_safety_locked = safety_locked
 	iris_safety_reason = safety_reason if safety_locked else ""
 	is_encoding_chevron = false
 	encoding_chevron_index = 0
 	if event_horizon_mesh != null:
 		event_horizon_mesh.visible = current_state in [GateState.KAWOOSH, GateState.ACTIVE]
-	if gate_light != null:
-		gate_light.light_energy = 2.5 if current_state == GateState.ACTIVE else 0.0
+	_update_active_gate_lights()
 	_update_barriers()
 	iris_state_changed.emit(is_iris_closed)
 	iris_safety_lock_changed.emit(iris_safety_locked, iris_safety_reason)
@@ -227,7 +267,10 @@ func toggle_iris() -> bool:
 
 @rpc("authority", "call_local", "reliable")
 func sync_iris_state(closed: bool) -> void:
+	var changed: bool = is_iris_closed != closed
 	is_iris_closed = closed
+	if is_iris_closed:
+		iris_closure = maxf(iris_closure, 0.002)
 	if is_iris_closed and current_state == GateState.KAWOOSH:
 		if kawoosh_mesh != null:
 			kawoosh_mesh.visible = false
@@ -236,9 +279,11 @@ func sync_iris_state(closed: bool) -> void:
 	_update_barriers()
 	if current_state == GateState.ACTIVE:
 		_update_active_gate_lights()
-	_play_sfx("res://audio/sfx_iris_open.wav", 65.0)
+	if changed:
+		var sfx_path: String = "res://audio/sfx_iris_close.wav" if is_iris_closed else "res://audio/sfx_iris_open.wav"
+		_play_sfx(sfx_path, 72.0)
 	iris_state_changed.emit(is_iris_closed)
-	print("Stargate: SGC Iris %s." % ("CLOSED" if is_iris_closed else "OPENED"))
+	print("Stargate: SGC Iris %s." % ("CLOSING" if is_iris_closed else "OPENING"))
 
 
 func begin_chevron_encode(chevron_idx: int, duration_s: float = -1.0) -> void:
@@ -345,8 +390,12 @@ func _on_extraction_entered(body: Node) -> void:
 	var operative := body as PlayerController3D
 	if operative.is_emerging_from_wormhole:
 		return
-	if is_iris_closed:
-		var msg: String = iris_lockout_message() if iris_safety_locked else "SGC IRIS CLOSED — OPEN IRIS TO TRANSIT"
+	if is_iris_blocking():
+		var msg: String = (
+			iris_lockout_message()
+			if iris_safety_locked
+			else ("SGC IRIS CLOSED — OPEN IRIS TO TRANSIT" if is_iris_closed else "SGC IRIS IN TRANSIT — STANDBY")
+		)
 		travel_blocked.emit(operative, msg)
 		return
 	if direction == GateDirection.INBOUND:
@@ -488,10 +537,10 @@ func sync_trigger_kawoosh() -> void:
 	if event_horizon_mesh != null:
 		event_horizon_mesh.visible = true
 
-	if is_iris_closed:
+	if is_iris_blocking():
 		if gate_light != null:
 			gate_light.light_color = Color(0.2, 0.7, 1.0)
-			gate_light.light_energy = 0.65
+			gate_light.light_energy = 0.55
 		if kawoosh_area != null:
 			kawoosh_area.monitoring = false
 		if kawoosh_mesh != null:
@@ -625,6 +674,7 @@ func _play_sfx(path: String, max_dist: float) -> void:
 		return
 	if ResourceLoader.exists(path):
 		var audio := AudioStreamPlayer3D.new()
+		audio.bus = &"SFX"
 		audio.stream = load(path)
 		audio.max_distance = max_dist
 		audio.unit_size = 15.0

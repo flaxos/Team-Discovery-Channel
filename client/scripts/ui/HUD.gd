@@ -489,9 +489,9 @@ func _create_squad_toast_ui() -> void:
 	panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	panel.offset_left = -320.0
 	panel.offset_right = 320.0
-	# Keep live mission notices below the objective banner.
-	panel.offset_top = 128.0
-	panel.offset_bottom = 168.0
+	# Keep live mission notices below the objective banner without colliding.
+	panel.offset_top = 120.0
+	panel.offset_bottom = 160.0
 	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
@@ -532,8 +532,8 @@ func _create_radio_comms_ui() -> void:
 	panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	panel.offset_left = -360.0
 	panel.offset_right = 360.0
-	panel.offset_top = 176.0
-	panel.offset_bottom = 244.0
+	panel.offset_top = 170.0
+	panel.offset_bottom = 238.0
 	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
@@ -582,6 +582,30 @@ func _create_radio_comms_ui() -> void:
 	radio_text_label = body_lbl
 	panel.visible = false
 	panel.modulate = Color(1.0, 1.0, 1.0, 0.0)
+	_layout_top_panels()
+
+
+func _layout_top_panels() -> void:
+	var next_top: float = 118.0
+	var top_b := get_node_or_null("TopBanner") as Control
+	if top_b != null and top_b.visible:
+		next_top = maxf(next_top, top_b.offset_top + maxf(top_b.size.y, top_b.offset_bottom - top_b.offset_top) + 8.0)
+	if squad_toast_panel != null:
+		var h_toast: float = maxf(40.0, squad_toast_panel.offset_bottom - squad_toast_panel.offset_top)
+		squad_toast_panel.offset_top = next_top
+		squad_toast_panel.offset_bottom = next_top + h_toast
+		if squad_toast_panel.visible:
+			next_top += maxf(h_toast, squad_toast_panel.size.y) + 8.0
+	if boss_panel != null:
+		var h_boss: float = maxf(72.0, boss_panel.offset_bottom - boss_panel.offset_top)
+		boss_panel.offset_top = next_top
+		boss_panel.offset_bottom = next_top + h_boss
+		if boss_panel.visible:
+			next_top += maxf(h_boss, boss_panel.size.y) + 8.0
+	if radio_panel != null:
+		var h_radio: float = maxf(68.0, radio_panel.offset_bottom - radio_panel.offset_top)
+		radio_panel.offset_top = next_top
+		radio_panel.offset_bottom = next_top + h_radio
 
 
 func show_radio_beat(speaker: String, text: String, duration: float = 4.5) -> void:
@@ -633,6 +657,7 @@ func _play_next_radio_beat() -> void:
 
 	radio_speaker_label.text = "[RADIO // %s]" % _radio_current_speaker.to_upper()
 	radio_text_label.text = _radio_current_text
+	_layout_top_panels()
 	radio_panel.visible = true
 
 	if _radio_tween != null and _radio_tween.is_valid():
@@ -669,8 +694,8 @@ func _create_boss_bar_ui() -> void:
 	panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	panel.offset_left = -260.0
 	panel.offset_right = 260.0
-	panel.offset_top = 176.0
-	panel.offset_bottom = 248.0
+	panel.offset_top = 170.0
+	panel.offset_bottom = 242.0
 	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sb := StyleBoxFlat.new()
@@ -819,10 +844,12 @@ func _update_boss_bar() -> void:
 		return
 	if is_mission_ended:
 		boss_panel.visible = false
+		_layout_top_panels()
 		return
 	var enemies := MissionWorld.find(self, "Enemies")
 	if enemies == null:
 		boss_panel.visible = false
+		_layout_top_panels()
 		return
 	var active_boss: Node = null
 	for child: Node in enemies.get_children():
@@ -846,8 +873,10 @@ func _update_boss_bar() -> void:
 			break
 	if active_boss == null:
 		boss_panel.visible = false
+		_layout_top_panels()
 		return
 	boss_panel.visible = true
+	_layout_top_panels()
 	var boss_health := active_boss.get_node_or_null("HealthComponent") as HealthComponent
 	var boss_shield := active_boss.get_node_or_null("PersonalShield") as GoauldPersonalShield
 	if boss_name_label != null:
