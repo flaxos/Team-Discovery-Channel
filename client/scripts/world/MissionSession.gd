@@ -1085,6 +1085,20 @@ func travel_player(player: PlayerController3D, from_world: Node = null) -> void:
 		return
 	if _traveling.has(peer_id):
 		return
+	if to_gate != null and to_gate.is_iris_blocking():
+		_traveling[peer_id] = true
+		var deadline_ms: int = Time.get_ticks_msec() + int((to_gate.iris_transit_duration_s + 0.5) * 1000.0)
+		while is_instance_valid(to_gate) and is_instance_valid(player) and result < 0 and to_gate.is_iris_blocking() and not to_gate.is_iris_closed and Time.get_ticks_msec() < deadline_ms:
+			await get_tree().process_frame
+		_traveling.erase(peer_id)
+		if not is_instance_valid(player) or result >= 0:
+			return
+		if is_instance_valid(to_gate) and to_gate.is_iris_blocking():
+			var mid_from_gate: StargateRing = from_world.get(&"stargate_mesh") as StargateRing
+			if mid_from_gate != null:
+				var mid_msg: String = to_gate.iris_lockout_message() if to_gate.iris_safety_locked else "DESTINATION IRIS CLOSED — TRANSIT BLOCKED"
+				mid_from_gate.travel_blocked.emit(player, mid_msg)
+			return
 	var net: Node = get_node_or_null("/root/NetworkManager")
 	if net != null and net.is_in_active_session() and multiplayer == net.multiplayer:
 		_traveling[peer_id] = true

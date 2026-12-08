@@ -14,6 +14,9 @@ func run() -> void:
 		"res://audio/sfx_footstep_concrete.wav",
 		"res://audio/sfx_footstep_dirt.wav",
 		"res://audio/sfx_modular_door.wav",
+		"res://audio/sfx_iris_close.wav",
+		"res://audio/sfx_iris_open.wav",
+		"res://audio/sfx_glider_plasma.wav",
 		"res://audio/amb_sgc_hum.wav",
 		"res://audio/amb_goauld_drone.wav",
 		"res://audio/amb_offworld_wind.wav",
@@ -21,6 +24,10 @@ func run() -> void:
 		assert(ResourceLoader.exists(wav_path), "Missing audio: " + wav_path)
 		var wav := load(wav_path) as AudioStreamWAV
 		assert(wav != null and wav.get_length() > 0.05, "Invalid WAV: " + wav_path)
+	var iris_close_wav := load("res://audio/sfx_iris_close.wav") as AudioStreamWAV
+	var iris_open_wav := load("res://audio/sfx_iris_open.wav") as AudioStreamWAV
+	assert(iris_close_wav.get_length() >= 1.5 and iris_close_wav.get_length() <= 2.0, "Iris close duration out of 1.5-2.0s band")
+	assert(iris_open_wav.get_length() >= 1.5 and iris_open_wav.get_length() <= 2.0, "Iris open duration out of 1.5-2.0s band")
 
 	var mp5 := WeaponMP5.new()
 	var m9 := WeaponM9.new()

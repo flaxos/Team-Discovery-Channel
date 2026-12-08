@@ -156,17 +156,41 @@ func run_test() -> void:
 	var wrong_iris: String = "DOWN" if iris_console.code_sequence[0] != "DOWN" else "UP"
 	assert(not iris_console.input_code_glyph(wrong_iris) and iris_console.code_index == 0,
 		"Wrong iris override glyph resets code sequence")
+	assert(gate.iris_transit_duration_s >= 1.5 and gate.iris_transit_duration_s <= 2.0,
+		"Iris transit duration stays inside 1.5-2.0s band: %s" % str(gate.iris_transit_duration_s))
+	var iris_blades := trim.get_node_or_null("IrisBlades") as Node3D
+	assert(iris_blades != null and iris_blades.get_child_count() >= 20, "Articulated 20-blade Trinium shutter present")
+
 	for _beat: int in range(SGCIrisConsole.IRIS_CODE_LENGTH):
 		assert(iris_console.input_code_glyph(iris_console.code_sequence[iris_console.code_index]))
 	await process_frame
-	assert(gate.is_iris_closed and iris.visible, "Coded SGC iris close renders IrisFace")
-	assert(gate._aperture_barrier.collision_layer == 1, "Closed SGC iris physically blocks aperture")
+	assert(gate.is_iris_closed and iris.visible and gate.is_iris_blocking(),
+		"Coded SGC iris close begins sweep, renders IrisFace/Blades, and blocks aperture immediately")
+	assert(gate._aperture_barrier.collision_layer == 1, "Closing SGC iris physically blocks aperture")
+	# Advance to full closure (1.65s -> ~100 frames at 60Hz)
+	var close_steps: int = 0
+	while gate.is_iris_in_transit() and close_steps < 240:
+		await process_frame
+		close_steps += 1
+	assert(is_equal_approx(gate.iris_closure, 1.0), "Iris settles at full closure 1.0")
+
 	assert(iris_console.interact(player), "Operative engages coded SGC iris open sequence in non-defense mode")
 	assert(gate.is_iris_closed and iris_console.current_phase == SGCIrisConsole.IrisAuthPhase.ENTERING_CODE)
 	for _beat: int in range(SGCIrisConsole.IRIS_CODE_LENGTH):
 		assert(iris_console.input_code_glyph(iris_console.code_sequence[iris_console.code_index]))
 	await process_frame
-	assert(not gate.is_iris_closed and not iris.visible, "Coded SGC iris open clears IrisFace")
+	assert(not gate.is_iris_closed and gate.is_iris_in_transit() and gate.is_iris_blocking(),
+		"Coded SGC iris open keeps aperture blocked while blades are still mid-retraction")
+	assert(iris.visible and iris_blades.visible and gate._aperture_barrier.collision_layer == 1,
+		"Mid-transit iris remains visible and blocking until retraction completes")
+	var open_steps: int = 0
+	while gate.is_iris_in_transit() and open_steps < 240:
+		await process_frame
+		open_steps += 1
+	await process_frame
+	assert(not gate.is_iris_closed and is_equal_approx(gate.iris_closure, 0.0) and not iris.visible,
+		"Coded SGC iris open clears IrisFace once 1.65s retraction completes")
+	assert(gate._aperture_barrier.collision_layer == 0, "Aperture barrier clears once Iris retraction completes")
 
 	# Slower SGC chevron encoding via input_glyph_paced()
 	waves.hostile_gate_activation_enabled = true
@@ -208,13 +232,23 @@ func run_test() -> void:
 	assert(not extracted[0] and is_equal_approx(player.health_component.current_health, hp_before),
 		"Rear approach on active outbound wormhole blocked without damage")
 	gate.set_iris_closed(true)
+	var wait_close_steps: int = 0
+	while gate.is_iris_in_transit() and wait_close_steps < 240:
+		await process_frame
+		wait_close_steps += 1
 	player.global_position = gate.to_global(Vector3(0.0, -2.0, 1.2))
 	gate._on_extraction_entered(player)
 	assert(not extracted[0] and is_equal_approx(player.health_component.current_health, hp_before),
 		"Closed iris blocks outbound transit without damage")
 	gate.set_iris_closed(false)
 	gate._on_extraction_entered(player)
-	assert(extracted[0], "Open front outbound event horizon permits transit")
+	assert(not extracted[0], "Mid-transit opening iris still blocks immediate plunge until retraction completes")
+	var wait_open_steps: int = 0
+	while gate.is_iris_blocking() and wait_open_steps < 240:
+		await process_frame
+		wait_open_steps += 1
+	gate._on_extraction_entered(player)
+	assert(extracted[0], "Open front outbound event horizon permits transit after iris finishes opening")
 	gate.close_wormhole()
 
 	# Retire the operative's area overlaps before freeing the release scene.

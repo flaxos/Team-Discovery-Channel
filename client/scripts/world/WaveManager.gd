@@ -693,8 +693,8 @@ func _play_klaxon() -> void:
 	if ResourceLoader.exists("res://audio/sfx_klaxon.wav"):
 		var audio := AudioStreamPlayer.new()
 		audio.stream = load("res://audio/sfx_klaxon.wav")
-		if AudioServer.get_bus_index("Klaxons / Ambience") != -1:
-			audio.bus = &"Klaxons / Ambience"
+		if AudioServer.get_bus_index("SFX") != -1:
+			audio.bus = &"SFX"
 		elif AudioServer.get_bus_index("Ambience") != -1:
 			audio.bus = &"Ambience"
 		else:
@@ -709,6 +709,7 @@ func _play_sfx(path: String, max_dist: float) -> void:
 		return
 	if ResourceLoader.exists(path):
 		var audio := AudioStreamPlayer3D.new()
+		audio.bus = &"SFX"
 		audio.stream = load(path)
 		audio.max_distance = max_dist
 		audio.unit_size = 15.0

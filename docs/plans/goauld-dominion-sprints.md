@@ -124,11 +124,15 @@ Sprint 65 (Show-Like Mission Director Extensions) ──▶ Sprints 66 & 67
 ## Sprint 68: Dedicated Server, 4-Player Co-op Hardening & Human UAT Sign-off
 
 * **Goal:** Stress-test every Goa'uld Dominion act under realistic 4-player dedicated-server load, lock frame-time budgets, verify visual quality in Forward+ captures, and conduct owner/co-op UAT sign-off.
+* **Status (8 Dec 2026):** **Technical implementation complete & verified ([review](docs/reviews/2026-12-08-sprint68-hardening-iris-and-uat.md)); interactive human UAT gates below remain open.**
+  * 5-act 4P + 24 `JaffaAI` + 2 `DeathGliderAI` benchmark passes at `8.74–9.87 ms` p95 after fixing `MissionWorld.find` negative caching, `JaffaPerception` `bool(null)`, `JaffaAI` redundant crouch writes, and `DeathGliderAI` late-join RPC replica gating (`test_sprint68_dominion_benchmark`).
+  * Articulated 20-blade `1.65 s` Trinium Iris, synchronized open/close WAVs, mid-transit blocking, rear glow occlusion, enhanced `amb_goauld_drone.wav` + `sfx_glider_plasma.wav`, prop/plasma `&"SFX"` bus routing, dynamic `HUD` waterfall non-overlap, and mute-friendly `GroundTelegraphRing` implemented & verified (`test_sprint68_iris_audio_hud`, `test_gate_lifecycle_and_modes`, Forward+ RTX 3060 captures).
+  * Linux `x86_64` release export (`client/export_presets.cfg`) & live dedicated ENet client smoke test verified (`tools/tests/test_linux_export_smoke.py`).
 * **Deliverables:**
   1. Server AI & air-support frame-time benchmark (`p95 <= 16.6 ms` with 24 active Jaffa + 2 flying Death Gliders + 4 replicated players).
   2. Visual & audio polish sweep: ambient Goa'uld synthesizer drone, staff/glider plasma mixing, HUD radio legibility, mute-friendly visual telegraph verification, and **Articulated Trinium Iris Deployment Animation (1.5–2.0 s)**: replace the instant `IrisFace.visible` toggle in `SGCGateTrim.gd` with an articulated multi-blade rotating Trinium shutter assembly sweeping radially open/closed over `1.5–2.0 s`, synchronized with metallic hydraulic/trinium deployment audio, mid-transit aperture blocking state, and rear blue event-horizon glow occlusion.
   3. Dedicated Linux release export smoke test + owner solo & 2–4 player human playtest review record under `docs/reviews/`.
-* **Human Sign-off Gates:**
-  * Does fighting inside `Room17ThroneHall`, `Room18ReactorShaft`, and `Room19GliderBay` feel unmistakably like an episode set rather than linked boxes?
-  * Do flying `DeathGliderAI` passes push squads to cover with readable audio/visual telegraphs and fair counterplay?
-  * Is difficulty pacing balanced between solo+Airmen and 2–4 human co-op across all 5 acts?
+* **Human Sign-off Gates (pending owner/co-op session):**
+  * [ ] Does fighting inside `Room17ThroneHall`, `Room18ReactorShaft`, and `Room19GliderBay` feel unmistakably like an episode set rather than linked boxes?
+  * [ ] Do flying `DeathGliderAI` passes push squads to cover with readable audio/visual telegraphs and fair counterplay?
+  * [ ] Is difficulty pacing balanced between solo+Airmen and 2–4 human co-op across all 5 acts?

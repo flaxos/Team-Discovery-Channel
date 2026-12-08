@@ -89,6 +89,7 @@ func _process(delta: float) -> void:
 func _play_beep_sfx() -> void:
 	if ResourceLoader.exists("res://audio/sfx_gdo_beep.wav"):
 		var audio := AudioStreamPlayer3D.new()
+		audio.bus = &"SFX"
 		audio.stream = load("res://audio/sfx_gdo_beep.wav")
 		audio.max_distance = 25.0
 		audio.unit_size = 4.0

@@ -198,6 +198,7 @@ func _on_body_exited(body: Node) -> void:
 func _play_sfx(path: String, max_dist: float) -> void:
 	if ResourceLoader.exists(path):
 		var audio := AudioStreamPlayer3D.new()
+		audio.bus = &"SFX"
 		audio.stream = load(path)
 		audio.max_distance = max_dist
 		audio.unit_size = 8.0

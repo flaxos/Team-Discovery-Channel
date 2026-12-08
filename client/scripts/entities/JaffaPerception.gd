@@ -105,7 +105,7 @@ func calm() -> void:
 
 
 static func is_uncontacted_hostage(body: Node) -> bool:
-	return body != null and body.is_in_group(&"mission_survivor") and not bool(body.get(&"is_contacted"))
+	return body != null and body.is_in_group(&"mission_survivor") and body.get(&"is_contacted") != true
 
 
 ## Nearest operative in sight. A downed one only counts when no standing one is seen.
@@ -137,7 +137,7 @@ func visible_undiscovered_body() -> Node3D:
 		var body := child as Node3D
 		if body == null or body == jaffa or not is_instance_valid(body) or not body.is_inside_tree() or not body.visible:
 			continue
-		if bool(body.get(&"body_discovered_flag")):
+		if body.is_in_group(&"aerial_hostiles") or body.get(&"body_discovered_flag") == true:
 			continue
 		var health := body.get_node_or_null("HealthComponent") as HealthComponent
 		if health == null or health.is_vaporized:

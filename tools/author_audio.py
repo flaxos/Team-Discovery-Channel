@@ -117,19 +117,100 @@ def main() -> None:
     ) * (0.92 + 0.08 * np.sin(2.0 * np.pi * (1.0 / 3.0) * ta))
     write_wav(AUDIO_DIR / "amb_sgc_hum.wav", (sgc_hvac + sgc_hum) * 0.12)
 
-    # Goa'uld obsidian temple / mothership sub-harmonic reactor drone
-    g_air = make_loop_noise(dur, 7201, 140) * 0.30
+    # Goa'uld obsidian temple / Ha'tak mothership atmospheric synth drone (6.0s seamless loop)
+    g_air_lo = make_loop_noise(dur, 7201, 150)
+    g_air_hi = make_loop_noise(dur, 7202, 28)
+    g_air = (g_air_lo * 0.28 + (g_air_hi - g_air_lo) * 0.14) * (
+        0.78 + 0.22 * np.sin(2.0 * np.pi * (1.0 / 6.0) * ta + 0.4)
+    )
+    f0 = 46.0  # D#1/F#1 dark pyramid fundamental (276 exact cycles / 6s)
+    vibrato = 0.08 * np.sin(2.0 * np.pi * (2.0 / 6.0) * ta)
+    brass_lfo = 0.55 + 0.45 * np.sin(2.0 * np.pi * (1.0 / 6.0) * ta - 1.1)
+    choir_lfo = 0.50 + 0.50 * np.cos(2.0 * np.pi * (3.0 / 6.0) * ta)
     g_drone = (
-        0.48 * np.sin(2.0 * np.pi * 52.0 * ta)
-        + 0.26 * np.sin(2.0 * np.pi * 78.0 * ta)
-        + 0.14 * np.sin(2.0 * np.pi * 156.0 * ta)
-    ) * (0.85 + 0.15 * np.sin(2.0 * np.pi * (1.0 / 6.0) * ta))
-    write_wav(AUDIO_DIR / "amb_goauld_drone.wav", (g_air + g_drone) * 0.14)
+        0.44 * np.sin(2.0 * np.pi * f0 * ta + vibrato)
+        + 0.24 * np.sin(2.0 * np.pi * (f0 * 1.5) * ta + 0.7 * vibrato)
+        + 0.15 * np.sin(2.0 * np.pi * (f0 * 2.0) * ta)
+        + 0.12 * brass_lfo * np.sin(2.0 * np.pi * (f0 * 3.0) * ta + 0.35 * np.sin(2.0 * np.pi * (4.0 / 6.0) * ta))
+        + 0.09 * brass_lfo * np.sin(2.0 * np.pi * (f0 * 3.1666667) * ta + 0.6)
+        + 0.06 * choir_lfo * np.sin(2.0 * np.pi * (f0 * 6.0) * ta)
+    ) * (0.86 + 0.14 * np.sin(2.0 * np.pi * (1.0 / 6.0) * ta))
+    write_wav(AUDIO_DIR / "amb_goauld_drone.wav", (g_air + g_drone) * 0.15)
 
     # Offworld alpine wind bed
     wind_low = make_loop_noise(dur, 7301, 110) * (0.65 + 0.35 * np.sin(2.0 * np.pi * (1.0 / 6.0) * ta))
     wind_breeze = make_loop_noise(dur, 7302, 34) * (0.35 + 0.25 * np.cos(2.0 * np.pi * (2.0 / 6.0) * ta))
     write_wav(AUDIO_DIR / "amb_offworld_wind.wav", (wind_low + wind_breeze) * 0.14)
+
+    # 7. Articulated 20-blade Trinium Iris close & open (1.65 s synchronized to SGCGateTrim)
+    iris_dur = 1.65
+    n_iris = int(SR * iris_dur)
+    ti = np.arange(n_iris, dtype=np.float32) / SR
+    rng_iris = np.random.default_rng(6801)
+    glide_raw = rng_iris.standard_normal(n_iris).astype(np.float32)
+    glide_band = moving_avg(glide_raw, 5) - moving_avg(glide_raw, 28)
+
+    # Close: hydraulic release -> radial metallic iris blades sweeping inward -> sealed lock thud
+    close_env = np.maximum(0.0, np.sin(np.pi * np.clip((ti - 0.04) / 1.44, 0.0, 1.0))) ** 0.85
+    close_servo_phase = np.cumsum(2.0 * np.pi * (145.0 + 135.0 * np.sin(np.pi * np.clip(ti / 1.5, 0.0, 1.0))) / SR)
+    close_servo = (0.28 * np.sin(close_servo_phase) + 0.10 * np.sin(2.0 * close_servo_phase)) * close_env
+    close_clicks = np.zeros(n_iris, dtype=np.float32)
+    for k in range(20):
+        tk = 0.12 + k * 0.064
+        dt = np.maximum(0.0, ti - tk)
+        mask = ti >= tk
+        close_clicks += np.sin(2.0 * np.pi * (820.0 + k * 24.0) * dt) * np.exp(-dt * 115.0) * mask * 0.09
+    rel_thump = np.sin(2.0 * np.pi * 110.0 * ti) * np.exp(-ti * 45.0) * 0.42
+    lock_dt = np.maximum(0.0, ti - 1.45)
+    lock_mask = ti >= 1.45
+    lock_thud = (
+        0.65 * np.sin(2.0 * np.pi * (95.0 * np.exp(-lock_dt * 18.0) + 42.0) * lock_dt) * np.exp(-lock_dt * 24.0)
+        + 0.24 * np.sin(2.0 * np.pi * 1140.0 * lock_dt) * np.exp(-lock_dt * 42.0)
+    ) * lock_mask
+    iris_close = (glide_band * close_env * 0.52 + close_servo + close_clicks + rel_thump + lock_thud) * 0.72
+    iris_close[-400:] *= np.linspace(1.0, 0.0, 400)
+    write_wav(AUDIO_DIR / "sfx_iris_close.wav", iris_close)
+
+    # Open: magnetic unlatch -> accelerated outer blade retraction -> damped housing stop + hiss
+    open_env = np.maximum(0.0, np.sin(np.pi * np.clip((ti - 0.08) / 1.42, 0.0, 1.0))) ** 0.90
+    open_servo_phase = np.cumsum(2.0 * np.pi * (285.0 - 155.0 * np.clip(ti / 1.55, 0.0, 1.0)) / SR)
+    open_servo = (0.26 * np.sin(open_servo_phase) + 0.09 * np.sin(2.0 * open_servo_phase)) * open_env
+    open_clicks = np.zeros(n_iris, dtype=np.float32)
+    for k in range(20):
+        tk = 0.10 + k * 0.064
+        dt = np.maximum(0.0, ti - tk)
+        mask = ti >= tk
+        open_clicks += np.sin(2.0 * np.pi * (1260.0 - k * 22.0) * dt) * np.exp(-dt * 110.0) * mask * 0.085
+    unlatch = (
+        0.48 * np.sin(2.0 * np.pi * 980.0 * ti) * np.exp(-ti * 58.0)
+        + 0.36 * np.sin(2.0 * np.pi * 130.0 * ti) * np.exp(-ti * 38.0)
+    )
+    stop_dt = np.maximum(0.0, ti - 1.44)
+    stop_mask = ti >= 1.44
+    retract_stop = (
+        0.45 * np.sin(2.0 * np.pi * 78.0 * stop_dt) * np.exp(-stop_dt * 30.0)
+        + (moving_avg(rng_iris.standard_normal(n_iris).astype(np.float32), 2) - moving_avg(rng_iris.standard_normal(n_iris).astype(np.float32), 18))
+        * np.exp(-stop_dt * 14.0)
+        * 0.22
+    ) * stop_mask
+    iris_open = (glide_band * open_env * 0.48 + open_servo + open_clicks + unlatch + retract_stop) * 0.72
+    iris_open[-400:] *= np.linspace(1.0, 0.0, 400)
+    write_wav(AUDIO_DIR / "sfx_iris_open.wav", iris_open)
+
+    # 8. Death Glider heavy wing-cannon plasma blast (distinct from handheld Jaffa staff blast)
+    n_gp = int(SR * 0.48)
+    tg = np.arange(n_gp, dtype=np.float32) / SR
+    rng_gp = np.random.default_rng(6802)
+    gp_chirp = np.sin(2.0 * np.pi * (1550.0 * np.exp(-tg * 34.0) + 185.0) * tg) * np.exp(-tg * 12.0) * 0.58
+    gp_punch = np.sin(2.0 * np.pi * (140.0 * np.exp(-tg * 22.0) + 46.0) * tg) * np.exp(-tg * 10.5) * 0.65
+    gp_tail = (
+        moving_avg(rng_gp.standard_normal(n_gp).astype(np.float32), 4)
+        - moving_avg(rng_gp.standard_normal(n_gp).astype(np.float32), 20)
+    ) * np.exp(-tg * 8.5) * (0.75 + 0.25 * np.sin(2.0 * np.pi * 28.0 * tg)) * 0.46
+    glider_plasma = (gp_chirp + gp_punch + gp_tail) * 0.72
+    glider_plasma[:24] *= np.linspace(0.0, 1.0, 24)
+    glider_plasma[-240:] *= np.linspace(1.0, 0.0, 240)
+    write_wav(AUDIO_DIR / "sfx_glider_plasma.wav", glider_plasma)
 
     hashes = {}
     for p in sorted(AUDIO_DIR.glob("*.wav")):
