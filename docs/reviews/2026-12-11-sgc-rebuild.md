@@ -160,7 +160,7 @@ evidence run.
 | Three measured work orders and reproducible PBR preparation | Request validation JSON and prepared/source hashes in intake |
 | Credits | 50 entries synchronized; source/PCK checks and final sync passed |
 | Full Godot suite | 217 suites covered: initial 219 records had 217 passes / 2 failures with four workers; both original failed suites passed the final serial run |
-| Python tooling and new Linux export/dedicated join/fallback | 72 Python tests passed, including the new exported dedicated server/client join. Normal and deliberately missing-CRT release packs passed the explicit console probe. |
+| Python tooling and new Linux export/dedicated join/fallback | Initial 72 and follow-up 73 Python tests passed, including joins to the initial and refreshed exported dedicated server. Normal and deliberately missing-CRT release packs passed the explicit console probe. |
 | Source/navigation/geometry receipt | [Exact source hashes, package hashes and geometry comparison](sgc-rebuild-evidence.json); protected navigation SHA unchanged and all 45 original untracked paths retained |
 | Human solo, owner/guest and art acceptance | **Open. Owner confirmed “Not run yet; keep human acceptance open” on 11 December 2026.** |
 
@@ -176,11 +176,39 @@ byte for byte. No mission logic or thresholds were changed. The extraction
 failure remains an intermittent test issue with no established cause; these
 passes do not erase its earlier failures.
 
+The first PR CI run exposed two validation problems in the existing offworld
+checks: the tick-budget benchmark overlapped ordinary suite workers, and TA-2's
+pressure target could be assigned to an alarm console (making it deliberately
+ineligible for suppression) or killed by the two Airmen before the assertion.
+A follow-up runs the benchmark alone within its runner, with unchanged budgets
+and failure handling. A later isolated short-window run still missed Act II at
+19.25 ms, so the benchmark now fixes each act's random seed, settles for 120 ticks
+and samples 600 ticks instead of 20/150. It also checks that all four operatives,
+at least 24 Jaffa and two gliders survive the longer combat window. That audit
+also caught the pre-existing host being skipped by the health setup and the
+village survivor ending the mission and stopping its AI. The fixture now applies
+its health setup to the existing host and protects the survivor during stress
+sampling. Actual live aircraft are counted in the mission's `aerial_hostiles`
+group, including aircraft spawned under `AirSupport`; ordinary gameplay remains
+unchanged. The original short-window results are historical, not substitutes
+for this stronger workload audit. TA-2 now disables consoles for that shot-only case, keeps
+the target alive, accepts a reproducible seed and exits with detailed diagnostics
+on failure. Seed 6 reproduced the original failure. These are test-harness changes;
+production AI, alarm, damage and suppression rules are unchanged.
+
+Follow-up source checks passed, including the exclusive benchmark with p95
+11.45–12.93 ms across all five acts and live-workload checks. TA-2 passed seeds
+1–8. All 73 Python tests then passed, and the refreshed normal/missing-CRT PCKs,
+credits, console behavior and exported dedicated/client join passed. Exact logs,
+protocol and updated source/package hashes are retained in the receipt. These
+validation fixes do not change any production file used by the matched images,
+walkthroughs or SGC route-cost measurements.
+
 The Linux export smoke supports `TDC_EXPORT_SMOKE_DIR` so this candidate can be
 tested without overwriting `build/sprint68-export`. Default existing behavior is
 preserved. The verified candidate is
 `build/sgc-rebuild/export/stargate-sg-extraction.x86_64` with its adjacent PCK
-(117,276,368 bytes). Keep both files together. The deliberately incomplete
+(117,278,800 bytes). Keep both files together. The deliberately incomplete
 `sgc-missing-crt.pck` is a test artifact, not the candidate. The temporary export
 preset was restored byte for byte. The receipt identifies the exact source
 bytes on top of `9c4d31b`; its

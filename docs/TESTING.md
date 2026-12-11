@@ -191,6 +191,22 @@ node --test alignment-app/server/*.test.js
 npm run build
 ```
 
+With `--jobs` greater than one, the Sprint 68 tick-budget benchmark drains
+and pauses the runner's ordinary worker pool, then runs alone. Its threshold
+and failure handling are unchanged; `exclusive_suites` records this in the
+summary. The workload uses a fixed per-act seed, 120 settling ticks and 600
+sampled ticks; the four operatives, 24 Jaffa and two gliders must still be alive
+at the end. Other suites retain parallel execution and deterministic report order.
+The runner contract checks both overlap directions and a zero-exit benchmark
+error. External desktop load can still affect wall-clock measurements.
+
+The TA-2 squad fixture accepts `-- --test-seed <integer>` for reproduction. Its
+final ballistic-pressure case disables alarm consoles through `MissionAlert` so
+the target cannot be reassigned as a suppression-ineligible runner, and gives
+the target enough health to survive both Airmen's bursts. It still requires real
+MP5 fire to induce suppression under the production rules; failure diagnostics
+exit immediately rather than leaving an assertion coroutine until timeout.
+
 The existing CI workflow runs runner contracts, Godot fast/multiplayer/full profiles, Alignment API tests and a frontend build. It pins Godot 4.4.1, Python 3.11 and Node 22.14.0, and retains diagnostic artifacts for 14 days. See [Alignment operations](ALIGNMENT.md) for that app's runtime requirements.
 
 

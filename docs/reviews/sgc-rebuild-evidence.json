@@ -174,6 +174,22 @@
     "tools/tests/test_linux_export_smoke.py": {
       "sha256": "2b52199e2be8ef55192fcc7be20d70d53d7fcfc5f7bb0c848042552562e49b68",
       "bytes": 3776
+    },
+    "client/tests/test_ta2_squad_tactics.gd": {
+      "sha256": "2ecce597dc654f88dd8dc7a635f6b2206c86f6aea4f6950f23c27ed93b0b73ba",
+      "bytes": 16963
+    },
+    "client/tests/test_sprint68_dominion_benchmark.gd": {
+      "sha256": "95d3ee74a444c3c4c9e0d614aaee777b71c5bd735ed631484741ab9c2d2d1cc0",
+      "bytes": 11858
+    },
+    "tools/run_godot_tests.py": {
+      "sha256": "9951f2c6e0d84c18b52339a5b19ea5d8491a4fece46ac1e6787adee2643e322a",
+      "bytes": 13601
+    },
+    "tools/tests/test_godot_runner.py": {
+      "sha256": "1a8ce1ea61564410eaab7b970b5dd14f59135c04350ba97b4cee2a8a01e34041",
+      "bytes": 12873
     }
   },
   "navigation_sha256": "d157c07fc61400ac67e32a48fb8e4402849898adab12a94665a07a407284493c",
@@ -651,16 +667,16 @@
     },
     "artifacts": {
       "build/sgc-rebuild/export/sgc-missing-crt.pck": {
-        "sha256": "65cdb3b5852533d6286fafb220c01fa46c006a26ddc356c4bd67c9b3c296d784",
-        "bytes": 114921056
+        "sha256": "25466f6bfe06234c67aabf66b482e0e5ddbc2e8327903fd6793146d4ed08dfe0",
+        "bytes": 114923488
       },
       "build/sgc-rebuild/export/stargate-sg-extraction.x86_64": {
         "sha256": "820f3fec74869f088dc4509737a5d30a8b54208a75d148ec26da9e0e839d9d9a",
         "bytes": 69688024
       },
       "build/sgc-rebuild/export/stargate-sg-extraction.pck": {
-        "sha256": "30d4dadbe685ba3aefb2aafda084e6a08e745b83c4f813f123b9cb178061c733",
-        "bytes": 117276368
+        "sha256": "4e2f0e14ae0ae30beb1caabaf50b95df3e5b2470dbc702549076e5a72d20ce96",
+        "bytes": 117278800
       }
     },
     "encode-normal": {
@@ -700,6 +716,121 @@
       "fps": 15.0,
       "bytes": 108761981,
       "sha256": "780351af4034d5dd78b3829d9b85d4c98e454b0b991ad1d734272b95990f00f8"
+    },
+    "artifacts_before_ci_fixture_followup": {
+      "build/sgc-rebuild/export/sgc-missing-crt.pck": {
+        "sha256": "65cdb3b5852533d6286fafb220c01fa46c006a26ddc356c4bd67c9b3c296d784",
+        "bytes": 114921056
+      },
+      "build/sgc-rebuild/export/stargate-sg-extraction.x86_64": {
+        "sha256": "820f3fec74869f088dc4509737a5d30a8b54208a75d148ec26da9e0e839d9d9a",
+        "bytes": 69688024
+      },
+      "build/sgc-rebuild/export/stargate-sg-extraction.pck": {
+        "sha256": "30d4dadbe685ba3aefb2aafda084e6a08e745b83c4f813f123b9cb178061c733",
+        "bytes": 117276368
+      }
+    },
+    "ci_fixture_followup": {
+      "passed": true,
+      "results": {
+        "ci-followup-source": {
+          "passed": true,
+          "returncode": 0,
+          "duration_s": 85.773,
+          "log": "/home/flax/games/Team-Discovery-Channel/build/sgc-rebuild/ci-followup-source.log"
+        },
+        "ci-followup-python": {
+          "passed": true,
+          "returncode": 0,
+          "duration_s": 101.152,
+          "log": "/home/flax/games/Team-Discovery-Channel/build/sgc-rebuild/ci-followup-python.log"
+        },
+        "ci-followup-export": {
+          "passed": true,
+          "returncode": 0,
+          "duration_s": 22.309,
+          "log": "/home/flax/games/Team-Discovery-Channel/build/sgc-rebuild/ci-followup-export.log"
+        },
+        "ci-followup-pck-test_sgc_rebuild_visuals": {
+          "passed": true,
+          "returncode": 0,
+          "duration_s": 4.222,
+          "log": "/home/flax/games/Team-Discovery-Channel/build/sgc-rebuild/ci-followup-pck-test_sgc_rebuild_visuals.log"
+        },
+        "ci-followup-pck-test_asset_credits": {
+          "passed": true,
+          "returncode": 0,
+          "duration_s": 2.222,
+          "log": "/home/flax/games/Team-Discovery-Channel/build/sgc-rebuild/ci-followup-pck-test_asset_credits.log"
+        },
+        "ci-followup-pck-console": {
+          "passed": true,
+          "returncode": 0,
+          "duration_s": 4.174,
+          "log": "/home/flax/games/Team-Discovery-Channel/build/sgc-rebuild/ci-followup-pck-console.log"
+        },
+        "ci-followup-fallback-export": {
+          "passed": true,
+          "returncode": 0,
+          "duration_s": 13.299,
+          "log": "/home/flax/games/Team-Discovery-Channel/build/sgc-rebuild/ci-followup-fallback-export.log"
+        },
+        "ci-followup-pck-fallback": {
+          "passed": true,
+          "returncode": 0,
+          "duration_s": 4.222,
+          "log": "/home/flax/games/Team-Discovery-Channel/build/sgc-rebuild/ci-followup-pck-fallback.log"
+        },
+        "ci-followup-export-join": {
+          "passed": true,
+          "returncode": 0,
+          "duration_s": 10.338,
+          "log": "/home/flax/games/Team-Discovery-Channel/build/sgc-rebuild/ci-followup-export-join.log"
+        }
+      },
+      "ta2_seeds": [
+        {
+          "seed": 1,
+          "passed": true,
+          "returncode": 0
+        },
+        {
+          "seed": 2,
+          "passed": true,
+          "returncode": 0
+        },
+        {
+          "seed": 3,
+          "passed": true,
+          "returncode": 0
+        },
+        {
+          "seed": 4,
+          "passed": true,
+          "returncode": 0
+        },
+        {
+          "seed": 5,
+          "passed": true,
+          "returncode": 0
+        },
+        {
+          "seed": 6,
+          "passed": true,
+          "returncode": 0
+        },
+        {
+          "seed": 7,
+          "passed": true,
+          "returncode": 0
+        },
+        {
+          "seed": 8,
+          "passed": true,
+          "returncode": 0
+        }
+      ]
     }
   },
   "captures": {
@@ -730,5 +861,170 @@
     "art": "open",
     "owner_reply": "Not run yet; keep human acceptance open",
     "date": "2026-12-11"
+  },
+  "ci_followup": {
+    "first_ci_run": "https://github.com/flaxos/Team-Discovery-Channel/actions/runs/48758124707",
+    "first_ci_failures": [
+      "test_sprint68_dominion_benchmark: concurrent tick budgets",
+      "test_ta2_squad_tactics: sentry reassigned as alarm runner or killed before suppression observation"
+    ],
+    "fixture_changes": [
+      "Performance benchmark runs exclusively within the test runner, using per-act seeds 6800-6804, 120 settling ticks and 600 measured ticks; 16.6ms budget unchanged.",
+      "The benchmark health setup now includes the pre-existing host player and objective survivor; end checks require an active mission and at least four living players,24 active Jaffa,two living aircraft. Aircraft are counted in their actual mission-scoped AirSupport group.",
+      "TA2 disables alarm consoles through MissionAlert for its ballistic-only case and gives the target sufficient health; real MP5 suppression is still required. Reproducible seed6 failed before and passes after; seeds1-8 all pass."
+    ],
+    "source_results": {
+      "started_utc": "2026-12-11T10:15:31.794830+00:00",
+      "engine_version": "4.4.1.stable.official.49a5bc7b6",
+      "required_engine": "4.4.1",
+      "project": "/home/flax/games/Team-Discovery-Channel/client",
+      "profile": "full",
+      "shard": null,
+      "jobs": 4,
+      "exclusive_suites": [
+        "test_sprint68_dominion_benchmark"
+      ],
+      "skip_import": false,
+      "graphical_uat": false,
+      "passed": true,
+      "results": [
+        {
+          "passed": true,
+          "returncode": 0,
+          "timed_out": false,
+          "command": [
+            "godot",
+            "--headless",
+            "--editor",
+            "--import",
+            "--path",
+            "/home/flax/games/Team-Discovery-Channel/client",
+            "--log-file",
+            "/home/flax/games/Team-Discovery-Channel/build/sgc-rebuild/ci-followup-source/import.engine.log"
+          ],
+          "duration_s": 9.226,
+          "log": "/home/flax/games/Team-Discovery-Channel/build/sgc-rebuild/ci-followup-source/import.log",
+          "name": "project-import"
+        },
+        {
+          "passed": true,
+          "returncode": 0,
+          "timed_out": false,
+          "command": [
+            "godot",
+            "--headless",
+            "--fixed-fps",
+            "60",
+            "--path",
+            "/home/flax/games/Team-Discovery-Channel/client",
+            "--log-file",
+            "/home/flax/games/Team-Discovery-Channel/build/sgc-rebuild/ci-followup-source/test_ta2_squad_tactics.engine.log",
+            "--script",
+            "res://tests/test_ta2_squad_tactics.gd"
+          ],
+          "duration_s": 10.154,
+          "log": "/home/flax/games/Team-Discovery-Channel/build/sgc-rebuild/ci-followup-source/test_ta2_squad_tactics.log",
+          "name": "test_ta2_squad_tactics"
+        },
+        {
+          "passed": true,
+          "returncode": 0,
+          "timed_out": false,
+          "command": [
+            "godot",
+            "--headless",
+            "--fixed-fps",
+            "60",
+            "--path",
+            "/home/flax/games/Team-Discovery-Channel/client",
+            "--log-file",
+            "/home/flax/games/Team-Discovery-Channel/build/sgc-rebuild/ci-followup-source/test_sgc_rebuild_visuals.engine.log",
+            "--script",
+            "res://tests/test_sgc_rebuild_visuals.gd"
+          ],
+          "duration_s": 5.144,
+          "log": "/home/flax/games/Team-Discovery-Channel/build/sgc-rebuild/ci-followup-source/test_sgc_rebuild_visuals.log",
+          "name": "test_sgc_rebuild_visuals"
+        },
+        {
+          "passed": true,
+          "returncode": 0,
+          "timed_out": false,
+          "command": [
+            "godot",
+            "--headless",
+            "--fixed-fps",
+            "60",
+            "--path",
+            "/home/flax/games/Team-Discovery-Channel/client",
+            "--log-file",
+            "/home/flax/games/Team-Discovery-Channel/build/sgc-rebuild/ci-followup-source/test_sprint68_dominion_benchmark.engine.log",
+            "--script",
+            "res://tests/test_sprint68_dominion_benchmark.gd"
+          ],
+          "duration_s": 66.269,
+          "log": "/home/flax/games/Team-Discovery-Channel/build/sgc-rebuild/ci-followup-source/test_sprint68_dominion_benchmark.log",
+          "name": "test_sprint68_dominion_benchmark"
+        }
+      ]
+    },
+    "python_tests": 73,
+    "validation": {
+      "ci-followup-source": {
+        "passed": true,
+        "returncode": 0,
+        "duration_s": 85.773,
+        "log": "/home/flax/games/Team-Discovery-Channel/build/sgc-rebuild/ci-followup-source.log"
+      },
+      "ci-followup-python": {
+        "passed": true,
+        "returncode": 0,
+        "duration_s": 101.152,
+        "log": "/home/flax/games/Team-Discovery-Channel/build/sgc-rebuild/ci-followup-python.log"
+      },
+      "ci-followup-export": {
+        "passed": true,
+        "returncode": 0,
+        "duration_s": 22.309,
+        "log": "/home/flax/games/Team-Discovery-Channel/build/sgc-rebuild/ci-followup-export.log"
+      },
+      "ci-followup-pck-test_sgc_rebuild_visuals": {
+        "passed": true,
+        "returncode": 0,
+        "duration_s": 4.222,
+        "log": "/home/flax/games/Team-Discovery-Channel/build/sgc-rebuild/ci-followup-pck-test_sgc_rebuild_visuals.log"
+      },
+      "ci-followup-pck-test_asset_credits": {
+        "passed": true,
+        "returncode": 0,
+        "duration_s": 2.222,
+        "log": "/home/flax/games/Team-Discovery-Channel/build/sgc-rebuild/ci-followup-pck-test_asset_credits.log"
+      },
+      "ci-followup-pck-console": {
+        "passed": true,
+        "returncode": 0,
+        "duration_s": 4.174,
+        "log": "/home/flax/games/Team-Discovery-Channel/build/sgc-rebuild/ci-followup-pck-console.log"
+      },
+      "ci-followup-fallback-export": {
+        "passed": true,
+        "returncode": 0,
+        "duration_s": 13.299,
+        "log": "/home/flax/games/Team-Discovery-Channel/build/sgc-rebuild/ci-followup-fallback-export.log"
+      },
+      "ci-followup-pck-fallback": {
+        "passed": true,
+        "returncode": 0,
+        "duration_s": 4.222,
+        "log": "/home/flax/games/Team-Discovery-Channel/build/sgc-rebuild/ci-followup-pck-fallback.log"
+      },
+      "ci-followup-export-join": {
+        "passed": true,
+        "returncode": 0,
+        "duration_s": 10.338,
+        "log": "/home/flax/games/Team-Discovery-Channel/build/sgc-rebuild/ci-followup-export-join.log"
+      }
+    },
+    "production_sources_unchanged_since_visual_capture_commit": "a88195a03dda15fce3c01ea67b72a99973ca77d1"
   }
 }

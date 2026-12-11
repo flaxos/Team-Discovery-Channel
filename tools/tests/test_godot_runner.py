@@ -24,7 +24,7 @@ class RunnerContract(unittest.TestCase):
         (self.root / 'tests').mkdir()
         (self.root / 'project.godot').write_text('config_version=5\n')
         for name in ['test_pass', 'test_failure', 'test_crash', 'test_timeout', 'test_keybinding_restart',
-                     'test_par_1', 'test_par_2', 'test_par_3', 'test_par_4']:
+                     'test_par_1', 'test_par_2', 'test_par_3', 'test_par_4', 'test_sprint68_dominion_benchmark']:
             (self.root / 'tests' / (name + '.gd')).write_text('fixture\n')
         self.fake = self.root / 'godot'
         self.fake.write_text('''#!/usr/bin/env python3
@@ -35,6 +35,14 @@ if '--editor' in sys.argv:
     if '--import' not in sys.argv: print('SCRIPT ERROR: import must wait for resources (--import)'); sys.exit(0)
     print('SCRIPT ERROR: fixture import failure' if os.environ.get('FAKE_IMPORT_ERROR') else 'Imported'); sys.exit(0)
 script = sys.argv[sys.argv.index('--script') + 1]
+shared = pathlib.Path(os.environ['FAKE_CONCURRENCY_DIR']) if os.environ.get('FAKE_CONCURRENCY_DIR') else None
+if script.endswith('test_sprint68_dominion_benchmark.gd'):
+    assert shared is not None and not list(shared.glob('worker-*')), 'Benchmark overlapped ordinary suite'
+    marker = shared / 'benchmark-active'
+    marker.touch(); time.sleep(0.05)
+    assert not list(shared.glob('worker-*')), 'Ordinary suite started during benchmark'
+    marker.unlink()
+    if os.environ.get('FAKE_BENCHMARK_ERROR'): print('ERROR: benchmark failed'); sys.exit(0)
 if script.endswith('test_failure.gd'): print('SCRIPT ERROR: Assertion failed: deliberate failure'); print('ALL PASSED'); sys.exit(0)
 if script.endswith('test_crash.gd'): sys.exit(139)
 if script.endswith('test_timeout.gd'): time.sleep(2)
@@ -43,10 +51,17 @@ if script.endswith('test_keybinding_restart.gd'):
     if '--write' in sys.argv: marker.write_text('saved')
     else: assert marker.read_text() == 'saved'
 if '/test_par_' in script:
+    shared_marker = shared / ('worker-' + str(os.getpid())) if shared else None
+    if shared_marker:
+        assert not (shared / 'benchmark-active').exists(), 'Ordinary suite overlapped benchmark'
+        shared_marker.touch()
     marker = pathlib.Path(os.environ['XDG_DATA_HOME']) / 'isolated'
     assert not marker.exists(), 'Parallel suite must have isolated XDG_DATA_HOME'
     marker.write_text(script)
     time.sleep(0.2)
+    if shared_marker:
+        assert not (shared / 'benchmark-active').exists(), 'Benchmark started during ordinary suite'
+        shared_marker.unlink()
 print('PASS fixture GODOT=' + os.environ.get('GODOT', ''))
 ''')
         self.fake.chmod(0o755)
@@ -147,6 +162,25 @@ print('PASS fixture GODOT=' + os.environ.get('GODOT', ''))
         self.assertFalse(by_name['test_failure']['passed'])
         self.assertEqual(by_name['test_crash']['returncode'], 139)
         self.assertTrue(by_name['test_timeout']['timed_out'])
+
+    def test_benchmark_waits_for_workers_and_preserves_failure_verdict(self):
+        shared = self.root / 'concurrency'
+        shared.mkdir()
+        suites = ['test_par_1', 'test_par_2', 'test_sprint68_dominion_benchmark', 'test_par_3', 'test_par_4']
+        for fail in (False, True):
+            with self.subTest(benchmark_error=fail):
+                output = self.root / 'results_benchmark'
+                command = [sys.executable, str(RUNNER), '--project', str(self.root), '--godot', str(self.fake),
+                           '--output', str(output), '--timeout', '5', '--jobs', '4', *suites]
+                result = subprocess.run(command, capture_output=True, text=True, timeout=10,
+                    env=dict(os.environ, FAKE_CONCURRENCY_DIR=str(shared), FAKE_BENCHMARK_ERROR='1' if fail else ''))
+                report = json.loads((output / 'summary.json').read_text())
+                self.assertEqual(result.returncode, int(fail), result.stdout + result.stderr)
+                self.assertEqual(report['passed'], not fail)
+                self.assertEqual(report['exclusive_suites'], ['test_sprint68_dominion_benchmark'])
+                self.assertEqual([r['name'] for r in report['results']], ['project-import', *suites])
+                self.assertTrue(all(r['passed'] for r in report['results'] if r['name'] != suites[2]))
+                self.assertEqual(next(r['passed'] for r in report['results'] if r['name'] == suites[2]), not fail)
 
     def test_single_and_multiplayer_shards_cover_real_inventory_exactly(self):
         client = Path(__file__).resolve().parents[2] / 'client'
