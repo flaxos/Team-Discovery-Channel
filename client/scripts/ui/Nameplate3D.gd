@@ -33,10 +33,14 @@ func setup(player: CharacterBody3D, is_local: bool) -> void:
 	health_component = player.get("health_component") as HealthComponent
 
 	if health_component != null:
-		health_component.health_changed.connect(_on_health_changed)
-		health_component.downed.connect(_on_downed)
-		health_component.revived.connect(_on_revived)
-		health_component.died.connect(_on_died)
+		if not health_component.health_changed.is_connected(_on_health_changed):
+			health_component.health_changed.connect(_on_health_changed)
+		if not health_component.downed.is_connected(_on_downed):
+			health_component.downed.connect(_on_downed)
+		if not health_component.revived.is_connected(_on_revived):
+			health_component.revived.connect(_on_revived)
+		if not health_component.died.is_connected(_on_died):
+			health_component.died.connect(_on_died)
 		_on_health_changed(health_component.current_health, health_component.max_health)
 
 	var callsign: String = str(player.get("player_callsign"))
@@ -107,15 +111,52 @@ func _on_died() -> void:
 		health_label.text = "[K.I.A. - OPERATIVE ELIMINATED]"
 
 
-func _process(delta: float) -> void:
-	if health_component != null and health_component.is_downed and downed_beacon != null and downed_beacon.visible:
-		pulse_timer += delta * 6.0
-		var pulse: float = sin(pulse_timer) * 0.5 + 0.5
-		# Flash between alert crimson and high-visibility neon amber
-		downed_beacon.modulate = Color(1.0, 0.15 + pulse * 0.65, 0.1)
+func _is_local_owner() -> bool:
+	if is_local_player:
+		return true
+	if target_player != null and is_instance_valid(target_player):
+		if bool(target_player.get(&"is_local_authority")):
+			return true
+		var cam := get_viewport().get_camera_3d() if get_viewport() != null else null
+		if cam != null and (cam == target_player.get(&"camera") or target_player.is_ancestor_of(cam)):
+			return true
+		var hud := MissionWorld.find(self, "TacticalHUD")
+		if hud != null and hud.get(&"local_player") == target_player:
+			return true
+	return false
 
-		var seconds_left: int = int(ceil(health_component.bleedout_timer))
-		downed_beacon.text = _bindings().format_prompt("⚠️ DOWNED - HOLD [E] TO REVIVE (%ds) ⚠️" % maxi(0, seconds_left))
+
+func _process(delta: float) -> void:
+	var local_owned := _is_local_owner()
+	var is_downed := health_component != null and health_component.is_downed
+	var is_dead := health_component != null and health_component.is_dead
+	var cam := get_viewport().get_camera_3d() if get_viewport() != null else null
+	var dist := cam.global_position.distance_to(global_position) if cam != null else 8.0
+	var show_ally := (not local_owned) and (not is_dead) and dist >= 1.8 and dist <= 26.0
+	var alpha := 1.0
+	if dist < 2.6:
+		alpha = clampf((dist - 1.8) / 0.8, 0.0, 1.0)
+	elif dist > 20.0:
+		alpha = clampf((26.0 - dist) / 6.0, 0.0, 1.0)
+
+	if callsign_label != null:
+		callsign_label.visible = show_ally
+		if show_ally:
+			callsign_label.modulate = Color(0.85, 0.95, 1.0, alpha)
+	if health_label != null:
+		health_label.visible = show_ally
+		if show_ally:
+			var cur := health_label.modulate
+			health_label.modulate = Color(cur.r, cur.g, cur.b, alpha)
+
+	if is_downed and downed_beacon != null:
+		downed_beacon.visible = dist >= 1.0
+		if downed_beacon.visible:
+			pulse_timer += delta * 6.0
+			var pulse: float = sin(pulse_timer) * 0.5 + 0.5
+			downed_beacon.modulate = Color(1.0, 0.15 + pulse * 0.65, 0.1, clampf((dist - 1.0) / 0.5, 0.25, 1.0))
+			var seconds_left: int = int(ceil(health_component.bleedout_timer))
+			downed_beacon.text = _bindings().format_prompt("⚠️ DOWNED - HOLD [E] TO REVIVE (%ds) ⚠️" % maxi(0, seconds_left))
 
 
 func _bindings() -> Node:

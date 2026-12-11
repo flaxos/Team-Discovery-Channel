@@ -13,6 +13,11 @@ signal downed()
 signal revived()
 signal bleedout_tick(seconds_left: float)
 
+const HIT_KIND_NORMAL: int = 0
+const HIT_KIND_SHIELD_BLOCKED: int = 1
+const HIT_KIND_SHIELD_OVERLOAD: int = 2
+const HIT_KIND_KILL: int = 3
+
 @export var max_health: float = 100.0
 @export var can_be_downed: bool = false
 @export var is_structural: bool = false
@@ -96,6 +101,7 @@ func take_damage(amount: float, source: Node = null, damage_type: String = "bull
 
 	var final_dmg := amount
 	var parent_node := get_parent()
+	var was_dead: bool = is_dead
 	if parent_node is PlayerController3D:
 		var pc := parent_node as PlayerController3D
 		if pc.mounted_turret != null:
@@ -113,9 +119,12 @@ func take_damage(amount: float, source: Node = null, damage_type: String = "bull
 		final_dmg = amount
 
 	var shield: Node = parent_node.get_node_or_null("PersonalShield") if parent_node != null else null
+	var was_shield_overloaded: bool = shield != null and bool(shield.get(&"is_overloaded"))
 	if shield != null and shield.has_method(&"intercept_damage"):
 		var intercept: Dictionary = shield.call(&"intercept_damage", final_dmg, source, damage_type) as Dictionary
 		if bool(intercept.get("blocked", false)):
+			var overloaded_now: bool = (not was_shield_overloaded) and bool(shield.get(&"is_overloaded"))
+			_notify_attacker_hit(source, HIT_KIND_SHIELD_OVERLOAD if overloaded_now else HIT_KIND_SHIELD_BLOCKED)
 			return
 		final_dmg = float(intercept.get("damage", final_dmg))
 		if final_dmg <= 0.0:
@@ -154,6 +163,14 @@ func take_damage(amount: float, source: Node = null, damage_type: String = "bull
 				is_stunned = false
 				stun_timer = 0.0
 				died.emit()
+
+	var overloaded_bleed: bool = shield != null and (not was_shield_overloaded) and bool(shield.get(&"is_overloaded"))
+	if is_dead and not was_dead:
+		_notify_attacker_hit(source, HIT_KIND_KILL)
+	elif overloaded_bleed:
+		_notify_attacker_hit(source, HIT_KIND_SHIELD_OVERLOAD)
+	else:
+		_notify_attacker_hit(source, HIT_KIND_NORMAL)
 
 	_publish_state("damage", final_dmg, source)
 
@@ -199,6 +216,7 @@ func apply_zat_shot(source: Node = null) -> void:
 		var shield: Node = parent_node.get_node_or_null("PersonalShield") if parent_node != null else null
 		if shield != null and shield.has_method(&"intercept_zat"):
 			if bool(shield.call(&"intercept_zat", source)):
+				_notify_attacker_hit(source, HIT_KIND_SHIELD_OVERLOAD)
 				return
 	zat_window_timer = ZAT_WINDOW_DURATION
 
@@ -210,6 +228,7 @@ func apply_zat_shot(source: Node = null) -> void:
 			stun_timer = ZAT_STUN_DURATION
 			damage_taken.emit(10.0, source, "zat_stun")
 			stunned.emit(ZAT_STUN_DURATION)
+			_notify_attacker_hit(source, HIT_KIND_NORMAL)
 			_publish_state("zat_stun", 10.0, source)
 		elif zat_hits == 1:
 			# 2nd shot: Kill
@@ -222,6 +241,7 @@ func apply_zat_shot(source: Node = null) -> void:
 			is_downed = false
 			is_vaporized = true
 			vaporized.emit()
+			_notify_attacker_hit(source, HIT_KIND_KILL)
 			_publish_state()
 	else:
 		# Already dead: 3rd shot vaporizes
@@ -229,6 +249,24 @@ func apply_zat_shot(source: Node = null) -> void:
 		is_vaporized = true
 		vaporized.emit()
 		_publish_state()
+
+
+func _notify_attacker_hit(source: Node, hit_kind: int) -> void:
+	if source == null or not is_instance_valid(source):
+		return
+	var parent_node := get_parent()
+	# Never trigger hitmarkers when damaging operatives or allied SGC Airmen.
+	if parent_node == null or parent_node is PlayerController3D or parent_node is SGCAirmanAI:
+		return
+	var attacker: Node = null
+	if source.has_method(&"notify_combat_hit"):
+		attacker = source
+	else:
+		var mounted: Variant = source.get(&"mounted_player")
+		if mounted is Node and is_instance_valid(mounted) and (mounted as Node).has_method(&"notify_combat_hit"):
+			attacker = mounted as Node
+	if attacker != null and attacker != parent_node:
+		attacker.call(&"notify_combat_hit", hit_kind)
 
 
 func heal(amount: float) -> void:

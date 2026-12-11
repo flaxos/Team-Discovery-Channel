@@ -1,0 +1,131 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/level/RoomPlaceholder.tscn" id="base"]
+[ext_resource type="Texture2D" path="res://assets/materials/goauld/basalt_albedo.png" id="basalt_albedo"]
+[ext_resource type="Texture2D" path="res://assets/materials/goauld/basalt_normal.png" id="basalt_normal"]
+[ext_resource type="Texture2D" path="res://assets/materials/goauld/basalt_orm.png" id="basalt_orm"]
+[ext_resource type="Texture2D" path="res://assets/materials/goauld/bronze_albedo.png" id="bronze_albedo"]
+[ext_resource type="Texture2D" path="res://assets/materials/goauld/bronze_normal.png" id="bronze_normal"]
+[ext_resource type="Texture2D" path="res://assets/materials/goauld/bronze_orm.png" id="bronze_orm"]
+
+[sub_resource type="StandardMaterial3D" id="mat_basalt"]
+albedo_color = Color(0.760, 0.720, 0.680, 1)
+albedo_texture = ExtResource("basalt_albedo")
+metallic = 0.00
+roughness = 1.0
+roughness_texture = ExtResource("basalt_orm")
+roughness_texture_channel = 1
+normal_enabled = true
+normal_scale = 0.70
+normal_texture = ExtResource("basalt_normal")
+ao_enabled = true
+ao_texture = ExtResource("basalt_orm")
+ao_texture_channel = 0
+uv1_scale = Vector3(0.38, 0.38, 0.38)
+uv1_triplanar = true
+texture_filter = 5
+
+[sub_resource type="StandardMaterial3D" id="mat_bronze"]
+albedo_color = Color(0.760, 0.640, 0.500, 1)
+albedo_texture = ExtResource("bronze_albedo")
+metallic = 0.00
+roughness = 1.0
+roughness_texture = ExtResource("bronze_orm")
+roughness_texture_channel = 1
+normal_enabled = true
+normal_scale = 0.58
+normal_texture = ExtResource("bronze_normal")
+ao_enabled = true
+ao_texture = ExtResource("bronze_orm")
+ao_texture_channel = 0
+uv1_scale = Vector3(0.52, 0.52, 0.52)
+uv1_triplanar = true
+texture_filter = 5
+
+[sub_resource type="StandardMaterial3D" id="mat_slate_pad"]
+albedo_color = Color(0.200, 0.240, 0.280, 1)
+metallic = 0.00
+roughness = 0.86
+
+[sub_resource type="StandardMaterial3D" id="mat_bedroll"]
+albedo_color = Color(0.480, 0.360, 0.240, 1)
+metallic = 0.00
+roughness = 0.88
+
+[sub_resource type="BoxMesh" id="mesh_0"]
+material = SubResource("mat_bronze")
+size = Vector3(0.1, 0.18, 0.1)
+
+[sub_resource type="BoxMesh" id="mesh_1"]
+material = SubResource("mat_bronze")
+size = Vector3(0.1, 0.18, 0.1)
+
+[sub_resource type="BoxMesh" id="mesh_2"]
+material = SubResource("mat_bronze")
+size = Vector3(0.1, 0.18, 0.1)
+
+[sub_resource type="BoxMesh" id="mesh_3"]
+material = SubResource("mat_bronze")
+size = Vector3(0.1, 0.18, 0.1)
+
+[sub_resource type="BoxMesh" id="mesh_4"]
+material = SubResource("mat_basalt")
+size = Vector3(1.22, 0.12, 1.72)
+
+[sub_resource type="BoxMesh" id="mesh_5"]
+material = SubResource("mat_bronze")
+size = Vector3(1.22, 0.18, 0.08)
+
+[sub_resource type="BoxMesh" id="mesh_6"]
+material = SubResource("mat_slate_pad")
+size = Vector3(1.1, 0.12, 1.56)
+
+[sub_resource type="BoxMesh" id="mesh_7"]
+material = SubResource("mat_bedroll")
+size = Vector3(0.86, 0.08, 0.32)
+
+[sub_resource type="BoxMesh" id="mesh_8"]
+material = SubResource("mat_bedroll")
+size = Vector3(1.06, 0.06, 0.56)
+
+[node name="JaffaBarracksCot" instance=ExtResource("base")]
+size = Vector3(1.3, 0.5, 1.8)
+
+[node name="Mesh" parent="Visuals" index="0"]
+visible = false
+
+[node name="FootNW" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(-0.54, 0.09, -0.78)
+mesh = SubResource("mesh_0")
+
+[node name="FootNE" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(0.54, 0.09, -0.78)
+mesh = SubResource("mesh_1")
+
+[node name="FootSW" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(-0.54, 0.09, 0.78)
+mesh = SubResource("mesh_2")
+
+[node name="FootSE" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(0.54, 0.09, 0.78)
+mesh = SubResource("mesh_3")
+
+[node name="BedFrame" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(0, 0.24, 0)
+mesh = SubResource("mesh_4")
+
+[node name="Headboard" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(0, 0.38, -0.8)
+mesh = SubResource("mesh_5")
+
+[node name="Mattress" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(0, 0.36, 0.03)
+mesh = SubResource("mesh_6")
+
+[node name="Pillow" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(0, 0.45, -0.58)
+mesh = SubResource("mesh_7")
+
+[node name="FoldedBlanket" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(0, 0.44, 0.46)
+mesh = SubResource("mesh_8")

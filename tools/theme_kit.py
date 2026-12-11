@@ -120,9 +120,10 @@ MATERIAL_SPECS = {
     "portal": {
         "resource_name": "Goa'uld Sealed Bulkhead Portal",
         "tex_prefix": "bronze",
-        "albedo_color": "Color(0.54, 0.46, 0.38, 1)",
-        "metallic": True,
-        "normal_scale": "0.55",
+        "albedo_color": "Color(0.62, 0.54, 0.46, 1)",
+        # Keep sealed socket portals dielectric indoors so low-ambient probes never crush them pitch black.
+        "metallic": False,
+        "normal_scale": "0.62",
         "uv1_scale": "Vector3(0.45, 0.45, 0.45)",
     },
     "prop": {

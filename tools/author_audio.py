@@ -212,6 +212,102 @@ def main() -> None:
     glider_plasma[-240:] *= np.linspace(1.0, 0.0, 240)
     write_wav(AUDIO_DIR / "sfx_glider_plasma.wav", glider_plasma)
 
+    # 9. Sprint 71 combat feedback, Death Glider dive shriek, shield deflect, radio chirp & reload
+    # 9a. Death Glider twin-turbine Doppler dive shriek (1.35 s, independent seed 7101)
+    n_gs = int(SR * 1.35)
+    ts = np.arange(n_gs, dtype=np.float32) / SR
+    rng_gs = np.random.default_rng(7101)
+    freq_sweep = 420.0 + 1230.0 * np.exp(-ts * 1.85) + 95.0 * np.sin(2.0 * np.pi * 6.5 * ts)
+    phase_gs = np.cumsum(2.0 * np.pi * freq_sweep / SR)
+    turbine_core = (
+        0.52 * np.sin(phase_gs)
+        + 0.26 * np.sin(phase_gs * 2.01 + 0.4)
+        + 0.14 * np.sin(phase_gs * 0.502)
+    )
+    flutter = 0.78 + 0.22 * np.sin(2.0 * np.pi * 24.0 * ts)
+    gs_raw = rng_gs.standard_normal(n_gs).astype(np.float32)
+    rush_air = (moving_avg(gs_raw, 3) - moving_avg(gs_raw, 22)) * 0.45
+    gs_env = np.minimum(1.0, ts / 0.09) * np.exp(-np.maximum(0.0, ts - 0.18) * 1.45)
+    glider_shriek = (turbine_core * flutter * 0.72 + rush_air * 0.48) * gs_env
+    glider_shriek = glider_shriek / max(float(np.max(np.abs(glider_shriek))), 1e-6) * 0.78
+    glider_shriek[:160] *= np.linspace(0.0, 1.0, 160)
+    glider_shriek[-440:] *= np.linspace(1.0, 0.0, 440)
+    write_wav(AUDIO_DIR / "sfx_glider_shriek.wav", glider_shriek)
+
+    # 9b. SGC tactical VHF radio open-key squelch chirp (0.22 s, seed 7102)
+    n_rad = int(SR * 0.22)
+    tr = np.arange(n_rad, dtype=np.float32) / SR
+    rng_rad = np.random.default_rng(7102)
+    squelch_env = (tr < 0.075).astype(np.float32) * np.exp(-tr * 26.0)
+    tones = (0.55 * np.sin(2.0 * np.pi * 1280.0 * tr) + 0.45 * np.sin(2.0 * np.pi * 1760.0 * tr)) * squelch_env
+    rad_raw = rng_rad.standard_normal(n_rad).astype(np.float32)
+    rad_static = (rad_raw - moving_avg(rad_raw, 5)) * np.exp(-tr * 19.0) * (tr >= 0.035) * 0.42
+    radio_chirp = (tones + rad_static) * 0.62
+    radio_chirp[:40] *= np.linspace(0.0, 1.0, 40)
+    radio_chirp[-180:] *= np.linspace(1.0, 0.0, 180)
+    write_wav(AUDIO_DIR / "sfx_radio_chirp.wav", radio_chirp)
+
+    # 9c. Tight tactile hitmarker tick (0.065 s, seed 7103)
+    n_hm = int(SR * 0.065)
+    th = np.arange(n_hm, dtype=np.float32) / SR
+    rng_hm = np.random.default_rng(7103)
+    hm_freq = 1150.0 + 800.0 * np.exp(-th * 95.0)
+    hm_phase = np.cumsum(2.0 * np.pi * hm_freq / SR)
+    hm_click = (0.72 * np.sin(hm_phase) + 0.28 * np.sin(hm_phase * 2.0)) * np.exp(-th * 78.0)
+    hm_snap = (rng_hm.standard_normal(n_hm).astype(np.float32) - moving_avg(rng_hm.standard_normal(n_hm).astype(np.float32), 4)) * np.exp(-th * 120.0) * 0.32
+    hitmarker = (hm_click + hm_snap) * 0.72
+    hitmarker[:20] *= np.linspace(0.0, 1.0, 20)
+    hitmarker[-80:] *= np.linspace(1.0, 0.0, 80)
+    write_wav(AUDIO_DIR / "sfx_hitmarker.wav", hitmarker)
+
+    # 9d. Two-stage kill / sabotage hitmarker confirmation (0.135 s, seed 7104)
+    n_hk = int(SR * 0.135)
+    tk = np.arange(n_hk, dtype=np.float32) / SR
+    rng_hk = np.random.default_rng(7104)
+    hk_thump = np.sin(2.0 * np.pi * (240.0 * np.exp(-tk * 45.0) + 95.0) * tk) * np.exp(-tk * 42.0) * 0.52
+    hk_chirp = np.sin(2.0 * np.pi * 1480.0 * tk) * np.exp(-tk * 65.0) * 0.48
+    tk2 = np.maximum(0.0, tk - 0.032)
+    hk_ping = np.sin(2.0 * np.pi * 2220.0 * tk2) * np.exp(-tk2 * 44.0) * (tk >= 0.032) * 0.56
+    hk_snap = (rng_hk.standard_normal(n_hk).astype(np.float32) - moving_avg(rng_hk.standard_normal(n_hk).astype(np.float32), 5)) * np.exp(-tk * 70.0) * 0.24
+    hitmarker_kill = (hk_thump + hk_chirp + hk_ping + hk_snap) * 0.78
+    hitmarker_kill[:24] *= np.linspace(0.0, 1.0, 24)
+    hitmarker_kill[-120:] *= np.linspace(1.0, 0.0, 120)
+    write_wav(AUDIO_DIR / "sfx_hitmarker_kill.wav", hitmarker_kill)
+
+    # 9e. Goa'uld personal shield energy deflection shimmer (0.26 s, seed 7105)
+    n_sd = int(SR * 0.26)
+    td = np.arange(n_sd, dtype=np.float32) / SR
+    rng_sd = np.random.default_rng(7105)
+    sd_mod = 42.0 * np.sin(2.0 * np.pi * 55.0 * td) * np.exp(-td * 12.0)
+    sd_tones = (
+        0.46 * np.sin(2.0 * np.pi * 780.0 * td + sd_mod)
+        + 0.34 * np.sin(2.0 * np.pi * 1240.0 * td + 0.7 * sd_mod)
+        + 0.24 * np.sin(2.0 * np.pi * 1920.0 * td)
+    ) * np.exp(-td * 14.5)
+    sd_spark = (rng_sd.standard_normal(n_sd).astype(np.float32) - moving_avg(rng_sd.standard_normal(n_sd).astype(np.float32), 4)) * np.exp(-td * 34.0) * 0.45
+    shield_deflect = (sd_tones + sd_spark) * 0.74
+    shield_deflect[:28] *= np.linspace(0.0, 1.0, 28)
+    shield_deflect[-180:] *= np.linspace(1.0, 0.0, 180)
+    write_wav(AUDIO_DIR / "sfx_shield_deflect.wav", shield_deflect)
+
+    # 9f. Tactical magazine swap + bolt rack reload foley (0.42 s, seed 7106)
+    n_rl = int(SR * 0.42)
+    trl = np.arange(n_rl, dtype=np.float32) / SR
+    rng_rl = np.random.default_rng(7106)
+    dt1 = np.maximum(0.0, trl - 0.02)
+    unlatch_rl = (np.sin(2.0 * np.pi * 1650.0 * dt1) * 0.45 + np.sin(2.0 * np.pi * 420.0 * dt1) * 0.25) * np.exp(-dt1 * 110.0) * (trl >= 0.02)
+    dt2 = np.maximum(0.0, trl - 0.18)
+    mag_seat = (np.sin(2.0 * np.pi * 240.0 * dt2) * 0.65 + np.sin(2.0 * np.pi * 920.0 * dt2) * 0.32) * np.exp(-dt2 * 52.0) * (trl >= 0.18)
+    dt3 = np.maximum(0.0, trl - 0.31)
+    bolt_snap = (
+        (rng_rl.standard_normal(n_rl).astype(np.float32) - moving_avg(rng_rl.standard_normal(n_rl).astype(np.float32), 5)) * 0.55
+        + np.sin(2.0 * np.pi * 2650.0 * dt3) * 0.42
+    ) * np.exp(-dt3 * 95.0) * (trl >= 0.31)
+    reload_fx = (unlatch_rl + mag_seat + bolt_snap) * 0.76
+    reload_fx[:24] *= np.linspace(0.0, 1.0, 24)
+    reload_fx[-160:] *= np.linspace(1.0, 0.0, 160)
+    write_wav(AUDIO_DIR / "sfx_reload.wav", reload_fx)
+
     hashes = {}
     for p in sorted(AUDIO_DIR.glob("*.wav")):
         hashes[p.name] = hashlib.sha256(p.read_bytes()).hexdigest()[:16]

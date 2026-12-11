@@ -1,0 +1,180 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/level/RoomPlaceholder.tscn" id="base"]
+[ext_resource type="Texture2D" path="res://assets/materials/goauld/basalt_albedo.png" id="basalt_albedo"]
+[ext_resource type="Texture2D" path="res://assets/materials/goauld/basalt_normal.png" id="basalt_normal"]
+[ext_resource type="Texture2D" path="res://assets/materials/goauld/basalt_orm.png" id="basalt_orm"]
+[ext_resource type="Texture2D" path="res://assets/materials/goauld/bronze_albedo.png" id="bronze_albedo"]
+[ext_resource type="Texture2D" path="res://assets/materials/goauld/bronze_normal.png" id="bronze_normal"]
+[ext_resource type="Texture2D" path="res://assets/materials/goauld/bronze_orm.png" id="bronze_orm"]
+[ext_resource type="Texture2D" path="res://assets/materials/goauld/gold_albedo.png" id="gold_albedo"]
+[ext_resource type="Texture2D" path="res://assets/materials/goauld/gold_normal.png" id="gold_normal"]
+[ext_resource type="Texture2D" path="res://assets/materials/goauld/gold_orm.png" id="gold_orm"]
+
+[sub_resource type="StandardMaterial3D" id="mat_basalt"]
+albedo_color = Color(0.760, 0.720, 0.680, 1)
+albedo_texture = ExtResource("basalt_albedo")
+metallic = 0.00
+roughness = 1.0
+roughness_texture = ExtResource("basalt_orm")
+roughness_texture_channel = 1
+normal_enabled = true
+normal_scale = 0.70
+normal_texture = ExtResource("basalt_normal")
+ao_enabled = true
+ao_texture = ExtResource("basalt_orm")
+ao_texture_channel = 0
+uv1_scale = Vector3(0.38, 0.38, 0.38)
+uv1_triplanar = true
+texture_filter = 5
+
+[sub_resource type="StandardMaterial3D" id="mat_bronze"]
+albedo_color = Color(0.760, 0.640, 0.500, 1)
+albedo_texture = ExtResource("bronze_albedo")
+metallic = 0.00
+roughness = 1.0
+roughness_texture = ExtResource("bronze_orm")
+roughness_texture_channel = 1
+normal_enabled = true
+normal_scale = 0.58
+normal_texture = ExtResource("bronze_normal")
+ao_enabled = true
+ao_texture = ExtResource("bronze_orm")
+ao_texture_channel = 0
+uv1_scale = Vector3(0.52, 0.52, 0.52)
+uv1_triplanar = true
+texture_filter = 5
+
+[sub_resource type="StandardMaterial3D" id="mat_gold_trim"]
+albedo_color = Color(0.860, 0.720, 0.380, 1)
+albedo_texture = ExtResource("gold_albedo")
+metallic = 0.00
+roughness = 1.0
+roughness_texture = ExtResource("gold_orm")
+roughness_texture_channel = 1
+normal_enabled = true
+normal_scale = 0.60
+normal_texture = ExtResource("gold_normal")
+ao_enabled = true
+ao_texture = ExtResource("gold_orm")
+ao_texture_channel = 0
+uv1_scale = Vector3(0.7, 0.7, 0.7)
+uv1_triplanar = true
+texture_filter = 5
+
+[sub_resource type="StandardMaterial3D" id="mat_teal_glow"]
+albedo_color = Color(0.140, 0.660, 0.620, 1)
+metallic = 0.00
+roughness = 0.26
+emission_enabled = true
+emission = Color(0.180, 0.840, 0.780, 1)
+emission_energy_multiplier = 1.40
+
+[sub_resource type="BoxMesh" id="mesh_0"]
+material = SubResource("mat_basalt")
+size = Vector3(1.92, 0.2, 2.92)
+
+[sub_resource type="BoxMesh" id="mesh_1"]
+material = SubResource("mat_bronze")
+size = Vector3(1.76, 0.14, 2.74)
+
+[sub_resource type="BoxMesh" id="mesh_2"]
+material = SubResource("mat_basalt")
+size = Vector3(1.68, 0.9, 0.28)
+
+[sub_resource type="BoxMesh" id="mesh_3"]
+material = SubResource("mat_gold_trim")
+size = Vector3(1.54, 0.98, 0.22)
+
+[sub_resource type="BoxMesh" id="mesh_4"]
+material = SubResource("mat_basalt")
+size = Vector3(1.68, 0.9, 0.28)
+
+[sub_resource type="CylinderMesh" id="mesh_5"]
+material = SubResource("mat_teal_glow")
+top_radius = 0.3400
+bottom_radius = 0.3400
+height = 2.2400
+radial_segments = 16
+rings = 0
+
+[sub_resource type="CylinderMesh" id="mesh_6"]
+material = SubResource("mat_bronze")
+top_radius = 0.4200
+bottom_radius = 0.4200
+height = 0.1400
+radial_segments = 14
+rings = 0
+
+[sub_resource type="CylinderMesh" id="mesh_7"]
+material = SubResource("mat_bronze")
+top_radius = 0.4200
+bottom_radius = 0.4200
+height = 0.1400
+radial_segments = 14
+rings = 0
+
+[sub_resource type="BoxMesh" id="mesh_8"]
+material = SubResource("mat_bronze")
+size = Vector3(0.92, 0.14, 2.52)
+
+[sub_resource type="BoxMesh" id="mesh_9"]
+material = SubResource("mat_bronze")
+size = Vector3(0.24, 0.56, 2.12)
+
+[sub_resource type="BoxMesh" id="mesh_10"]
+material = SubResource("mat_bronze")
+size = Vector3(0.24, 0.56, 2.12)
+
+[node name="EngineeringTurbineBay" instance=ExtResource("base")]
+size = Vector3(2, 1.5, 3)
+
+[node name="Mesh" parent="Visuals" index="0"]
+visible = false
+
+[node name="SkidBase" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(0, 0.1, 0)
+mesh = SubResource("mesh_0")
+
+[node name="BedFrame" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(0, 0.27, 0)
+mesh = SubResource("mesh_1")
+
+[node name="BulkheadF" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(0, 0.78, -1.16)
+mesh = SubResource("mesh_2")
+
+[node name="BulkheadM" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(0, 0.82, 0)
+mesh = SubResource("mesh_3")
+
+[node name="BulkheadB" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(0, 0.78, 1.16)
+mesh = SubResource("mesh_4")
+
+[node name="TurbineCore" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(0, 0.8, 0)
+rotation = Vector3(1.5708, 0, 0)
+mesh = SubResource("mesh_5")
+
+[node name="CoilRingF" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(0, 0.8, -0.58)
+rotation = Vector3(1.5708, 0, 0)
+mesh = SubResource("mesh_6")
+
+[node name="CoilRingB" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(0, 0.8, 0.58)
+rotation = Vector3(1.5708, 0, 0)
+mesh = SubResource("mesh_7")
+
+[node name="TopBridge" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(0, 1.32, 0)
+mesh = SubResource("mesh_8")
+
+[node name="SideManifoldL" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(-0.72, 0.62, 0)
+mesh = SubResource("mesh_9")
+
+[node name="SideManifoldR" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(0.72, 0.62, 0)
+mesh = SubResource("mesh_10")

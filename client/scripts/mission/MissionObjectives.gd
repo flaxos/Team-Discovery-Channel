@@ -368,6 +368,8 @@ func _show() -> void:
 		)
 	)
 	(beacon.material_override as StandardMaterial3D).albedo_color = Color(colour, 0.3)
+	# Destructible targets already render a unified HullLabel above the active prop.
+	beacon_label.visible = not destructible
 	if extraction:
 		beacon_label.text = "EXTRACTION — DHD" if objective.attachment == &"dialling" else "EXTRACTION"
 	elif destructible:

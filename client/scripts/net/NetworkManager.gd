@@ -788,12 +788,31 @@ func _on_peer_disconnected(id: int) -> void:
 		_broadcast_departure.call_deferred(id, _session_generation)
 
 
+## Returns true when `peer_id` has a live ENet link ready to accept outgoing packets.
+func is_peer_transport_connected(peer_id: int) -> bool:
+	if not is_inside_tree() or multiplayer == null or not multiplayer.has_multiplayer_peer():
+		return false
+	if not (peer_id in multiplayer.get_peers()):
+		return false
+	if _peer != null and multiplayer.multiplayer_peer == _peer:
+		var packet_peer: ENetPacketPeer = _peer.get_peer(peer_id)
+		if packet_peer == null or not packet_peer.is_active():
+			return false
+		if packet_peer.get_state() != ENetPacketPeer.STATE_CONNECTED or packet_peer.get_channels() <= 0:
+			return false
+	return true
+
+
 func _broadcast_departure(id: int, generation: int) -> void:
 	if generation != _session_generation or not is_server or not is_in_active_session() or peers.has(id):
 		return
 	# ENet must finish draining a loss burst before we send to its survivors.
-	sync_peer_removed.rpc(id)
-	sync_mission_readiness.rpc(mission_ready_peers.keys())
+	var readiness: Array = mission_ready_peers.keys()
+	for survivor_id: int in multiplayer.get_peers():
+		if survivor_id == 1 or not is_peer_transport_connected(survivor_id):
+			continue
+		sync_peer_removed.rpc_id(survivor_id, id)
+		sync_mission_readiness.rpc_id(survivor_id, readiness)
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -1073,6 +1092,8 @@ static func mission_rpc(node: Node, method: StringName, args: Array = [], actor:
 	for id: int in node.multiplayer.get_peers():
 		if gated and id != 1:
 			if not ready_peers.has(id):
+				continue
+			if not bool(net.call(&"is_peer_transport_connected", id)):
 				continue
 			if actor != null and not (actor.get("replica_peers") as Dictionary).has(id):
 				continue

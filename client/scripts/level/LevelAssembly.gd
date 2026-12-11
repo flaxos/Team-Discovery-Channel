@@ -353,6 +353,7 @@ func _open_exterior_portals() -> PackedStringArray:
 			)
 			door.set("width", socket.width)
 			door.set("height", socket.height)
+			door.set("visual_theme", layout.default_theme)
 			door.set("is_security", false)
 			door.set("security_id", StringName("exterior/%s/%s" % [parts[0], parts[1]]))
 			door.set("locked", false)

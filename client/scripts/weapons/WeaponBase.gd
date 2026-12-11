@@ -63,6 +63,8 @@ signal heat_changed(current_heat: float, is_overheated: bool)
 
 @onready var muzzle_point: Marker3D = $MuzzlePoint if has_node("MuzzlePoint") else null
 var audio_player: AudioStreamPlayer3D = null
+var _reload_audio: AudioStreamPlayer3D = null
+var _last_dry_fire_msec: int = 0
 
 
 func _ready() -> void:
@@ -473,6 +475,8 @@ func consume_shot() -> bool:
 		if current_ammo <= 0:
 			if not is_reloading and reserve_ammo > 0:
 				reload()
+			elif not is_reloading:
+				_play_dry_fire_sfx()
 			return false
 		current_ammo -= 1
 		ammo_changed.emit(current_ammo, reserve_ammo)
@@ -624,6 +628,7 @@ func reload() -> void:
 	if uses_heat or is_reloading or current_ammo >= mag_capacity or reserve_ammo <= 0:
 		return
 	is_reloading = true
+	play_reload_sfx()
 	_notify_operative_state()
 	var timer := get_tree().create_timer(reload_time_s)
 	timer.timeout.connect(func() -> void:
@@ -650,3 +655,41 @@ func _notify_operative_state() -> void:
 	var actor: Node = _operative()
 	if actor != null and actor.has_method("_broadcast_weapon_state"):
 		actor._broadcast_weapon_state()
+
+
+func _ensure_fx_audio() -> AudioStreamPlayer3D:
+	if DisplayServer.get_name() == "headless" or not is_inside_tree():
+		return null
+	if _reload_audio == null or not is_instance_valid(_reload_audio):
+		_reload_audio = AudioStreamPlayer3D.new()
+		_reload_audio.name = "ReloadAudio"
+		if AudioServer.get_bus_index(&"SFX") != -1:
+			_reload_audio.bus = &"SFX"
+		_reload_audio.max_distance = 22.0
+		_reload_audio.unit_size = 6.0
+		add_child(_reload_audio)
+	return _reload_audio
+
+
+func play_reload_sfx() -> void:
+	var asp := _ensure_fx_audio()
+	if asp == null or not ResourceLoader.exists("res://audio/sfx_reload.wav"):
+		return
+	asp.stream = load("res://audio/sfx_reload.wav")
+	asp.volume_db = -2.0
+	asp.pitch_scale = randf_range(0.96, 1.04)
+	asp.play()
+
+
+func _play_dry_fire_sfx() -> void:
+	var now_msec: int = Time.get_ticks_msec()
+	if now_msec - _last_dry_fire_msec < 280:
+		return
+	var asp := _ensure_fx_audio()
+	if asp == null or not ResourceLoader.exists("res://audio/sfx_hitmarker.wav"):
+		return
+	_last_dry_fire_msec = now_msec
+	asp.stream = load("res://audio/sfx_hitmarker.wav")
+	asp.volume_db = -8.0
+	asp.pitch_scale = 0.72
+	asp.play()

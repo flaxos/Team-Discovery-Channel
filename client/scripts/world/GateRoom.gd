@@ -480,7 +480,7 @@ func _process(delta: float) -> void:
 						var local_id := 1
 						if multiplayer != null and multiplayer.has_multiplayer_peer():
 							local_id = multiplayer.get_unique_id()
-						if player.name == str(local_id) or (local_id == 1 and player.name == "1"):
+						if (hud.local_player != null and player == hud.local_player) or player.name == str(local_id) or (local_id == 1 and player.name == "1"):
 							hud.update_sector_display(cur_sec)
 
 	# Update sector shrouds and fog-of-war culling for local operative

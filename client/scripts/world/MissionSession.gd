@@ -201,9 +201,7 @@ func _ready() -> void:
 		placement.erase(id)
 		if id == dedicated_commander_peer_id:
 			dedicated_commander_peer_id = 0
-			_refresh_dedicated_commander()
-			if multiplayer.is_server() and is_sgc_expedition_enabled():
-				broadcast_expedition_state()
+			_refresh_dedicated_commander_on_disconnect.call_deferred()
 	)
 
 
@@ -1358,18 +1356,37 @@ func _apply_site_withdrawal_variant(variant_id: String) -> void:
 		worlds[1].call(&"apply_runtime_orders_definition", new_def)
 
 
+func _peer_transport_ready(net: SGCNetworkManager, peer_id: int) -> bool:
+	if net != null:
+		return net.is_peer_transport_connected(peer_id)
+	return multiplayer.has_multiplayer_peer() and multiplayer.get_peers().has(peer_id)
+
+
 func _refresh_dedicated_commander() -> void:
 	var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
 	if net == null or not net.is_dedicated_server:
 		return
-	if dedicated_commander_peer_id > 0 and multiplayer.get_peers().has(dedicated_commander_peer_id):
+	if dedicated_commander_peer_id > 0 and _peer_transport_ready(net, dedicated_commander_peer_id):
 		return
 	var peer_ids: Array = []
 	for pid: int in multiplayer.get_peers():
-		if pid != 1:
+		if pid != 1 and _peer_transport_ready(net, pid):
 			peer_ids.append(pid)
 	peer_ids.sort()
 	dedicated_commander_peer_id = int(peer_ids[0]) if not peer_ids.is_empty() else 0
+
+
+func _refresh_dedicated_commander_on_disconnect() -> void:
+	# Wait until ENet finishes draining any simultaneous disconnect batch before
+	# selecting a replacement commander and broadcasting updated expedition state.
+	if not is_inside_tree() or multiplayer == null or not multiplayer.has_multiplayer_peer():
+		return
+	var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
+	if net == null or not net.is_in_active_session() or not multiplayer.is_server():
+		return
+	_refresh_dedicated_commander()
+	if is_sgc_expedition_enabled():
+		broadcast_expedition_state()
 
 
 func on_peer_joined_expedition(peer_id: int) -> void:
@@ -1377,7 +1394,7 @@ func on_peer_joined_expedition(peer_id: int) -> void:
 		return
 	var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
 	if net != null and net.is_dedicated_server and peer_id != 1:
-		if dedicated_commander_peer_id == 0 or not multiplayer.get_peers().has(dedicated_commander_peer_id):
+		if dedicated_commander_peer_id == 0 or not _peer_transport_ready(net, dedicated_commander_peer_id):
 			dedicated_commander_peer_id = peer_id
 			broadcast_expedition_state()
 

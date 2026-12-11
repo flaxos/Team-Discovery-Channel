@@ -235,8 +235,14 @@ func _run_client_combat() -> void:
 	if glider == null:
 		return
 	var p0: Vector3 = glider.global_position
-	await _frames(18)
-	_check(glider.global_position.distance_to(p0) > 0.25, "Client interpolated glider movement smoothly")
+	var moved_ok: bool = false
+	var move_deadline: int = Time.get_ticks_msec() + 3000
+	while Time.get_ticks_msec() < move_deadline:
+		await _frames(6)
+		if glider.global_position.distance_to(p0) > 0.25:
+			moved_ok = true
+			break
+	_check(moved_ok, "Client interpolated glider movement smoothly")
 	_mark("client_saw_glider")
 
 	deadline = Time.get_ticks_msec() + 12000

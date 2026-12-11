@@ -1,12 +1,15 @@
 [gd_resource type="Resource" script_class="LevelRoomPreset" format=3]
 [ext_resource type="Script" path="res://scripts/level/LevelRoomPreset.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/level/LevelRoomAttachment.gd" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/props/GoauldSecurityConsole.tscn" id="GoauldSecurityConsole"]
+[ext_resource type="PackedScene" path="res://scenes/props/GoauldBarricadeCrate.tscn" id="GoauldBarricadeCrate"]
 [sub_resource type="Resource" id="a0"]
 script = ExtResource("2")
 id = &"console"
 component = &"console"
-local_transform = Transform3D(1,0,0,0,1,0,0,0,1,2.6,0,-2.6)
+local_transform = Transform3D(1,0,0,0,1,0,0,0,1,3.3,0,-3.4)
 approach = Vector3(-1.2,0,1.2)
+scene = ExtResource("GoauldSecurityConsole")
 placeholder_size = Vector3(1,1,0.8)
 bounds = AABB(-0.5,0,-0.4,1,1,0.8)
 references = PackedStringArray("systems.control")
@@ -26,16 +29,18 @@ approach = Vector3(0,0,0)
 script = ExtResource("2")
 id = &"cover_left"
 component = &"cover"
-local_transform = Transform3D(1,0,0,0,1,0,0,0,1,-2.6,0,2.6)
-approach = Vector3(1.2,0,-1.2)
+local_transform = Transform3D(1,0,0,0,1,0,0,0,1,-3.1,0,3.1)
+approach = Vector3(1.3,0,-1.3)
+scene = ExtResource("GoauldBarricadeCrate")
 placeholder_size = Vector3(1.4,1,1.4)
 bounds = AABB(-0.7,0,-0.7,1.4,1,1.4)
 [sub_resource type="Resource" id="a4"]
 script = ExtResource("2")
 id = &"cover_right"
 component = &"cover"
-local_transform = Transform3D(1,0,0,0,1,0,0,0,1,2.6,0,2.6)
-approach = Vector3(-1.2,0,-1.2)
+local_transform = Transform3D(1,0,0,0,1,0,0,0,1,3.1,0,3.1)
+approach = Vector3(-1.3,0,-1.3)
+scene = ExtResource("GoauldBarricadeCrate")
 placeholder_size = Vector3(1.4,1,1.4)
 bounds = AABB(-0.7,0,-0.7,1.4,1,1.4)
 [sub_resource type="Resource" id="a5"]

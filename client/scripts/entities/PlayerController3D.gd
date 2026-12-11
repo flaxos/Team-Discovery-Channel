@@ -25,6 +25,7 @@ signal revive_progress_changed(progress: float)
 signal weapon_ammo_changed(current: int, reserve: int)
 signal class_configured(class_id: String)
 signal melee_struck(target: Node, damage: float, is_flank: bool)
+signal combat_hit_confirmed(hit_kind: int)
 
 @export var class_id: String = "sg3_heavy":
 	set(val):
@@ -3546,13 +3547,39 @@ func sync_weapon_state(slot: int, weapon_id: String, ammo: int, reserve: int, he
 	_applying_weapon_state = false
 	if current_weapon == null or current_weapon.weapon_id != weapon_id:
 		return
+	var was_reloading: bool = current_weapon.is_reloading
 	current_weapon.current_ammo = ammo
 	current_weapon.reserve_ammo = reserve
 	current_weapon.current_heat = heat
 	current_weapon.is_overheated = overheated
 	current_weapon.is_reloading = reloading
+	if not was_reloading and reloading:
+		current_weapon.play_reload_sfx()
 	weapon_ammo_changed.emit(ammo, reserve)
 	current_weapon.heat_changed.emit(heat, overheated)
+
+
+func notify_combat_hit(hit_kind: int) -> void:
+	if multiplayer.has_multiplayer_peer() and not multiplayer.is_server():
+		return
+	if is_local_authority:
+		combat_hit_confirmed.emit(hit_kind)
+		return
+	if multiplayer.has_multiplayer_peer() and multiplayer.is_server() and peer_id > 1:
+		var net: Node = get_node_or_null("/root/NetworkManager")
+		if net != null and bool(net.call(&"is_in_active_session")) and multiplayer == net.multiplayer:
+			if not bool(net.call(&"is_peer_transport_connected", peer_id)):
+				return
+			if health_component != null and not health_component.replica_peers.has(peer_id):
+				return
+		sync_combat_hit.rpc_id(peer_id, hit_kind)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func sync_combat_hit(hit_kind: int) -> void:
+	if multiplayer.get_remote_sender_id() != 1 or not is_local_authority:
+		return
+	combat_hit_confirmed.emit(hit_kind)
 
 
 func _send_revive_hold(target: Node) -> void:

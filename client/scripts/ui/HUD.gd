@@ -121,6 +121,13 @@ var heat_pulse_time: float = 0.0
 var _prompt_poll_timer: float = 0.0
 var _last_ammo_color: Color = Color(-1.0, -1.0, -1.0, -1.0)
 var _heat_fill_stylebox: StyleBoxFlat = null
+var _hitmarker_timer: float = 0.0
+var _hitmarker_duration: float = 0.16
+var _hitmarker_kind: int = 0
+var _last_hit_sfx_msec: int = 0
+var _damage_indicators: Array[Dictionary] = []
+var _ui_hit_audio: AudioStreamPlayer = null
+var _ui_radio_audio: AudioStreamPlayer = null
 var current_iris_console: SGCIrisConsoleScript = null
 var _iris_banner_token: int = 0
 var dev_console: DevConsoleScript = null
@@ -654,6 +661,7 @@ func _play_next_radio_beat() -> void:
 	_radio_current_speaker = str(entry.get("speaker", "SGC COMMAND"))
 	_radio_current_text = str(entry.get("text", ""))
 	var dur: float = float(entry.get("duration", 4.5))
+	_play_ui_sfx("_ui_radio_audio", "res://audio/sfx_radio_chirp.wav", -4.0)
 
 	radio_speaker_label.text = "[RADIO // %s]" % _radio_current_speaker.to_upper()
 	radio_text_label.text = _radio_current_text
@@ -867,6 +875,7 @@ func _update_boss_bar() -> void:
 		var close_enough := (
 			is_instance_valid(local_player)
 			and (child as Node3D).global_position.distance_to(local_player.global_position) <= 22.0
+			and _has_line_of_sight_to_boss(local_player, child as Node3D)
 		)
 		if alerted or in_combat or kara_active or damaged or close_enough:
 			active_boss = child
@@ -894,6 +903,30 @@ func _update_boss_bar() -> void:
 		else:
 			boss_shield_label.text = "SHIELD DOWN — VULNERABLE TO ALL FIRE"
 			boss_shield_label.add_theme_color_override("font_color", Color(0.35, 1.0, 0.65))
+
+
+func _has_line_of_sight_to_boss(player: Node3D, boss: Node3D) -> bool:
+	if not player.is_inside_tree() or not boss.is_inside_tree():
+		return false
+	var world := player.get_world_3d()
+	if world == null:
+		return false
+	var space := world.direct_space_state
+	if space == null:
+		return false
+	var query := PhysicsRayQueryParameters3D.create(
+		player.global_position + Vector3(0.0, 1.5, 0.0),
+		boss.global_position + Vector3(0.0, 1.5, 0.0),
+		1
+	)
+	var exclude: Array[RID] = []
+	if player is CollisionObject3D:
+		exclude.append((player as CollisionObject3D).get_rid())
+	if boss is CollisionObject3D:
+		exclude.append((boss as CollisionObject3D).get_rid())
+	query.exclude = exclude
+	var hit := space.intersect_ray(query)
+	return hit.is_empty()
 
 
 func show_squad_order_toast(text: String, duration: float = 3.5) -> void:
@@ -997,6 +1030,8 @@ func bind_local_player(player: PlayerController3D) -> void:
 		player.player_died.connect(_on_local_player_died)
 	if not player.revive_progress_changed.is_connected(_on_revive_progress_changed):
 		player.revive_progress_changed.connect(_on_revive_progress_changed)
+	if player.has_signal(&"combat_hit_confirmed") and not player.is_connected(&"combat_hit_confirmed", _on_combat_hit_confirmed):
+		player.connect(&"combat_hit_confirmed", _on_combat_hit_confirmed)
 
 	# Active weapon
 	_update_weapon_display()
@@ -1037,6 +1072,7 @@ func _process(delta: float) -> void:
 			bind_local_player(local_player)
 		_update_weapon_display()
 	_update_damage_vignette(delta)
+	_update_hitmarker_and_indicators(delta)
 	_update_shock_flash(delta)
 	_update_wormhole_transit(delta)
 	_update_boss_bar()
@@ -1095,8 +1131,120 @@ func _on_revive_progress_changed(progress: float) -> void:
 			revive_bar.visible = false
 
 
-func _on_player_damage_taken(amount: float, _source: Node, _type: String) -> void:
+func _on_player_damage_taken(amount: float, source: Node, _type: String) -> void:
 	flash_alpha = clampf(amount * 0.02, 0.25, 0.8)
+	if source is Node3D and is_instance_valid(source) and local_player != null and source != local_player:
+		register_damage_direction((source as Node3D).global_position, amount >= 30.0)
+
+
+func _play_ui_sfx(slot_prop: StringName, res_path: String, volume_db: float = 0.0) -> void:
+	if DisplayServer.get_name() == "headless" or not is_inside_tree():
+		return
+	if not ResourceLoader.exists(res_path):
+		return
+	var asp := get(slot_prop) as AudioStreamPlayer
+	if asp == null or not is_instance_valid(asp):
+		asp = AudioStreamPlayer.new()
+		asp.name = "UIHitAudio" if slot_prop == &"_ui_hit_audio" else "UIRadioAudio"
+		if AudioServer.get_bus_index(&"UI") != -1:
+			asp.bus = &"UI"
+		add_child(asp)
+		set(slot_prop, asp)
+	asp.stream = load(res_path)
+	asp.volume_db = volume_db
+	asp.play()
+
+
+func _on_combat_hit_confirmed(hit_kind: int) -> void:
+	_hitmarker_kind = hit_kind
+	_hitmarker_duration = 0.24 if hit_kind in [HealthComponent.HIT_KIND_KILL, HealthComponent.HIT_KIND_SHIELD_OVERLOAD] else 0.16
+	_hitmarker_timer = _hitmarker_duration
+	var now_msec: int = Time.get_ticks_msec()
+	if now_msec - _last_hit_sfx_msec >= 55:
+		_last_hit_sfx_msec = now_msec
+		var sfx_path: String = "res://audio/sfx_hitmarker.wav"
+		var vol_db: float = -2.0
+		if hit_kind == HealthComponent.HIT_KIND_KILL or hit_kind == HealthComponent.HIT_KIND_SHIELD_OVERLOAD:
+			sfx_path = "res://audio/sfx_hitmarker_kill.wav"
+			vol_db = -1.0
+		elif hit_kind == HealthComponent.HIT_KIND_SHIELD_BLOCKED:
+			sfx_path = "res://audio/sfx_shield_deflect.wav"
+			vol_db = -6.0
+		_play_ui_sfx(&"_ui_hit_audio", sfx_path, vol_db)
+
+
+func get_hitmarker_timer() -> float:
+	return _hitmarker_timer
+
+
+func get_hitmarker_kind() -> int:
+	return _hitmarker_kind
+
+
+func register_damage_direction(source_world_pos: Vector3, is_heavy: bool = false) -> void:
+	var new_bearing: float = _damage_bearing_rad(source_world_pos)
+	for entry: Dictionary in _damage_indicators:
+		var prev_bearing: float = _damage_bearing_rad(entry.get("world_pos", source_world_pos))
+		if absf(wrapf(new_bearing - prev_bearing, -PI, PI)) <= 0.31:
+			entry["world_pos"] = source_world_pos
+			entry["duration"] = 1.15
+			entry["timer"] = 1.15
+			entry["is_heavy"] = is_heavy or bool(entry.get("is_heavy", false))
+			return
+	if _damage_indicators.size() >= 6:
+		_damage_indicators.pop_front()
+	_damage_indicators.append({
+		"world_pos": source_world_pos,
+		"timer": 1.15,
+		"duration": 1.15,
+		"is_heavy": is_heavy,
+	})
+
+
+func get_damage_indicator_count() -> int:
+	return _damage_indicators.size()
+
+
+func get_damage_indicator_angles() -> Array[float]:
+	var angles: Array[float] = []
+	for entry: Dictionary in _damage_indicators:
+		angles.append(_damage_bearing_rad(entry.get("world_pos", Vector3.ZERO)))
+	return angles
+
+
+func _damage_bearing_rad(world_pos: Vector3) -> float:
+	if local_player == null or not is_instance_valid(local_player):
+		return 0.0
+	var ref_origin: Vector3 = local_player.global_position
+	var ref_basis: Basis = local_player.global_basis
+	if local_player.camera != null and is_instance_valid(local_player.camera) and local_player.camera.is_inside_tree():
+		ref_origin = local_player.global_position
+		ref_basis = local_player.camera.global_basis
+	var flat_dir: Vector3 = world_pos - ref_origin
+	flat_dir.y = 0.0
+	if flat_dir.length_squared() < 0.0001:
+		return 0.0
+	flat_dir = flat_dir.normalized()
+	var fwd: Vector3 = -ref_basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized() if fwd.length_squared() > 0.0001 else Vector3.FORWARD
+	var right: Vector3 = ref_basis.x
+	right.y = 0.0
+	right = right.normalized() if right.length_squared() > 0.0001 else Vector3.RIGHT
+	return atan2(flat_dir.dot(right), flat_dir.dot(fwd))
+
+
+func _update_hitmarker_and_indicators(delta: float) -> void:
+	if _hitmarker_timer > 0.0:
+		_hitmarker_timer = maxf(0.0, _hitmarker_timer - delta)
+	if not _damage_indicators.is_empty():
+		var surviving: Array[Dictionary] = []
+		for entry: Dictionary in _damage_indicators:
+			var t: float = float(entry.get("timer", 0.0)) - delta
+			if t > 0.0:
+				entry["timer"] = t
+				surviving.append(entry)
+		_damage_indicators = surviving
 
 
 func _update_damage_vignette(delta: float) -> void:
@@ -1407,6 +1555,48 @@ func _draw_crosshair(ci: Control) -> void:
 	# Right pip
 	ci.draw_line(Vector2(aim_pos.x + gap, aim_pos.y), Vector2(aim_pos.x + gap + pip_len, aim_pos.y), crosshair_shadow_color, pip_width + 2.0)
 	ci.draw_line(Vector2(aim_pos.x + gap, aim_pos.y), Vector2(aim_pos.x + gap + pip_len, aim_pos.y), draw_col, pip_width)
+
+	# 3. Authoritative Hitmarker X-ticks around aim_pos
+	if _hitmarker_timer > 0.0:
+		var hm_alpha: float = clampf(_hitmarker_timer / maxf(_hitmarker_duration, 0.01), 0.0, 1.0)
+		var hm_col: Color = Color(0.98, 0.98, 1.0, hm_alpha)
+		if _hitmarker_kind == HealthComponent.HIT_KIND_KILL:
+			hm_col = Color(1.0, 0.24, 0.22, hm_alpha)
+		elif _hitmarker_kind == HealthComponent.HIT_KIND_SHIELD_OVERLOAD:
+			hm_col = Color(0.28, 0.92, 1.0, hm_alpha)
+		elif _hitmarker_kind == HealthComponent.HIT_KIND_SHIELD_BLOCKED:
+			hm_col = Color(1.0, 0.78, 0.22, hm_alpha)
+		var hm_shadow := Color(0.0, 0.0, 0.0, hm_alpha * 0.72)
+		var inner_r: float = 5.5
+		var outer_r: float = 15.5 if _hitmarker_kind in [HealthComponent.HIT_KIND_KILL, HealthComponent.HIT_KIND_SHIELD_OVERLOAD] else 12.5
+		var hm_w: float = 3.0 if _hitmarker_kind == HealthComponent.HIT_KIND_KILL else 2.4
+		for diag: Vector2 in [Vector2(1, 1), Vector2(-1, 1), Vector2(-1, -1), Vector2(1, -1)]:
+			var p_in: Vector2 = aim_pos + diag * inner_r
+			var p_out: Vector2 = aim_pos + diag * outer_r
+			ci.draw_line(p_in, p_out, hm_shadow, hm_w + 2.0)
+			ci.draw_line(p_in, p_out, hm_col, hm_w)
+
+	# 4. Directional Damage Threat Arcs centered on viewport
+	if not _damage_indicators.is_empty() and local_player != null:
+		var center: Vector2 = v_size * 0.5
+		var ring_r: float = 86.0
+		for entry: Dictionary in _damage_indicators:
+			var bearing: float = _damage_bearing_rad(entry.get("world_pos", Vector3.ZERO))
+			var canvas_a: float = bearing - PI * 0.5
+			var is_heavy: bool = bool(entry.get("is_heavy", false))
+			var half_span: float = 0.28 if is_heavy else 0.20
+			var ind_alpha: float = clampf(float(entry.get("timer", 0.0)) / maxf(float(entry.get("duration", 1.15)), 0.01), 0.0, 1.0) * 0.88
+			var ind_w: float = 6.0 if is_heavy else 4.0
+			var arc_col := Color(1.0, 0.16, 0.12, ind_alpha)
+			var arc_shadow := Color(0.05, 0.0, 0.0, ind_alpha * 0.7)
+			ci.draw_arc(center, ring_r, canvas_a - half_span, canvas_a + half_span, 12, arc_shadow, ind_w + 2.5, true)
+			ci.draw_arc(center, ring_r, canvas_a - half_span, canvas_a + half_span, 12, arc_col, ind_w, true)
+			var radial := Vector2(cos(canvas_a), sin(canvas_a))
+			var tangent := Vector2(-radial.y, radial.x)
+			var tip: Vector2 = center + radial * (ring_r + (11.0 if is_heavy else 8.0))
+			var leg_a: Vector2 = center + radial * (ring_r + 1.5) + tangent * 6.5
+			var leg_b: Vector2 = center + radial * (ring_r + 1.5) - tangent * 6.5
+			ci.draw_colored_polygon(PackedVector2Array([tip, leg_a, leg_b]), arc_col)
 
 
 func _on_health_changed(cur: float, max_h: float) -> void:

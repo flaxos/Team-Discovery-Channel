@@ -306,10 +306,20 @@ func run() -> void:
 			cp_barricade = prop
 			break
 	assert(cp_barricade != null and cp_barricade.is_in_group("cover"), "Modular checkpoint barricade tagged in 'cover' group")
-	var bar_spot := NavigationServer3D.map_get_closest_point(room.level.navigation_map, cp_barricade.global_position + Vector3(0.0, 0.0, 0.95))
+	var checkpoint_mod := room.level.get_node_or_null("checkpoint") as Node3D
+	var inward_dir := (
+		(checkpoint_mod.global_position - cp_barricade.global_position) * Vector3(1.0, 0.0, 1.0)
+	).normalized()
+	if inward_dir.length_squared() < 0.01:
+		inward_dir = Vector3(1.0, 0.0, -1.0).normalized()
+	var bar_spot := NavigationServer3D.map_get_closest_point(
+		room.level.navigation_map,
+		cp_barricade.global_position + inward_dir * 1.15
+	)
+	jaffa.global_position = cp_barricade.global_position - inward_dir * 2.5
 	carter.global_position = bar_spot + Vector3(0.0, 0.05, 0.0)
 	await frames(8)
-	assert(carter.is_in_cover and carter.is_crouching and carter.is_protected_by_cover(), "Modular barricade auto-cover activates protection")
+	assert(carter.is_in_cover and carter.is_crouching and carter.is_protected_by_cover(jaffa), "Modular barricade auto-cover activates protection")
 	carter.health_component.current_health = 100.0
 	carter.health_component.take_damage(40.0, jaffa, "plasma")
 	assert(is_equal_approx(carter.health_component.current_health, 86.0), "Real cover crouch mitigates ordinary damage to 0.35x")

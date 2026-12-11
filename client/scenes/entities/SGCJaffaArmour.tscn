@@ -5,14 +5,14 @@ albedo_color = Color(0.13, 0.10, 0.078, 1)
 roughness = 0.78
 
 [sub_resource type="StandardMaterial3D" id="Material_bronze"]
-albedo_color = Color(0.41, 0.29, 0.15, 1)
-metallic = 0.34
-roughness = 0.59
+albedo_color = Color(0.46, 0.33, 0.18, 1)
+metallic = 0.0
+roughness = 0.68
 
 [sub_resource type="StandardMaterial3D" id="Material_trim"]
-albedo_color = Color(0.64, 0.48, 0.24, 1)
-metallic = 0.44
-roughness = 0.52
+albedo_color = Color(0.7, 0.53, 0.26, 1)
+metallic = 0.0
+roughness = 0.58
 
 [sub_resource type="BoxMesh" id="Mesh_backing"]
 material = SubResource("Material_underplate")

@@ -125,11 +125,19 @@ func _deploy_all_standing_to_site(home: GateRoom, site: ModularMission, peer_ids
 	for g: String in dialer.chevron_sequence.duplicate():
 		assert(dialer.input_glyph(g))
 	await _frames(3)
+	var cur_site: ModularMission = main.current_site as ModularMission
 	for pid: int in peer_ids:
 		var p := home.players_container.get_node_or_null(str(pid)) as PlayerController3D
 		if p != null:
 			await main.session.travel_player(p, home)
 			await _frames(6)
+	# Ensure every server-side wormhole emergence lerp (0.42 s) completes before client room-move markers fire.
+	if cur_site != null:
+		var emerge_dl: int = Time.get_ticks_msec() + 5000
+		for pid: int in peer_ids:
+			var arrived_p := cur_site.players_container.get_node_or_null(str(pid)) as PlayerController3D
+			while arrived_p != null and arrived_p.is_emerging_from_wormhole and Time.get_ticks_msec() < emerge_dl:
+				await _frames(1)
 
 
 func _complete_objectives_and_dial_home(site: ModularMission, home: GateRoom, peer_ids: Array[int]) -> void:

@@ -1,0 +1,171 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/level/RoomPlaceholder.tscn" id="base"]
+[ext_resource type="Texture2D" path="res://assets/materials/goauld/basalt_albedo.png" id="basalt_albedo"]
+[ext_resource type="Texture2D" path="res://assets/materials/goauld/basalt_normal.png" id="basalt_normal"]
+[ext_resource type="Texture2D" path="res://assets/materials/goauld/basalt_orm.png" id="basalt_orm"]
+[ext_resource type="Texture2D" path="res://assets/materials/goauld/bronze_albedo.png" id="bronze_albedo"]
+[ext_resource type="Texture2D" path="res://assets/materials/goauld/bronze_normal.png" id="bronze_normal"]
+[ext_resource type="Texture2D" path="res://assets/materials/goauld/bronze_orm.png" id="bronze_orm"]
+[ext_resource type="Texture2D" path="res://assets/materials/goauld/gold_albedo.png" id="gold_albedo"]
+[ext_resource type="Texture2D" path="res://assets/materials/goauld/gold_normal.png" id="gold_normal"]
+[ext_resource type="Texture2D" path="res://assets/materials/goauld/gold_orm.png" id="gold_orm"]
+
+[sub_resource type="StandardMaterial3D" id="mat_basalt"]
+albedo_color = Color(0.760, 0.720, 0.680, 1)
+albedo_texture = ExtResource("basalt_albedo")
+metallic = 0.00
+roughness = 1.0
+roughness_texture = ExtResource("basalt_orm")
+roughness_texture_channel = 1
+normal_enabled = true
+normal_scale = 0.70
+normal_texture = ExtResource("basalt_normal")
+ao_enabled = true
+ao_texture = ExtResource("basalt_orm")
+ao_texture_channel = 0
+uv1_scale = Vector3(0.38, 0.38, 0.38)
+uv1_triplanar = true
+texture_filter = 5
+
+[sub_resource type="StandardMaterial3D" id="mat_bronze"]
+albedo_color = Color(0.760, 0.640, 0.500, 1)
+albedo_texture = ExtResource("bronze_albedo")
+metallic = 0.00
+roughness = 1.0
+roughness_texture = ExtResource("bronze_orm")
+roughness_texture_channel = 1
+normal_enabled = true
+normal_scale = 0.58
+normal_texture = ExtResource("bronze_normal")
+ao_enabled = true
+ao_texture = ExtResource("bronze_orm")
+ao_texture_channel = 0
+uv1_scale = Vector3(0.52, 0.52, 0.52)
+uv1_triplanar = true
+texture_filter = 5
+
+[sub_resource type="StandardMaterial3D" id="mat_gold"]
+albedo_color = Color(0.950, 0.820, 0.480, 1)
+albedo_texture = ExtResource("gold_albedo")
+metallic = 0.00
+roughness = 1.0
+roughness_texture = ExtResource("gold_orm")
+roughness_texture_channel = 1
+normal_enabled = true
+normal_scale = 0.72
+normal_texture = ExtResource("gold_normal")
+ao_enabled = true
+ao_texture = ExtResource("gold_orm")
+ao_texture_channel = 0
+uv1_scale = Vector3(0.65, 0.65, 0.65)
+uv1_triplanar = true
+texture_filter = 5
+emission_enabled = true
+emission = Color(0.880, 0.620, 0.220, 1)
+emission_energy_multiplier = 0.22
+
+[sub_resource type="StandardMaterial3D" id="mat_amber_glow"]
+albedo_color = Color(0.950, 0.620, 0.160, 1)
+metallic = 0.00
+roughness = 0.28
+emission_enabled = true
+emission = Color(1.000, 0.660, 0.180, 1)
+emission_energy_multiplier = 1.35
+
+[sub_resource type="CylinderMesh" id="mesh_0"]
+material = SubResource("mat_bronze")
+top_radius = 0.2000
+bottom_radius = 0.2400
+height = 0.1200
+radial_segments = 8
+rings = 0
+
+[sub_resource type="CylinderMesh" id="mesh_1"]
+material = SubResource("mat_basalt")
+top_radius = 0.1200
+bottom_radius = 0.1500
+height = 0.7200
+radial_segments = 8
+rings = 0
+
+[sub_resource type="CylinderMesh" id="mesh_2"]
+material = SubResource("mat_gold")
+top_radius = 0.2100
+bottom_radius = 0.1500
+height = 0.0800
+radial_segments = 8
+rings = 0
+
+[sub_resource type="SphereMesh" id="mesh_3"]
+material = SubResource("mat_amber_glow")
+radius = 0.0320
+height = 0.0640
+radial_segments = 12
+rings = 6
+
+[sub_resource type="SphereMesh" id="mesh_4"]
+material = SubResource("mat_amber_glow")
+radius = 0.0320
+height = 0.0640
+radial_segments = 12
+rings = 6
+
+[sub_resource type="SphereMesh" id="mesh_5"]
+material = SubResource("mat_amber_glow")
+radius = 0.0320
+height = 0.0640
+radial_segments = 12
+rings = 6
+
+[sub_resource type="SphereMesh" id="mesh_6"]
+material = SubResource("mat_amber_glow")
+radius = 0.0320
+height = 0.0640
+radial_segments = 12
+rings = 6
+
+[sub_resource type="SphereMesh" id="mesh_7"]
+material = SubResource("mat_amber_glow")
+radius = 0.0400
+height = 0.0800
+radial_segments = 12
+rings = 6
+
+[node name="RingControlPedestal" instance=ExtResource("base")]
+size = Vector3(0.5, 1, 0.5)
+
+[node name="Mesh" parent="Visuals" index="0"]
+visible = false
+
+[node name="BaseStep" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(0, 0.06, 0)
+mesh = SubResource("mesh_0")
+
+[node name="FlutedColumn" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(0, 0.48, 0)
+mesh = SubResource("mesh_1")
+
+[node name="ControlCollar" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(0, 0.87, 0)
+mesh = SubResource("mesh_2")
+
+[node name="OrbN" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(0, 0.93, -0.11)
+mesh = SubResource("mesh_3")
+
+[node name="OrbS" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(0, 0.93, 0.11)
+mesh = SubResource("mesh_4")
+
+[node name="OrbW" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(-0.11, 0.93, 0)
+mesh = SubResource("mesh_5")
+
+[node name="OrbE" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(0.11, 0.93, 0)
+mesh = SubResource("mesh_6")
+
+[node name="OrbCenter" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(0, 0.945, 0)
+mesh = SubResource("mesh_7")

@@ -276,7 +276,7 @@ func negative_contracts() -> void:
 	item.room_preset.attachments = []
 	for attachment in LevelPresetCatalogue.preset("cargo").attachments:
 		item.room_preset.attachments.append(attachment.duplicate() as LevelRoomAttachment)
-	item.room_preset.attachments[0].approach = Vector3.ZERO
+	item.room_preset.attachments[0].approach = Vector3(-0.35, 0, 0.35)
 	var assembly := LevelAssembly.new()
 	assembly.layout = source
 	root.add_child(assembly)
