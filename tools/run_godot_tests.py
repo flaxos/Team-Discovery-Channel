@@ -33,6 +33,8 @@ MP_SMOKE = (
     'test_campaign_multiplayer',
     'test_campaign_variation_multiplayer',
 )
+# Wall-clock performance budgets require an otherwise idle suite worker pool.
+EXCLUSIVE = frozenset({'test_sprint68_dominion_benchmark'})
 MULTIPLAYER = (
     'test_gate_client_authority', 'test_difficulty_menu_and_sync',
     'test_elevator_replication', 'test_netcode_smoke', 'test_sprint5_dedicated_smoke',
@@ -167,9 +169,33 @@ def run_suite(name: str, args: argparse.Namespace, base_env: dict[str, str], pri
     return suite_records
 
 
+def run_selected_suites(selected: list[str], args: argparse.Namespace, base_env: dict[str, str], print_lock: threading.Lock) -> list[dict]:
+    records: list[dict] = []
+    batch: list[str] = []
+
+    def flush():
+        if not batch:
+            return
+        with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs_count) as pool:
+            futures = [pool.submit(run_suite, name, args, base_env, print_lock) for name in batch]
+            for future in futures:
+                records.extend(future.result())
+        batch.clear()
+
+    for name in selected:
+        if args.jobs_count == 1 or name in EXCLUSIVE:
+            flush()
+            records.extend(run_suite(name, args, base_env, print_lock))
+        else:
+            batch.append(name)
+    flush()
+    return records
+
+
 def write_reports(output: Path, records: list[dict], args: argparse.Namespace, version: str, excluded: list[str]):
     report = {'started_utc': args.started_utc, 'engine_version': version, 'required_engine': ENGINE_VERSION,
               'project': str(args.project), 'profile': args.profile, 'shard': args.shard, 'jobs': args.jobs_count,
+              'exclusive_suites': sorted({item['name'] for item in records if item['name'] in EXCLUSIVE}),
               'skip_import': args.skip_import, 'graphical_uat': False, 'excluded_from_this_run': excluded,
               'passed': bool(records) and all(item['passed'] for item in records),
               'results': [{key: value for key, value in item.items() if key != 'output'} for item in records]}
@@ -244,14 +270,7 @@ def main(argv: list[str] | None = None) -> int:
                 records.append(imported)
                 print(('PASS ' if imported['passed'] else 'FAIL ') + 'project-import', flush=True)
             if all(item['passed'] for item in records):
-                if args.jobs_count == 1:
-                    for name in selected:
-                        records.extend(run_suite(name, args, base_env, print_lock))
-                else:
-                    with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs_count) as pool:
-                        futures = [pool.submit(run_suite, name, args, base_env, print_lock) for name in selected]
-                        for future in futures:
-                            records.extend(future.result())
+                records.extend(run_selected_suites(selected, args, base_env, print_lock))
     write_reports(args.output, records, args, version, excluded)
     return 0 if records and all(item['passed'] for item in records) else 1
 

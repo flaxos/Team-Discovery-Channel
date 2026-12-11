@@ -1,0 +1,9 @@
+{
+  "ok": true,
+  "scope": "Request validation only; no licence or engine/art approval",
+  "asset_id": "sgc_operator_housing",
+  "status": "ready_for_intake",
+  "work_order_sha256": "5753397db20fe16ef04100666be9eb3e8191637cc5c204cb9a34971861d77245",
+  "schema_sha256": "da91ae73fb194df095aff6d75dbc39f61da5d115b50e67d6d46d46a863fbd68b",
+  "errors": []
+}

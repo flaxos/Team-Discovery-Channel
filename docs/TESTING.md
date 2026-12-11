@@ -105,6 +105,7 @@ See the [contract](plans/ammunition-sharing.md) and [review](reviews/2026-11-18-
 | `test_imported_p90_visual` | AP-1e: the P90 keeps its id, stats and `MuzzlePoint`; its bore lies within 3 mm of the `MuzzlePoint`; real length 500.5 mm, width 68.5 mm, height 212 mm; 38,083 triangles, no collision, metallic 0 and mipmapped textures; a second copy shares the parsed model; credits and CC BY 4.0 text present. See the [review record](reviews/2026-11-16-ap1e-p90.md). |
 | `test_imported_m249_visual` | AP-1f: unchanged SAW values and muzzle, measured crown within 3 mm, 13,328 triangles, bounds including extended bipod, no collision/navigation, mipmaps, part-ID colours ignored, cached meshes/materials, credits. Isolated negative-transform and missing-file fallback checks: [review](reviews/2026-11-16-ap1f-m249.md). |
 | `test_buffer_lockout_hud` | Denied dialing and upload/cancel/snapshot updates leave no orphan panel; approved dialing can open and dismiss its panel. |
+| `test_sgc_rebuild_visuals` | All 188 selected reliefs actually install within their saved bounds; decimal slot IDs resolve without migration; original physics/navigation and graph remain; oversized art and incompatible housing retain accepted/stock visuals; existing dialing stays live; room dressing and shared mipmapped carpet bindings are present. [Fixed comparison and continuous operative-camera helpers](maps/sgc.md) supplement these checks. Human solo/co-op and art acceptance remain separate. |
 | `test_sprint53_uat_feedback` | SGC lighting boost, secluded forest-trail Offworld Village with zero spawn LOS, front-of-gate Mothership Hangar spawn + DHD extract, and Alpha Site no-alarm hostage guards ([review](reviews/2026-12-03-sprint53-uat-remediation-and-signoff.md)). |
 | `test_sprint54_camera_containment`, `test_sprint55_firing_presentation` | Swept TPS camera containment inside solid geometry across stances/doors/lifts (`#142`) and continuous standing/crouched firing presentation without clip resets (`d32a483`). |
 | `test_sprint56_sgc_expedition`, `_multiplayer`, `_dedicated` | Level 27 briefing terminal orders, `[TAB]` recap, SGC dispatch, physical gate transit and SGC debrief ([review](reviews/2026-12-04-sprint56-sgc-expedition.md)). |
@@ -166,6 +167,20 @@ Record commit, mission, difficulty, peer roles, route/action, expected/actual re
 
 ## Other repository checks
 
+To smoke-test a particular Linux candidate without overwriting the historical
+Sprint 68 artifact, set `TDC_EXPORT_SMOKE_DIR` to the directory containing
+`stargate-sg-extraction.x86_64` and its `.pck`. The export smoke retains its
+historical default when the variable is absent. This override is also honoured
+by full Python test discovery.
+
+The rebuild's `res://tests/support/sgc_rebuild_pack_probe.gd` uses explicit
+checks that survive release templates. Run it with the exported binary and
+`--main-pack` against the candidate PCK. A second pack excluding
+`assets/props/sprint18_television.glb`, tested with
+`-- --expect-cctv-fallback`, must retain the stock console render, collision and
+four-feed entry/cycle/exit behavior. Keep this intentionally incomplete pack
+separate from the normal candidate and restore any temporary export preset.
+
 `tools/tests` holds the runner's failure contract, a static check that no script searches the whole game for its surroundings (`test_world_scoping.py`: use `MissionWorld`), and the Goa'uld kit's geometry and palette rules (`test_theme_kit.py`: the committed kit matches its generator, each piece fills its slab, nothing can be seen through, gold stays above door height). They need no engine. `test_asset_intake.py` also checks source preservation, GLB declarations, external dependency reporting, malformed input and the existing embedded weapon files; a passing inspection is not engine or licence acceptance.
 
 ```sh
@@ -175,6 +190,22 @@ npm ci --prefix alignment-app
 node --test alignment-app/server/*.test.js
 npm run build
 ```
+
+With `--jobs` greater than one, the Sprint 68 tick-budget benchmark drains
+and pauses the runner's ordinary worker pool, then runs alone. Its threshold
+and failure handling are unchanged; `exclusive_suites` records this in the
+summary. The workload uses a fixed per-act seed, 120 settling ticks and 600
+sampled ticks; the four operatives, 24 Jaffa and two gliders must still be alive
+at the end. Other suites retain parallel execution and deterministic report order.
+The runner contract checks both overlap directions and a zero-exit benchmark
+error. External desktop load can still affect wall-clock measurements.
+
+The TA-2 squad fixture accepts `-- --test-seed <integer>` for reproduction. Its
+final ballistic-pressure case disables alarm consoles through `MissionAlert` so
+the target cannot be reassigned as a suppression-ineligible runner, and gives
+the target enough health to survive both Airmen's bursts. It still requires real
+MP5 fire to induce suppression under the production rules; failure diagnostics
+exit immediately rather than leaving an assertion coroutine until timeout.
 
 The existing CI workflow runs runner contracts, Godot fast/multiplayer/full profiles, Alignment API tests and a frontend build. It pins Godot 4.4.1, Python 3.11 and Node 22.14.0, and retains diagnostic artifacts for 14 days. See [Alignment operations](ALIGNMENT.md) for that app's runtime requirements.
 

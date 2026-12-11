@@ -1,0 +1,118 @@
+{
+  "schema_version": "1.0",
+  "sprint_id": "SGC-A1",
+  "asset_id": "sgc_wall_relief",
+  "status": "ready_for_intake",
+  "kind": "rigid_model",
+  "purpose": "Reuse credited concrete maps. The listing provides surface maps, not opaque fitted bay geometry for the protected native hull.",
+  "target": {
+    "scene": "res://resources/maps/sgc.tres",
+    "visual_branch": "GATE_ROOMWall0_-12.0_0.0/ReplacementVisual",
+    "measurement_status": "measured",
+    "measurement_evidence": "docs/assets/intake/sgc-rebuild/measurements.json",
+    "units": "metres",
+    "up": "+Y",
+    "game_forward": "-Z",
+    "bounds_m": {
+      "min_m": [
+        -12,
+        -6,
+        -0.15
+      ],
+      "max_m": [
+        12,
+        6,
+        0.15
+      ]
+    },
+    "anchors": [
+      {
+        "name": "visual_origin",
+        "position_m": [
+          0,
+          0,
+          0
+        ],
+        "purpose": "Existing local parent origin. Geometry must fit the measured envelope without moving any gameplay anchors."
+      }
+    ],
+    "coordinate_space": "visual_parent_local"
+  },
+  "acquisition": {
+    "policy": "community_first_generated_gap",
+    "search_record": [
+      {
+        "page": "https://polyhaven.com/a/concrete",
+        "decision": "rejected",
+        "reason": "Reuse credited concrete maps. The listing provides surface maps, not opaque fitted bay geometry for the protected native hull."
+      }
+    ],
+    "selected_source": null,
+    "generation": {
+      "tool": "Original native Godot geometry: client/scripts/props/SGCWallRelief.gd",
+      "version": "Godot 4.4.1",
+      "prompt": "Reuse credited concrete maps. The listing provides surface maps, not opaque fitted bay geometry for the protected native hull. Use SGCDetailMesh.gd and preserve the complete opaque core or stock mesh fallback. No AI image/model service.",
+      "references": [
+        {
+          "uri": "docs/assets/intake/sgc-rebuild/measurements.json",
+          "rights_note": "Project fit measurements are the geometry contract. Set photos were reviewed visually for era/material direction; no photograph pixels, copied UI, mesh extractions or downloaded scene scripts enter the generated assets."
+        }
+      ],
+      "processing_plan": "Generate metre-scale fitted meshes from the native source on instantiation. Original SVG supplies bounded UV bands for operator paint/rubber details; wall uses existing credited concrete maps. No GLB conversion, collider or navigation authoring."
+    }
+  },
+  "geometry": {
+    "max_lod0_triangles": 5000,
+    "max_materials": 1,
+    "lod_triangle_limits": [
+      5000
+    ],
+    "uv_required": true
+  },
+  "rig": null,
+  "materials": [
+    {
+      "id": "sgc_wall_relief",
+      "resolution": 1024,
+      "albedo_space": "srgb",
+      "data_space": "linear",
+      "normal_convention": "opengl",
+      "orm_layout": {
+        "r": "ao",
+        "g": "roughness",
+        "b": "metallic"
+      },
+      "data_encoding": "lossless_png",
+      "alpha": "opaque",
+      "alpha_cutoff": null,
+      "metres_per_tile": 4.0,
+      "palette": [
+        "#444443",
+        "#77776f"
+      ],
+      "surface_notes": "Reuse exact credited 1K colour/GL normal/ORM data; record source and prepared hashes. Roughness and AO channels remain linear; opaque and mipmapped. No collision displacement."
+    }
+  ],
+  "budgets": {
+    "max_unique_texture_mib": 64,
+    "measurement_plan": "Same RTX 3060, Forward+, 1440x900 normal/alert fixed-camera comparison and continuous production-camera walk. Record p95, visible primitives/draws, memory and clean release resource bindings."
+  },
+  "preserve_gameplay": [
+    "collision",
+    "navigation",
+    "sockets",
+    "muzzle_and_interaction_anchors",
+    "stats_and_timing",
+    "network_authority",
+    "native_layout"
+  ],
+  "deliverables": [
+    "material_resources",
+    "recipe_or_export_settings",
+    "source_and_generation_provenance",
+    "gameplay_wrapper",
+    "gpu_captures",
+    "export_proof"
+  ],
+  "acceptance_scenario": "Preserve all 26 regions, 31 edges, collision/navigation, glass, shutters, lift and existing interaction state. Require bounded real replacements, rejected-art/stock fallback, focused/full suites, normal/alert views and player-camera route. Human solo and owner/guest acceptance remain separate. Native scene/material delivery, not a GLB-intake claim."
+}

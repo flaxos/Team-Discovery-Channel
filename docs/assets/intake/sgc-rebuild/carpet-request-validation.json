@@ -1,0 +1,9 @@
+{
+  "ok": true,
+  "scope": "Request validation only; no licence or engine/art approval",
+  "asset_id": "sgc_command_carpet",
+  "status": "ready_for_intake",
+  "work_order_sha256": "fcdd491785b0d0c37adc41a931e3e1ce8440087dd675d55310bf0b2941d6d316",
+  "schema_sha256": "da91ae73fb194df095aff6d75dbc39f61da5d115b50e67d6d46d46a863fbd68b",
+  "errors": []
+}

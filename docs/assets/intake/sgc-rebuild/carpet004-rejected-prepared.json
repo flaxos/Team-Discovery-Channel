@@ -1,0 +1,76 @@
+{
+  "prepared_files": {
+    "client/assets/materials/sgc/command_carpet_albedo.png": {
+      "sha256": "c84a6ec7a77a6c19fb765986438aa3694df2d17d773253c0e8c8590b0457b444",
+      "bytes": 1917630,
+      "size": [
+        1024,
+        1024
+      ],
+      "mode": "RGB",
+      "channel_ranges": [
+        [
+          18,
+          249
+        ],
+        [
+          18,
+          252
+        ],
+        [
+          18,
+          254
+        ]
+      ]
+    },
+    "client/assets/materials/sgc/command_carpet_normal.png": {
+      "sha256": "ac0e3fa0bd919bfce8a48980f4445715f259e98526e9b18e3bfbdb1c8108fa07",
+      "bytes": 2650495,
+      "size": [
+        1024,
+        1024
+      ],
+      "mode": "RGB",
+      "channel_ranges": [
+        [
+          16,
+          238
+        ],
+        [
+          22,
+          247
+        ],
+        [
+          164,
+          255
+        ]
+      ]
+    },
+    "client/assets/materials/sgc/command_carpet_orm.png": {
+      "sha256": "f30dc99c8ff9acc35f33a3dc636759d9480dede0105efe2ee3966505ea38d7b6",
+      "bytes": 1776897,
+      "size": [
+        1024,
+        1024
+      ],
+      "mode": "RGB",
+      "channel_ranges": [
+        [
+          18,
+          255
+        ],
+        [
+          202,
+          241
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    }
+  },
+  "normal_gl_dx_green_max_error": 1,
+  "processing": "Provider 1K PNGs decoded to RGB8/L8, GL orientation retained; ORM R=AO/G=roughness/B=0. PNG lossless after any 16-to-8-bit decoder quantization. No displacement/collision or downloaded scripts used.",
+  "selection": "Rejected after actual-camera trial: high-contrast repeating diamonds dominate the briefing/office floor."
+}

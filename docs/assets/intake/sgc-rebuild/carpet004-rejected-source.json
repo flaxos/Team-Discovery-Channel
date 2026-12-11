@@ -1,0 +1,73 @@
+{
+  "asset_id": "sgc_command_carpet",
+  "source": "https://ambientcg.com/view?id=Carpet004",
+  "creator": "ambientCG (publisher credited by the asset listing)",
+  "licence": "CC0-1.0",
+  "licence_evidence": "https://docs.ambientcg.com/license/",
+  "licence_text": "credits/licenses/CC0-1.0.txt",
+  "checked_date": "2026-12-11",
+  "archive_url": "https://ambientcg.com/get?file=Carpet004_1K-PNG.zip",
+  "archive": {
+    "bytes": 18860371,
+    "sha256": "676102ee095265f82fce9c944134340a861ec1722bfe70d2a725cb6c361cef4c"
+  },
+  "raw_staging": "/tmp/tdc-asset-intake/sgc-command-carpet",
+  "source_files": {
+    "Carpet004.png": {
+      "bytes": 296480,
+      "sha256": "cb3e283a2493a258c0ab6f01437499f932d5f6b492b71131030b0a9335283d0e",
+      "png_bit_depth": 8
+    },
+    "Carpet004_1K-PNG.blend": {
+      "bytes": 1109844,
+      "sha256": "7db5ef0408aa83328d57609a35a8c2cc5439f42509aa6eb6c909d1e06440b236"
+    },
+    "Carpet004_1K-PNG.mtlx": {
+      "bytes": 2272,
+      "sha256": "1f79c0a541f1e75c1002e22718680928c05b25221e0fdbdc8be43621cd06de24"
+    },
+    "Carpet004_1K-PNG.tres": {
+      "bytes": 1020,
+      "sha256": "107c8e1caae8c2c51ab0d81928f595e104a39b00f7ff9c2ea355eff29507e0e4"
+    },
+    "Carpet004_1K-PNG.usdc": {
+      "bytes": 3027,
+      "sha256": "ab2a5a14d7a07947916a51365f9d19887038577b236e3f0342b3687a5341f344"
+    },
+    "Carpet004_1K-PNG_AmbientOcclusion.png": {
+      "bytes": 850644,
+      "sha256": "25869644501c776bfcd1f2ad2f3a7c775f4cee13e00ccd39ee05e1398ca895fe",
+      "png_bit_depth": 8
+    },
+    "Carpet004_1K-PNG_Color.png": {
+      "bytes": 1907161,
+      "sha256": "e22878b3e1fab4803d0f7b4e66fe5f5c3a37bd5b6a19d6fd9f3e31bab2854616",
+      "png_bit_depth": 8
+    },
+    "Carpet004_1K-PNG_Displacement.png": {
+      "bytes": 1991872,
+      "sha256": "288d7eb4e818fd16b71cb58876d4c3b1cac662b46c5f4237edfcc9540fd8e45c",
+      "png_bit_depth": 16
+    },
+    "Carpet004_1K-PNG_NormalDX.png": {
+      "bytes": 6074629,
+      "sha256": "128a3719206cc094d4166f33937cf52833dff6e72d1b349bffec01e4029e861d",
+      "png_bit_depth": 16
+    },
+    "Carpet004_1K-PNG_NormalGL.png": {
+      "bytes": 6073983,
+      "sha256": "876c2ff3b52a0956033d1f87763c6147f5c189444333d50bfb6a8ea818d15c01",
+      "png_bit_depth": 16
+    },
+    "Carpet004_1K-PNG_Roughness.png": {
+      "bytes": 547359,
+      "sha256": "515a9c98d82d600cb2875d1d9e322eb9600b9a96f3ebb7a3d95d893ffa51c8f9",
+      "png_bit_depth": 8
+    }
+  },
+  "prepared_report": "docs/assets/intake/sgc-rebuild/carpet-prepared.json",
+  "preparation_tool": "tools/asset_authoring/prepare_sgc_command_carpet.py",
+  "modifications": "No resizing. Decode named 1K PNGs to RGB8/L8; retain GL normal, pack AO/roughness/zero-metal, configure 2 m world repeat, matte specular and explicit mipmaps. Raw .blend, .tres, USD and MaterialX were not executed or imported. No textures derive from production photographs.",
+  "acceptance": "Technical import, real-camera, export and human art gates are separate.",
+  "selection": "Rejected after actual-camera trial: high-contrast repeating diamonds dominate the briefing/office floor."
+}

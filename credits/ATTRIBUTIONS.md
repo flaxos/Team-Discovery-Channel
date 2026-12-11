@@ -261,3 +261,15 @@ The lobby’s **Community Credits & Licences** window displays an exportable res
 | `client/assets/props/TransportRingBand.glb` | Segmented Transporter Ring Band | Team Discovery Channel project | [DHD & rings authoring tool](https://github.com/flaxos/Team-Discovery-Channel/blob/main/tools/asset_authoring/build_dhd_and_rings.py) | Original project asset | Shared 2,832-triangle metallic ring band animated across the five transporter rings (`RingTransportVfx.gd`) | S |
 
 - **Changes:** Original Blender 4.2 meshes generated deterministically via `tools/asset_authoring/` using raw runtime GLB convention (`importer="keep"`). [Gate prop polish notes](../docs/assets/gate-prop-polish.md).
+
+### SGC rebuild — native architectural and room-detail kit
+
+| Asset file | Title | Creator | Source | Licence | Integration | Effort |
+|---|---|---|---|---|---|---|
+| `client/resources/materials/sgc/command_carpet.tres` | Carpet 001 | ambientCG | https://ambientcg.com/view?id=Carpet001 | [CC0 1.0 Universal](licenses/CC0-1.0.txt) | Shared 1K colour, OpenGL normal and packed AO/roughness/zero-metal maps on command and briefing floors; 2 m repeat; furniture retains credited wood | S |
+| `client/resources/materials/sgc/rebuild_trim.tres` | SGC Paint, Rubber and Stationery Trim | Team Discovery Channel project | https://github.com/flaxos/Team-Discovery-Channel | Original project asset | Shared 512 × 256 atlas on fitted operator housing, wayfinding, paper trays, comms and service case | S |
+| `client/resources/materials/sgc/rebuild_diffuser.tres` | SGC Warm Task Diffuser | Team Discovery Channel project | https://github.com/flaxos/Team-Discovery-Channel | Original project asset | Warm office task-lamp face; no additional gameplay light or interaction | S |
+
+- **Carpet source and changes:** Public 1K PNG archive from ambientCG, retained in external intake. Prepared RGB8 colour, unchanged-orientation OpenGL normal and ORM (AO/roughness/zero-metal), explicit mipmaps and a matte 2 m material repeat. [Archive, source and prepared hashes](../docs/assets/intake/sgc-rebuild/carpet-source.json).
+
+- **Provenance:** Original native geometry in `SGCDetailMesh.gd`, `SGCWallRelief.gd`, `SGCOperatorHousing.gd` and `SGCRebuildDetails.gd`; no third-party photographs, meshes, generated-image service or extracted game data used. The wall relief reuses the separately credited Sprint 13 concrete maps, and the service kit reuses the already credited fixtures/conduits. Existing source-map and licence records remain authoritative. [Implementation and acceptance](../docs/plans/sgc-rebuild.md).

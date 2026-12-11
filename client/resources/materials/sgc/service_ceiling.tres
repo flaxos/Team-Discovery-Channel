@@ -6,14 +6,14 @@
 
 [resource]
 resource_name = "Service Ceiling Cast Concrete"
-albedo_color = Color(0.68, 0.79, 0.86, 1)
+albedo_color = Color(0.57, 0.56, 0.53, 1)
 albedo_texture = ExtResource("albedo")
 metallic_specular = 0.18
 roughness = 1.0
 roughness_texture = ExtResource("orm")
 roughness_texture_channel = 1
 normal_enabled = true
-normal_scale = 0.43
+normal_scale = 0.25
 normal_texture = ExtResource("normal")
 ao_enabled = true
 ao_texture = ExtResource("orm")

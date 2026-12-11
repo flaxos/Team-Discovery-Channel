@@ -1,0 +1,111 @@
+{
+  "schema_version": "1.0",
+  "sprint_id": "SGC-A1",
+  "asset_id": "sgc_command_carpet",
+  "status": "ready_for_intake",
+  "kind": "material_set",
+  "purpose": "Selected quiet woven Carpet001 public 1K PNG CC0 set for a matte command floor. Prepared source and archive hashes retained; no need to generate a new carpet.",
+  "target": {
+    "scene": "res://resources/maps/sgc.tres",
+    "visual_branch": "GENERALS_OFFICEFloor",
+    "measurement_status": "measured",
+    "measurement_evidence": "docs/assets/intake/sgc-rebuild/measurements.json",
+    "units": "metres",
+    "up": "+Y",
+    "game_forward": "-Z",
+    "bounds_m": {
+      "min_m": [
+        -6,
+        -0.15,
+        -7
+      ],
+      "max_m": [
+        6,
+        0.15,
+        7
+      ]
+    },
+    "anchors": [
+      {
+        "name": "visual_origin",
+        "position_m": [
+          0,
+          0,
+          0
+        ],
+        "purpose": "Existing local parent origin. Geometry must fit the measured envelope without moving any gameplay anchors."
+      }
+    ],
+    "coordinate_space": "visual_parent_local"
+  },
+  "acquisition": {
+    "policy": "community_only",
+    "search_record": [
+      {
+        "page": "https://ambientcg.com/view?id=Carpet004",
+        "decision": "rejected",
+        "reason": "Carpet004 trial dominated the command floor with high-contrast diamonds."
+      },
+      {
+        "page": "https://ambientcg.com/view?id=Carpet001",
+        "decision": "selected",
+        "reason": "Quieter woven grey community source, public 1K PNG/CC0 listing; archive and prepared map hashes retained."
+      }
+    ],
+    "selected_source": {
+      "page": "https://ambientcg.com/view?id=Carpet001",
+      "creator": "ambientCG",
+      "licence": "CC0-1.0",
+      "archive_terms_status": "recorded_in_intake",
+      "intake_record": "docs/assets/intake/sgc-rebuild/carpet-source.json"
+    },
+    "generation": null
+  },
+  "geometry": null,
+  "rig": null,
+  "materials": [
+    {
+      "id": "sgc_command_carpet",
+      "resolution": 1024,
+      "albedo_space": "srgb",
+      "data_space": "linear",
+      "normal_convention": "opengl",
+      "orm_layout": {
+        "r": "ao",
+        "g": "roughness",
+        "b": "metallic"
+      },
+      "data_encoding": "lossless_png",
+      "alpha": "opaque",
+      "alpha_cutoff": null,
+      "metres_per_tile": 2.0,
+      "palette": [
+        "#444443",
+        "#77776f"
+      ],
+      "surface_notes": "Source Carpet001 colour and GL normal, source roughness, constant AO=255 because no AO map is supplied, constant metal=0; record all prepared map hashes. Charcoal dye tint, 2 m world repeat, opaque with mipmaps. No displacement/collision."
+    }
+  ],
+  "budgets": {
+    "max_unique_texture_mib": 16,
+    "measurement_plan": "Same RTX 3060, Forward+, 1440x900 normal/alert fixed-camera comparison and continuous production-camera walk. Record p95, visible primitives/draws, memory and clean release resource bindings."
+  },
+  "preserve_gameplay": [
+    "collision",
+    "navigation",
+    "sockets",
+    "muzzle_and_interaction_anchors",
+    "stats_and_timing",
+    "network_authority",
+    "native_layout"
+  ],
+  "deliverables": [
+    "material_resources",
+    "recipe_or_export_settings",
+    "source_and_generation_provenance",
+    "gameplay_wrapper",
+    "gpu_captures",
+    "export_proof"
+  ],
+  "acceptance_scenario": "Preserve all 26 regions, 31 edges, collision/navigation, glass, shutters, lift and existing interaction state. Require bounded real replacements, rejected-art/stock fallback, focused/full suites, normal/alert views and player-camera route. Human solo and owner/guest acceptance remain separate. Native scene/material delivery, not a GLB-intake claim."
+}

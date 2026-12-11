@@ -1,0 +1,120 @@
+{
+  "schema_version": "1.0",
+  "sprint_id": "SGC-A1",
+  "asset_id": "sgc_operator_housing",
+  "status": "ready_for_intake",
+  "kind": "rigid_model",
+  "purpose": "Retain the already fitted community CRTs in watch. The 0.2 m-deep operator bezel and trigger/display layout require original measured casings; do not rescale the security TV into a new authority-bearing console.",
+  "target": {
+    "scene": "res://scenes/props/SGCDialingConsole.tscn",
+    "visual_branch": "DeskMesh + CRTScreenLeft/Bezel + CRTScreenCenter/Bezel + CRTScreenRight/Bezel",
+    "measurement_status": "measured",
+    "measurement_evidence": "docs/assets/intake/sgc-rebuild/measurements.json",
+    "units": "metres",
+    "up": "+Y",
+    "game_forward": "-Z",
+    "bounds_m": {
+      "min_m": [
+        -1.3,
+        0,
+        -0.6
+      ],
+      "max_m": [
+        1.3,
+        1.47,
+        0.6
+      ]
+    },
+    "anchors": [
+      {
+        "name": "visual_origin",
+        "position_m": [
+          0,
+          0,
+          0
+        ],
+        "purpose": "Existing local parent origin. Geometry must fit the measured envelope without moving any gameplay anchors."
+      }
+    ],
+    "coordinate_space": "visual_parent_local"
+  },
+  "acquisition": {
+    "policy": "community_first_generated_gap",
+    "search_record": [
+      {
+        "page": "https://polyhaven.com/a/television_02",
+        "decision": "rejected",
+        "reason": "Retain the already fitted community CRTs in watch. The 0.2 m-deep operator bezel and trigger/display layout require original measured casings; do not rescale the security TV into a new authority-bearing console."
+      }
+    ],
+    "selected_source": null,
+    "generation": {
+      "tool": "Original native Godot geometry: client/scripts/props/SGCOperatorHousing.gd",
+      "version": "Godot 4.4.1",
+      "prompt": "Retain the already fitted community CRTs in watch. The 0.2 m-deep operator bezel and trigger/display layout require original measured casings; do not rescale the security TV into a new authority-bearing console. Use SGCDetailMesh.gd and preserve the complete opaque core or stock mesh fallback. No AI image/model service.",
+      "references": [
+        {
+          "uri": "docs/assets/intake/sgc-rebuild/measurements.json",
+          "rights_note": "Project fit measurements are the geometry contract. Set photos were reviewed visually for era/material direction; no photograph pixels, copied UI, mesh extractions or downloaded scene scripts enter the generated assets."
+        }
+      ],
+      "processing_plan": "Generate metre-scale fitted meshes from the native source on instantiation. Original SVG supplies bounded UV bands for operator paint/rubber details; wall uses existing credited concrete maps. No GLB conversion, collider or navigation authoring."
+    }
+  },
+  "geometry": {
+    "max_lod0_triangles": 20000,
+    "max_materials": 1,
+    "lod_triangle_limits": [
+      20000
+    ],
+    "uv_required": true
+  },
+  "rig": null,
+  "materials": [
+    {
+      "id": "sgc_operator_housing",
+      "resolution": 512,
+      "albedo_space": "srgb",
+      "data_space": "linear",
+      "normal_convention": "opengl",
+      "orm_layout": {
+        "r": "ao",
+        "g": "roughness",
+        "b": "metallic"
+      },
+      "data_encoding": "native_resource",
+      "alpha": "opaque",
+      "alpha_cutoff": null,
+      "metres_per_tile": null,
+      "palette": [
+        "#465052",
+        "#222728",
+        "#c4bd9f",
+        "#b49b58"
+      ],
+      "surface_notes": "Original native SVG has no normal/ORM image data; painted dielectric metal uses constant metallic=0, roughness=.86. UVs select four bands without baked text or light."
+    }
+  ],
+  "budgets": {
+    "max_unique_texture_mib": 16,
+    "measurement_plan": "Same RTX 3060, Forward+, 1440x900 normal/alert fixed-camera comparison and continuous production-camera walk. Record p95, visible primitives/draws, memory and clean release resource bindings."
+  },
+  "preserve_gameplay": [
+    "collision",
+    "navigation",
+    "sockets",
+    "muzzle_and_interaction_anchors",
+    "stats_and_timing",
+    "network_authority",
+    "native_layout"
+  ],
+  "deliverables": [
+    "material_resources",
+    "recipe_or_export_settings",
+    "source_and_generation_provenance",
+    "gameplay_wrapper",
+    "gpu_captures",
+    "export_proof"
+  ],
+  "acceptance_scenario": "Preserve all 26 regions, 31 edges, collision/navigation, glass, shutters, lift and existing interaction state. Require bounded real replacements, rejected-art/stock fallback, focused/full suites, normal/alert views and player-camera route. Human solo and owner/guest acceptance remain separate. Native scene/material delivery, not a GLB-intake claim."
+}

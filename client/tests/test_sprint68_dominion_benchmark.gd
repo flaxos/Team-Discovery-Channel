@@ -3,7 +3,7 @@ extends SceneTree
 ##   - 4 active PlayerController3D operatives
 ##   - 24 active JaffaAI combatants
 ##   - 2 active DeathGliderAI aircraft executing orbit/dive/strafe loops
-## Measures 150 physics frames per act and verifies p95 tick time <= 16.6 ms (60 Hz budget) with 0 orphans.
+## Measures 600 settled physics frames per act and verifies p95 tick time <= 16.6 ms (60 Hz budget) with 0 orphans.
 
 const JAFFA_SCENE: PackedScene = preload("res://scenes/entities/JaffaGuard.tscn")
 const PLAYER_SCENE: PackedScene = preload("res://scenes/entities/Player.tscn")
@@ -46,7 +46,9 @@ const ACTS: Array[Dictionary] = [
 const TARGET_JAFFA_COUNT: int = 24
 const TARGET_GLIDER_COUNT: int = 2
 const TARGET_PLAYER_COUNT: int = 4
-const SAMPLE_FRAMES: int = 150
+const WARMUP_FRAMES: int = 120
+const SAMPLE_FRAMES: int = 600
+const SCENARIO_SEED: int = 6800
 const BUDGET_P95_MS: float = 16.6
 
 var _failures: int = 0
@@ -85,15 +87,15 @@ func _spawn_players(mission: ModularMission, anchors: Array[Vector3]) -> void:
 	var base: Vector3 = mission.return_spawn_position(1) if mission.has_method(&"return_spawn_position") else anchors[0]
 	for p_idx: int in range(TARGET_PLAYER_COUNT):
 		var peer_id: int = p_idx + 1
-		if mission.players_container.has_node(str(peer_id)):
-			continue
-		var p := PLAYER_SCENE.instantiate() as PlayerController3D
-		p.name = str(peer_id)
-		p.peer_id = peer_id
-		mission.players_container.add_child(p)
-		var anchor: Vector3 = anchors[p_idx % anchors.size()] if anchors.size() > 1 else (base + Vector3(float(p_idx) * 2.5 - 3.5, 0.1, 0.0))
-		p.global_position = anchor
-		p.velocity = Vector3.ZERO
+		var p := mission.players_container.get_node_or_null(str(peer_id)) as PlayerController3D
+		if p == null:
+			p = PLAYER_SCENE.instantiate() as PlayerController3D
+			p.name = str(peer_id)
+			p.peer_id = peer_id
+			mission.players_container.add_child(p)
+			var anchor: Vector3 = anchors[p_idx % anchors.size()] if anchors.size() > 1 else (base + Vector3(float(p_idx) * 2.5 - 3.5, 0.1, 0.0))
+			p.global_position = anchor
+			p.velocity = Vector3.ZERO
 		if p.health_component != null:
 			p.health_component.max_health = 100000.0
 			p.health_component.current_health = 100000.0
@@ -182,6 +184,13 @@ func _bench_act(spec: Dictionary) -> void:
 
 	var anchors: Array[Vector3] = _collect_room_centers(mission)
 	_spawn_players(mission, anchors)
+	# Protect the objective NPC as well: its death ends Act I and stops the AI,
+	# which would silently turn the remaining sample into an idle-world benchmark.
+	for survivor: Node in MissionWorld.in_group(mission, &"mission_survivor"):
+		var health := survivor.get_node_or_null("HealthComponent") as HealthComponent
+		if health != null:
+			health.max_health = 100000.0
+			health.current_health = 100000.0
 	_top_up_jaffa(mission, anchors)
 	var glider_count: int = _spawn_two_gliders(mission, anchors)
 
@@ -194,8 +203,8 @@ func _bench_act(spec: Dictionary) -> void:
 	_check(jaffa_count >= TARGET_JAFFA_COUNT, "%s has %d Jaffa" % [str(spec["label"]), jaffa_count])
 	_check(glider_count >= TARGET_GLIDER_COUNT, "%s has %d DeathGliders" % [str(spec["label"]), glider_count])
 
-	# Warmup 20 ticks before timing 150 frames
-	await _frames(20)
+	# Settle actor/physics registration before measuring a ten-second combat window.
+	await _frames(WARMUP_FRAMES)
 	JaffaAI.perf_profile_enabled = true
 	JaffaAI.reset_perf_counters()
 	var tick_ms: Array[float] = []
@@ -215,6 +224,21 @@ func _bench_act(spec: Dictionary) -> void:
 		float(JaffaAI.perf_nearest_usec_total) / 1000.0,
 	]
 	JaffaAI.perf_profile_enabled = false
+	var living_players := 0
+	for operative: Node in mission.players_container.get_children():
+		if operative is PlayerController3D and not operative.health_component.is_dead and not operative.health_component.is_downed:
+			living_players += 1
+	var living_jaffa := 0
+	var living_gliders := 0
+	for hostile: Node in mission.enemies.get_children():
+		if hostile is JaffaAI and hostile.is_physics_processing() and not hostile.health_component.is_dead:
+			living_jaffa += 1
+	for aircraft: Node in MissionWorld.in_group(mission, &"aerial_hostiles"):
+		if aircraft is DeathGliderAI and aircraft.health_component.current_health > 0.0 and not aircraft._combat_stopped:
+			living_gliders += 1
+	_check(mission.mission_result < 0, "%s stays active during sampling (%s)" % [str(spec["label"]), mission.failure_reason])
+	_check(living_players >= TARGET_PLAYER_COUNT and living_jaffa >= TARGET_JAFFA_COUNT and living_gliders >= TARGET_GLIDER_COUNT,
+		"%s retains the live stress workload after sampling (players=%d Jaffa=%d gliders=%d)" % [str(spec["label"]), living_players, living_jaffa, living_gliders])
 
 	var sum_ms: float = 0.0
 	for v: float in tick_ms:
@@ -230,8 +254,8 @@ func _bench_act(spec: Dictionary) -> void:
 	sorted_phys.sort()
 	var phys_p95_ms: float = sorted_phys[int(floor(float(SAMPLE_FRAMES) * 0.95))]
 
-	print("BENCH Sprint 68 %s: 4P=%d Jaffa=%d Gliders=%d avg=%.2fms p50=%.2fms p95=%.2fms max=%.2fms phys_p95=%.2fms [%s]" % [
-		str(spec["label"]), player_count, jaffa_count, glider_count, avg_ms, p50_ms, p95_ms, max_ms, phys_p95_ms, perf_summary
+	print("BENCH Sprint 68 %s: 4P=%d Jaffa=%d Gliders=%d live_end=%d/%d/%d avg=%.2fms p50=%.2fms p95=%.2fms max=%.2fms phys_p95=%.2fms [%s]" % [
+		str(spec["label"]), player_count, jaffa_count, glider_count, living_players, living_jaffa, living_gliders, avg_ms, p50_ms, p95_ms, max_ms, phys_p95_ms, perf_summary
 	])
 	_check(p95_ms <= BUDGET_P95_MS,
 		"%s p95 tick time %.2f ms exceeded %.1f ms budget" % [str(spec["label"]), p95_ms, BUDGET_P95_MS])
@@ -246,8 +270,10 @@ func _bench_act(spec: Dictionary) -> void:
 
 
 func _run() -> void:
-	for act: Dictionary in ACTS:
-		await _bench_act(act)
+	print("BENCH protocol: warmup=%d samples=%d seed_base=%d budget=%.1fms" % [WARMUP_FRAMES, SAMPLE_FRAMES, SCENARIO_SEED, BUDGET_P95_MS])
+	for index in range(ACTS.size()):
+		seed(SCENARIO_SEED + index)
+		await _bench_act(ACTS[index])
 	await _frames(4)
 	_check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0.0,
 		"Zero orphan nodes after all 5 Dominion act benchmarks (got %s)" % str(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)))

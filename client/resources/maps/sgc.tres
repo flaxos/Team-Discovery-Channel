@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="SGCMapDefinition" load_steps=884 format=3]
+[gd_resource type="Resource" script_class="SGCMapDefinition" load_steps=885 format=3]
 
 [ext_resource type="Script" path="res://scripts/map/SGCAssetSlot.gd" id="1_qra6f"]
 [ext_resource type="Script" path="res://scripts/map/SGCConnection.gd" id="2_42w4v"]
@@ -19,6 +19,8 @@
 [ext_resource type="Material" path="res://resources/materials/sgc/service_tread.tres" id="service_tread"]
 [ext_resource type="PackedScene" path="res://scenes/props/SGCStagingWorkbench.tscn" id="staging_workbench"]
 
+[ext_resource type="PackedScene" path="res://scenes/props/SGCWallRelief.tscn" id="rebuild_wall"]
+
 [sub_resource type="Resource" id="Resource_bq8bi"]
 script = ExtResource("1_qra6f")
 id = &"GATE_ROOMFloor"
@@ -35,7 +37,8 @@ style_id = &"bunker"
 dimensions = Vector3(24, 12, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_bu6ok"]
 script = ExtResource("1_qra6f")
@@ -44,7 +47,8 @@ style_id = &"bunker"
 dimensions = Vector3(5, 12, 0.4)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_r4l8y"]
 script = ExtResource("1_qra6f")
@@ -53,7 +57,8 @@ style_id = &"bunker"
 dimensions = Vector3(5, 12, 0.4)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_t1on0"]
 script = ExtResource("1_qra6f")
@@ -62,7 +67,8 @@ style_id = &"bunker"
 dimensions = Vector3(14, 2.7, 0.4)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_66gqr"]
 script = ExtResource("1_qra6f")
@@ -71,7 +77,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 12, 24.2)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_ds5jx"]
 script = ExtResource("1_qra6f")
@@ -80,7 +87,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 9.2, 3.6)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_s0b24"]
 script = ExtResource("1_qra6f")
@@ -89,7 +97,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 12, 2.2)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_74kll"]
 script = ExtResource("1_qra6f")
@@ -98,7 +107,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 12, 24.2)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_3b3ie"]
 script = ExtResource("1_qra6f")
@@ -107,7 +117,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 9.2, 3.6)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_cfjw5"]
 script = ExtResource("1_qra6f")
@@ -116,7 +127,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 12, 2.2)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_1by68"]
 script = ExtResource("1_qra6f")
@@ -195,7 +207,8 @@ id = &"GATE_ROOMLightFixture"
 style_id = &"steel"
 dimensions = Vector3(1.8, 0.12, 0.5)
 description = "Painted charcoal steel handrails, open metal treads, scuffed edges, no bright white trim."
-replacement_status = "placeholder"
+visual_scene = ExtResource("service_light")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_jv5ne"]
 script = ExtResource("1_qra6f")
@@ -211,7 +224,8 @@ id = &"CONTROL_ROOMWall1_-7.0_0.0"
 style_id = &"bunker"
 dimensions = Vector3(5.5, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_myptr"]
 script = ExtResource("1_qra6f")
@@ -219,7 +233,8 @@ id = &"CONTROL_ROOMWall1_1.5_0.0"
 style_id = &"bunker"
 dimensions = Vector3(5.5, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_a4d2d"]
 script = ExtResource("1_qra6f")
@@ -227,7 +242,8 @@ id = &"CONTROL_ROOMWall2_8.0_0.0"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 14)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_suaql"]
 script = ExtResource("1_qra6f")
@@ -235,7 +251,8 @@ id = &"CONTROL_ROOMWall3_8.0_0.0"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 5.5)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_xa85v"]
 script = ExtResource("1_qra6f")
@@ -243,7 +260,8 @@ id = &"CONTROL_ROOMWall3_16.5_0.0"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 5.5)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_n1ms3"]
 script = ExtResource("1_qra6f")
@@ -307,7 +325,8 @@ id = &"CONTROL_ROOMLightFixture"
 style_id = &"steel"
 dimensions = Vector3(1.8, 0.12, 0.5)
 description = "Painted charcoal steel handrails, open metal treads, scuffed edges, no bright white trim."
-replacement_status = "placeholder"
+visual_scene = ExtResource("service_light")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_nx07w"]
 script = ExtResource("1_qra6f")
@@ -323,7 +342,8 @@ id = &"FALLBACK_HALLWAYWall0_-3.0_0.0"
 style_id = &"bunker"
 dimensions = Vector3(1.5, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_brk3p"]
 script = ExtResource("1_qra6f")
@@ -331,7 +351,8 @@ id = &"FALLBACK_HALLWAYWall0_1.5_0.0"
 style_id = &"bunker"
 dimensions = Vector3(1.5, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_3pdfh"]
 script = ExtResource("1_qra6f")
@@ -339,7 +360,8 @@ id = &"FALLBACK_HALLWAYWall1_-3.0_0.0"
 style_id = &"bunker"
 dimensions = Vector3(6, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_haisj"]
 script = ExtResource("1_qra6f")
@@ -347,7 +369,8 @@ id = &"FALLBACK_HALLWAYWall2_22.0_0.0"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 9)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_7qmhx"]
 script = ExtResource("1_qra6f")
@@ -355,7 +378,8 @@ id = &"FALLBACK_HALLWAYWall2_31.0_2.8"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 1, 4)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_0k0tp"]
 script = ExtResource("1_qra6f")
@@ -363,7 +387,8 @@ id = &"FALLBACK_HALLWAYWall2_35.0_0.0"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 7)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_yrntl"]
 script = ExtResource("1_qra6f")
@@ -371,7 +396,8 @@ id = &"FALLBACK_HALLWAYWall3_22.0_0.0"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 12)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_vknfr"]
 script = ExtResource("1_qra6f")
@@ -379,7 +405,8 @@ id = &"FALLBACK_HALLWAYWall3_34.0_2.8"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 1, 4)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_5n7qx"]
 script = ExtResource("1_qra6f")
@@ -387,7 +414,8 @@ id = &"FALLBACK_HALLWAYWall3_38.0_0.0"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 4)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_ikg7x"]
 script = ExtResource("1_qra6f")
@@ -443,7 +471,8 @@ id = &"FALLBACK_HALLWAYLightFixture"
 style_id = &"steel"
 dimensions = Vector3(1.8, 0.12, 0.5)
 description = "Painted charcoal steel handrails, open metal treads, scuffed edges, no bright white trim."
-replacement_status = "placeholder"
+visual_scene = ExtResource("service_light")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_yeq0b"]
 script = ExtResource("1_qra6f")
@@ -459,7 +488,8 @@ id = &"CONNECTOR_TUNNELWall0_3.0_0.0"
 style_id = &"bunker"
 dimensions = Vector3(14, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_f4s6s"]
 script = ExtResource("1_qra6f")
@@ -467,7 +497,8 @@ id = &"CONNECTOR_TUNNELWall1_3.0_0.0"
 style_id = &"bunker"
 dimensions = Vector3(14, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_rtdjy"]
 script = ExtResource("1_qra6f")
@@ -475,7 +506,8 @@ id = &"CONNECTOR_TUNNELWall2_34.0_2.8"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 1, 4)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_muctw"]
 script = ExtResource("1_qra6f")
@@ -483,7 +515,8 @@ id = &"CONNECTOR_TUNNELWall3_34.0_2.8"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 1, 4)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_q0ola"]
 script = ExtResource("1_qra6f")
@@ -507,7 +540,8 @@ id = &"CONNECTOR_TUNNELLightFixture"
 style_id = &"steel"
 dimensions = Vector3(1.8, 0.12, 0.5)
 description = "Painted charcoal steel handrails, open metal treads, scuffed edges, no bright white trim."
-replacement_status = "placeholder"
+visual_scene = ExtResource("service_light")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_mqo3w"]
 script = ExtResource("1_qra6f")
@@ -523,7 +557,8 @@ id = &"ROUND_HALLWAYWall0_17.0_0.0"
 style_id = &"bunker"
 dimensions = Vector3(4.5, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_ckduj"]
 script = ExtResource("1_qra6f")
@@ -531,7 +566,8 @@ id = &"ROUND_HALLWAYWall0_24.5_0.0"
 style_id = &"bunker"
 dimensions = Vector3(3, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_58lic"]
 script = ExtResource("1_qra6f")
@@ -539,7 +575,8 @@ id = &"ROUND_HALLWAYWall0_27.5_2.8"
 style_id = &"bunker"
 dimensions = Vector3(5, 1, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_wi86p"]
 script = ExtResource("1_qra6f")
@@ -547,7 +584,8 @@ id = &"ROUND_HALLWAYWall0_32.5_0.0"
 style_id = &"bunker"
 dimensions = Vector3(2.5, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_5bsd2"]
 script = ExtResource("1_qra6f")
@@ -555,7 +593,8 @@ id = &"ROUND_HALLWAYWall1_17.0_0.0"
 style_id = &"bunker"
 dimensions = Vector3(7, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_rg8mr"]
 script = ExtResource("1_qra6f")
@@ -563,7 +602,8 @@ id = &"ROUND_HALLWAYWall1_24.0_2.8"
 style_id = &"bunker"
 dimensions = Vector3(4, 1, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_hub4i"]
 script = ExtResource("1_qra6f")
@@ -571,7 +611,8 @@ id = &"ROUND_HALLWAYWall1_28.0_0.0"
 style_id = &"bunker"
 dimensions = Vector3(7, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_m6vcr"]
 script = ExtResource("1_qra6f")
@@ -579,7 +620,8 @@ id = &"ROUND_HALLWAYWall2_24.0_0.0"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 10)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_x352d"]
 script = ExtResource("1_qra6f")
@@ -587,7 +629,8 @@ id = &"ROUND_HALLWAYWall2_34.0_2.8"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 1, 4)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_oehbp"]
 script = ExtResource("1_qra6f")
@@ -595,7 +638,8 @@ id = &"ROUND_HALLWAYWall2_38.0_0.0"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 7)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_xlvx7"]
 script = ExtResource("1_qra6f")
@@ -603,7 +647,8 @@ id = &"ROUND_HALLWAYWall3_24.0_0.0"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 9.5)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_k1npc"]
 script = ExtResource("1_qra6f")
@@ -611,7 +656,8 @@ id = &"ROUND_HALLWAYWall3_33.5_2.8"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 1, 5)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_iksq2"]
 script = ExtResource("1_qra6f")
@@ -619,7 +665,8 @@ id = &"ROUND_HALLWAYWall3_38.5_0.0"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 6.5)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_uj3cn"]
 script = ExtResource("1_qra6f")
@@ -699,7 +746,8 @@ id = &"ROUND_HALLWAYLightFixture"
 style_id = &"steel"
 dimensions = Vector3(1.8, 0.12, 0.5)
 description = "Painted charcoal steel handrails, open metal treads, scuffed edges, no bright white trim."
-replacement_status = "placeholder"
+visual_scene = ExtResource("service_light")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_gdbnb"]
 script = ExtResource("1_qra6f")
@@ -715,7 +763,8 @@ id = &"ARMORYWall0_35.0_0.0"
 style_id = &"bunker"
 dimensions = Vector3(18, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_ikaxv"]
 script = ExtResource("1_qra6f")
@@ -723,7 +772,8 @@ id = &"ARMORYWall1_35.0_0.0"
 style_id = &"bunker"
 dimensions = Vector3(18, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_bmj6h"]
 script = ExtResource("1_qra6f")
@@ -731,7 +781,8 @@ id = &"ARMORYWall2_28.0_0.0"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 5.5)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_jm5ce"]
 script = ExtResource("1_qra6f")
@@ -739,7 +790,8 @@ id = &"ARMORYWall2_33.5_2.8"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 1, 5)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_jw5w2"]
 script = ExtResource("1_qra6f")
@@ -747,7 +799,8 @@ id = &"ARMORYWall2_38.5_0.0"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 5.5)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_fj317"]
 script = ExtResource("1_qra6f")
@@ -755,7 +808,8 @@ id = &"ARMORYWall3_28.0_0.0"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 16)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_dakkr"]
 script = ExtResource("1_qra6f")
@@ -803,7 +857,8 @@ id = &"ARMORYLightFixture"
 style_id = &"steel"
 dimensions = Vector3(1.8, 0.12, 0.5)
 description = "Painted charcoal steel handrails, open metal treads, scuffed edges, no bright white trim."
-replacement_status = "placeholder"
+visual_scene = ExtResource("service_light")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_dbg7p"]
 script = ExtResource("1_qra6f")
@@ -819,7 +874,8 @@ id = &"LABORATORYWall0_17.0_0.0"
 style_id = &"bunker"
 dimensions = Vector3(7, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_jvw52"]
 script = ExtResource("1_qra6f")
@@ -827,7 +883,8 @@ id = &"LABORATORYWall0_24.0_2.8"
 style_id = &"bunker"
 dimensions = Vector3(4, 1, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_7eyhh"]
 script = ExtResource("1_qra6f")
@@ -835,7 +892,8 @@ id = &"LABORATORYWall0_28.0_0.0"
 style_id = &"bunker"
 dimensions = Vector3(7, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_dr3q3"]
 script = ExtResource("1_qra6f")
@@ -843,7 +901,8 @@ id = &"LABORATORYWall1_17.0_0.0"
 style_id = &"bunker"
 dimensions = Vector3(18, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_oxog4"]
 script = ExtResource("1_qra6f")
@@ -851,7 +910,8 @@ id = &"LABORATORYWall2_45.0_0.0"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 20)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_oqf7o"]
 script = ExtResource("1_qra6f")
@@ -859,7 +919,8 @@ id = &"LABORATORYWall3_45.0_0.0"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 20)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_cxel0"]
 script = ExtResource("1_qra6f")
@@ -915,7 +976,8 @@ id = &"LABORATORYLightFixture"
 style_id = &"steel"
 dimensions = Vector3(1.8, 0.12, 0.5)
 description = "Painted charcoal steel handrails, open metal treads, scuffed edges, no bright white trim."
-replacement_status = "placeholder"
+visual_scene = ExtResource("service_light")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_y428x"]
 script = ExtResource("1_qra6f")
@@ -931,7 +993,8 @@ id = &"ELEVATOR_LOBBYWall0_17.0_0.0"
 style_id = &"bunker"
 dimensions = Vector3(3.5, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_fvb58"]
 script = ExtResource("1_qra6f")
@@ -939,7 +1002,8 @@ id = &"ELEVATOR_LOBBYWall0_20.5_2.8"
 style_id = &"bunker"
 dimensions = Vector3(5, 1, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_8cjrv"]
 script = ExtResource("1_qra6f")
@@ -947,7 +1011,8 @@ id = &"ELEVATOR_LOBBYWall0_25.5_0.0"
 style_id = &"bunker"
 dimensions = Vector3(9.9, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_nhrd3"]
 script = ExtResource("1_qra6f")
@@ -955,7 +1020,8 @@ id = &"ELEVATOR_LOBBYWall1_17.0_0.0"
 style_id = &"bunker"
 dimensions = Vector3(4.5, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_fswj7"]
 script = ExtResource("1_qra6f")
@@ -963,7 +1029,8 @@ id = &"ELEVATOR_LOBBYWall1_24.5_0.0"
 style_id = &"bunker"
 dimensions = Vector3(3, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_ccaik"]
 script = ExtResource("1_qra6f")
@@ -971,7 +1038,8 @@ id = &"ELEVATOR_LOBBYWall1_27.5_2.8"
 style_id = &"bunker"
 dimensions = Vector3(5, 1, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_d2dvl"]
 script = ExtResource("1_qra6f")
@@ -979,7 +1047,8 @@ id = &"ELEVATOR_LOBBYWall1_32.5_0.0"
 style_id = &"bunker"
 dimensions = Vector3(2.9, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_ujcfq"]
 script = ExtResource("1_qra6f")
@@ -987,7 +1056,8 @@ id = &"ELEVATOR_LOBBYWall2_10.0_0.0"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_ygdd8"]
 script = ExtResource("1_qra6f")
@@ -995,7 +1065,8 @@ id = &"ELEVATOR_LOBBYWall2_13.0_2.8"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 1, 4)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_k4dbe"]
 script = ExtResource("1_qra6f")
@@ -1003,7 +1074,8 @@ id = &"ELEVATOR_LOBBYWall2_17.0_0.0"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 7)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_2cib6"]
 script = ExtResource("1_qra6f")
@@ -1011,7 +1083,8 @@ id = &"ELEVATOR_LOBBYWall3_10.0_0.0"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 6.5)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_hqxj2"]
 script = ExtResource("1_qra6f")
@@ -1019,7 +1092,8 @@ id = &"ELEVATOR_LOBBYWall3_16.5_2.8"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 1, 3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_4vtpd"]
 script = ExtResource("1_qra6f")
@@ -1027,7 +1101,8 @@ id = &"ELEVATOR_LOBBYWall3_19.5_0.0"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 4.5)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_oljof"]
 script = ExtResource("1_qra6f")
@@ -1091,7 +1166,8 @@ id = &"ELEVATOR_LOBBYLightFixture"
 style_id = &"steel"
 dimensions = Vector3(1.8, 0.12, 0.5)
 description = "Painted charcoal steel handrails, open metal treads, scuffed edges, no bright white trim."
-replacement_status = "placeholder"
+visual_scene = ExtResource("service_light")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_iwcnw"]
 script = ExtResource("1_qra6f")
@@ -1107,7 +1183,8 @@ id = &"EAST_CORRIDORWall0_18.0_0.0"
 style_id = &"bunker"
 dimensions = Vector3(9, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_7hpq4"]
 script = ExtResource("1_qra6f")
@@ -1115,7 +1192,8 @@ id = &"EAST_CORRIDORWall1_18.0_0.0"
 style_id = &"bunker"
 dimensions = Vector3(2.5, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_51qhb"]
 script = ExtResource("1_qra6f")
@@ -1123,7 +1201,8 @@ id = &"EAST_CORRIDORWall1_20.5_2.8"
 style_id = &"bunker"
 dimensions = Vector3(5, 1, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_xhoe5"]
 script = ExtResource("1_qra6f")
@@ -1131,7 +1210,8 @@ id = &"EAST_CORRIDORWall1_25.5_0.0"
 style_id = &"bunker"
 dimensions = Vector3(1.5, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_m8rgc"]
 script = ExtResource("1_qra6f")
@@ -1139,7 +1219,8 @@ id = &"EAST_CORRIDORWall2_0.0_0.0"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 2.2)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_lggah"]
 script = ExtResource("1_qra6f")
@@ -1147,7 +1228,8 @@ id = &"EAST_CORRIDORWall2_2.20000004768372_2.8"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 1, 3.6)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_7uhqi"]
 script = ExtResource("1_qra6f")
@@ -1155,7 +1237,8 @@ id = &"EAST_CORRIDORWall2_5.80000019073486_0.0"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 4.2)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_aqt8y"]
 script = ExtResource("1_qra6f")
@@ -1163,7 +1246,8 @@ id = &"EAST_CORRIDORWall3_0.0_0.0"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 10)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_w0c0l"]
 script = ExtResource("1_qra6f")
@@ -1195,7 +1279,8 @@ id = &"EAST_CORRIDORLightFixture"
 style_id = &"steel"
 dimensions = Vector3(1.8, 0.12, 0.5)
 description = "Painted charcoal steel handrails, open metal treads, scuffed edges, no bright white trim."
-replacement_status = "placeholder"
+visual_scene = ExtResource("service_light")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_xyefd"]
 script = ExtResource("1_qra6f")
@@ -1211,7 +1296,8 @@ id = &"CONTROL_CONNECTORWall0_7.0_0.0"
 style_id = &"bunker"
 dimensions = Vector3(10, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_d5vj5"]
 script = ExtResource("1_qra6f")
@@ -1219,7 +1305,8 @@ id = &"CONTROL_CONNECTORWall1_7.0_0.0"
 style_id = &"bunker"
 dimensions = Vector3(10, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_u8f30"]
 script = ExtResource("1_qra6f")
@@ -1243,7 +1330,8 @@ id = &"CONTROL_CONNECTORWall3_13.0_2.8"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 1, 4)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_pv2nf"]
 script = ExtResource("1_qra6f")
@@ -1267,7 +1355,8 @@ id = &"CONTROL_CONNECTORLightFixture"
 style_id = &"steel"
 dimensions = Vector3(1.8, 0.12, 0.5)
 description = "Painted charcoal steel handrails, open metal treads, scuffed edges, no bright white trim."
-replacement_status = "placeholder"
+visual_scene = ExtResource("service_light")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_7vg6p"]
 script = ExtResource("1_qra6f")
@@ -1283,7 +1372,8 @@ id = &"WEST_CORRIDORWall0_-28.0_0.0"
 style_id = &"bunker"
 dimensions = Vector3(10, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_ch60d"]
 script = ExtResource("1_qra6f")
@@ -1299,7 +1389,8 @@ id = &"WEST_CORRIDORWall1_-27.5_2.8"
 style_id = &"bunker"
 dimensions = Vector3(5, 1, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_18lva"]
 script = ExtResource("1_qra6f")
@@ -1307,7 +1398,8 @@ id = &"WEST_CORRIDORWall1_-22.5_0.0"
 style_id = &"bunker"
 dimensions = Vector3(4.5, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_e3fhr"]
 script = ExtResource("1_qra6f")
@@ -1315,7 +1407,8 @@ id = &"WEST_CORRIDORWall2_0.0_0.0"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 10)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_p3xf7"]
 script = ExtResource("1_qra6f")
@@ -1323,7 +1416,8 @@ id = &"WEST_CORRIDORWall3_0.0_0.0"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 2.2)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_cm6ap"]
 script = ExtResource("1_qra6f")
@@ -1331,7 +1425,8 @@ id = &"WEST_CORRIDORWall3_2.20000004768372_2.8"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 1, 3.6)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_1516q"]
 script = ExtResource("1_qra6f")
@@ -1339,7 +1434,8 @@ id = &"WEST_CORRIDORWall3_5.80000019073486_0.0"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 4.2)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_knfwv"]
 script = ExtResource("1_qra6f")
@@ -1371,7 +1467,8 @@ id = &"WEST_CORRIDORLightFixture"
 style_id = &"steel"
 dimensions = Vector3(1.8, 0.12, 0.5)
 description = "Painted charcoal steel handrails, open metal treads, scuffed edges, no bright white trim."
-replacement_status = "placeholder"
+visual_scene = ExtResource("service_light")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_c6wi6"]
 script = ExtResource("1_qra6f")
@@ -1398,7 +1495,8 @@ style_id = &"bunker"
 dimensions = Vector3(5, 1, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_ju8dy"]
 script = ExtResource("1_qra6f")
@@ -1416,7 +1514,8 @@ style_id = &"bunker"
 dimensions = Vector3(6, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_rvtb8"]
 script = ExtResource("1_qra6f")
@@ -1425,7 +1524,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 26)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_3hf2t"]
 script = ExtResource("1_qra6f")
@@ -1434,7 +1534,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 21)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_ugh38"]
 script = ExtResource("1_qra6f")
@@ -1443,7 +1544,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 1, 4)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_llele"]
 script = ExtResource("1_qra6f")
@@ -1452,7 +1554,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 1)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_b6ut4"]
 script = ExtResource("1_qra6f")
@@ -1542,7 +1645,8 @@ style_id = &"bunker"
 dimensions = Vector3(19, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_4ngjl"]
 script = ExtResource("1_qra6f")
@@ -1551,7 +1655,8 @@ style_id = &"bunker"
 dimensions = Vector3(19, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_tdqn8"]
 script = ExtResource("1_qra6f")
@@ -1560,7 +1665,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 1, 4)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_r3hxk"]
 script = ExtResource("1_qra6f")
@@ -1569,7 +1675,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 1, 4)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_ypk5w"]
 script = ExtResource("1_qra6f")
@@ -1644,7 +1751,8 @@ id = &"BRIEFING_ROOMWall1_-7.0_0.0"
 style_id = &"bunker"
 dimensions = Vector3(14, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_77pj0"]
 script = ExtResource("1_qra6f")
@@ -1652,7 +1760,8 @@ id = &"BRIEFING_ROOMWall2_8.0_0.0"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 5.5)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_bkpx0"]
 script = ExtResource("1_qra6f")
@@ -1660,7 +1769,8 @@ id = &"BRIEFING_ROOMWall2_13.5_2.8"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 1, 3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_4golk"]
 script = ExtResource("1_qra6f")
@@ -1668,7 +1778,8 @@ id = &"BRIEFING_ROOMWall2_16.5_0.0"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 9.5)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_bl3tw"]
 script = ExtResource("1_qra6f")
@@ -1676,7 +1787,8 @@ id = &"BRIEFING_ROOMWall3_8.0_0.0"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 5.5)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_4h2fu"]
 script = ExtResource("1_qra6f")
@@ -1684,7 +1796,8 @@ id = &"BRIEFING_ROOMWall3_13.5_2.8"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 1, 3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_j30ik"]
 script = ExtResource("1_qra6f")
@@ -1692,7 +1805,8 @@ id = &"BRIEFING_ROOMWall3_16.5_0.0"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 9.5)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_idxnl"]
 script = ExtResource("1_qra6f")
@@ -1732,7 +1846,8 @@ id = &"BRIEFING_ROOMLightFixture"
 style_id = &"steel"
 dimensions = Vector3(1.8, 0.12, 0.5)
 description = "Painted charcoal steel handrails, open metal treads, scuffed edges, no bright white trim."
-replacement_status = "placeholder"
+visual_scene = ExtResource("service_light")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_7uia3"]
 script = ExtResource("1_qra6f")
@@ -1748,7 +1863,8 @@ id = &"GENERALS_OFFICEWall0_7.0_0.0"
 style_id = &"bunker"
 dimensions = Vector3(12, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_qrvm5"]
 script = ExtResource("1_qra6f")
@@ -1756,7 +1872,8 @@ id = &"GENERALS_OFFICEWall1_7.0_0.0"
 style_id = &"bunker"
 dimensions = Vector3(12, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_1bxm8"]
 script = ExtResource("1_qra6f")
@@ -1764,7 +1881,8 @@ id = &"GENERALS_OFFICEWall2_8.0_0.0"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 5.5)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_cvo85"]
 script = ExtResource("1_qra6f")
@@ -1772,7 +1890,8 @@ id = &"GENERALS_OFFICEWall2_13.5_2.8"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 1, 3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_njo7f"]
 script = ExtResource("1_qra6f")
@@ -1780,7 +1899,8 @@ id = &"GENERALS_OFFICEWall2_16.5_0.0"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 5.5)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_q334c"]
 script = ExtResource("1_qra6f")
@@ -1788,7 +1908,8 @@ id = &"GENERALS_OFFICEWall3_8.0_0.0"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 5.5)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_5xn4x"]
 script = ExtResource("1_qra6f")
@@ -1796,7 +1917,8 @@ id = &"GENERALS_OFFICEWall3_13.5_2.8"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 1, 3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_7on1t"]
 script = ExtResource("1_qra6f")
@@ -1804,7 +1926,8 @@ id = &"GENERALS_OFFICEWall3_16.5_0.0"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 5.5)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_qpkmu"]
 script = ExtResource("1_qra6f")
@@ -1844,7 +1967,8 @@ id = &"GENERALS_OFFICELightFixture"
 style_id = &"steel"
 dimensions = Vector3(1.8, 0.12, 0.5)
 description = "Painted charcoal steel handrails, open metal treads, scuffed edges, no bright white trim."
-replacement_status = "placeholder"
+visual_scene = ExtResource("service_light")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_aq210"]
 script = ExtResource("1_qra6f")
@@ -1862,7 +1986,8 @@ style_id = &"bunker"
 dimensions = Vector3(12, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_a8dby"]
 script = ExtResource("1_qra6f")
@@ -1871,7 +1996,8 @@ style_id = &"bunker"
 dimensions = Vector3(12, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_si0qq"]
 script = ExtResource("1_qra6f")
@@ -1880,7 +2006,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 14)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_cohrt"]
 script = ExtResource("1_qra6f")
@@ -1889,7 +2016,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 5.5)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_vnwg2"]
 script = ExtResource("1_qra6f")
@@ -1898,7 +2026,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 1, 3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_ldyli"]
 script = ExtResource("1_qra6f")
@@ -1907,7 +2036,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 5.5)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_4i8jm"]
 script = ExtResource("1_qra6f")
@@ -1968,7 +2098,8 @@ id = &"UPPER_CORRIDORWall0_19.0_0.0"
 style_id = &"bunker"
 dimensions = Vector3(8, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_ti8wh"]
 script = ExtResource("1_qra6f")
@@ -1976,7 +2107,8 @@ id = &"UPPER_CORRIDORWall1_19.0_0.0"
 style_id = &"bunker"
 dimensions = Vector3(2.5, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_5lxfy"]
 script = ExtResource("1_qra6f")
@@ -1984,7 +2116,8 @@ id = &"UPPER_CORRIDORWall1_24.5_0.0"
 style_id = &"bunker"
 dimensions = Vector3(2.5, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_phw8i"]
 script = ExtResource("1_qra6f")
@@ -1992,7 +2125,8 @@ id = &"UPPER_CORRIDORWall2_10.0_0.0"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 3.5)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_iwv2c"]
 script = ExtResource("1_qra6f")
@@ -2000,7 +2134,8 @@ id = &"UPPER_CORRIDORWall2_13.5_2.8"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 1, 3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_7tikf"]
 script = ExtResource("1_qra6f")
@@ -2008,7 +2143,8 @@ id = &"UPPER_CORRIDORWall2_16.5_0.0"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 3.5)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_h76x2"]
 script = ExtResource("1_qra6f")
@@ -2016,7 +2152,8 @@ id = &"UPPER_CORRIDORWall3_10.0_0.0"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 2.5)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_ynlvk"]
 script = ExtResource("1_qra6f")
@@ -2024,7 +2161,8 @@ id = &"UPPER_CORRIDORWall3_12.5_2.8"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 1, 5)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_vguva"]
 script = ExtResource("1_qra6f")
@@ -2032,7 +2170,8 @@ id = &"UPPER_CORRIDORWall3_17.5_0.0"
 style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 2.5)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_fm3xo"]
 script = ExtResource("1_qra6f")
@@ -2064,7 +2203,8 @@ id = &"UPPER_CORRIDORLightFixture"
 style_id = &"steel"
 dimensions = Vector3(1.8, 0.12, 0.5)
 description = "Painted charcoal steel handrails, open metal treads, scuffed edges, no bright white trim."
-replacement_status = "placeholder"
+visual_scene = ExtResource("service_light")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_ijnxu"]
 script = ExtResource("1_qra6f")
@@ -2082,7 +2222,8 @@ style_id = &"bunker"
 dimensions = Vector3(8.4, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_bmpob"]
 script = ExtResource("1_qra6f")
@@ -2100,7 +2241,8 @@ style_id = &"bunker"
 dimensions = Vector3(1.9, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_gqxmf"]
 script = ExtResource("1_qra6f")
@@ -2109,7 +2251,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 2.5)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_fxci3"]
 script = ExtResource("1_qra6f")
@@ -2118,7 +2261,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 1, 5)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_f1joc"]
 script = ExtResource("1_qra6f")
@@ -2127,7 +2271,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 8.5)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_owmt6"]
 script = ExtResource("1_qra6f")
@@ -2136,7 +2281,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 6.5)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_5iw2l"]
 script = ExtResource("1_qra6f")
@@ -2145,7 +2291,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 1, 3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_8r5jw"]
 script = ExtResource("1_qra6f")
@@ -2154,7 +2301,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 6.5)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_72a6c"]
 script = ExtResource("1_qra6f")
@@ -2235,7 +2383,8 @@ style_id = &"bunker"
 dimensions = Vector3(1.9, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_0ignm"]
 script = ExtResource("1_qra6f")
@@ -2244,7 +2393,8 @@ style_id = &"bunker"
 dimensions = Vector3(8.4, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_vvave"]
 script = ExtResource("1_qra6f")
@@ -2253,7 +2403,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 14)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_xkx0e"]
 script = ExtResource("1_qra6f")
@@ -2262,7 +2413,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 14)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_eqn43"]
 script = ExtResource("1_qra6f")
@@ -2370,7 +2522,8 @@ style_id = &"bunker"
 dimensions = Vector3(8.4, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_4t74g"]
 script = ExtResource("1_qra6f")
@@ -2379,7 +2532,8 @@ style_id = &"bunker"
 dimensions = Vector3(2, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_4jmd7"]
 script = ExtResource("1_qra6f")
@@ -2388,7 +2542,8 @@ style_id = &"bunker"
 dimensions = Vector3(4, 1, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_watga"]
 script = ExtResource("1_qra6f")
@@ -2397,7 +2552,8 @@ style_id = &"bunker"
 dimensions = Vector3(2.4, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_ueppl"]
 script = ExtResource("1_qra6f")
@@ -2406,7 +2562,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 6)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_jxsvs"]
 script = ExtResource("1_qra6f")
@@ -2415,7 +2572,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 1, 4)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_wk2yi"]
 script = ExtResource("1_qra6f")
@@ -2424,7 +2582,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 6)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_b22h5"]
 script = ExtResource("1_qra6f")
@@ -2433,7 +2592,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 6.5)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_c8i22"]
 script = ExtResource("1_qra6f")
@@ -2442,7 +2602,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 1, 3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_mwy1n"]
 script = ExtResource("1_qra6f")
@@ -2451,7 +2612,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 6.5)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_h1jwk"]
 script = ExtResource("1_qra6f")
@@ -2523,7 +2685,8 @@ style_id = &"bunker"
 dimensions = Vector3(8, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_67vfk"]
 script = ExtResource("1_qra6f")
@@ -2532,7 +2695,8 @@ style_id = &"bunker"
 dimensions = Vector3(8, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_1id2m"]
 script = ExtResource("1_qra6f")
@@ -2541,7 +2705,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 6)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_lqw5v"]
 script = ExtResource("1_qra6f")
@@ -2550,7 +2715,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 1, 4)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_pscat"]
 script = ExtResource("1_qra6f")
@@ -2559,7 +2725,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 6)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_4i43k"]
 script = ExtResource("1_qra6f")
@@ -2568,7 +2735,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 6)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_cl37f"]
 script = ExtResource("1_qra6f")
@@ -2577,7 +2745,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 1, 4)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_trubg"]
 script = ExtResource("1_qra6f")
@@ -2586,7 +2755,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 6)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_ty8rr"]
 script = ExtResource("1_qra6f")
@@ -2658,7 +2828,8 @@ style_id = &"bunker"
 dimensions = Vector3(12, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_qefeq"]
 script = ExtResource("1_qra6f")
@@ -2667,7 +2838,8 @@ style_id = &"bunker"
 dimensions = Vector3(5, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_25lr4"]
 script = ExtResource("1_qra6f")
@@ -2676,7 +2848,8 @@ style_id = &"bunker"
 dimensions = Vector3(4, 1, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_40r8i"]
 script = ExtResource("1_qra6f")
@@ -2685,7 +2858,8 @@ style_id = &"bunker"
 dimensions = Vector3(3, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_nm3b1"]
 script = ExtResource("1_qra6f")
@@ -2694,7 +2868,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 16)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_bdsnw"]
 script = ExtResource("1_qra6f")
@@ -2703,7 +2878,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 6)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_wo53g"]
 script = ExtResource("1_qra6f")
@@ -2712,7 +2888,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 1, 4)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_1xbqe"]
 script = ExtResource("1_qra6f")
@@ -2721,7 +2898,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 6)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_dvxhm"]
 script = ExtResource("1_qra6f")
@@ -2793,7 +2971,8 @@ style_id = &"bunker"
 dimensions = Vector3(5, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_cuktq"]
 script = ExtResource("1_qra6f")
@@ -2802,7 +2981,8 @@ style_id = &"bunker"
 dimensions = Vector3(4, 1, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_2gu7l"]
 script = ExtResource("1_qra6f")
@@ -2811,7 +2991,8 @@ style_id = &"bunker"
 dimensions = Vector3(11, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_4gxfj"]
 script = ExtResource("1_qra6f")
@@ -2820,7 +3001,8 @@ style_id = &"bunker"
 dimensions = Vector3(20, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_snwa7"]
 script = ExtResource("1_qra6f")
@@ -2829,7 +3011,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 12)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_yhok4"]
 script = ExtResource("1_qra6f")
@@ -2838,7 +3021,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 4)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_fsu36"]
 script = ExtResource("1_qra6f")
@@ -2847,7 +3031,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 1, 4)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_bnhld"]
 script = ExtResource("1_qra6f")
@@ -2856,7 +3041,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 4)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_72t7a"]
 script = ExtResource("1_qra6f")
@@ -2937,7 +3123,8 @@ style_id = &"bunker"
 dimensions = Vector3(2, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_3igfy"]
 script = ExtResource("1_qra6f")
@@ -2946,7 +3133,8 @@ style_id = &"bunker"
 dimensions = Vector3(4, 1, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_sg1x2"]
 script = ExtResource("1_qra6f")
@@ -2955,7 +3143,8 @@ style_id = &"bunker"
 dimensions = Vector3(2.4, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_n3u2l"]
 script = ExtResource("1_qra6f")
@@ -2964,7 +3153,8 @@ style_id = &"bunker"
 dimensions = Vector3(8.4, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_lu757"]
 script = ExtResource("1_qra6f")
@@ -2973,7 +3163,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 4)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_v1a4g"]
 script = ExtResource("1_qra6f")
@@ -2982,7 +3173,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 1, 4)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_s88ti"]
 script = ExtResource("1_qra6f")
@@ -2991,7 +3183,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 6)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_1rbh8"]
 script = ExtResource("1_qra6f")
@@ -3000,7 +3193,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 3.8, 14)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_sgevx"]
 script = ExtResource("1_qra6f")
@@ -3063,7 +3257,8 @@ style_id = &"bunker"
 dimensions = Vector3(6, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_bmigs"]
 script = ExtResource("1_qra6f")
@@ -3072,7 +3267,8 @@ style_id = &"bunker"
 dimensions = Vector3(6, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_fujt0"]
 script = ExtResource("1_qra6f")
@@ -3081,7 +3277,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 1, 3.6)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_oab86"]
 script = ExtResource("1_qra6f")
@@ -3090,7 +3287,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 1, 3.6)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_aptox"]
 script = ExtResource("1_qra6f")
@@ -3106,7 +3304,8 @@ id = &"GATE_EAST_ACCESSLightFixture"
 style_id = &"steel"
 dimensions = Vector3(1.8, 0.12, 0.5)
 description = "Painted charcoal steel handrails, open metal treads, scuffed edges, no bright white trim."
-replacement_status = "placeholder"
+visual_scene = ExtResource("service_light")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_evgvj"]
 script = ExtResource("1_qra6f")
@@ -3124,7 +3323,8 @@ style_id = &"bunker"
 dimensions = Vector3(6, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_lya7e"]
 script = ExtResource("1_qra6f")
@@ -3133,7 +3333,8 @@ style_id = &"bunker"
 dimensions = Vector3(6, 3.8, 0.3)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_vygbq"]
 script = ExtResource("1_qra6f")
@@ -3142,7 +3343,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 1, 3.6)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_ulqlo"]
 script = ExtResource("1_qra6f")
@@ -3151,7 +3353,8 @@ style_id = &"bunker"
 dimensions = Vector3(0.3, 1, 3.6)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_5rv76"]
 script = ExtResource("1_qra6f")
@@ -3167,7 +3370,8 @@ id = &"GATE_WEST_ACCESSLightFixture"
 style_id = &"steel"
 dimensions = Vector3(1.8, 0.12, 0.5)
 description = "Painted charcoal steel handrails, open metal treads, scuffed edges, no bright white trim."
-replacement_status = "placeholder"
+visual_scene = ExtResource("service_light")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_1btdk"]
 script = ExtResource("1_qra6f")
@@ -4560,7 +4764,8 @@ style_id = &"bunker"
 dimensions = Vector3(14, 2.2, 0.4)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
 pbr_material = ExtResource("embarkation_wall")
-replacement_status = "material"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_xqony"]
 script = ExtResource("1_qra6f")
@@ -4568,7 +4773,8 @@ id = &"ControlFrontHeader"
 style_id = &"bunker"
 dimensions = Vector3(14, 0.7, 0.4)
 description = "Muted cast concrete, panel seams, dark painted steel frames and exposed service conduits."
-replacement_status = "placeholder"
+visual_scene = ExtResource("rebuild_wall")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_jycq6"]
 script = ExtResource("1_qra6f")
@@ -4636,7 +4842,8 @@ id = &"GATE_ROOMServiceConduit"
 style_id = &"steel"
 dimensions = Vector3(0.12, 0.12, 29)
 description = "Painted charcoal steel handrails, open metal treads, scuffed edges, no bright white trim."
-replacement_status = "placeholder"
+visual_scene = ExtResource("service_conduit")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_g3mvp"]
 script = ExtResource("1_qra6f")
@@ -4644,7 +4851,8 @@ id = &"CONTROL_ROOMServiceConduit"
 style_id = &"steel"
 dimensions = Vector3(0.12, 0.12, 13)
 description = "Painted charcoal steel handrails, open metal treads, scuffed edges, no bright white trim."
-replacement_status = "placeholder"
+visual_scene = ExtResource("service_conduit")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_0ovd4"]
 script = ExtResource("1_qra6f")
@@ -4652,7 +4860,8 @@ id = &"FALLBACK_HALLWAYServiceConduit"
 style_id = &"steel"
 dimensions = Vector3(0.12, 0.12, 19)
 description = "Painted charcoal steel handrails, open metal treads, scuffed edges, no bright white trim."
-replacement_status = "placeholder"
+visual_scene = ExtResource("service_conduit")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_1hajs"]
 script = ExtResource("1_qra6f")
@@ -4660,7 +4869,8 @@ id = &"CONNECTOR_TUNNELServiceConduit"
 style_id = &"steel"
 dimensions = Vector3(0.12, 0.12, 3)
 description = "Painted charcoal steel handrails, open metal treads, scuffed edges, no bright white trim."
-replacement_status = "placeholder"
+visual_scene = ExtResource("service_conduit")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_dyjbr"]
 script = ExtResource("1_qra6f")
@@ -4668,7 +4878,8 @@ id = &"ROUND_HALLWAYServiceConduit"
 style_id = &"steel"
 dimensions = Vector3(0.12, 0.12, 20)
 description = "Painted charcoal steel handrails, open metal treads, scuffed edges, no bright white trim."
-replacement_status = "placeholder"
+visual_scene = ExtResource("service_conduit")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_20527"]
 script = ExtResource("1_qra6f")
@@ -4676,7 +4887,8 @@ id = &"ARMORYServiceConduit"
 style_id = &"steel"
 dimensions = Vector3(0.12, 0.12, 15)
 description = "Painted charcoal steel handrails, open metal treads, scuffed edges, no bright white trim."
-replacement_status = "placeholder"
+visual_scene = ExtResource("service_conduit")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_g6occ"]
 script = ExtResource("1_qra6f")
@@ -4684,7 +4896,8 @@ id = &"LABORATORYServiceConduit"
 style_id = &"steel"
 dimensions = Vector3(0.12, 0.12, 19)
 description = "Painted charcoal steel handrails, open metal treads, scuffed edges, no bright white trim."
-replacement_status = "placeholder"
+visual_scene = ExtResource("service_conduit")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_4ypem"]
 script = ExtResource("1_qra6f")
@@ -4692,7 +4905,8 @@ id = &"ELEVATOR_LOBBYServiceConduit"
 style_id = &"steel"
 dimensions = Vector3(0.12, 0.12, 13)
 description = "Painted charcoal steel handrails, open metal treads, scuffed edges, no bright white trim."
-replacement_status = "placeholder"
+visual_scene = ExtResource("service_conduit")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_iaamx"]
 script = ExtResource("1_qra6f")
@@ -4700,7 +4914,8 @@ id = &"EAST_CORRIDORServiceConduit"
 style_id = &"steel"
 dimensions = Vector3(0.12, 0.12, 9)
 description = "Painted charcoal steel handrails, open metal treads, scuffed edges, no bright white trim."
-replacement_status = "placeholder"
+visual_scene = ExtResource("service_conduit")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_inumi"]
 script = ExtResource("1_qra6f")
@@ -4708,7 +4923,8 @@ id = &"CONTROL_CONNECTORServiceConduit"
 style_id = &"steel"
 dimensions = Vector3(0.12, 0.12, 3)
 description = "Painted charcoal steel handrails, open metal treads, scuffed edges, no bright white trim."
-replacement_status = "placeholder"
+visual_scene = ExtResource("service_conduit")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_5aoei"]
 script = ExtResource("1_qra6f")
@@ -4716,7 +4932,8 @@ id = &"WEST_CORRIDORServiceConduit"
 style_id = &"steel"
 dimensions = Vector3(0.12, 0.12, 9)
 description = "Painted charcoal steel handrails, open metal treads, scuffed edges, no bright white trim."
-replacement_status = "placeholder"
+visual_scene = ExtResource("service_conduit")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_cq1re"]
 script = ExtResource("1_qra6f")
@@ -4742,7 +4959,8 @@ id = &"BRIEFING_ROOMServiceConduit"
 style_id = &"steel"
 dimensions = Vector3(0.12, 0.12, 17)
 description = "Painted charcoal steel handrails, open metal treads, scuffed edges, no bright white trim."
-replacement_status = "placeholder"
+visual_scene = ExtResource("service_conduit")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_ej88o"]
 script = ExtResource("1_qra6f")
@@ -4750,7 +4968,8 @@ id = &"GENERALS_OFFICEServiceConduit"
 style_id = &"steel"
 dimensions = Vector3(0.12, 0.12, 13)
 description = "Painted charcoal steel handrails, open metal treads, scuffed edges, no bright white trim."
-replacement_status = "placeholder"
+visual_scene = ExtResource("service_conduit")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_6rm68"]
 script = ExtResource("1_qra6f")
@@ -4767,7 +4986,8 @@ id = &"UPPER_CORRIDORServiceConduit"
 style_id = &"steel"
 dimensions = Vector3(0.12, 0.12, 9)
 description = "Painted charcoal steel handrails, open metal treads, scuffed edges, no bright white trim."
-replacement_status = "placeholder"
+visual_scene = ExtResource("service_conduit")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_drxux"]
 script = ExtResource("1_qra6f")
@@ -4901,7 +5121,8 @@ id = &"GATE_EAST_ACCESSServiceConduit"
 style_id = &"steel"
 dimensions = Vector3(0.12, 0.12, 2.6)
 description = "Painted charcoal steel handrails, open metal treads, scuffed edges, no bright white trim."
-replacement_status = "placeholder"
+visual_scene = ExtResource("service_conduit")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_xrypf"]
 script = ExtResource("1_qra6f")
@@ -4909,7 +5130,8 @@ id = &"GATE_WEST_ACCESSServiceConduit"
 style_id = &"steel"
 dimensions = Vector3(0.12, 0.12, 2.6)
 description = "Painted charcoal steel handrails, open metal treads, scuffed edges, no bright white trim."
-replacement_status = "placeholder"
+visual_scene = ExtResource("service_conduit")
+replacement_status = "replaced"
 
 [sub_resource type="Resource" id="Resource_28wuq"]
 script = ExtResource("1_qra6f")
@@ -7310,7 +7532,7 @@ ceiling_height = 3.8
 footprint = Rect2(-7, 8, 14, 18)
 surface_style = &"briefing"
 light_energy = 3.4
-light_color = Color(0.84, 0.9, 0.95, 1)
+light_color = Color(1, 0.86, 0.69, 1)
 description = "Briefing room above control; corner spiral stair and recessed map/evidence wall."
 reference = "https://rdanderson.com/stargate/cheyenne/index.htm"
 confidence = "reference_relationship"
@@ -7325,7 +7547,7 @@ ceiling_height = 3.8
 footprint = Rect2(7, 8, 12, 14)
 surface_style = &"office"
 light_energy = 3.2
-light_color = Color(0.84, 0.9, 0.95, 1)
+light_color = Color(1, 0.86, 0.69, 1)
 description = "Commander office adjoining briefing room."
 reference = "https://rdanderson.com/stargate/cheyenne/index.htm"
 confidence = "reference_relationship"
@@ -7355,7 +7577,7 @@ ceiling_height = 3.8
 footprint = Rect2(19, 10, 8, 10)
 surface_style = &"bunker"
 light_energy = 3.2
-light_color = Color(0.84, 0.9, 0.95, 1)
+light_color = Color(1, 0.86, 0.69, 1)
 description = "Combat/support extension with clear passage and recessed cover."
 reference = "Authored gameplay extension"
 confidence = "gameplay_extension"
@@ -7370,7 +7592,7 @@ ceiling_height = 3.8
 footprint = Rect2(27, 10, 8.4, 16)
 surface_style = &"bunker"
 light_energy = 3.2
-light_color = Color(0.84, 0.9, 0.95, 1)
+light_color = Color(1, 0.86, 0.69, 1)
 description = "Combat/support extension with clear passage and recessed cover."
 reference = "Authored gameplay extension"
 confidence = "gameplay_extension"

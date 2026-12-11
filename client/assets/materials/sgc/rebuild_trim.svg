@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256" viewBox="0 0 512 256">
+  <!-- Original project trim atlas. Use basic fills/paths supported by Godot's
+       SVG importer; no pattern fills, text, photographs or baked lighting. -->
+  <rect width="512" height="64" fill="#465052"/>
+  <path d="M0 8H512M0 24H512M0 40H512M0 56H512" stroke="#485254" stroke-width="1"/>
+  <rect y="64" width="512" height="64" fill="#222728"/>
+  <path d="M16 64V128M48 64V128M80 64V128M112 64V128M144 64V128M176 64V128
+    M208 64V128M240 64V128M272 64V128M304 64V128M336 64V128M368 64V128
+    M400 64V128M432 64V128M464 64V128M496 64V128" stroke="#2b3031" stroke-width="2"/>
+  <rect y="128" width="512" height="64" fill="#c4bd9f"/>
+  <path d="M0 144H512M0 160H512M0 176H512" stroke="#c1ba9d" stroke-width="1"/>
+  <rect y="192" width="512" height="64" fill="#b49b58"/>
+  <path d="M0 199H512M0 249H512" stroke="#9e884f" stroke-width="2"/>
+</svg>

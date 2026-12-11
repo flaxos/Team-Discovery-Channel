@@ -1,0 +1,9 @@
+{
+  "ok": true,
+  "scope": "Request validation only; no licence or engine/art approval",
+  "asset_id": "sgc_wall_relief",
+  "status": "ready_for_intake",
+  "work_order_sha256": "01599bd2661bb17532195354f0cd290eb0c594386e212c64c69fa57bb55d2e51",
+  "schema_sha256": "da91ae73fb194df095aff6d75dbc39f61da5d115b50e67d6d46d46a863fbd68b",
+  "errors": []
+}
