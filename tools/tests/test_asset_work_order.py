@@ -43,6 +43,15 @@ class AssetWorkOrders(unittest.TestCase):
         self.assertTrue(self.validate()['ok'])
         self.assertFalse(self.validate(ready=True)['ok'])
 
+    def test_sgc_native_requests_keep_runtime_and_ready_validation(self):
+        self.order['sprint_id'] = 'SGC-A1'
+        self.order['materials'][0].update(resolution=512, data_encoding='native_resource')
+        self.assertTrue(self.validate()['ok'])
+        self.assertFalse(self.validate(ready=True)['ok'])
+        self.assertFalse(self.validate(lambda o: o.update(sprint_id='SGC-A6'))['ok'])
+        self.assertFalse(self.validate(lambda o: o['materials'][0].update(data_encoding='jpeg'))['ok'])
+        self.assertFalse(self.validate(lambda o: o['materials'][0].update(normal_convention='directx'))['ok'])
+
     def test_runtime_conventions_unknown_fields_and_path_escapes_rejected(self):
         mutations = [lambda o: o.update(approved=True),
                      lambda o: o['materials'][0].update(normal_convention='directx'),

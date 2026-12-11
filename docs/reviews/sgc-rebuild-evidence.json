@@ -1,0 +1,734 @@
+{
+  "baseline_commit": "9c4d31bc28faa3354a36b00d6c787b104e825d6c",
+  "branch": "codex/sgc-rebuild",
+  "revision_form": "Baseline commit plus exact task source hashes below. The Git commit containing this receipt identifies the reviewed implementation; no self-referential commit hash is embedded.",
+  "source_files": {
+    "client/assets/materials/sgc/command_carpet_albedo.png": {
+      "sha256": "d66cd77f73fb034ad72c11f36beff0d11c64c326eb040114e4981a2083dfb980",
+      "bytes": 1981925
+    },
+    "client/assets/materials/sgc/command_carpet_albedo.png.import": {
+      "sha256": "2fd13cdae77109b69dfd97d97e456002eb5705b8480a8f395dee4465a760f47f",
+      "bytes": 817
+    },
+    "client/assets/materials/sgc/command_carpet_normal.png": {
+      "sha256": "ba704073027ccb7086ef73bd4ed4df90901a9e2a5843d80b4f703367ebf8d510",
+      "bytes": 2431562
+    },
+    "client/assets/materials/sgc/command_carpet_normal.png.import": {
+      "sha256": "7aec82648b1e4d87735e5454dce5e98f59d4f9b345edc98499b768e9a4801012",
+      "bytes": 815
+    },
+    "client/assets/materials/sgc/command_carpet_orm.png": {
+      "sha256": "2952012278d8f75c9d065a0e2ee2aa35250002a98c0a2d29674ecf8d529c823c",
+      "bytes": 830357
+    },
+    "client/assets/materials/sgc/command_carpet_orm.png.import": {
+      "sha256": "304667ff2a79a08531ffdbd73c417d63fc8479b1cf20bddef3b25cfd11219d97",
+      "bytes": 808
+    },
+    "client/assets/materials/sgc/rebuild_monitor.svg": {
+      "sha256": "28d09263572fbd2a0d510be5f5825047e372522999b000ed60233bc95088c50d",
+      "bytes": 1049
+    },
+    "client/assets/materials/sgc/rebuild_monitor.svg.import": {
+      "sha256": "d3fe6fe5689d75d2d125c721116c87cd37d92d799eea81c0a2092ab37c51a920",
+      "bytes": 896
+    },
+    "client/assets/materials/sgc/rebuild_trim.svg": {
+      "sha256": "0f1c7b506ef035466313fb97ee8c25ee2fb174ee50e376815f05eb007e128139",
+      "bytes": 937
+    },
+    "client/assets/materials/sgc/rebuild_trim.svg.import": {
+      "sha256": "d2a396d887800a5e5bdf2a2ef975ea89bc9dc67a418192ee9c1cfe34238b310d",
+      "bytes": 887
+    },
+    "client/resources/asset_credits.tres": {
+      "sha256": "2e0d20b4cb5877bf10b8bb99a1f7e862a95fe9f84026e5ad38190b478d1770b8",
+      "bytes": 51874
+    },
+    "client/resources/maps/sgc.tres": {
+      "sha256": "635939595ce189f3b30b133b05ead5d9fea273e87286f5c531e4502c22ca2904",
+      "bytes": 337518
+    },
+    "client/resources/materials/sgc/command_carpet.tres": {
+      "sha256": "c5b72530f5e5a2b11fdf98d0a2260b9308103c0e94989bf91f071b819642a247",
+      "bytes": 905
+    },
+    "client/resources/materials/sgc/embarkation_floor.tres": {
+      "sha256": "781ff618eddc8e875a11037fcf0ef87225625f66f90c74169505ae1505d9ecf0",
+      "bytes": 873
+    },
+    "client/resources/materials/sgc/embarkation_wall.tres": {
+      "sha256": "a1e3902b3a31d50c231db2798f99116f4dfaac3104289ad6ed8f240fb5bc2e57",
+      "bytes": 905
+    },
+    "client/resources/materials/sgc/rebuild_diffuser.tres": {
+      "sha256": "dbf1d8496c2a241138d8f553cd363a56f0006a71754e60e757eae7a814163163",
+      "bytes": 253
+    },
+    "client/resources/materials/sgc/rebuild_trim.tres": {
+      "sha256": "d54227ff292d5c2e780b1cced7f3e2a381c9cf1d9bff5f0d7b4cb30dd42669a8",
+      "bytes": 363
+    },
+    "client/resources/materials/sgc/service_ceiling.tres": {
+      "sha256": "4e012e0a7785f29175f9d82592640bb285ebc609109e32c6cba2b7f37912a57c",
+      "bytes": 885
+    },
+    "client/scenes/main/GateRoom.tscn": {
+      "sha256": "05467f1e269983df07c2c761da137fd60af2f5206694c61283d6a6d590b9e3a8",
+      "bytes": 30937
+    },
+    "client/scenes/props/SGCDialingConsole.tscn": {
+      "sha256": "937a3f92f858b9035fdddc21174e2f559c8c17d02ff0361ad874a83d6e7a2f7e",
+      "bytes": 5366
+    },
+    "client/scenes/props/SGCWallRelief.tscn": {
+      "sha256": "f32e32f7898c3593e15780c6cebe32a19c879c0053d33f7540758933212927de",
+      "bytes": 188
+    },
+    "client/scenes/world/Level27Complex.tscn": {
+      "sha256": "165e9a9fb18408f564f5b96ce6c3d9c494f08f212355f787e65c5a75de86d532",
+      "bytes": 15909
+    },
+    "client/scripts/map/SGCMap.gd": {
+      "sha256": "4591217c36081419121eb86f43dece7989681dedb393c5c41fc82b748c64b09d",
+      "bytes": 27498
+    },
+    "client/scripts/props/SGCDetailMesh.gd": {
+      "sha256": "470a85f52cda00b1a72db4488286be0e0abfa22c29e79fb64d2fcb8832d80adc",
+      "bytes": 1223
+    },
+    "client/scripts/props/SGCDetailMesh.gd.uid": {
+      "sha256": "2508b566d4f6327fbc1c08dbd718e0126736015bca9f7df95c97b9e6a0c41c68",
+      "bytes": 20
+    },
+    "client/scripts/props/SGCOperatorHousing.gd": {
+      "sha256": "e1da8089416a940f701a0a2be7fe617e2e355791c4bfe3a4fde5d9bfa0c4ad80",
+      "bytes": 2086
+    },
+    "client/scripts/props/SGCOperatorHousing.gd.uid": {
+      "sha256": "4e0ed2b4a0fc9b07dadaf3ccb8e8e5fb7b7d22463963553050f84015eb3f5223",
+      "bytes": 20
+    },
+    "client/scripts/props/SGCRebuildDetails.gd": {
+      "sha256": "094c527ac30c872d4a8ec68796fefd8ed75d3f18a634b09087e5f5132e28e1d1",
+      "bytes": 6497
+    },
+    "client/scripts/props/SGCRebuildDetails.gd.uid": {
+      "sha256": "956c6457b8b091746cb630e96fe0b67fb8c6f09d4cdf1e6eb113716ef1031ac6",
+      "bytes": 20
+    },
+    "client/scripts/props/SGCWallRelief.gd": {
+      "sha256": "aaaa2e0b1c194f501b463d5b4c0e23fb71c7a45d9645c9bb693077d7360a9f40",
+      "bytes": 2060
+    },
+    "client/scripts/props/SGCWallRelief.gd.uid": {
+      "sha256": "6bbcc60f802310a02cb3553bd097f1dcc2f99baabfede0a526020793a3f2dc0c",
+      "bytes": 20
+    },
+    "client/tests/support/sgc_rebuild_pack_probe.gd": {
+      "sha256": "2400569462000f48babf227415c2fe01706f950337621c057830972efac4fae0",
+      "bytes": 2483
+    },
+    "client/tests/support/sgc_rebuild_pack_probe.gd.uid": {
+      "sha256": "ceaf7c714f7e35471dbff36647fe52e9d00e27664c42cc081e3e627801a79eaf",
+      "bytes": 20
+    },
+    "client/tests/support/sgc_rebuild_review.gd": {
+      "sha256": "2a6e7a562a16f5da3542599cedccf30f790191306d5c9037f997bc510cd5f663",
+      "bytes": 8161
+    },
+    "client/tests/support/sgc_rebuild_review.gd.uid": {
+      "sha256": "3d3ca00a551df1a4870eab9d6c34a8a681b18df04f20ca9c397ed643c44fe049",
+      "bytes": 19
+    },
+    "client/tests/support/sgc_rebuild_walk.gd": {
+      "sha256": "7a2a173f71cdf892073a27ed70ee07bdb4fe3b56a45034c57416da42bd1141b0",
+      "bytes": 7696
+    },
+    "client/tests/support/sgc_rebuild_walk.gd.uid": {
+      "sha256": "2eef530099d49afd1ff3a789fd8263bbf09e7cbccd95d921c16d38d1ef68072b",
+      "bytes": 20
+    },
+    "client/tests/test_sgc_embarkation_materials.gd": {
+      "sha256": "f9169394c7f75ba7c0f2c050b6fe23eb4ec9276ffee4035425bd56b724e87c90",
+      "bytes": 5879
+    },
+    "client/tests/test_sgc_rebuild_visuals.gd": {
+      "sha256": "c30cc81d5fd78d10f21fbd4b28d0c2f9d6d66ad0885e1c08c2e02c265e5ccb3f",
+      "bytes": 8919
+    },
+    "client/tests/test_sgc_rebuild_visuals.gd.uid": {
+      "sha256": "1ad6ba95d054fb410fb6e7466ee7420f324a7f7f7126fd8e910b1cdc32dc9323",
+      "bytes": 20
+    },
+    "tools/asset_authoring/prepare_sgc_command_carpet.py": {
+      "sha256": "876518f3063f49fa1947d191cdb3ef41f5edc7c380221d6783cdd9b653a9c387",
+      "bytes": 2700
+    },
+    "tools/tests/test_asset_work_order.py": {
+      "sha256": "388e3ad734ded5f953e2615afca7ea35d418b89d90147b40bd80afa7b610a297",
+      "bytes": 6598
+    },
+    "tools/tests/test_linux_export_smoke.py": {
+      "sha256": "2b52199e2be8ef55192fcc7be20d70d53d7fcfc5f7bb0c848042552562e49b68",
+      "bytes": 3776
+    }
+  },
+  "navigation_sha256": "d157c07fc61400ac67e32a48fb8e4402849898adab12a94665a07a407284493c",
+  "preexisting_untracked_count": 45,
+  "preexisting_untracked_paths_retained": true,
+  "geometry": {
+    "regions_identical": true,
+    "connections_identical": true,
+    "runtime_slot_ids_dimensions_identical": true,
+    "protected_runtime_transforms_identical": true,
+    "runtime_slots": 776,
+    "saved_slots": 802,
+    "retained_unused_legacy_slots": 26,
+    "documented_non_solid_fixture_housing_moves": [
+      {
+        "id": "GATE_ROOMLightFixture",
+        "before": [
+          5.0,
+          10.6499996185303,
+          4.0
+        ],
+        "after": [
+          5.0,
+          11.9399995803833,
+          4.0
+        ],
+        "reason": "Existing non-solid fixture housing follows the existing ceiling-fit branch when its reused visual is assigned."
+      },
+      {
+        "id": "CONTROL_ROOMLightFixture",
+        "before": [
+          5.0,
+          4.95000028610229,
+          15.0
+        ],
+        "after": [
+          5.0,
+          4.94000005722046,
+          15.0
+        ],
+        "reason": "Existing non-solid fixture housing follows the existing ceiling-fit branch when its reused visual is assigned."
+      },
+      {
+        "id": "FALLBACK_HALLWAYLightFixture",
+        "before": [
+          2.5,
+          3.45000004768372,
+          29.0
+        ],
+        "after": [
+          2.5,
+          3.74000000953674,
+          29.0
+        ],
+        "reason": "Existing non-solid fixture housing follows the existing ceiling-fit branch when its reused visual is assigned."
+      },
+      {
+        "id": "CONNECTOR_TUNNELLightFixture",
+        "before": [
+          11.0,
+          3.45000004768372,
+          36.0
+        ],
+        "after": [
+          11.0,
+          3.74000000953674,
+          36.0
+        ],
+        "reason": "Existing non-solid fixture housing follows the existing ceiling-fit branch when its reused visual is assigned."
+      },
+      {
+        "id": "ROUND_HALLWAYLightFixture",
+        "before": [
+          29.0,
+          3.45000004768372,
+          36.0
+        ],
+        "after": [
+          29.0,
+          3.74000000953674,
+          36.0
+        ],
+        "reason": "Existing non-solid fixture housing follows the existing ceiling-fit branch when its reused visual is assigned."
+      },
+      {
+        "id": "ARMORYLightFixture",
+        "before": [
+          43.0,
+          3.45000004768372,
+          36.0
+        ],
+        "after": [
+          43.0,
+          3.74000000953674,
+          36.0
+        ],
+        "reason": "Existing non-solid fixture housing follows the existing ceiling-fit branch when its reused visual is assigned."
+      },
+      {
+        "id": "LABORATORYLightFixture",
+        "before": [
+          26.0,
+          3.45000004768372,
+          52.0
+        ],
+        "after": [
+          26.0,
+          3.74000000953674,
+          52.0
+        ],
+        "reason": "Existing non-solid fixture housing follows the existing ceiling-fit branch when its reused visual is assigned."
+      },
+      {
+        "id": "ELEVATOR_LOBBYLightFixture",
+        "before": [
+          30.0,
+          3.45000004768372,
+          18.0
+        ],
+        "after": [
+          30.0,
+          3.74000000953674,
+          18.0
+        ],
+        "reason": "Existing non-solid fixture housing follows the existing ceiling-fit branch when its reused visual is assigned."
+      },
+      {
+        "id": "EAST_CORRIDORLightFixture",
+        "before": [
+          23.0,
+          3.45000004768372,
+          4.0
+        ],
+        "after": [
+          23.0,
+          3.74000000953674,
+          4.0
+        ],
+        "reason": "Existing non-solid fixture housing follows the existing ceiling-fit branch when its reused visual is assigned."
+      },
+      {
+        "id": "CONTROL_CONNECTORLightFixture",
+        "before": [
+          12.0,
+          3.45000004768372,
+          15.0
+        ],
+        "after": [
+          12.0,
+          3.74000000953674,
+          15.0
+        ],
+        "reason": "Existing non-solid fixture housing follows the existing ceiling-fit branch when its reused visual is assigned."
+      },
+      {
+        "id": "WEST_CORRIDORLightFixture",
+        "before": [
+          -23.0,
+          3.45000004768372,
+          4.0
+        ],
+        "after": [
+          -23.0,
+          3.74000000953674,
+          4.0
+        ],
+        "reason": "Existing non-solid fixture housing follows the existing ceiling-fit branch when its reused visual is assigned."
+      },
+      {
+        "id": "BRIEFING_ROOMLightFixture",
+        "before": [
+          3.59999990463257,
+          8.94999980926514,
+          19.5
+        ],
+        "after": [
+          3.59999990463257,
+          9.23999977111816,
+          19.5
+        ],
+        "reason": "Existing non-solid fixture housing follows the existing ceiling-fit branch when its reused visual is assigned."
+      },
+      {
+        "id": "GENERALS_OFFICELightFixture",
+        "before": [
+          16.0,
+          8.94999980926514,
+          17.0
+        ],
+        "after": [
+          16.0,
+          9.23999977111816,
+          17.0
+        ],
+        "reason": "Existing non-solid fixture housing follows the existing ceiling-fit branch when its reused visual is assigned."
+      },
+      {
+        "id": "UPPER_CORRIDORLightFixture",
+        "before": [
+          23.0,
+          8.94999980926514,
+          15.0
+        ],
+        "after": [
+          23.0,
+          9.23999977111816,
+          15.0
+        ],
+        "reason": "Existing non-solid fixture housing follows the existing ceiling-fit branch when its reused visual is assigned."
+      },
+      {
+        "id": "GATE_EAST_ACCESSLightFixture",
+        "before": [
+          15.0,
+          3.45000004768372,
+          4.0
+        ],
+        "after": [
+          15.0,
+          3.74000000953674,
+          4.0
+        ],
+        "reason": "Existing non-solid fixture housing follows the existing ceiling-fit branch when its reused visual is assigned."
+      },
+      {
+        "id": "GATE_WEST_ACCESSLightFixture",
+        "before": [
+          -15.0,
+          3.45000004768372,
+          4.0
+        ],
+        "after": [
+          -15.0,
+          3.74000000953674,
+          4.0
+        ],
+        "reason": "Existing non-solid fixture housing follows the existing ceiling-fit branch when its reused visual is assigned."
+      }
+    ],
+    "region_builder_source_unchanged": true,
+    "region_builder_sha256": "df26eb16dbfb67982601071e78a99b6b9636f8e9a3f5982f6dfd3d33ae5779bc",
+    "candidate_frames": 47,
+    "navigation_sha256": "d157c07fc61400ac67e32a48fb8e4402849898adab12a94665a07a407284493c"
+  },
+  "performance_primary": {
+    "normal": {
+      "before": {
+        "discarded_startup_ticks": 180,
+        "mean_render_cpu_ms": 1.17462951373873,
+        "mean_render_gpu_ms": 2.4425468040532,
+        "p95_frame_ms": 9.458,
+        "samples": 9636,
+        "screenshot_io": false,
+        "texture_bytes": 782768640,
+        "vsync": "disabled"
+      },
+      "after": {
+        "discarded_startup_ticks": 180,
+        "mean_render_cpu_ms": 1.17148951858888,
+        "mean_render_gpu_ms": 2.44655417204645,
+        "p95_frame_ms": 9.473,
+        "samples": 9636,
+        "screenshot_io": false,
+        "texture_bytes": 799904256,
+        "vsync": "disabled"
+      },
+      "p95_change_percent": 0.15859589765279125,
+      "provisional_10_percent_guardrail": true
+    },
+    "alert": {
+      "before": {
+        "discarded_startup_ticks": 180,
+        "mean_render_cpu_ms": 1.16505178517205,
+        "mean_render_gpu_ms": 2.8820441060662,
+        "p95_frame_ms": 9.823,
+        "samples": 9636,
+        "screenshot_io": false,
+        "texture_bytes": 782768640,
+        "vsync": "disabled"
+      },
+      "after": {
+        "discarded_startup_ticks": 180,
+        "mean_render_cpu_ms": 1.20358219199987,
+        "mean_render_gpu_ms": 2.91377397231068,
+        "p95_frame_ms": 9.41,
+        "samples": 9636,
+        "screenshot_io": false,
+        "texture_bytes": 799904256,
+        "vsync": "disabled"
+      },
+      "p95_change_percent": -4.204418202178561,
+      "provisional_10_percent_guardrail": true
+    }
+  },
+  "performance_repeat": {
+    "normal": {
+      "before": {
+        "discarded_startup_ticks": 180,
+        "mean_render_cpu_ms": 1.17462951373873,
+        "mean_render_gpu_ms": 2.4425468040532,
+        "p95_frame_ms": 9.458,
+        "samples": 9636,
+        "screenshot_io": false,
+        "texture_bytes": 782768640,
+        "vsync": "disabled"
+      },
+      "after": {
+        "discarded_startup_ticks": 180,
+        "mean_render_cpu_ms": 1.16787411826448,
+        "mean_render_gpu_ms": 2.53602625586126,
+        "p95_frame_ms": 9.352,
+        "samples": 9636,
+        "screenshot_io": false,
+        "texture_bytes": 799904256,
+        "vsync": "disabled"
+      },
+      "p95_change_percent": -1.1207443434129827,
+      "provisional_10_percent_guardrail": true
+    },
+    "alert": {
+      "before": {
+        "discarded_startup_ticks": 180,
+        "mean_render_cpu_ms": 1.16505178517205,
+        "mean_render_gpu_ms": 2.8820441060662,
+        "p95_frame_ms": 9.823,
+        "samples": 9636,
+        "screenshot_io": false,
+        "texture_bytes": 782768640,
+        "vsync": "disabled"
+      },
+      "after": {
+        "discarded_startup_ticks": 180,
+        "mean_render_cpu_ms": 1.17755718107674,
+        "mean_render_gpu_ms": 3.03048723642882,
+        "p95_frame_ms": 9.927,
+        "samples": 9636,
+        "screenshot_io": false,
+        "texture_bytes": 799904256,
+        "vsync": "disabled"
+      },
+      "p95_change_percent": 1.0587396925582748,
+      "provisional_10_percent_guardrail": true
+    }
+  },
+  "source_checks": {
+    "initial_full_records": 219,
+    "initial_full_passed": 217,
+    "initial_full_failures": [
+      "test_sprint56_sgc_expedition_multiplayer",
+      "test_sprint68_dominion_benchmark"
+    ],
+    "final_serial_passed": true,
+    "final_serial_results": [
+      {
+        "name": "project-import",
+        "passed": true,
+        "duration_s": 9.216
+      },
+      {
+        "name": "test_sprint56_sgc_expedition_multiplayer",
+        "passed": true,
+        "duration_s": 22.226
+      },
+      {
+        "name": "test_sprint68_dominion_benchmark",
+        "passed": true,
+        "duration_s": 43.175
+      }
+    ],
+    "diagnostic_comparison": {
+      "baseline": {
+        "returncode": 0,
+        "summary": "/home/flax/games/Team-Discovery-Channel/build/sgc-rebuild/baseline-s56-diagnostic/summary.json"
+      },
+      "candidate": {
+        "returncode": 0,
+        "summary": "/home/flax/games/Team-Discovery-Channel/build/sgc-rebuild/candidate-s56-diagnostic/summary.json"
+      },
+      "restoration": {
+        "client/resources/maps/sgc.tres": true,
+        "client/resources/materials/sgc/embarkation_wall.tres": true,
+        "client/resources/materials/sgc/embarkation_floor.tres": true,
+        "client/resources/materials/sgc/service_ceiling.tres": true,
+        "client/scenes/main/GateRoom.tscn": true,
+        "client/scenes/props/SGCDialingConsole.tscn": true,
+        "client/scenes/world/Level27Complex.tscn": true,
+        "client/scripts/map/SGCMap.gd": true,
+        "client/tests/test_sprint56_sgc_expedition_multiplayer.gd": true
+      }
+    },
+    "limitation": "Sprint 56 extraction failed twice then passed diagnostically on baseline/candidate and in the original final test. Its intermittent cause remains unresolved. Original failure logs are retained."
+  },
+  "package": {
+    "source-full-recheck": {
+      "initial_full_passed": false,
+      "initial_failed_suites": [
+        "test_sprint56_sgc_expedition_multiplayer",
+        "test_sprint68_dominion_benchmark"
+      ],
+      "serial_summary": "build/sgc-rebuild/full-serial-final/summary.json",
+      "all_failed_suites_passed": true,
+      "returncode": 0,
+      "production_source_changes_between_runs": false,
+      "interpretation": "Serial reproduction only; original full failure remains recorded and its cause is not proven."
+    },
+    "pack-import": {
+      "passed": true,
+      "returncode": 0,
+      "duration_s": 8.235,
+      "log": "/home/flax/games/Team-Discovery-Channel/build/sgc-rebuild/pack-import.log"
+    },
+    "linux-release-export": {
+      "passed": true,
+      "returncode": 0,
+      "duration_s": 14.251,
+      "log": "/home/flax/games/Team-Discovery-Channel/build/sgc-rebuild/linux-release-export.log"
+    },
+    "pck-test_sgc_rebuild_visuals": {
+      "passed": true,
+      "returncode": 0,
+      "duration_s": 4.181,
+      "log": "/home/flax/games/Team-Discovery-Channel/build/sgc-rebuild/pck-test_sgc_rebuild_visuals.log"
+    },
+    "pck-test_sgc_uat_architecture": {
+      "passed": true,
+      "returncode": 0,
+      "duration_s": 5.173,
+      "log": "/home/flax/games/Team-Discovery-Channel/build/sgc-rebuild/pck-test_sgc_uat_architecture.log"
+    },
+    "pck-test_sgc_embarkation_materials": {
+      "passed": true,
+      "returncode": 0,
+      "duration_s": 4.221,
+      "log": "/home/flax/games/Team-Discovery-Channel/build/sgc-rebuild/pck-test_sgc_embarkation_materials.log"
+    },
+    "pck-test_asset_credits": {
+      "passed": true,
+      "returncode": 0,
+      "duration_s": 2.169,
+      "log": "/home/flax/games/Team-Discovery-Channel/build/sgc-rebuild/pck-test_asset_credits.log"
+    },
+    "pck-console": {
+      "passed": true,
+      "returncode": 0,
+      "duration_s": 4.222,
+      "log": "/home/flax/games/Team-Discovery-Channel/build/sgc-rebuild/pck-console.log"
+    },
+    "missing-crt-export": {
+      "passed": true,
+      "returncode": 0,
+      "duration_s": 9.241,
+      "log": "/home/flax/games/Team-Discovery-Channel/build/sgc-rebuild/missing-crt-export.log"
+    },
+    "export-preset-restored": {
+      "passed": true,
+      "sha256": "51ca97edf6a13f6065eae4586f58580846d02094d37296f545b8783717e7b0cd"
+    },
+    "pck-missing-crt": {
+      "passed": true,
+      "returncode": 0,
+      "duration_s": 4.173,
+      "log": "/home/flax/games/Team-Discovery-Channel/build/sgc-rebuild/pck-missing-crt.log"
+    },
+    "python-tools": {
+      "passed": true,
+      "returncode": 0,
+      "duration_s": 101.758,
+      "log": "/home/flax/games/Team-Discovery-Channel/build/sgc-rebuild/python-tools.log"
+    },
+    "credits-sync": {
+      "passed": true,
+      "returncode": 0,
+      "duration_s": 0.065,
+      "log": "/home/flax/games/Team-Discovery-Channel/build/sgc-rebuild/credits-sync.log"
+    },
+    "artifacts": {
+      "build/sgc-rebuild/export/sgc-missing-crt.pck": {
+        "sha256": "65cdb3b5852533d6286fafb220c01fa46c006a26ddc356c4bd67c9b3c296d784",
+        "bytes": 114921056
+      },
+      "build/sgc-rebuild/export/stargate-sg-extraction.x86_64": {
+        "sha256": "820f3fec74869f088dc4509737a5d30a8b54208a75d148ec26da9e0e839d9d9a",
+        "bytes": 69688024
+      },
+      "build/sgc-rebuild/export/stargate-sg-extraction.pck": {
+        "sha256": "30d4dadbe685ba3aefb2aafda084e6a08e745b83c4f813f123b9cb178061c733",
+        "bytes": 117276368
+      }
+    },
+    "encode-normal": {
+      "passed": true,
+      "returncode": 0,
+      "duration_s": 102.061,
+      "log": "/home/flax/games/Team-Discovery-Channel/build/sgc-rebuild/encode-normal.log"
+    },
+    "decode-normal": {
+      "passed": true,
+      "returncode": 0,
+      "duration_s": 8.687,
+      "log": "/home/flax/games/Team-Discovery-Channel/build/sgc-rebuild/decode-normal.log"
+    },
+    "movie-normal": {
+      "path": "/home/flax/games/Team-Discovery-Channel/build/sgc-rebuild/candidate-walk-normal.mp4",
+      "frames": 2455,
+      "fps": 15.0,
+      "bytes": 99194484,
+      "sha256": "0560146d9adebc19dd2694301650eb0f5986fe72e12affc7124b89a698017dab"
+    },
+    "encode-alert": {
+      "passed": true,
+      "returncode": 0,
+      "duration_s": 115.109,
+      "log": "/home/flax/games/Team-Discovery-Channel/build/sgc-rebuild/encode-alert.log"
+    },
+    "decode-alert": {
+      "passed": true,
+      "returncode": 0,
+      "duration_s": 9.889,
+      "log": "/home/flax/games/Team-Discovery-Channel/build/sgc-rebuild/decode-alert.log"
+    },
+    "movie-alert": {
+      "path": "/home/flax/games/Team-Discovery-Channel/build/sgc-rebuild/candidate-walk-alert.mp4",
+      "frames": 2455,
+      "fps": 15.0,
+      "bytes": 108761981,
+      "sha256": "780351af4034d5dd78b3829d9b85d4c98e454b0b991ad1d734272b95990f00f8"
+    }
+  },
+  "captures": {
+    "docs/reviews/sgc-rebuild-captures/before-gate.png": {
+      "sha256": "054e623141e3e3362a691230fe3b97de3de59941c0ed26967a01cb70c4d9172c",
+      "bytes": 1518528
+    },
+    "docs/reviews/sgc-rebuild-captures/before-office.png": {
+      "sha256": "e5a33b89317a21b612e86e388a4d01f46006652679960c66367fb7e8411f1f00",
+      "bytes": 1658232
+    },
+    "docs/reviews/sgc-rebuild-captures/after-office.png": {
+      "sha256": "b528f15db518d99942e8ea3d9b1588914ecdb65aa52e1a212b31735053ad3847",
+      "bytes": 1583050
+    },
+    "docs/reviews/sgc-rebuild-captures/after-gate.png": {
+      "sha256": "8b2fdd3180cd4a97f879e8dbe8ab8df271ca5b09c931c2267aacb4d42229d26f",
+      "bytes": 1376770
+    },
+    "docs/reviews/sgc-rebuild-captures/after-ops.png": {
+      "sha256": "c8056c5a04043ac9819a151827d1af202906e20fc74245c3d025744d87157eed",
+      "bytes": 1569035
+    }
+  },
+  "human_acceptance": {
+    "solo": "open",
+    "owner_guest": "open",
+    "art": "open",
+    "owner_reply": "Not run yet; keep human acceptance open",
+    "date": "2026-12-11"
+  }
+}

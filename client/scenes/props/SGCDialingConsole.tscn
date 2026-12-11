@@ -1,11 +1,12 @@
-[gd_scene load_steps=19 format=3 uid="uid://csgcdialing01"]
+[gd_scene load_steps=20 format=3 uid="uid://csgcdialing01"]
 
 [ext_resource type="Script" path="res://scripts/props/SGCDialingConsole.gd" id="1_sgcdial"]
+[ext_resource type="Script" path="res://scripts/props/SGCOperatorHousing.gd" id="7_housing"]
 [ext_resource type="Texture2D" path="res://assets/materials/sgc/console_housing_albedo.png" id="2_con_albedo"]
 [ext_resource type="Texture2D" path="res://assets/materials/sgc/console_housing_normal.png" id="3_con_normal"]
 [ext_resource type="Texture2D" path="res://assets/materials/sgc/console_housing_orm.png" id="4_con_orm"]
-[ext_resource type="Texture2D" path="res://assets/materials/sgc/console_crt_albedo.png" id="5_crt_albedo"]
-[ext_resource type="Texture2D" path="res://assets/materials/sgc/console_crt_emission.png" id="6_crt_emit"]
+[ext_resource type="Texture2D" path="res://assets/materials/sgc/rebuild_monitor.svg" id="5_crt_albedo"]
+[ext_resource type="Texture2D" path="res://assets/materials/sgc/rebuild_monitor.svg" id="6_crt_emit"]
 
 [sub_resource type="StandardMaterial3D" id="Mat_DeskSteel"]
 albedo_color = Color(0.95, 0.97, 1.0, 1)
@@ -30,13 +31,13 @@ material = SubResource("Mat_DeskSteel")
 size = Vector3(2.6, 0.9, 1.2)
 
 [sub_resource type="StandardMaterial3D" id="Mat_CRTGreen"]
-albedo_color = Color(0.24, 0.30, 0.26, 1)
+albedo_color = Color(0.55, 0.65, 0.72, 1)
 albedo_texture = ExtResource("5_crt_albedo")
 metallic = 0.0
 roughness = 0.82
 emission_enabled = true
-emission = Color(0.28, 0.74, 0.44, 1)
-emission_energy_multiplier = 0.26
+emission = Color(0.30, 0.55, 0.65, 1)
+emission_energy_multiplier = 0.18
 emission_texture = ExtResource("6_crt_emit")
 texture_filter = 5
 
@@ -79,6 +80,7 @@ script = ExtResource("1_sgcdial")
 [node name="DeskMesh" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
 mesh = SubResource("BoxMesh_Desk")
+script = ExtResource("7_housing")
 
 [node name="KeyboardMesh" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 0.965926, 0.258819, 0, -0.258819, 0.965926, 0, 0.92, 0.25)
@@ -91,6 +93,8 @@ mesh = SubResource("BoxMesh_Screen")
 [node name="Bezel" type="MeshInstance3D" parent="CRTScreenLeft"]
 position = Vector3(0, 0, -0.025)
 mesh = SubResource("BoxMesh_Bezel")
+script = ExtResource("7_housing")
+form = 1
 
 [node name="CRTScreenCenter" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, -0.3)
@@ -99,6 +103,8 @@ mesh = SubResource("BoxMesh_Screen")
 [node name="Bezel" type="MeshInstance3D" parent="CRTScreenCenter"]
 position = Vector3(0, 0, -0.025)
 mesh = SubResource("BoxMesh_Bezel")
+script = ExtResource("7_housing")
+form = 1
 
 [node name="CRTScreenRight" type="MeshInstance3D" parent="."]
 transform = Transform3D(0.965926, 0, 0.258819, 0, 1, 0, -0.258819, 0, 0.965926, 0.85, 1.18, -0.25)
@@ -107,6 +113,8 @@ mesh = SubResource("BoxMesh_Screen")
 [node name="Bezel" type="MeshInstance3D" parent="CRTScreenRight"]
 position = Vector3(0, 0, -0.025)
 mesh = SubResource("BoxMesh_Bezel")
+script = ExtResource("7_housing")
+form = 1
 
 [node name="DeskEdge" type="MeshInstance3D" parent="."]
 position = Vector3(0, 0.901, 0)

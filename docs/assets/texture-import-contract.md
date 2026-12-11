@@ -34,6 +34,14 @@ SGC slots can bind a shared `StandardMaterial3D` through `SGCAssetSlot.pbr_mater
 
 ## Provisional runtime budgets
 
+For bounded native material/scene delivery, the SGC work orders support original
+SVG/native resources with `data_encoding: "native_resource"`. That does not
+claim a PNG/ORM set or validated GLB. Record constant roughness/metallic values
+when maps are absent, enable mipmaps on SVG imports, preserve live labels outside
+static art, and inspect/export the actual material. Image data still uses
+lossless PNG and the channel conventions above. Separate `SGC-A0`–`SGC-A5` IDs
+avoid borrowing an unrelated sprint number.
+
 These are starting work-order limits, **not existing engine-enforced thresholds or measured performance guarantees**. Revisit after the first comparable GPU scene on recorded hardware. Source assets can exceed them if a high-quality optimized runtime version is delivered.
 
 | Runtime class | Starting LOD/material target | Texture allocation target |

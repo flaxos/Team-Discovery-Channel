@@ -4,6 +4,16 @@ Reviewed **5 December 2026** against `main` at `abf08c1` (Sprints 48–60 merged
 
 ## Pick up here
 
+- **SGC rebuild has a local release candidate on `codex/sgc-rebuild`, based on
+  preserved co-op revision `9c4d31b`.** The [implementation/acceptance
+  ledger](docs/plans/sgc-rebuild.md) tracks fitted concrete relief, shallow
+  operator bank, matte command carpet, reused service architecture, sparse
+  dressing and eye-level wayfinding. The graph/navigation remain intact. The
+  [release review](docs/reviews/2026-12-11-sgc-rebuild.md) records source/PCK tests,
+  two initial failures and passing serial rechecks. Human solo/owner-guest and
+  art acceptance remain open; the co-op
+  branch has not been merged and art acceptance is not implied.
+
 - **Sprints 52–60 are implemented and merged on `main` (`abf08c1`).** Sprint 53 UAT remediation (`test_sprint53_uat_feedback`), Sprint 54 camera containment (`#142`), Sprint 55 firing presentation, Sprint 56 SGC expedition start ([review](docs/reviews/2026-12-04-sprint56-sgc-expedition.md)), Sprint 57 mission authoring workflow ([review](docs/reviews/2026-12-05-sprint57-mission-authoring.md)), Sprint 58 SGC public catalogue migration ([review](docs/reviews/2026-12-05-sprint58-sgc-catalogue.md)), Sprint 59 P2X-119 Qualification Operation ([review](docs/reviews/2026-12-05-sprint59-qualification-operation.md)), and Sprint 60 Ha'tak Strike episode pacing ([review](docs/reviews/2026-12-05-sprint60-hatak-campaign-pacing.md)) are all landed cleanly.
 - **Endless Foothold Defense, Supportive Airmen Rebalance & Input Hardening are on PR `#148` (`feat/foothold-endless-airman-balance`, 5/5 CI green).** Re-roles `SGCAirmanAI` into supportive suppressors (`9.0` MP5 damage, `4.8°` spread, 3–5 round bursts, 24-round reloads, `52°/s` slewed `.50 cal` bursts at `0.42×` AI damage scale, and tactical fallback), converts Foothold into an escalating endless co-op breach with multi-route Jaffa sector overruns and Control Room compromise failure at `100%` (`test_foothold_endless_balance`), and hardens X11 mouse grab, passive HUD `MOUSE_FILTER_IGNORE`, and `KeybindingManager` prompt cleanup.
 - **UAT Fixes, Dev Console & Ha'tak Flagship Published:** Eliminated distant door slits (`ModularDoor` visual overlap, `SGCElevator` door floor alignment, `MothershipInteriorDoor` leaf seam), fixed SGC `GateRoom` Jaffa visibility across open sightlines/camera vantages, suppressed forward Kawoosh VFX & damage when the SGC Iris is closed while preserving rear blue reflection lighting (`RearGateLight`), fixed `SGCIrisConsole` HUD confirmation auto-dismissal, added an in-game `DevConsole` (`~` / `F2` for `god`, `noclip`, `invis`, `heal`, `ammo`, `pois`, and `tp <poi_or_room_id>`), published `Operation Dominion — Ha'tak Flagship (OB-826)` (`travel_dominion_hatak`) to the public Lobby, and scheduled the `1.5–2.0 s` articulated mechanical Trinium Iris deployment animation uplift in [Sprints 61–68 Sprint 68](docs/plans/goauld-dominion-sprints.md).

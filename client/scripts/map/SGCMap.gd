@@ -31,31 +31,19 @@ func _ready() -> void:
 	var pbr_floor := load("res://resources/materials/sgc/embarkation_floor.tres") as StandardMaterial3D
 	var pbr_steel := load("res://resources/materials/sgc/service_tread.tres") as StandardMaterial3D
 	var pbr_ceiling := load("res://resources/materials/sgc/service_ceiling.tres") as StandardMaterial3D
-	var pbr_wood := load("res://resources/materials/sgc/briefing_wood.tres") as StandardMaterial3D
+	var command_floor := load("res://resources/materials/sgc/command_carpet.tres") as StandardMaterial3D
 	for style in definition.styles:
 		var mat: StandardMaterial3D = null
 		if style.id == &"bunker" and pbr_bunker != null:
 			mat = pbr_bunker.duplicate() as StandardMaterial3D
-			mat.albedo_color = Color(0.72, 0.78, 0.82, 1.0)
 		elif style.id == &"floor" and pbr_floor != null:
 			mat = pbr_floor.duplicate() as StandardMaterial3D
-			mat.albedo_color = Color(0.76, 0.84, 0.90, 1.0)
 		elif style.id == &"steel" and pbr_steel != null:
 			mat = pbr_steel.duplicate() as StandardMaterial3D
-			mat.albedo_color = Color(0.84, 0.92, 0.98, 1.0)
 		elif style.id == &"ceiling" and pbr_ceiling != null:
 			mat = pbr_ceiling.duplicate() as StandardMaterial3D
-			mat.albedo_color = Color(0.72, 0.80, 0.85, 1.0)
-		elif style.id == &"briefing" and pbr_floor != null:
-			mat = pbr_floor.duplicate() as StandardMaterial3D
-			mat.albedo_color = Color(0.30, 0.34, 0.40, 1.0)
-			mat.roughness = 0.95
-			mat.normal_scale = 0.28
-			mat.uv1_scale = Vector3(2.0, 2.0, 2.0)
-		elif style.id == &"office" and pbr_wood != null:
-			mat = pbr_wood.duplicate() as StandardMaterial3D
-			mat.albedo_color = Color(0.58, 0.48, 0.42, 1.0)
-			mat.roughness = 0.82
+		elif style.id in [&"briefing", &"office"] and command_floor != null:
+			mat = command_floor
 		else:
 			mat = StandardMaterial3D.new()
 			mat.albedo_color = style.palette[0]
@@ -581,7 +569,9 @@ func replace_asset_visual(slot_id: StringName, scene: PackedScene) -> bool:
 	# A retry can retire this map before its deferred replacements run.
 	if not is_inside_tree() or is_queued_for_deletion():
 		return false
-	var body := get_node_or_null(NodePath(slot_id)) as StaticBody3D
+	# Saved slot IDs retain decimal coordinates; Node.name sanitizes punctuation.
+	# Resolve the generated name without migrating the authoritative art slot ID.
+	var body := get_node_or_null(NodePath(str(slot_id).validate_node_name())) as StaticBody3D
 	if body == null or scene == null:
 		return false
 	var slot := body.get_meta("asset_slot") as SGCAssetSlot
@@ -607,7 +597,8 @@ func replace_asset_visual(slot_id: StringName, scene: PackedScene) -> bool:
 			bounds = bounds.merge(local_bounds) if has_mesh else local_bounds
 			has_mesh = true
 	if replacement is MeshInstance3D:
-		bounds = replacement.transform * replacement.get_aabb()
+		var root_bounds: AABB = replacement.transform * replacement.get_aabb()
+		bounds = bounds.merge(root_bounds) if has_mesh else root_bounds
 		has_mesh = true
 	var envelope := AABB(-slot.dimensions / 2.0, slot.dimensions).grow(0.02)
 	if not has_mesh or not envelope.encloses(bounds):

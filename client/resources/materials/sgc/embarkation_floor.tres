@@ -6,14 +6,14 @@
 
 [resource]
 resource_name = "Embarkation Sealed Concrete"
-albedo_color = Color(0.73, 0.87, 0.99, 1)
+albedo_color = Color(0.55, 0.74, 0.98, 1)
 albedo_texture = ExtResource("albedo")
 metallic = 0.0
 roughness = 1.0
 roughness_texture = ExtResource("orm")
 roughness_texture_channel = 1
 normal_enabled = true
-normal_scale = 0.48
+normal_scale = 0.32
 normal_texture = ExtResource("normal")
 ao_enabled = true
 ao_texture = ExtResource("orm")
