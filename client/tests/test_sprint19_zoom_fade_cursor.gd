@@ -275,14 +275,15 @@ func _run_test_6() -> void:
 	var lobby := main_coord.current_lobby as LobbyUI
 	assert(lobby != null, "Main must load LobbyUI cleanly")
 	lobby._on_host_pressed()
+	var operative_key := str((root.get_node("SquadManager") as SGCSquadManager).operative_for_peer(net.local_peer_id))
 	lobby._on_start_game_pressed()
 	assert(main_coord.current_lobby == null, "Launching must detach and clear Lobby immediately")
 	assert(main_coord.ui_container.get_child_count() == 0, "UIContainer must have 0 lobby children after launch")
 	var dl: int = Time.get_ticks_msec() + 10000
-	while (main_coord.current_gate_room == null or not main_coord.current_gate_room.players_container.has_node("1")) and Time.get_ticks_msec() < dl:
+	while (main_coord.current_gate_room == null or not main_coord.current_gate_room.players_container.has_node(operative_key)) and Time.get_ticks_msec() < dl:
 		await physics_frame
-	var launched_p := main_coord.current_gate_room.players_container.get_node_or_null("1") as PlayerController3D
-	assert(launched_p != null, "Launched mission must spawn local operative 1")
+	var launched_p := main_coord.current_gate_room.players_container.get_node_or_null(operative_key) as PlayerController3D
+	assert(launched_p != null, "Launched mission must spawn the selected local squad operative")
 	var launched_yaw0: float = launched_p.rotation.y
 	var launched_motion := InputEventMouseMotion.new()
 	launched_motion.relative = Vector2(40.0, -15.0)

@@ -121,7 +121,8 @@ func authorize_orders(player: PlayerController3D) -> bool:
 	var sess: Node = _resolve_session()
 	if sess == null or not sess.has_method(&"request_authorize_orders"):
 		return false
-	var peer_id: int = player.peer_id if is_instance_valid(player) else 0
+	var peer_id: int = player.controller_peer() if is_instance_valid(player) else 0
+	if peer_id <= 0: return false
 	return bool(sess.call(&"request_authorize_orders", peer_id))
 
 
@@ -129,7 +130,8 @@ func revise_orders(player: PlayerController3D) -> bool:
 	var sess: Node = _resolve_session()
 	if sess == null or not sess.has_method(&"request_revise_orders"):
 		return false
-	var peer_id: int = player.peer_id if is_instance_valid(player) else 0
+	var peer_id: int = player.controller_peer() if is_instance_valid(player) else 0
+	if peer_id <= 0: return false
 	return bool(sess.call(&"request_revise_orders", peer_id))
 
 
@@ -137,7 +139,8 @@ func file_debrief(player: PlayerController3D) -> bool:
 	var sess: Node = _resolve_session()
 	if sess == null or not sess.has_method(&"request_conclude_debrief"):
 		return false
-	var peer_id: int = player.peer_id if is_instance_valid(player) else 0
+	var peer_id: int = player.controller_peer() if is_instance_valid(player) else 0
+	if peer_id <= 0: return false
 	return bool(sess.call(&"request_conclude_debrief", peer_id))
 
 

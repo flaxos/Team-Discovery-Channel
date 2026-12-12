@@ -33,6 +33,11 @@ var _network_manager: SGCNetworkManager = null
 var _campaign_manager: Node = null
 var _asset_credits: AssetCreditsDialog = null
 var _modifier_checks: Dictionary = {}
+var deployment_controller: Node
+
+func _enter_tree() -> void:
+	load("res://scripts/ui/DeploymentMenuBuilder.gd").build(self)
+
 
 
 func _ready() -> void:
@@ -48,7 +53,7 @@ func _ready() -> void:
 			if bool(init_meta.get("uat", false)):
 				show_dev_missions_check.set_pressed_no_signal(true)
 	_init_modifier_checks()
-	_setup_class_options()
+
 	_setup_difficulty_options()
 	_setup_mission_options()
 	_connect_network_signals()
@@ -83,6 +88,8 @@ func _ready() -> void:
 	_asset_credits.name = "AssetCreditsDialog"
 	add_child(_asset_credits)
 	%AssetCreditsButton.pressed.connect(_asset_credits.open)
+	deployment_controller = load("res://scripts/ui/DeploymentMenuController.gd").new()
+	add_child(deployment_controller)
 
 
 func _init_modifier_checks() -> void:
@@ -255,7 +262,8 @@ func _on_host_pressed() -> void:
 	net.player_name = player_name_edit.text.strip_edges()
 	if net.player_name.is_empty():
 		net.player_name = "O'Neill"
-	var err: Error = net.host_game(net.server_port)
+	net.is_dedicated_server = false
+	var err: Error = net.host_squad_game(net.server_port if net.server_port != 0 else SGCNetworkManager.DEFAULT_PORT)
 	if err != OK:
 		status_label.text = "Failed to host on port %d (port busy or unavailable)." % net.server_port
 		_update_ui_state()
@@ -281,11 +289,7 @@ func _on_join_pressed() -> void:
 
 
 func _on_class_selected(index: int) -> void:
-	var c_id: String = class_option_button.get_item_metadata(index) as String
-	var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
-	if net != null:
-		net.selected_class_id = c_id
-	_update_class_description(c_id)
+	if deployment_controller != null: deployment_controller.replace_member(index)
 
 
 func _on_name_changed(new_name: String) -> void:
@@ -295,6 +299,13 @@ func _on_name_changed(new_name: String) -> void:
 
 
 func _on_start_game_pressed() -> void:
+	if not _net().is_in_active_session() and deployment_controller != null:
+		deployment_controller._solo()
+		return
+	var problem := _squad().deployment_error()
+	if not problem.is_empty():
+		status_label.text = problem
+		return
 	var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
 	if net != null and net.is_server:
 		var campaign_mgr: Node = get_node_or_null("/root/CampaignManager")
@@ -336,6 +347,9 @@ func _on_keybindings_pressed() -> void:
 
 
 func _refresh_roster() -> void:
+	if _squad().active() and deployment_controller != null:
+		deployment_controller.refresh()
+		return
 	roster_list.clear()
 	var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
 	if net == null:
@@ -377,13 +391,14 @@ func _update_ui_state() -> void:
 		)
 	)
 	host_button.disabled = is_connected
-	host_button.text = "ESTABLISH SGC BASE (HOST PORT %d)" % (net.server_port if net != null else SGCNetworkManager.DEFAULT_PORT)
+	host_button.text = "HOST"
+	host_button.tooltip_text = "Host this squad on port %d" % (net.server_port if net != null else SGCNetworkManager.DEFAULT_PORT)
 	join_button.disabled = is_connected
 	var launch_row: Control = start_game_button.get_parent() as Control
 	if launch_row != null and launch_row.name == "LaunchHBox":
 		launch_row.visible = is_server
-	start_game_button.visible = is_server
-	start_game_button.disabled = not is_server
+	start_game_button.visible = not is_connected or is_server
+	start_game_button.disabled = is_connected and not is_server
 	if start_fresh_campaign_button != null:
 		start_fresh_campaign_button.visible = is_server and resuming_campaign
 		start_fresh_campaign_button.disabled = not is_server or (net != null and net.mission_started)
@@ -649,3 +664,19 @@ func _on_campaign_selection_changed(_campaign_id: String) -> void:
 func _on_mission_selection_changed(_mission_id: String) -> void:
 	_setup_mission_options()
 	_update_ui_state()
+
+
+func _squad() -> SGCSquadManager:
+	return (Engine.get_main_loop() as SceneTree).root.get_node("SquadManager") as SGCSquadManager
+
+
+func _net() -> SGCNetworkManager:
+	return (Engine.get_main_loop() as SceneTree).root.get_node("NetworkManager") as SGCNetworkManager
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not event is InputEventJoypadButton or not event.pressed: return
+	if (keybindings_modal != null and keybindings_modal.visible) or (_asset_credits != null and _asset_credits.visible): return
+	if event.button_index in [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER]:
+		%DeploymentPreview.rotate_view(-0.25 if event.button_index == JOY_BUTTON_LEFT_SHOULDER else 0.25)
+		get_viewport().set_input_as_handled()

@@ -997,7 +997,7 @@ func bind_local_player(player: PlayerController3D) -> void:
 		SGCNetworkManager.CLASS_ONEILL_RECON: "POINTMAN RECON (O'NEILL)",
 		SGCNetworkManager.CLASS_TEALC_JAFFA: "ALLIED JAFFA (TEAL'C)"
 	}
-	var c_name: String = class_names.get(player.class_id, "SGC OPERATIVE")
+	var c_name: String = SquadCatalog.member(player.squad_member_id).role.to_upper() if player.squad_slot_id >= 0 else class_names.get(player.class_id, "SGC OPERATIVE")
 	if current_sector_id != "":
 		operative_label.text = "%s [%s] • %s" % [player.player_callsign, c_name, current_sector_id.replace("_", " ")]
 	else:
@@ -1304,6 +1304,16 @@ func _update_weapon_display() -> void:
 		else:
 			ammo_label.text = "%d / %d" % [weapon.current_ammo, weapon.reserve_ammo]
 
+	if local_player.squad_slot_id >= 0:
+		var entries: Array[String] = []
+		var counts := {"c4": local_player.c4_charges_remaining, "claymore": local_player.claymore_charges, "smoke": local_player.smoke_grenades_count, "shield": local_player.deployable_shields_count, "knife": local_player.throwing_knives_count, "medkit": local_player.medkit_charges}
+		for i in range(2):
+			var id := str(local_player.squad_loadout.gadgets[i])
+			var status := "%ds" % int(ceil(local_player.turret_cooldown)) if id == "turret" and local_player.turret_cooldown > 0 else ("READY" if id == "turret" else str(counts.get(id, 0)) + " LEFT")
+			entries.append("[%s] %s • %s" % [_bindings().binding_text("gadget" if i == 0 else "gadget_two"), SquadCatalog.equipment(id).label.to_upper(), status])
+		gadget_label.text = "  |  ".join(entries)
+		gadget_label.modulate = Color("b6d5bc")
+		return
 	# Gadget display
 	if local_player.class_id == SGCNetworkManager.CLASS_SG3_HEAVY:
 		if local_player.turret_cooldown > 0.0:
@@ -2469,7 +2479,7 @@ func refresh_expedition_ui() -> void:
 	var rev: int = int(brief.get("orders_revision", 0))
 	var is_camp: bool = bool(brief.get("is_campaign", false))
 	var is_practice: bool = bool(brief.get("practice_only", false))
-	var viewer_id: int = _expedition_player.peer_id if is_instance_valid(_expedition_player) else (local_player.peer_id if is_instance_valid(local_player) else 1)
+	var viewer_id: int = _expedition_player.controller_peer() if is_instance_valid(_expedition_player) else (local_player.controller_peer() if is_instance_valid(local_player) else 1)
 	var is_commander: bool = bool(sess.call(&"can_authorize_orders", viewer_id))
 	var arm: Dictionary = brief.get("armoury_readiness", {}) as Dictionary
 	var arm_lines: Array[String] = []
@@ -2713,7 +2723,7 @@ func _on_expedition_variant_selected(idx: int) -> void:
 	var var_id: String = str(expedition_variant_select.get_item_metadata(idx))
 	if var_id.is_empty() or not _expedition_session.has_method(&"request_set_withdrawal_variant"):
 		return
-	var actor_id: int = _expedition_player.peer_id if is_instance_valid(_expedition_player) else (local_player.peer_id if is_instance_valid(local_player) else 1)
+	var actor_id: int = _expedition_player.controller_peer() if is_instance_valid(_expedition_player) else (local_player.controller_peer() if is_instance_valid(local_player) else 1)
 	_expedition_session.call(&"request_set_withdrawal_variant", var_id, actor_id)
 	refresh_expedition_ui()
 
@@ -2723,7 +2733,7 @@ func _on_expedition_primary_pressed() -> void:
 		return
 	var brief: Dictionary = _expedition_session.call(&"get_expedition_brief") as Dictionary
 	var phase: int = int(brief.get("phase", 0))
-	var actor_id: int = _expedition_player.peer_id if is_instance_valid(_expedition_player) else (local_player.peer_id if is_instance_valid(local_player) else 1)
+	var actor_id: int = _expedition_player.controller_peer() if is_instance_valid(_expedition_player) else (local_player.controller_peer() if is_instance_valid(local_player) else 1)
 	if bool(brief.get("is_campaign", false)) and bool(brief.get("compact_recap_available", false)):
 		_expedition_session.call(&"request_confirm_compact_recap", actor_id)
 		refresh_expedition_ui()
@@ -2740,7 +2750,7 @@ func _on_expedition_primary_pressed() -> void:
 func _on_expedition_secondary_pressed() -> void:
 	if _expedition_session == null or not is_instance_valid(_expedition_session):
 		return
-	var actor_id: int = _expedition_player.peer_id if is_instance_valid(_expedition_player) else (local_player.peer_id if is_instance_valid(local_player) else 1)
+	var actor_id: int = _expedition_player.controller_peer() if is_instance_valid(_expedition_player) else (local_player.controller_peer() if is_instance_valid(local_player) else 1)
 	_expedition_session.call(&"request_revise_orders", actor_id)
 	refresh_expedition_ui()
 
@@ -2873,7 +2883,7 @@ func _on_keybindings_changed() -> void:
 func _on_expedition_skip_to_regular_pressed() -> void:
 	if _expedition_session == null or not is_instance_valid(_expedition_session):
 		return
-	var actor_id: int = _expedition_player.peer_id if is_instance_valid(_expedition_player) else (local_player.peer_id if is_instance_valid(local_player) else 1)
+	var actor_id: int = _expedition_player.controller_peer() if is_instance_valid(_expedition_player) else (local_player.controller_peer() if is_instance_valid(local_player) else 1)
 	if expedition_panel != null:
 		expedition_panel.visible = false
 	if _expedition_session.has_method(&"request_switch_to_regular_orders"):

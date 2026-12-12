@@ -180,8 +180,8 @@ func run() -> void:
 	for t: int in [0, 1, 2]:
 		lobby._on_difficulty_selected(t)
 		await process_frame
-		assert(lobby.difficulty_description_label.get_global_rect().end.y <= lobby.roster_list.get_global_rect().position.y, "Offworld difficulty label must not overlap roster")
-		assert(root.get_visible_rect().encloses(lobby.difficulty_description_label.get_global_rect()))
+		assert(preload("res://tests/support/deployment_layout.gd").clipped_above(lobby.difficulty_description_label, lobby.roster_list), "Mission panel clips its text above the roster")
+		assert(await preload("res://tests/support/deployment_layout.gd").reveal(self, lobby.difficulty_description_label))
 
 	# 5. Launch Campaign on EASY with fixed seed 101010 -> baseline sentry count preserved
 	lobby._on_difficulty_selected(0)

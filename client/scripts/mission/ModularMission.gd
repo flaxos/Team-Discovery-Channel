@@ -269,6 +269,7 @@ func _setup_airman_spawner() -> void:
 	spawner.add_spawnable_scene(AIRMAN)
 	spawner.add_spawnable_scene(SURVIVOR)
 	add_child(spawner)
+	_prepare_spawn_teardown()
 
 
 func _ensure_air_support_spawners() -> void:
@@ -296,6 +297,7 @@ func _ensure_air_support_spawners() -> void:
 		pickup_spawner.spawn_path = NodePath("../Pickups")
 		pickup_spawner.add_spawnable_scene(GLIDER_TRANSPONDER_SCENE_PATH)
 		add_child(pickup_spawner)
+	_prepare_spawn_teardown()
 
 
 func spawn_air_raid(count: int = 1) -> Array[Node]:
@@ -428,6 +430,7 @@ func _can_extract_objective(objective: MissionObjective) -> bool:
 
 
 func _spawn_airman_support(entry: Node3D) -> void:
+	if _squad().active(): return
 	var positions: Array[Vector3] = []
 	for offset: float in [-2.0, 2.0]:
 		var point := entry.to_global(Vector3(offset, 0.0, 0.0))
@@ -1171,3 +1174,7 @@ func _setup_ambience() -> void:
 		amb.bus = &"Ambience"
 	amb.autoplay = true
 	add_child(amb)
+
+
+func _squad() -> SGCSquadManager:
+	return (Engine.get_main_loop() as SceneTree).root.get_node("SquadManager") as SGCSquadManager

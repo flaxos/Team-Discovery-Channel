@@ -65,22 +65,19 @@ func _run() -> void:
 	lobby._on_mission_selected(camp_idx)
 	await _frames(2)
 	assert(lobby.variation_section.visible, "Campaign exposes Run Seed and Mutators")
-	for ctrl: Control in [
-		lobby.show_dev_missions_check,
-		lobby.mission_option_button,
-		lobby.mission_description_label,
-		lobby.difficulty_option_button,
-		lobby.difficulty_description_label,
-		lobby.variation_section,
-		lobby.run_seed_edit,
-		lobby.roll_seed_button,
-		lobby.clear_seed_button,
-		lobby.roster_list,
-		lobby.start_game_button,
-	]:
-		assert(root.get_visible_rect().encloses(ctrl.get_global_rect()), "Control fits 1280x720: %s" % ctrl.name)
-	assert(lobby.difficulty_description_label.get_global_rect().end.y <= lobby.variation_section.get_global_rect().position.y + 1.0)
-	assert(lobby.variation_section.get_global_rect().end.y <= lobby.roster_list.get_global_rect().position.y + 1.0)
+	(lobby.get_node("%DetailTabs") as TabContainer).current_tab = 2
+	await _frames(2)
+	# Mission controls now live in a scrollable planning panel. Verify its viewport
+	# and every keyboard-focusable control can be scrolled into view at 720p.
+	var detail := lobby.get_node("%DetailColumn")
+	var scroll := detail.get_parent() as ScrollContainer
+	assert(root.get_visible_rect().encloses(scroll.get_global_rect()), "Mission panel viewport fits 1280x720")
+	for ctrl: Control in [lobby.mission_option_button, lobby.difficulty_option_button, lobby.run_seed_edit, lobby.roll_seed_button, lobby.clear_seed_button, lobby.show_dev_missions_check]:
+		scroll.ensure_control_visible(ctrl)
+		await _frames(2)
+		assert(scroll.get_global_rect().intersects(ctrl.get_global_rect()), "Mission control is reachable by scrolling: %s" % ctrl.name)
+	assert(root.get_visible_rect().encloses(lobby.roster_list.get_global_rect()))
+	assert(root.get_visible_rect().encloses(lobby.start_game_button.get_global_rect()))
 
 	# Interactive Mutator + Seed sync
 	(lobby._modifier_checks["rapid_response"] as CheckBox).button_pressed = true

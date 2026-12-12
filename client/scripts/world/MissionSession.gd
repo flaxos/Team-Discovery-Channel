@@ -215,7 +215,8 @@ func home() -> Node:
 
 
 func world_of(peer_id: int) -> Node:
-	var world: Variant = placement.get(peer_id)
+	var key := _squad().operative_for_peer(peer_id) if peer_id > 0 else peer_id
+	var world: Variant = placement.get(key)
 	return world as Node if is_instance_valid(world) else home()
 
 
@@ -947,10 +948,13 @@ func capture_state(player: PlayerController3D) -> Dictionary:
 	elif is_instance_valid(player) and player.is_inside_tree():
 		net = player.get_node_or_null("/root/NetworkManager") as SGCNetworkManager
 	var identity: String = ""
-	if net != null and net.peers.has(player.peer_id):
-		identity = str((net.peers[player.peer_id] as Dictionary).get("identity", ""))
+	if net != null and net.peers.has(player.controller_peer()):
+		identity = str((net.peers[player.controller_peer()] as Dictionary).get("identity", ""))
+	if player.squad_slot_id >= 0:
+		identity = "squad:" + player.squad_member_id
 	var state: Dictionary = {
 		"peer_id": player.peer_id,
+		"squad_loadout": player.squad_loadout.duplicate(true),
 		"player_identity": identity,
 		"class_id": player.class_id,
 		"player_callsign": player.player_callsign,
@@ -958,6 +962,14 @@ func capture_state(player: PlayerController3D) -> Dictionary:
 		"primary_weapon_id": player.primary_weapon_id,
 		"secondary_weapon_id": player.secondary_weapon_id,
 		"turret_cooldown": player.turret_cooldown,
+		"melee_cooldown": player.melee_cooldown,
+		"server_melee_cooldown": player._server_melee_cooldown,
+		"knife_cooldown": player.knife_throw_cooldown,
+		"disorientation": player.disorientation_timer,
+		"disorientation_speed": player.disorientation_speed_scale,
+		"external_impulse": [player.external_impulse_velocity.x, player.external_impulse_velocity.y, player.external_impulse_velocity.z],
+		"aid_remaining_ms": maxi(0, player._next_field_aid_ms - Time.get_ticks_msec()),
+		"share_remaining_ms": maxi(0, player._next_ammo_share_ms - Time.get_ticks_msec()),
 		"claymore_charges": player.claymore_charges,
 		"c4_charges_remaining": player.c4_charges_remaining,
 		"smoke_grenades_count": player.smoke_grenades_count,
@@ -1002,6 +1014,10 @@ func capture_state(player: PlayerController3D) -> Dictionary:
 
 ## Applies captured state to a newly spawned operative in the destination world.
 func apply_state(player: PlayerController3D, state: Dictionary) -> void:
+	if player.squad_slot_id >= 0 and state.get("squad_loadout") is Dictionary:
+		var carried: Dictionary = state.squad_loadout
+		if str(carried.get("member_id", "")) == player.squad_member_id and SquadCatalog.validate_slot(carried).is_empty():
+			player.squad_loadout = carried.duplicate(true)
 	if state.has("class_id") and player.class_id != state["class_id"]:
 		player.class_id = state["class_id"]
 	if state.has("player_callsign"):
@@ -1042,12 +1058,22 @@ func apply_state(player: PlayerController3D, state: Dictionary) -> void:
 		player.weapon_ammo_changed.emit(player.current_weapon.current_ammo, player.current_weapon.reserve_ammo)
 	player._broadcast_weapon_state()
 	player.turret_cooldown = state.get("turret_cooldown", 0.0)
+	player.melee_cooldown = float(state.get("melee_cooldown", 0.0))
+	player._server_melee_cooldown = float(state.get("server_melee_cooldown", 0.0))
+	player.knife_throw_cooldown = float(state.get("knife_cooldown", 0.0))
+	player.disorientation_timer = float(state.get("disorientation", 0.0))
+	player.disorientation_speed_scale = float(state.get("disorientation_speed", 1.0))
+	var impulse_data: Variant = state.get("external_impulse", [])
+	player.external_impulse_velocity = Vector3(float(impulse_data[0]), float(impulse_data[1]), float(impulse_data[2])) if impulse_data is Array and impulse_data.size() == 3 else Vector3.ZERO
+	player._next_field_aid_ms = Time.get_ticks_msec() + int(state.get("aid_remaining_ms", 0))
+	player._next_ammo_share_ms = Time.get_ticks_msec() + int(state.get("share_remaining_ms", 0))
 	player.claymore_charges = state.get("claymore_charges", player.claymore_charges)
 	player.c4_charges_remaining = state.get("c4_charges_remaining", player.c4_charges_remaining)
 	player.smoke_grenades_count = state.get("smoke_grenades_count", player.smoke_grenades_count)
 	player.throwing_knives_count = state.get("throwing_knives_count", player.throwing_knives_count)
 	player.deployable_shields_count = state.get("deployable_shields_count", player.deployable_shields_count)
 	player.medkit_charges = state.get("medkit_charges", player.max_medkit_charges() if state.get("class_id", player.class_id) == SGCNetworkManager.CLASS_CARTER_TECH else 0)
+	player.restrict_field_inventory()
 	player.is_carrying_patch_rom = state.get("is_carrying_patch_rom", false)
 	if bool(state.get("dev_god_mode", false)) or player.dev_god_mode:
 		player.set_dev_god_mode(bool(state.get("dev_god_mode", false)))
@@ -1178,14 +1204,21 @@ func travel_player(player: PlayerController3D, from_world: Node = null) -> void:
 				new_player.begin_wormhole_emerge(horizon_pos, landing_pos, TRANSIT_EMERGE_DURATION_S)
 
 	# Synchronize presentation switch & wormhole transit animation + emerge to the travelling client
-	if multiplayer.has_multiplayer_peer() and multiplayer.get_peers().has(peer_id):
-		sync_presentation_change.rpc_id(peer_id, worlds.find(to_world))
-		sync_wormhole_transit.rpc_id(peer_id, worlds.find(to_world), TRANSIT_ANIMATION_DURATION_S, peer_id, horizon_pos, landing_pos, TRANSIT_EMERGE_DURATION_S)
+	if multiplayer.has_multiplayer_peer() and multiplayer.get_peers().has(_squad().peer_for_operative(peer_id)):
+		sync_presentation_change.rpc_id(_squad().peer_for_operative(peer_id), worlds.find(to_world))
+		sync_wormhole_transit.rpc_id(_squad().peer_for_operative(peer_id), worlds.find(to_world), TRANSIT_ANIMATION_DURATION_S, peer_id, horizon_pos, landing_pos, TRANSIT_EMERGE_DURATION_S)
 	var local_id: int = multiplayer.get_unique_id() if multiplayer.has_multiplayer_peer() else 1
-	if peer_id == local_id:
+	if _squad().peer_for_operative(peer_id) == local_id:
 		present(to_world)
 		_play_transit_hud(to_world, TRANSIT_ANIMATION_DURATION_S)
 
+	if _squad().active() and _squad().peer_for_operative(peer_id) > 0 and from_gate != null:
+		for child: Node in players_container.get_children():
+			var follower := child as PlayerController3D
+			if follower != null and follower.controller_peer() == 0 and follower.squad_brain != null and str(follower.squad_brain.get("order")) == "follow":
+				var goal := from_gate.global_position - from_gate.global_basis.z * 0.8
+				goal.y = follower.global_position.y
+				follower.squad_brain.set("transit_goal", goal)
 	player_traveled.emit(peer_id, from_world, to_world)
 	evaluate_outcome()
 
@@ -1252,10 +1285,10 @@ func dev_teleport_player(player: PlayerController3D, target_world: Node, dest: V
 			new_player.velocity = Vector3.ZERO
 			new_player._reset_camera_follow()
 
-	if multiplayer.has_multiplayer_peer() and multiplayer.get_peers().has(peer_id):
-		sync_presentation_change.rpc_id(peer_id, worlds.find(target_world))
+	if multiplayer.has_multiplayer_peer() and multiplayer.get_peers().has(_squad().peer_for_operative(peer_id)):
+		sync_presentation_change.rpc_id(_squad().peer_for_operative(peer_id), worlds.find(target_world))
 	var local_id: int = multiplayer.get_unique_id() if multiplayer.has_multiplayer_peer() else 1
-	if peer_id == local_id:
+	if _squad().peer_for_operative(peer_id) == local_id:
 		present(target_world)
 
 	player_traveled.emit(peer_id, from_world, target_world)
@@ -1274,7 +1307,7 @@ func sync_wormhole_transit(world_index: int, duration_s: float, peer_id: int = 0
 		var target_world: Node = worlds[world_index]
 		present(target_world)
 		_play_transit_hud(target_world, duration_s)
-		if peer_id > 0 and emerge_duration_s > 0.0 and horizon_pos.distance_to(landing_pos) > 0.15:
+		if peer_id != 0 and emerge_duration_s > 0.0 and horizon_pos.distance_to(landing_pos) > 0.15:
 			var pc_container: Node = target_world.get("players_container") as Node
 			if pc_container != null:
 				var pc := pc_container.get_node_or_null(str(peer_id)) as PlayerController3D
@@ -1743,7 +1776,7 @@ func _execute_revise_orders(actor_id: int) -> bool:
 
 
 func record_armoury_check(peer_id: int, action: String, weapon_id: String = "") -> void:
-	if not multiplayer.is_server() or not is_sgc_expedition_enabled() or peer_id <= 0:
+	if not multiplayer.is_server() or not is_sgc_expedition_enabled() or peer_id == 0:
 		return
 	var entry: Dictionary = (armoury_readiness.get(peer_id, {}) as Dictionary).duplicate()
 	var callsign: String = str(participants.get(peer_id, {}).get("callsign", "OPERATIVE %d" % peer_id))
@@ -1861,3 +1894,7 @@ func _execute_confirm_compact_recap(actor_id: int) -> bool:
 		record_timeline_event("compact_recap_confirmed", {"actor_id": actor_id})
 		broadcast_expedition_state()
 	return ok
+
+
+func _squad() -> SGCSquadManager:
+	return (Engine.get_main_loop() as SceneTree).root.get_node("SquadManager") as SGCSquadManager

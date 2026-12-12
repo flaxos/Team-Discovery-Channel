@@ -452,6 +452,7 @@ func get_carryover(peer_id: int) -> Dictionary:
 func _resolve_player_identity(player: PlayerController3D) -> String:
 	if not is_instance_valid(player):
 		return ""
+	if player.squad_slot_id >= 0: return "squad:" + player.squad_member_id
 	var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
 	if net != null and net.peers.has(player.peer_id):
 		var p_info: Dictionary = net.peers[player.peer_id] as Dictionary

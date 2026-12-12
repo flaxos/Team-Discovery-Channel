@@ -193,13 +193,15 @@ func _physics_process(_delta: float) -> void:
 		return
 	var objective := current()
 	var present := 0
+	var human_present := 0
 	var squad := standing()
 	for player in squad:
 		if inside(player, objective):
 			present += 1
-	if objective.kind == "reach" and present > 0:
+			if player.squad_slot_id < 0 or player.controller_peer() > 0: human_present += 1
+	if objective.kind == "reach" and human_present > 0:
 		_advance(index)
-	elif objective.kind == "extract" and present > 0 and present == squad.size():
+	elif objective.kind == "extract" and human_present > 0 and present == squad.size():
 		if not extraction_allowed.is_valid() or bool(extraction_allowed.call(objective)):
 			_advance(index)
 

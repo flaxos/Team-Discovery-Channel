@@ -203,12 +203,20 @@ static func _sanitize_glb_materials(root_node: Node, ignore_vertex_colors: bool 
 
 
 func _build_weapon_visual_mesh() -> void:
-	if has_node("WeaponModel"):
-		return
+	if has_node("WeaponModel"): return
+	var model := create_visual(weapon_id, muzzle_point.position if muzzle_point != null else Vector3.INF)
+	add_child(model)
+	if muzzle_point == null:
+		muzzle_point = Marker3D.new()
+		muzzle_point.name = "MuzzlePoint"
+		muzzle_point.position = model.get_meta("muzzle_offset")
+		add_child(muzzle_point)
 
+
+## Cosmetic only: no timers, input, physics, damage or network nodes.
+static func create_visual(weapon_id: String, muzzle_position: Vector3 = Vector3.INF) -> Node3D:
 	var model_root := Node3D.new()
 	model_root.name = "WeaponModel"
-	add_child(model_root)
 
 	var muzzle_offset := Vector3(0, 0, -0.45)
 
@@ -324,7 +332,7 @@ func _build_weapon_visual_mesh() -> void:
 
 		"staff_weapon":
 			muzzle_offset = Vector3(0, 0, -1.05)
-			var staff_muzzle := muzzle_point.position if muzzle_point != null else muzzle_offset
+			var staff_muzzle := muzzle_position if muzzle_position.is_finite() else muzzle_offset
 			if not attach_staff_visual(model_root, staff_muzzle):
 				# Long Goa'uld Naquadah bronze polearm with flared plasma head
 				var shaft := MeshInstance3D.new()
@@ -358,7 +366,7 @@ func _build_weapon_visual_mesh() -> void:
 			muzzle_offset = Vector3(0, 0.05, -0.20)
 			var zat_visual := load_glb_model(GLB_MODELS["zat"])
 			if zat_visual != null:
-				var zat_muzzle := muzzle_point.position if muzzle_point != null else muzzle_offset
+				var zat_muzzle := muzzle_position if muzzle_position.is_finite() else muzzle_offset
 				zat_visual.position = zat_muzzle - ZAT_MODEL_EMITTER
 				model_root.add_child(zat_visual)
 			else:
@@ -419,12 +427,8 @@ func _build_weapon_visual_mesh() -> void:
 				grip.rotation_degrees.x = 12.0
 				model_root.add_child(grip)
 
-	if muzzle_point == null:
-		var mp := Marker3D.new()
-		mp.name = "MuzzlePoint"
-		mp.position = muzzle_offset
-		add_child(mp)
-		muzzle_point = mp
+	model_root.set_meta("muzzle_offset", muzzle_offset)
+	return model_root
 
 
 func _process(delta: float) -> void:

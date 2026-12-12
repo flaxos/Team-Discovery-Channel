@@ -1,0 +1,1699 @@
+[gd_resource type="Resource" script_class="SquadCatalogueResource" load_steps=136 format=3]
+
+[ext_resource type="Script" path="res://scripts/squad/SquadCatalogueResource.gd" id="catalogue"]
+[ext_resource type="Script" path="res://scripts/squad/SGTeamDefinition.gd" id="team"]
+[ext_resource type="Script" path="res://scripts/squad/OperativeDefinition.gd" id="operative"]
+[ext_resource type="Script" path="res://scripts/squad/EquipmentDefinition.gd" id="equipment"]
+
+[sub_resource type="Resource" id="member_oneill"]
+script = ExtResource("operative")
+id = "oneill"
+label = "Jack O'Neill"
+team_id = "sg1"
+role = "Command / reconnaissance"
+description = "SG-1's commanding Air Force officer: tactical leadership, reconnaissance and first contact in the field."
+archetype = "oneill_recon"
+qualifications = PackedStringArray("demolitions", "alien_sidearms")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "claymore")
+named_character = true
+
+[sub_resource type="Resource" id="member_carter"]
+script = ExtResource("operative")
+id = "carter"
+label = "Samantha Carter"
+team_id = "sg1"
+role = "Science / engineering"
+description = "Astrophysicist and Air Force officer: alien technology, engineering and scientific analysis. Field-aid qualification retained for TDC gameplay."
+archetype = "carter_tech"
+qualifications = PackedStringArray("demolitions", "alien_sidearms", "field_aid")
+primary = "p90"
+secondary = "zat"
+gadgets = PackedStringArray("medkit", "shield")
+named_character = true
+
+[sub_resource type="Resource" id="member_jackson"]
+script = ExtResource("operative")
+id = "jackson"
+label = "Daniel Jackson"
+team_id = "sg1"
+role = "Archaeology / linguistics"
+description = "Archaeologist and linguist: translates ancient languages, interprets cultures and supports first contact."
+archetype = "carter_tech"
+qualifications = PackedStringArray("alien_sidearms")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("smoke", "shield")
+named_character = true
+
+[sub_resource type="Resource" id="member_tealc"]
+script = ExtResource("operative")
+id = "tealc"
+label = "Teal’c"
+team_id = "sg1"
+role = "Jaffa / Goa’uld specialist"
+description = "Former First Prime of Apophis: Jaffa tactics, Goa'uld knowledge and staff-weapon expertise."
+archetype = "tealc_jaffa"
+qualifications = PackedStringArray("alien_sidearms", "jaffa_weapons")
+primary = "staff_weapon"
+secondary = "zat"
+gadgets = PackedStringArray("smoke", "knife")
+named_character = true
+
+[sub_resource type="Resource" id="member_jonas"]
+script = ExtResource("operative")
+id = "jonas"
+label = "Jonas Quinn"
+team_id = "sg1"
+role = "Research / cultural specialist"
+description = "Kelownan researcher who served on SG-1 during Jackson's absence; cultural research, languages and offworld knowledge."
+archetype = "carter_tech"
+qualifications = PackedStringArray("alien_sidearms")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("smoke", "shield")
+named_character = true
+
+[sub_resource type="Resource" id="member_mitchell"]
+script = ExtResource("operative")
+id = "mitchell"
+label = "Cameron Mitchell"
+team_id = "sg1"
+role = "Command / tactical lead"
+description = "Air Force pilot and later SG-1 commander; leads the Mitchell-era detachment."
+archetype = "oneill_recon"
+qualifications = PackedStringArray("demolitions", "alien_sidearms")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "claymore")
+named_character = true
+
+[sub_resource type="Resource" id="member_vala"]
+script = ExtResource("operative")
+id = "vala"
+label = "Vala Mal Doran"
+team_id = "sg1"
+role = "Alien liaison / infiltration"
+description = "Former host of Qetesh and later SG-1 member; alien contacts, negotiation and resourcefulness. Available as a reserve."
+archetype = "carter_tech"
+qualifications = PackedStringArray("alien_sidearms")
+primary = "p90"
+secondary = "zat"
+gadgets = PackedStringArray("smoke", "knife")
+named_character = true
+
+[sub_resource type="Resource" id="member_sg2_leader_1"]
+script = ExtResource("operative")
+id = "sg2_leader_1"
+label = "SG-2 Command / reconnaissance 1"
+team_id = "sg2"
+role = "Command / reconnaissance"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "oneill_recon"
+qualifications = PackedStringArray("demolitions", "alien_sidearms")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg2_recon_2"]
+script = ExtResource("operative")
+id = "sg2_recon_2"
+label = "SG-2 Reconnaissance 2"
+team_id = "sg2"
+role = "Reconnaissance"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "oneill_recon"
+qualifications = PackedStringArray("demolitions", "alien_sidearms")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg2_engineer_3"]
+script = ExtResource("operative")
+id = "sg2_engineer_3"
+label = "SG-2 Science / engineering 3"
+team_id = "sg2"
+role = "Science / engineering"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "carter_tech"
+qualifications = PackedStringArray("demolitions")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "shield")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg2_medic_4"]
+script = ExtResource("operative")
+id = "sg2_medic_4"
+label = "SG-2 Field medic 4"
+team_id = "sg2"
+role = "Field medic"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "carter_tech"
+qualifications = PackedStringArray("field_aid")
+primary = "mp5"
+secondary = "m9"
+gadgets = PackedStringArray("medkit", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg3_leader_1"]
+script = ExtResource("operative")
+id = "sg3_leader_1"
+label = "SG-3 Command / reconnaissance 1"
+team_id = "sg3"
+role = "Command / reconnaissance"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "oneill_recon"
+qualifications = PackedStringArray("demolitions", "alien_sidearms")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg3_heavy_2"]
+script = ExtResource("operative")
+id = "sg3_heavy_2"
+label = "SG-3 Heavy support Marine 2"
+team_id = "sg3"
+role = "Heavy support Marine"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "sg3_heavy"
+qualifications = PackedStringArray("heavy_support", "marine_heavy")
+primary = "m249"
+secondary = "m9"
+gadgets = PackedStringArray("turret", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg3_rifleman_3"]
+script = ExtResource("operative")
+id = "sg3_rifleman_3"
+label = "SG-3 Rifleman 3"
+team_id = "sg3"
+role = "Rifleman"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "oneill_recon"
+qualifications = PackedStringArray()
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("smoke", "shield")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg3_medic_4"]
+script = ExtResource("operative")
+id = "sg3_medic_4"
+label = "SG-3 Field medic 4"
+team_id = "sg3"
+role = "Field medic"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "carter_tech"
+qualifications = PackedStringArray("field_aid")
+primary = "mp5"
+secondary = "m9"
+gadgets = PackedStringArray("medkit", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg4_leader_1"]
+script = ExtResource("operative")
+id = "sg4_leader_1"
+label = "SG-4 Command / reconnaissance 1"
+team_id = "sg4"
+role = "Command / reconnaissance"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "oneill_recon"
+qualifications = PackedStringArray("demolitions", "alien_sidearms")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg4_recon_2"]
+script = ExtResource("operative")
+id = "sg4_recon_2"
+label = "SG-4 Reconnaissance 2"
+team_id = "sg4"
+role = "Reconnaissance"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "oneill_recon"
+qualifications = PackedStringArray("demolitions")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg4_engineer_3"]
+script = ExtResource("operative")
+id = "sg4_engineer_3"
+label = "SG-4 Science / engineering 3"
+team_id = "sg4"
+role = "Science / engineering"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "carter_tech"
+qualifications = PackedStringArray("demolitions")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "shield")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg4_medic_4"]
+script = ExtResource("operative")
+id = "sg4_medic_4"
+label = "SG-4 Field medic 4"
+team_id = "sg4"
+role = "Field medic"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "carter_tech"
+qualifications = PackedStringArray("field_aid")
+primary = "mp5"
+secondary = "m9"
+gadgets = PackedStringArray("medkit", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg5_leader_1"]
+script = ExtResource("operative")
+id = "sg5_leader_1"
+label = "SG-5 Command / reconnaissance 1"
+team_id = "sg5"
+role = "Command / reconnaissance"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "oneill_recon"
+qualifications = PackedStringArray("demolitions")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg5_heavy_2"]
+script = ExtResource("operative")
+id = "sg5_heavy_2"
+label = "SG-5 Heavy support Marine 2"
+team_id = "sg5"
+role = "Heavy support Marine"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "sg3_heavy"
+qualifications = PackedStringArray("heavy_support", "marine_heavy")
+primary = "m249"
+secondary = "m9"
+gadgets = PackedStringArray("turret", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg5_rifleman_3"]
+script = ExtResource("operative")
+id = "sg5_rifleman_3"
+label = "SG-5 Rifleman 3"
+team_id = "sg5"
+role = "Rifleman"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "oneill_recon"
+qualifications = PackedStringArray()
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("smoke", "shield")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg5_medic_4"]
+script = ExtResource("operative")
+id = "sg5_medic_4"
+label = "SG-5 Field medic 4"
+team_id = "sg5"
+role = "Field medic"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "carter_tech"
+qualifications = PackedStringArray("field_aid")
+primary = "mp5"
+secondary = "m9"
+gadgets = PackedStringArray("medkit", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg6_leader_1"]
+script = ExtResource("operative")
+id = "sg6_leader_1"
+label = "SG-6 Command / reconnaissance 1"
+team_id = "sg6"
+role = "Command / reconnaissance"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "oneill_recon"
+qualifications = PackedStringArray("demolitions")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg6_recon_2"]
+script = ExtResource("operative")
+id = "sg6_recon_2"
+label = "SG-6 Reconnaissance 2"
+team_id = "sg6"
+role = "Reconnaissance"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "oneill_recon"
+qualifications = PackedStringArray("demolitions")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg6_engineer_3"]
+script = ExtResource("operative")
+id = "sg6_engineer_3"
+label = "SG-6 Science / engineering 3"
+team_id = "sg6"
+role = "Science / engineering"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "carter_tech"
+qualifications = PackedStringArray("demolitions")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "shield")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg6_medic_4"]
+script = ExtResource("operative")
+id = "sg6_medic_4"
+label = "SG-6 Field medic 4"
+team_id = "sg6"
+role = "Field medic"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "carter_tech"
+qualifications = PackedStringArray("field_aid")
+primary = "mp5"
+secondary = "m9"
+gadgets = PackedStringArray("medkit", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg7_leader_1"]
+script = ExtResource("operative")
+id = "sg7_leader_1"
+label = "SG-7 Command / reconnaissance 1"
+team_id = "sg7"
+role = "Command / reconnaissance"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "oneill_recon"
+qualifications = PackedStringArray("demolitions")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg7_engineer_2"]
+script = ExtResource("operative")
+id = "sg7_engineer_2"
+label = "SG-7 Science / engineering 2"
+team_id = "sg7"
+role = "Science / engineering"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "carter_tech"
+qualifications = PackedStringArray("demolitions")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "shield")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg7_cultural_3"]
+script = ExtResource("operative")
+id = "sg7_cultural_3"
+label = "SG-7 Cultural / research specialist 3"
+team_id = "sg7"
+role = "Cultural / research specialist"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "carter_tech"
+qualifications = PackedStringArray()
+primary = "mp5"
+secondary = "m9"
+gadgets = PackedStringArray("smoke", "shield")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg7_medic_4"]
+script = ExtResource("operative")
+id = "sg7_medic_4"
+label = "SG-7 Field medic 4"
+team_id = "sg7"
+role = "Field medic"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "carter_tech"
+qualifications = PackedStringArray("field_aid")
+primary = "mp5"
+secondary = "m9"
+gadgets = PackedStringArray("medkit", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg8_leader_1"]
+script = ExtResource("operative")
+id = "sg8_leader_1"
+label = "SG-8 Command / reconnaissance 1"
+team_id = "sg8"
+role = "Command / reconnaissance"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "oneill_recon"
+qualifications = PackedStringArray("demolitions")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg8_medic_2"]
+script = ExtResource("operative")
+id = "sg8_medic_2"
+label = "SG-8 Field medic 2"
+team_id = "sg8"
+role = "Field medic"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "carter_tech"
+qualifications = PackedStringArray("field_aid")
+primary = "mp5"
+secondary = "m9"
+gadgets = PackedStringArray("medkit", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg8_medic_3"]
+script = ExtResource("operative")
+id = "sg8_medic_3"
+label = "SG-8 Field medic 3"
+team_id = "sg8"
+role = "Field medic"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "carter_tech"
+qualifications = PackedStringArray("field_aid")
+primary = "mp5"
+secondary = "m9"
+gadgets = PackedStringArray("medkit", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg8_rifleman_4"]
+script = ExtResource("operative")
+id = "sg8_rifleman_4"
+label = "SG-8 Rifleman 4"
+team_id = "sg8"
+role = "Rifleman"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "oneill_recon"
+qualifications = PackedStringArray()
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("smoke", "shield")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg9_leader_1"]
+script = ExtResource("operative")
+id = "sg9_leader_1"
+label = "SG-9 Command / reconnaissance 1"
+team_id = "sg9"
+role = "Command / reconnaissance"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "oneill_recon"
+qualifications = PackedStringArray("demolitions")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg9_cultural_2"]
+script = ExtResource("operative")
+id = "sg9_cultural_2"
+label = "SG-9 Cultural / research specialist 2"
+team_id = "sg9"
+role = "Cultural / research specialist"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "carter_tech"
+qualifications = PackedStringArray()
+primary = "mp5"
+secondary = "m9"
+gadgets = PackedStringArray("smoke", "shield")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg9_rifleman_3"]
+script = ExtResource("operative")
+id = "sg9_rifleman_3"
+label = "SG-9 Rifleman 3"
+team_id = "sg9"
+role = "Rifleman"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "oneill_recon"
+qualifications = PackedStringArray()
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("smoke", "shield")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg9_medic_4"]
+script = ExtResource("operative")
+id = "sg9_medic_4"
+label = "SG-9 Field medic 4"
+team_id = "sg9"
+role = "Field medic"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "carter_tech"
+qualifications = PackedStringArray("field_aid")
+primary = "mp5"
+secondary = "m9"
+gadgets = PackedStringArray("medkit", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg10_leader_1"]
+script = ExtResource("operative")
+id = "sg10_leader_1"
+label = "SG-10 Command / reconnaissance 1"
+team_id = "sg10"
+role = "Command / reconnaissance"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "oneill_recon"
+qualifications = PackedStringArray("demolitions")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg10_recon_2"]
+script = ExtResource("operative")
+id = "sg10_recon_2"
+label = "SG-10 Reconnaissance 2"
+team_id = "sg10"
+role = "Reconnaissance"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "oneill_recon"
+qualifications = PackedStringArray("demolitions")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg10_engineer_3"]
+script = ExtResource("operative")
+id = "sg10_engineer_3"
+label = "SG-10 Science / engineering 3"
+team_id = "sg10"
+role = "Science / engineering"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "carter_tech"
+qualifications = PackedStringArray("demolitions")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "shield")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg10_medic_4"]
+script = ExtResource("operative")
+id = "sg10_medic_4"
+label = "SG-10 Field medic 4"
+team_id = "sg10"
+role = "Field medic"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "carter_tech"
+qualifications = PackedStringArray("field_aid")
+primary = "mp5"
+secondary = "m9"
+gadgets = PackedStringArray("medkit", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg11_leader_1"]
+script = ExtResource("operative")
+id = "sg11_leader_1"
+label = "SG-11 Command / reconnaissance 1"
+team_id = "sg11"
+role = "Command / reconnaissance"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "oneill_recon"
+qualifications = PackedStringArray("demolitions")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg11_engineer_2"]
+script = ExtResource("operative")
+id = "sg11_engineer_2"
+label = "SG-11 Science / engineering 2"
+team_id = "sg11"
+role = "Science / engineering"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "carter_tech"
+qualifications = PackedStringArray("demolitions")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "shield")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg11_cultural_3"]
+script = ExtResource("operative")
+id = "sg11_cultural_3"
+label = "SG-11 Cultural / research specialist 3"
+team_id = "sg11"
+role = "Cultural / research specialist"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "carter_tech"
+qualifications = PackedStringArray()
+primary = "mp5"
+secondary = "m9"
+gadgets = PackedStringArray("smoke", "shield")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg11_medic_4"]
+script = ExtResource("operative")
+id = "sg11_medic_4"
+label = "SG-11 Field medic 4"
+team_id = "sg11"
+role = "Field medic"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "carter_tech"
+qualifications = PackedStringArray("field_aid")
+primary = "mp5"
+secondary = "m9"
+gadgets = PackedStringArray("medkit", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg12_leader_1"]
+script = ExtResource("operative")
+id = "sg12_leader_1"
+label = "SG-12 Command / reconnaissance 1"
+team_id = "sg12"
+role = "Command / reconnaissance"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "oneill_recon"
+qualifications = PackedStringArray("demolitions")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg12_medic_2"]
+script = ExtResource("operative")
+id = "sg12_medic_2"
+label = "SG-12 Field medic 2"
+team_id = "sg12"
+role = "Field medic"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "carter_tech"
+qualifications = PackedStringArray("field_aid")
+primary = "mp5"
+secondary = "m9"
+gadgets = PackedStringArray("medkit", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg12_medic_3"]
+script = ExtResource("operative")
+id = "sg12_medic_3"
+label = "SG-12 Field medic 3"
+team_id = "sg12"
+role = "Field medic"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "carter_tech"
+qualifications = PackedStringArray("field_aid")
+primary = "mp5"
+secondary = "m9"
+gadgets = PackedStringArray("medkit", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg12_rifleman_4"]
+script = ExtResource("operative")
+id = "sg12_rifleman_4"
+label = "SG-12 Rifleman 4"
+team_id = "sg12"
+role = "Rifleman"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "oneill_recon"
+qualifications = PackedStringArray()
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("smoke", "shield")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg13_leader_1"]
+script = ExtResource("operative")
+id = "sg13_leader_1"
+label = "SG-13 Command / reconnaissance 1"
+team_id = "sg13"
+role = "Command / reconnaissance"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "oneill_recon"
+qualifications = PackedStringArray("demolitions")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg13_recon_2"]
+script = ExtResource("operative")
+id = "sg13_recon_2"
+label = "SG-13 Reconnaissance 2"
+team_id = "sg13"
+role = "Reconnaissance"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "oneill_recon"
+qualifications = PackedStringArray("demolitions")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg13_cultural_3"]
+script = ExtResource("operative")
+id = "sg13_cultural_3"
+label = "SG-13 Cultural / research specialist 3"
+team_id = "sg13"
+role = "Cultural / research specialist"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "carter_tech"
+qualifications = PackedStringArray()
+primary = "mp5"
+secondary = "m9"
+gadgets = PackedStringArray("smoke", "shield")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg13_medic_4"]
+script = ExtResource("operative")
+id = "sg13_medic_4"
+label = "SG-13 Field medic 4"
+team_id = "sg13"
+role = "Field medic"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "carter_tech"
+qualifications = PackedStringArray("field_aid")
+primary = "mp5"
+secondary = "m9"
+gadgets = PackedStringArray("medkit", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg14_leader_1"]
+script = ExtResource("operative")
+id = "sg14_leader_1"
+label = "SG-14 Command / reconnaissance 1"
+team_id = "sg14"
+role = "Command / reconnaissance"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "oneill_recon"
+qualifications = PackedStringArray("demolitions")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg14_recon_2"]
+script = ExtResource("operative")
+id = "sg14_recon_2"
+label = "SG-14 Reconnaissance 2"
+team_id = "sg14"
+role = "Reconnaissance"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "oneill_recon"
+qualifications = PackedStringArray("demolitions")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg14_engineer_3"]
+script = ExtResource("operative")
+id = "sg14_engineer_3"
+label = "SG-14 Science / engineering 3"
+team_id = "sg14"
+role = "Science / engineering"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "carter_tech"
+qualifications = PackedStringArray("demolitions")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "shield")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg14_medic_4"]
+script = ExtResource("operative")
+id = "sg14_medic_4"
+label = "SG-14 Field medic 4"
+team_id = "sg14"
+role = "Field medic"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "carter_tech"
+qualifications = PackedStringArray("field_aid")
+primary = "mp5"
+secondary = "m9"
+gadgets = PackedStringArray("medkit", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg15_leader_1"]
+script = ExtResource("operative")
+id = "sg15_leader_1"
+label = "SG-15 Command / reconnaissance 1"
+team_id = "sg15"
+role = "Command / reconnaissance"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "oneill_recon"
+qualifications = PackedStringArray("demolitions")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg15_recon_2"]
+script = ExtResource("operative")
+id = "sg15_recon_2"
+label = "SG-15 Reconnaissance 2"
+team_id = "sg15"
+role = "Reconnaissance"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "oneill_recon"
+qualifications = PackedStringArray("demolitions")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg15_engineer_3"]
+script = ExtResource("operative")
+id = "sg15_engineer_3"
+label = "SG-15 Science / engineering 3"
+team_id = "sg15"
+role = "Science / engineering"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "carter_tech"
+qualifications = PackedStringArray("demolitions")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "shield")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg15_medic_4"]
+script = ExtResource("operative")
+id = "sg15_medic_4"
+label = "SG-15 Field medic 4"
+team_id = "sg15"
+role = "Field medic"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "carter_tech"
+qualifications = PackedStringArray("field_aid")
+primary = "mp5"
+secondary = "m9"
+gadgets = PackedStringArray("medkit", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg16_leader_1"]
+script = ExtResource("operative")
+id = "sg16_leader_1"
+label = "SG-16 Command / reconnaissance 1"
+team_id = "sg16"
+role = "Command / reconnaissance"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "oneill_recon"
+qualifications = PackedStringArray("demolitions")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg16_engineer_2"]
+script = ExtResource("operative")
+id = "sg16_engineer_2"
+label = "SG-16 Science / engineering 2"
+team_id = "sg16"
+role = "Science / engineering"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "carter_tech"
+qualifications = PackedStringArray("demolitions")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "shield")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg16_cultural_3"]
+script = ExtResource("operative")
+id = "sg16_cultural_3"
+label = "SG-16 Cultural / research specialist 3"
+team_id = "sg16"
+role = "Cultural / research specialist"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "carter_tech"
+qualifications = PackedStringArray()
+primary = "mp5"
+secondary = "m9"
+gadgets = PackedStringArray("smoke", "shield")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg16_medic_4"]
+script = ExtResource("operative")
+id = "sg16_medic_4"
+label = "SG-16 Field medic 4"
+team_id = "sg16"
+role = "Field medic"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "carter_tech"
+qualifications = PackedStringArray("field_aid")
+primary = "mp5"
+secondary = "m9"
+gadgets = PackedStringArray("medkit", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg17_leader_1"]
+script = ExtResource("operative")
+id = "sg17_leader_1"
+label = "SG-17 Command / reconnaissance 1"
+team_id = "sg17"
+role = "Command / reconnaissance"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "oneill_recon"
+qualifications = PackedStringArray("demolitions", "alien_sidearms")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg17_recon_2"]
+script = ExtResource("operative")
+id = "sg17_recon_2"
+label = "SG-17 Reconnaissance 2"
+team_id = "sg17"
+role = "Reconnaissance"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "oneill_recon"
+qualifications = PackedStringArray("demolitions", "alien_sidearms")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg17_engineer_3"]
+script = ExtResource("operative")
+id = "sg17_engineer_3"
+label = "SG-17 Science / engineering 3"
+team_id = "sg17"
+role = "Science / engineering"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "carter_tech"
+qualifications = PackedStringArray("demolitions")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "shield")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg17_medic_4"]
+script = ExtResource("operative")
+id = "sg17_medic_4"
+label = "SG-17 Field medic 4"
+team_id = "sg17"
+role = "Field medic"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "carter_tech"
+qualifications = PackedStringArray("field_aid")
+primary = "mp5"
+secondary = "m9"
+gadgets = PackedStringArray("medkit", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg18_leader_1"]
+script = ExtResource("operative")
+id = "sg18_leader_1"
+label = "SG-18 Command / reconnaissance 1"
+team_id = "sg18"
+role = "Command / reconnaissance"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "oneill_recon"
+qualifications = PackedStringArray("demolitions")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg18_heavy_2"]
+script = ExtResource("operative")
+id = "sg18_heavy_2"
+label = "SG-18 Heavy support Marine 2"
+team_id = "sg18"
+role = "Heavy support Marine"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "sg3_heavy"
+qualifications = PackedStringArray("heavy_support", "marine_heavy")
+primary = "m249"
+secondary = "m9"
+gadgets = PackedStringArray("turret", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg18_rifleman_3"]
+script = ExtResource("operative")
+id = "sg18_rifleman_3"
+label = "SG-18 Rifleman 3"
+team_id = "sg18"
+role = "Rifleman"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "oneill_recon"
+qualifications = PackedStringArray()
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("smoke", "shield")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg18_medic_4"]
+script = ExtResource("operative")
+id = "sg18_medic_4"
+label = "SG-18 Field medic 4"
+team_id = "sg18"
+role = "Field medic"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "carter_tech"
+qualifications = PackedStringArray("field_aid")
+primary = "mp5"
+secondary = "m9"
+gadgets = PackedStringArray("medkit", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg19_leader_1"]
+script = ExtResource("operative")
+id = "sg19_leader_1"
+label = "SG-19 Command / reconnaissance 1"
+team_id = "sg19"
+role = "Command / reconnaissance"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "oneill_recon"
+qualifications = PackedStringArray("demolitions")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg19_recon_2"]
+script = ExtResource("operative")
+id = "sg19_recon_2"
+label = "SG-19 Reconnaissance 2"
+team_id = "sg19"
+role = "Reconnaissance"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "oneill_recon"
+qualifications = PackedStringArray("demolitions")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg19_engineer_3"]
+script = ExtResource("operative")
+id = "sg19_engineer_3"
+label = "SG-19 Science / engineering 3"
+team_id = "sg19"
+role = "Science / engineering"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "carter_tech"
+qualifications = PackedStringArray("demolitions")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "shield")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg19_medic_4"]
+script = ExtResource("operative")
+id = "sg19_medic_4"
+label = "SG-19 Field medic 4"
+team_id = "sg19"
+role = "Field medic"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "carter_tech"
+qualifications = PackedStringArray("field_aid")
+primary = "mp5"
+secondary = "m9"
+gadgets = PackedStringArray("medkit", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg20_leader_1"]
+script = ExtResource("operative")
+id = "sg20_leader_1"
+label = "SG-20 Command / reconnaissance 1"
+team_id = "sg20"
+role = "Command / reconnaissance"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "oneill_recon"
+qualifications = PackedStringArray("demolitions")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg20_recon_2"]
+script = ExtResource("operative")
+id = "sg20_recon_2"
+label = "SG-20 Reconnaissance 2"
+team_id = "sg20"
+role = "Reconnaissance"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "oneill_recon"
+qualifications = PackedStringArray("demolitions")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg20_engineer_3"]
+script = ExtResource("operative")
+id = "sg20_engineer_3"
+label = "SG-20 Science / engineering 3"
+team_id = "sg20"
+role = "Science / engineering"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "carter_tech"
+qualifications = PackedStringArray("demolitions")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "shield")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg20_medic_4"]
+script = ExtResource("operative")
+id = "sg20_medic_4"
+label = "SG-20 Field medic 4"
+team_id = "sg20"
+role = "Field medic"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "carter_tech"
+qualifications = PackedStringArray("field_aid")
+primary = "mp5"
+secondary = "m9"
+gadgets = PackedStringArray("medkit", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg21_leader_1"]
+script = ExtResource("operative")
+id = "sg21_leader_1"
+label = "SG-21 Command / reconnaissance 1"
+team_id = "sg21"
+role = "Command / reconnaissance"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "oneill_recon"
+qualifications = PackedStringArray("demolitions")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg21_recon_2"]
+script = ExtResource("operative")
+id = "sg21_recon_2"
+label = "SG-21 Reconnaissance 2"
+team_id = "sg21"
+role = "Reconnaissance"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "oneill_recon"
+qualifications = PackedStringArray("demolitions")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg21_engineer_3"]
+script = ExtResource("operative")
+id = "sg21_engineer_3"
+label = "SG-21 Science / engineering 3"
+team_id = "sg21"
+role = "Science / engineering"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "carter_tech"
+qualifications = PackedStringArray("demolitions")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "shield")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg21_medic_4"]
+script = ExtResource("operative")
+id = "sg21_medic_4"
+label = "SG-21 Field medic 4"
+team_id = "sg21"
+role = "Field medic"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "carter_tech"
+qualifications = PackedStringArray("field_aid")
+primary = "mp5"
+secondary = "m9"
+gadgets = PackedStringArray("medkit", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg22_leader_1"]
+script = ExtResource("operative")
+id = "sg22_leader_1"
+label = "SG-22 Command / reconnaissance 1"
+team_id = "sg22"
+role = "Command / reconnaissance"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "oneill_recon"
+qualifications = PackedStringArray("demolitions")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg22_recon_2"]
+script = ExtResource("operative")
+id = "sg22_recon_2"
+label = "SG-22 Reconnaissance 2"
+team_id = "sg22"
+role = "Reconnaissance"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "oneill_recon"
+qualifications = PackedStringArray("demolitions")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg22_engineer_3"]
+script = ExtResource("operative")
+id = "sg22_engineer_3"
+label = "SG-22 Science / engineering 3"
+team_id = "sg22"
+role = "Science / engineering"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "carter_tech"
+qualifications = PackedStringArray("demolitions")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "shield")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg22_medic_4"]
+script = ExtResource("operative")
+id = "sg22_medic_4"
+label = "SG-22 Field medic 4"
+team_id = "sg22"
+role = "Field medic"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "carter_tech"
+qualifications = PackedStringArray("field_aid")
+primary = "mp5"
+secondary = "m9"
+gadgets = PackedStringArray("medkit", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg25_leader_1"]
+script = ExtResource("operative")
+id = "sg25_leader_1"
+label = "SG-25 Command / reconnaissance 1"
+team_id = "sg25"
+role = "Command / reconnaissance"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "oneill_recon"
+qualifications = PackedStringArray("demolitions")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg25_recon_2"]
+script = ExtResource("operative")
+id = "sg25_recon_2"
+label = "SG-25 Reconnaissance 2"
+team_id = "sg25"
+role = "Reconnaissance"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "oneill_recon"
+qualifications = PackedStringArray("demolitions")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg25_engineer_3"]
+script = ExtResource("operative")
+id = "sg25_engineer_3"
+label = "SG-25 Science / engineering 3"
+team_id = "sg25"
+role = "Science / engineering"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "carter_tech"
+qualifications = PackedStringArray("demolitions")
+primary = "p90"
+secondary = "m9"
+gadgets = PackedStringArray("c4", "shield")
+named_character = false
+
+[sub_resource type="Resource" id="member_sg25_medic_4"]
+script = ExtResource("operative")
+id = "sg25_medic_4"
+label = "SG-25 Field medic 4"
+team_id = "sg25"
+role = "Field medic"
+description = "Original SGC personnel in a TDC four-person detachment; not a claimed historical lineup."
+archetype = "carter_tech"
+qualifications = PackedStringArray("field_aid")
+primary = "mp5"
+secondary = "m9"
+gadgets = PackedStringArray("medkit", "smoke")
+named_character = false
+
+[sub_resource type="Resource" id="team_sg1"]
+script = ExtResource("team")
+id = "sg1"
+number = 1
+label = "SG-1"
+purpose = "Exploration and first contact"
+basis = "TV"
+source_url = "https://rdanderson.com/stargate/lexicon/entries/sgteams.htm"
+members = PackedStringArray("oneill", "carter", "jackson", "tealc")
+variants = {"classic": PackedStringArray("oneill", "carter", "jackson", "tealc"), "jonas": PackedStringArray("oneill", "carter", "jonas", "tealc"), "mitchell": PackedStringArray("mitchell", "carter", "jackson", "tealc")}
+
+[sub_resource type="Resource" id="team_sg2"]
+script = ExtResource("team")
+id = "sg2"
+number = 2
+label = "SG-2"
+purpose = "Reconnaissance / search and rescue"
+basis = "TV"
+source_url = "https://rdanderson.com/stargate/lexicon/entries/sgteams.htm"
+members = PackedStringArray("sg2_leader_1", "sg2_recon_2", "sg2_engineer_3", "sg2_medic_4")
+variants = {}
+
+[sub_resource type="Resource" id="team_sg3"]
+script = ExtResource("team")
+id = "sg3"
+number = 3
+label = "SG-3"
+purpose = "Marine combat support"
+basis = "TV"
+source_url = "https://rdanderson.com/stargate/lexicon/entries/sgteams.htm"
+members = PackedStringArray("sg3_leader_1", "sg3_heavy_2", "sg3_rifleman_3", "sg3_medic_4")
+variants = {}
+
+[sub_resource type="Resource" id="team_sg4"]
+script = ExtResource("team")
+id = "sg4"
+number = 4
+label = "SG-4"
+purpose = "Russian reconnaissance — later-series detachment"
+basis = "TV"
+source_url = "https://rdanderson.com/stargate/lexicon/entries/sgteams.htm"
+members = PackedStringArray("sg4_leader_1", "sg4_recon_2", "sg4_engineer_3", "sg4_medic_4")
+variants = {}
+
+[sub_resource type="Resource" id="team_sg5"]
+script = ExtResource("team")
+id = "sg5"
+number = 5
+label = "SG-5"
+purpose = "Marine support"
+basis = "Expanded-inspired / TDC"
+source_url = "https://rdanderson.com/stargate/lexicon/entries/sgteams.htm"
+members = PackedStringArray("sg5_leader_1", "sg5_heavy_2", "sg5_rifleman_3", "sg5_medic_4")
+variants = {}
+
+[sub_resource type="Resource" id="team_sg6"]
+script = ExtResource("team")
+id = "sg6"
+number = 6
+label = "SG-6"
+purpose = "Search and rescue"
+basis = "Expanded-inspired / TDC"
+source_url = "https://rdanderson.com/stargate/lexicon/entries/sgteams.htm"
+members = PackedStringArray("sg6_leader_1", "sg6_recon_2", "sg6_engineer_3", "sg6_medic_4")
+variants = {}
+
+[sub_resource type="Resource" id="team_sg7"]
+script = ExtResource("team")
+id = "sg7"
+number = 7
+label = "SG-7"
+purpose = "Scientific / medical operations"
+basis = "TV"
+source_url = "https://rdanderson.com/stargate/lexicon/entries/sgteams.htm"
+members = PackedStringArray("sg7_leader_1", "sg7_engineer_2", "sg7_cultural_3", "sg7_medic_4")
+variants = {}
+
+[sub_resource type="Resource" id="team_sg8"]
+script = ExtResource("team")
+id = "sg8"
+number = 8
+label = "SG-8"
+purpose = "Medical support"
+basis = "Expanded-inspired / TDC"
+source_url = "https://rdanderson.com/stargate/lexicon/entries/sgteams.htm"
+members = PackedStringArray("sg8_leader_1", "sg8_medic_2", "sg8_medic_3", "sg8_rifleman_4")
+variants = {}
+
+[sub_resource type="Resource" id="team_sg9"]
+script = ExtResource("team")
+id = "sg9"
+number = 9
+label = "SG-9"
+purpose = "Diplomatic operations"
+basis = "TV"
+source_url = "https://rdanderson.com/stargate/lexicon/entries/sgteams.htm"
+members = PackedStringArray("sg9_leader_1", "sg9_cultural_2", "sg9_rifleman_3", "sg9_medic_4")
+variants = {}
+
+[sub_resource type="Resource" id="team_sg10"]
+script = ExtResource("team")
+id = "sg10"
+number = 10
+label = "SG-10"
+purpose = "General reconnaissance"
+basis = "TV"
+source_url = "https://rdanderson.com/stargate/lexicon/entries/sgteams.htm"
+members = PackedStringArray("sg10_leader_1", "sg10_recon_2", "sg10_engineer_3", "sg10_medic_4")
+variants = {}
+
+[sub_resource type="Resource" id="team_sg11"]
+script = ExtResource("team")
+id = "sg11"
+number = 11
+label = "SG-11"
+purpose = "Engineering / science / archaeology"
+basis = "TV"
+source_url = "https://rdanderson.com/stargate/lexicon/entries/sgteams.htm"
+members = PackedStringArray("sg11_leader_1", "sg11_engineer_2", "sg11_cultural_3", "sg11_medic_4")
+variants = {}
+
+[sub_resource type="Resource" id="team_sg12"]
+script = ExtResource("team")
+id = "sg12"
+number = 12
+label = "SG-12"
+purpose = "Medical support"
+basis = "Expanded-inspired / TDC"
+source_url = "https://rdanderson.com/stargate/lexicon/entries/sgteams.htm"
+members = PackedStringArray("sg12_leader_1", "sg12_medic_2", "sg12_medic_3", "sg12_rifleman_4")
+variants = {}
+
+[sub_resource type="Resource" id="team_sg13"]
+script = ExtResource("team")
+id = "sg13"
+number = 13
+label = "SG-13"
+purpose = "Reconnaissance / survey"
+basis = "TV"
+source_url = "https://rdanderson.com/stargate/lexicon/entries/sgteams.htm"
+members = PackedStringArray("sg13_leader_1", "sg13_recon_2", "sg13_cultural_3", "sg13_medic_4")
+variants = {}
+
+[sub_resource type="Resource" id="team_sg14"]
+script = ExtResource("team")
+id = "sg14"
+number = 14
+label = "SG-14"
+purpose = "General reconnaissance"
+basis = "TV"
+source_url = "https://rdanderson.com/stargate/lexicon/entries/sgteams.htm"
+members = PackedStringArray("sg14_leader_1", "sg14_recon_2", "sg14_engineer_3", "sg14_medic_4")
+variants = {}
+
+[sub_resource type="Resource" id="team_sg15"]
+script = ExtResource("team")
+id = "sg15"
+number = 15
+label = "SG-15"
+purpose = "General reconnaissance"
+basis = "TV"
+source_url = "https://rdanderson.com/stargate/lexicon/entries/sgteams.htm"
+members = PackedStringArray("sg15_leader_1", "sg15_recon_2", "sg15_engineer_3", "sg15_medic_4")
+variants = {}
+
+[sub_resource type="Resource" id="team_sg16"]
+script = ExtResource("team")
+id = "sg16"
+number = 16
+label = "SG-16"
+purpose = "Scientific operations"
+basis = "Expanded-inspired / TDC"
+source_url = "https://rdanderson.com/stargate/lexicon/entries/sgteams.htm"
+members = PackedStringArray("sg16_leader_1", "sg16_engineer_2", "sg16_cultural_3", "sg16_medic_4")
+variants = {}
+
+[sub_resource type="Resource" id="team_sg17"]
+script = ExtResource("team")
+id = "sg17"
+number = 17
+label = "SG-17"
+purpose = "General reconnaissance"
+basis = "TV"
+source_url = "https://rdanderson.com/stargate/lexicon/entries/sgteams.htm"
+members = PackedStringArray("sg17_leader_1", "sg17_recon_2", "sg17_engineer_3", "sg17_medic_4")
+variants = {}
+
+[sub_resource type="Resource" id="team_sg18"]
+script = ExtResource("team")
+id = "sg18"
+number = 18
+label = "SG-18"
+purpose = "Marine support"
+basis = "Expanded-inspired / TDC"
+source_url = "https://rdanderson.com/stargate/lexicon/entries/sgteams.htm"
+members = PackedStringArray("sg18_leader_1", "sg18_heavy_2", "sg18_rifleman_3", "sg18_medic_4")
+variants = {}
+
+[sub_resource type="Resource" id="team_sg19"]
+script = ExtResource("team")
+id = "sg19"
+number = 19
+label = "SG-19"
+purpose = "Covert operations"
+basis = "Expanded-inspired / TDC"
+source_url = "https://rdanderson.com/stargate/lexicon/entries/sgteams.htm"
+members = PackedStringArray("sg19_leader_1", "sg19_recon_2", "sg19_engineer_3", "sg19_medic_4")
+variants = {}
+
+[sub_resource type="Resource" id="team_sg20"]
+script = ExtResource("team")
+id = "sg20"
+number = 20
+label = "SG-20"
+purpose = "Russian detachment"
+basis = "Expanded-inspired / TDC"
+source_url = "https://rdanderson.com/stargate/lexicon/entries/sgteams.htm"
+members = PackedStringArray("sg20_leader_1", "sg20_recon_2", "sg20_engineer_3", "sg20_medic_4")
+variants = {}
+
+[sub_resource type="Resource" id="team_sg21"]
+script = ExtResource("team")
+id = "sg21"
+number = 21
+label = "SG-21"
+purpose = "General reconnaissance"
+basis = "TV"
+source_url = "https://rdanderson.com/stargate/lexicon/entries/sgteams.htm"
+members = PackedStringArray("sg21_leader_1", "sg21_recon_2", "sg21_engineer_3", "sg21_medic_4")
+variants = {}
+
+[sub_resource type="Resource" id="team_sg22"]
+script = ExtResource("team")
+id = "sg22"
+number = 22
+label = "SG-22"
+purpose = "General reconnaissance"
+basis = "TV"
+source_url = "https://rdanderson.com/stargate/lexicon/entries/sgteams.htm"
+members = PackedStringArray("sg22_leader_1", "sg22_recon_2", "sg22_engineer_3", "sg22_medic_4")
+variants = {}
+
+[sub_resource type="Resource" id="team_sg25"]
+script = ExtResource("team")
+id = "sg25"
+number = 25
+label = "SG-25"
+purpose = "General reconnaissance"
+basis = "TV"
+source_url = "https://rdanderson.com/stargate/lexicon/entries/sgteams.htm"
+members = PackedStringArray("sg25_leader_1", "sg25_recon_2", "sg25_engineer_3", "sg25_medic_4")
+variants = {}
+
+[sub_resource type="Resource" id="gear_p90"]
+script = ExtResource("equipment")
+id = "p90"
+label = "FN P90"
+slot = 0
+requirements = PackedStringArray()
+requirement_text = "Standard field equipment"
+
+[sub_resource type="Resource" id="gear_mp5"]
+script = ExtResource("equipment")
+id = "mp5"
+label = "HK MP5-SD"
+slot = 0
+requirements = PackedStringArray()
+requirement_text = "Standard field equipment"
+
+[sub_resource type="Resource" id="gear_m249"]
+script = ExtResource("equipment")
+id = "m249"
+label = "M249 SAW"
+slot = 0
+requirements = PackedStringArray("heavy_support", "marine_heavy")
+requirement_text = "Requires an SG-3, SG-5 or SG-18 heavy specialist"
+
+[sub_resource type="Resource" id="gear_staff_weapon"]
+script = ExtResource("equipment")
+id = "staff_weapon"
+label = "Ma’Tok staff weapon"
+slot = 0
+requirements = PackedStringArray("jaffa_weapons")
+requirement_text = "Requires Jaffa weapon qualification — Teal’c"
+
+[sub_resource type="Resource" id="gear_m9"]
+script = ExtResource("equipment")
+id = "m9"
+label = "Beretta M9"
+slot = 1
+requirements = PackedStringArray()
+requirement_text = "Standard field equipment"
+
+[sub_resource type="Resource" id="gear_zat"]
+script = ExtResource("equipment")
+id = "zat"
+label = "Zat’nik’tel"
+slot = 1
+requirements = PackedStringArray("alien_sidearms")
+requirement_text = "Requires alien-sidearm training"
+
+[sub_resource type="Resource" id="gear_c4"]
+script = ExtResource("equipment")
+id = "c4"
+label = "C4 satchels"
+slot = 2
+requirements = PackedStringArray("demolitions")
+requirement_text = "Requires demolitions qualification"
+
+[sub_resource type="Resource" id="gear_claymore"]
+script = ExtResource("equipment")
+id = "claymore"
+label = "Claymore mines"
+slot = 2
+requirements = PackedStringArray("demolitions")
+requirement_text = "Requires demolitions qualification"
+
+[sub_resource type="Resource" id="gear_medkit"]
+script = ExtResource("equipment")
+id = "medkit"
+label = "Field medkit"
+slot = 2
+requirements = PackedStringArray("field_aid")
+requirement_text = "Requires field-aid qualification"
+
+[sub_resource type="Resource" id="gear_turret"]
+script = ExtResource("equipment")
+id = "turret"
+label = "Deployable M2 .50 cal"
+slot = 2
+requirements = PackedStringArray("heavy_support", "marine_heavy")
+requirement_text = "Requires an SG-3, SG-5 or SG-18 heavy specialist"
+
+[sub_resource type="Resource" id="gear_smoke"]
+script = ExtResource("equipment")
+id = "smoke"
+label = "Smoke grenades"
+slot = 2
+requirements = PackedStringArray()
+requirement_text = "Standard field equipment"
+
+[sub_resource type="Resource" id="gear_shield"]
+script = ExtResource("equipment")
+id = "shield"
+label = "Deployable shield"
+slot = 2
+requirements = PackedStringArray()
+requirement_text = "Standard field equipment"
+
+[sub_resource type="Resource" id="gear_knife"]
+script = ExtResource("equipment")
+id = "knife"
+label = "Throwing knife"
+slot = 2
+requirements = PackedStringArray()
+requirement_text = "Standard field equipment"
+
+[resource]
+script = ExtResource("catalogue")
+teams = Array[ExtResource("team")]([SubResource("team_sg1"), SubResource("team_sg2"), SubResource("team_sg3"), SubResource("team_sg4"), SubResource("team_sg5"), SubResource("team_sg6"), SubResource("team_sg7"), SubResource("team_sg8"), SubResource("team_sg9"), SubResource("team_sg10"), SubResource("team_sg11"), SubResource("team_sg12"), SubResource("team_sg13"), SubResource("team_sg14"), SubResource("team_sg15"), SubResource("team_sg16"), SubResource("team_sg17"), SubResource("team_sg18"), SubResource("team_sg19"), SubResource("team_sg20"), SubResource("team_sg21"), SubResource("team_sg22"), SubResource("team_sg25")])
+operatives = Array[ExtResource("operative")]([SubResource("member_oneill"), SubResource("member_carter"), SubResource("member_jackson"), SubResource("member_tealc"), SubResource("member_jonas"), SubResource("member_mitchell"), SubResource("member_vala"), SubResource("member_sg2_leader_1"), SubResource("member_sg2_recon_2"), SubResource("member_sg2_engineer_3"), SubResource("member_sg2_medic_4"), SubResource("member_sg3_leader_1"), SubResource("member_sg3_heavy_2"), SubResource("member_sg3_rifleman_3"), SubResource("member_sg3_medic_4"), SubResource("member_sg4_leader_1"), SubResource("member_sg4_recon_2"), SubResource("member_sg4_engineer_3"), SubResource("member_sg4_medic_4"), SubResource("member_sg5_leader_1"), SubResource("member_sg5_heavy_2"), SubResource("member_sg5_rifleman_3"), SubResource("member_sg5_medic_4"), SubResource("member_sg6_leader_1"), SubResource("member_sg6_recon_2"), SubResource("member_sg6_engineer_3"), SubResource("member_sg6_medic_4"), SubResource("member_sg7_leader_1"), SubResource("member_sg7_engineer_2"), SubResource("member_sg7_cultural_3"), SubResource("member_sg7_medic_4"), SubResource("member_sg8_leader_1"), SubResource("member_sg8_medic_2"), SubResource("member_sg8_medic_3"), SubResource("member_sg8_rifleman_4"), SubResource("member_sg9_leader_1"), SubResource("member_sg9_cultural_2"), SubResource("member_sg9_rifleman_3"), SubResource("member_sg9_medic_4"), SubResource("member_sg10_leader_1"), SubResource("member_sg10_recon_2"), SubResource("member_sg10_engineer_3"), SubResource("member_sg10_medic_4"), SubResource("member_sg11_leader_1"), SubResource("member_sg11_engineer_2"), SubResource("member_sg11_cultural_3"), SubResource("member_sg11_medic_4"), SubResource("member_sg12_leader_1"), SubResource("member_sg12_medic_2"), SubResource("member_sg12_medic_3"), SubResource("member_sg12_rifleman_4"), SubResource("member_sg13_leader_1"), SubResource("member_sg13_recon_2"), SubResource("member_sg13_cultural_3"), SubResource("member_sg13_medic_4"), SubResource("member_sg14_leader_1"), SubResource("member_sg14_recon_2"), SubResource("member_sg14_engineer_3"), SubResource("member_sg14_medic_4"), SubResource("member_sg15_leader_1"), SubResource("member_sg15_recon_2"), SubResource("member_sg15_engineer_3"), SubResource("member_sg15_medic_4"), SubResource("member_sg16_leader_1"), SubResource("member_sg16_engineer_2"), SubResource("member_sg16_cultural_3"), SubResource("member_sg16_medic_4"), SubResource("member_sg17_leader_1"), SubResource("member_sg17_recon_2"), SubResource("member_sg17_engineer_3"), SubResource("member_sg17_medic_4"), SubResource("member_sg18_leader_1"), SubResource("member_sg18_heavy_2"), SubResource("member_sg18_rifleman_3"), SubResource("member_sg18_medic_4"), SubResource("member_sg19_leader_1"), SubResource("member_sg19_recon_2"), SubResource("member_sg19_engineer_3"), SubResource("member_sg19_medic_4"), SubResource("member_sg20_leader_1"), SubResource("member_sg20_recon_2"), SubResource("member_sg20_engineer_3"), SubResource("member_sg20_medic_4"), SubResource("member_sg21_leader_1"), SubResource("member_sg21_recon_2"), SubResource("member_sg21_engineer_3"), SubResource("member_sg21_medic_4"), SubResource("member_sg22_leader_1"), SubResource("member_sg22_recon_2"), SubResource("member_sg22_engineer_3"), SubResource("member_sg22_medic_4"), SubResource("member_sg25_leader_1"), SubResource("member_sg25_recon_2"), SubResource("member_sg25_engineer_3"), SubResource("member_sg25_medic_4")])
+equipment = Array[ExtResource("equipment")]([SubResource("gear_p90"), SubResource("gear_mp5"), SubResource("gear_m249"), SubResource("gear_staff_weapon"), SubResource("gear_m9"), SubResource("gear_zat"), SubResource("gear_c4"), SubResource("gear_claymore"), SubResource("gear_medkit"), SubResource("gear_turret"), SubResource("gear_smoke"), SubResource("gear_shield"), SubResource("gear_knife")])

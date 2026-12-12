@@ -44,7 +44,85 @@ signal combat_hit_confirmed(hit_kind: int)
 @export var acceleration: float = 30.0
 @export var friction: float = 25.0
 
+# Legacy actor key; squad actors use stable -1..-4, never transport IDs.
 var peer_id: int = 1
+var control_peer_id: int = 1
+var squad_slot_id: int = -1
+var squad_member_id: String = ""
+var squad_loadout: Dictionary = {}
+var squad_brain: RefCounted
+var order_member_slot := -1
+
+func controller_peer() -> int:
+	return control_peer_id if squad_slot_id >= 0 else peer_id
+
+func set_control_peer(owner_peer: int) -> void:
+	if control_peer_id == owner_peer: return
+	_last_shot_request = 0
+	_shot_request_id = 0
+	_last_ammo_share_sequence = 0
+	_ammo_share_sequence = 0
+	_last_field_aid_sequence = 0
+	_field_aid_sequence = 0
+	_server_revive_target = NodePath()
+	_server_revive_time = 0.0
+	control_peer_id = owner_peer
+	if owner_peer == 0 and squad_brain != null and is_instance_valid(mounted_turret):
+		squad_brain.set("order", "mount")
+		squad_brain.set("mount_target", mounted_turret)
+	var authority := maxi(1, owner_peer)
+	set_multiplayer_authority(authority, false)
+	if has_node("MultiplayerSynchronizer"):
+		$MultiplayerSynchronizer.set_multiplayer_authority(1 if squad_slot_id >= 0 else authority)
+	if has_node("MovementRelay"):
+		_net().configure_player_relay($MovementRelay, owner_peer)
+	var was_local := is_local_authority
+	is_local_authority = owner_peer > 0 and owner_peer == (multiplayer.get_unique_id() if multiplayer.has_multiplayer_peer() else 1)
+	if is_node_ready() and was_local != is_local_authority:
+		if camera != null:
+			camera.current = is_local_authority
+		if is_local_authority:
+			camera_rig.top_level = true
+			_reset_camera_follow()
+			_update_mouse_mode(true)
+			var hud := _get_tactical_hud()
+			if hud != null: hud.bind_local_player(self)
+		if nameplate != null:
+			nameplate.setup(self, is_local_authority)
+		if multiplayer.is_server():
+			_broadcast_weapon_state()
+			_send_field_kit_inventory()
+
+func has_squad_item(item: String) -> bool:
+	if squad_slot_id < 0:
+		return true
+	if not SquadCatalog.lock_reason(squad_member_id, item).is_empty():
+		return false
+	return item == str(squad_loadout.get("primary", "")) or item == str(squad_loadout.get("secondary", "")) or item in squad_loadout.get("gadgets", [])
+
+func restrict_field_inventory() -> void:
+	if squad_slot_id < 0:
+		return
+	if not has_squad_item("c4"): c4_charges_remaining = 0
+	if not has_squad_item("claymore"): claymore_charges = 0
+	if not has_squad_item("smoke"): smoke_grenades_count = 0
+	if not has_squad_item("shield"): deployable_shields_count = 0
+	if not has_squad_item("knife"): throwing_knives_count = 0
+	if not has_squad_item("medkit"): medkit_charges = 0
+
+func use_squad_gadget(index: int) -> void:
+	if squad_slot_id < 0 or index not in [0, 1] or not _field_action_available():
+		return
+	var item := str(squad_loadout.gadgets[index])
+	match item:
+		"turret":
+			if multiplayer.is_server(): _deploy_turret_on_server()
+			elif is_local_authority: _request_turret_deployment.rpc_id(1)
+		"medkit": request_field_aid(aimed_aid_recipient())
+		_:
+			var actions := {"c4": FieldKitAction.SATCHEL, "claymore": FieldKitAction.CLAYMORE, "smoke": FieldKitAction.SMOKE, "shield": FieldKitAction.SHIELD, "knife": FieldKitAction.THROW_KNIFE}
+			if actions.has(item): _use_field_kit(int(actions[item]), active_c4_timer_mode if item == "c4" else 0)
+
 var is_local_authority: bool = false
 var is_crouching: bool = false
 var is_sprinting: bool = false
@@ -240,10 +318,23 @@ func _enter_tree() -> void:
 	# Parse peer ID from node name (Godot Multiplayer convention: node name is string of peer_id)
 	if name.is_valid_int():
 		peer_id = name.to_int()
-	set_multiplayer_authority(peer_id)
-	is_local_authority = ((multiplayer.get_unique_id() if multiplayer.has_multiplayer_peer() else 1) == peer_id)
+	squad_slot_id = _squad().slot_for_operative(peer_id)
+	if squad_slot_id >= 0:
+		squad_loadout = _squad().slot(squad_slot_id)
+		squad_member_id = str(squad_loadout.member_id)
+		var person := SquadCatalog.member(squad_member_id)
+		class_id = person.archetype
+		player_callsign = person.label
+		_squad().register_actor(self)
+		add_to_group("squad_operatives")
+		add_to_group("allies")
+		control_peer_id = _squad().peer_for_operative(peer_id)
+	else:
+		control_peer_id = peer_id
+	set_multiplayer_authority(maxi(1, control_peer_id), squad_slot_id < 0)
+	is_local_authority = ((multiplayer.get_unique_id() if multiplayer.has_multiplayer_peer() else 1) == control_peer_id)
 	if has_node("MultiplayerSynchronizer"):
-		$MultiplayerSynchronizer.set_multiplayer_authority(peer_id)
+		$MultiplayerSynchronizer.set_multiplayer_authority(1 if squad_slot_id >= 0 else maxi(1, control_peer_id))
 		var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
 		if net != null:
 			net.configure_player_movement($MultiplayerSynchronizer)
@@ -258,7 +349,7 @@ func _enter_tree() -> void:
 		$MovementRelay.set_multiplayer_authority(1)
 		var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
 		if net != null:
-			net.configure_player_relay($MovementRelay, peer_id)
+			net.configure_player_relay($MovementRelay, control_peer_id)
 
 
 func _notification(what: int) -> void:
@@ -281,6 +372,8 @@ func _notification(what: int) -> void:
 
 
 func _exit_tree() -> void:
+	var squad := get_node_or_null("/root/SquadManager") as SGCSquadManager
+	if squad != null and squad_slot_id >= 0: squad.unregister_actor(self)
 	if is_instance_valid(lift_floor_dialog):
 		lift_floor_dialog.queue_free()
 	close_squad_command_wheel()
@@ -305,6 +398,8 @@ func _ready() -> void:
 		_server_class_id = class_id
 	_setup_replication()
 	_apply_class_profile(class_id)
+	if squad_slot_id >= 0:
+		squad_brain = load("res://scripts/squad/SquadBotBrain.gd").new(self)
 	_setup_visual_materials()
 	if DisplayServer.get_name() == "headless":
 		_update_mouse_mode()
@@ -456,6 +551,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		if health_component.is_downed and event.is_action_pressed("reload") and current_weapon != null:
 			current_weapon.reload()
 		return
+	if squad_slot_id >= 0 and event.is_action_pressed("gadget_two"):
+		use_squad_gadget(1)
+	if is_command_wheel_open and squad_slot_id >= 0 and event is InputEventKey and event.pressed and event.physical_keycode in [KEY_1, KEY_2, KEY_3, KEY_4, KEY_0]:
+		order_member_slot = -1 if event.physical_keycode == KEY_0 else event.physical_keycode - KEY_1
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("squad_command"):
 		_on_command_input_pressed()
 	elif event.is_action_released("squad_command"):
@@ -506,7 +607,7 @@ func _setup_replication() -> void:
 	if synchronizer == null and has_node("MultiplayerSynchronizer"):
 		synchronizer = $MultiplayerSynchronizer
 	if synchronizer != null:
-		synchronizer.set_multiplayer_authority(peer_id)
+		synchronizer.set_multiplayer_authority(1 if squad_slot_id >= 0 else maxi(1, controller_peer()))
 
 
 func _apply_class_profile(target_class_id: String) -> void:
@@ -523,6 +624,11 @@ func _apply_class_profile(target_class_id: String) -> void:
 
 	primary_weapon_id = profile.get("primary", "m249")
 	secondary_weapon_id = profile.get("secondary", "m9")
+	if squad_slot_id >= 0:
+		primary_weapon_id = str(squad_loadout.primary)
+		secondary_weapon_id = str(squad_loadout.secondary)
+		medkit_charges = MAX_MEDKIT_CHARGES if has_squad_item("medkit") else 0
+		restrict_field_inventory()
 	active_slot = 1
 	_equip_weapon_by_id(primary_weapon_id)
 	_apply_class_visuals(target_class_id)
@@ -669,7 +775,7 @@ func switch_slot(slot: int) -> void:
 
 
 func _equip_slot_local(slot: int) -> void:
-	if active_slot == slot and current_weapon != null:
+	if active_slot == slot and current_weapon != null and current_weapon.weapon_id == (primary_weapon_id if slot == 1 else secondary_weapon_id):
 		return
 	active_slot = slot
 	_equip_weapon_by_id(primary_weapon_id if slot == 1 else secondary_weapon_id)
@@ -760,7 +866,36 @@ func _step_wormhole_emerge(delta: float) -> void:
 		wormhole_emerge_finished.emit()
 
 
+var _next_squad_motion := 0.0
+var _last_squad_motion_ms := 0
+
 func _physics_process(delta: float) -> void:
+	_step_player_physics(delta)
+	if squad_slot_id >= 0 and is_local_authority and not multiplayer.is_server():
+		_next_squad_motion -= delta
+		if _next_squad_motion <= 0.0:
+			_next_squad_motion = 0.033
+			server_squad_motion.rpc_id(1, position, rotation, is_crouching, is_sprinting, is_firing, presentation_ads, presentation_aim_pitch)
+
+
+@rpc("any_peer", "call_remote", "unreliable_ordered")
+func server_squad_motion(point: Vector3, facing: Vector3, crouched: bool, sprinting: bool, firing: bool, ads: bool, pitch: float) -> void:
+	if squad_slot_id < 0 or not _valid_combat_sender() or _net().is_player_paused_for_transfer(self) or is_emerging_from_wormhole: return
+	if not point.is_finite() or not facing.is_finite() or not is_finite(pitch): return
+	var now := Time.get_ticks_msec()
+	var seconds := clampf(float(now - _last_squad_motion_ms) / 1000.0, 0.033, 0.5)
+	if position.distance_to(point) > maxf(4.0, base_speed * sprint_multiplier * seconds + 2.0): return
+	_last_squad_motion_ms = now
+	position = point
+	rotation = Vector3(0, facing.y, 0)
+	is_crouching = crouched
+	is_sprinting = sprinting
+	is_firing = firing
+	presentation_ads = ads
+	presentation_aim_pitch = pitch
+
+
+func _step_player_physics(delta: float) -> void:
 	if multiplayer.is_server():
 		_server_revive_tick(delta)
 		_server_melee_cooldown = maxf(0.0, _server_melee_cooldown - delta)
@@ -768,6 +903,14 @@ func _physics_process(delta: float) -> void:
 		_step_wormhole_emerge(delta)
 		if is_local_authority:
 			_update_camera_and_occlusion(delta)
+		return
+	if squad_slot_id >= 0 and control_peer_id == 0 and multiplayer.is_server() and squad_brain != null:
+		turret_cooldown = maxf(0.0, turret_cooldown - delta)
+		knife_throw_cooldown = maxf(0.0, knife_throw_cooldown - delta)
+		if disorientation_timer > 0.0:
+			disorientation_timer = maxf(0.0, disorientation_timer - delta)
+			if disorientation_timer <= 0.0: disorientation_speed_scale = 1.0
+		squad_brain.call("tick", delta)
 		return
 	# Non-authorities rely on MultiplayerSynchronizer replication for position/rotation
 	if not is_local_authority:
@@ -1481,11 +1624,13 @@ func _process_combat() -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func _request_turret_deployment() -> void:
-	if multiplayer.is_server() and _server_class_id == SGCNetworkManager.CLASS_SG3_HEAVY:
+	if multiplayer.is_server() and ((_server_class_id == SGCNetworkManager.CLASS_SG3_HEAVY and squad_slot_id < 0) or (squad_slot_id >= 0 and has_squad_item("turret"))):
 		_deploy_turret_on_server()
 
 
 func _deploy_turret_on_server() -> void:
+	if squad_slot_id >= 0 and not has_squad_item("turret"):
+		return
 	if MissionWorld.combat_ended(self):
 		return
 	if turret_cooldown > 0.0 or health_component == null or health_component.is_dead \
@@ -1503,8 +1648,8 @@ func _deploy_turret_on_server() -> void:
 	parent.add_child(turret, true)
 	active_turret = turret
 	turret_cooldown = TURRET_COOLDOWN_S
-	if not is_local_authority:
-		_confirm_turret_deployment.rpc_id(peer_id)
+	if not is_local_authority and controller_peer() > 1:
+		_confirm_turret_deployment.rpc_id(controller_peer())
 	print("Player %d deployed .50 Cal Tripod Turret! Cooldown started (%.0fs)." % [peer_id, TURRET_COOLDOWN_S])
 
 
@@ -1551,11 +1696,11 @@ func _authoritative_class_id() -> String:
 
 
 func is_field_medic() -> bool:
-	return _authoritative_class_id() == SGCNetworkManager.CLASS_CARTER_TECH
+	return "field_aid" in SquadCatalog.member(squad_member_id).qualifications if squad_slot_id >= 0 else _authoritative_class_id() == SGCNetworkManager.CLASS_CARTER_TECH
 
 
 func max_medkit_charges() -> int:
-	return MAX_MEDKIT_CHARGES if is_field_medic() else 0
+	return MAX_MEDKIT_CHARGES if is_field_medic() and has_squad_item("medkit") else 0
 
 
 func revive_duration_s() -> float:
@@ -1567,12 +1712,13 @@ func revive_health_ratio() -> float:
 
 
 func _send_field_kit_inventory() -> void:
-	if is_inside_tree() and multiplayer != null and multiplayer.has_multiplayer_peer() and multiplayer.is_server() and peer_id in multiplayer.get_peers():
+	if is_inside_tree() and multiplayer != null and multiplayer.has_multiplayer_peer() and multiplayer.is_server() and controller_peer() in multiplayer.get_peers():
 		var net: Node = get_node_or_null("/root/NetworkManager")
 		if net != null and net.is_in_active_session() and multiplayer == net.multiplayer:
-			if not (net.get("mission_ready_peers") as Dictionary).has(peer_id):
+			if not (net.get("mission_ready_peers") as Dictionary).has(controller_peer()):
 				return
-		_confirm_field_kit.rpc_id(peer_id, claymore_charges, c4_charges_remaining, smoke_grenades_count, deployable_shields_count, medkit_charges, throwing_knives_count)
+		_send_squad_inventory()
+		_confirm_field_kit.rpc_id(controller_peer(), claymore_charges, c4_charges_remaining, smoke_grenades_count, deployable_shields_count, medkit_charges, throwing_knives_count)
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -1587,11 +1733,15 @@ func _confirm_field_kit(claymore: int, satchel: int, smoke: int, shield: int, me
 
 
 func _use_field_kit_on_server(action: int, mode: int) -> void:
+	if squad_slot_id >= 0:
+		var ids := ["c4", "claymore", "smoke", "shield", "knife"]
+		if action not in range(ids.size()) or not has_squad_item(str(ids[action])):
+			return
 	if MissionWorld.combat_ended(self):
 		return
 	match action:
 		FieldKitAction.SATCHEL:
-			if class_id == SGCNetworkManager.CLASS_ONEILL_RECON:
+			if class_id == SGCNetworkManager.CLASS_ONEILL_RECON or (squad_slot_id >= 0 and has_squad_item("c4")):
 				_use_satchel(mode)
 		FieldKitAction.CLAYMORE:
 			_place_claymore()
@@ -1604,6 +1754,9 @@ func _use_field_kit_on_server(action: int, mode: int) -> void:
 
 
 func _deploy_tactical_gadget() -> void:
+	if squad_slot_id >= 0:
+		use_squad_gadget(0)
+		return
 	var active_class: String = _authoritative_class_id()
 	if active_class == SGCNetworkManager.CLASS_SG3_HEAVY:
 		if multiplayer.is_server():
@@ -1617,6 +1770,8 @@ func _deploy_tactical_gadget() -> void:
 
 
 func _use_satchel(mode: int) -> void:
+	if not has_squad_item("c4"):
+		return
 	if is_instance_valid(active_c4) and active_c4.is_armed and active_c4.mode == C4Satchel.C4Mode.REMOTE:
 		active_c4.detonate()
 		active_c4 = null
@@ -1641,6 +1796,8 @@ func _plant_claymore() -> void:
 
 
 func _place_claymore() -> void:
+	if not has_squad_item("claymore"):
+		return
 	if claymore_charges <= 0:
 		print("Player %d: Out of M18A1 Claymore mines!" % peer_id)
 		return
@@ -2644,37 +2801,37 @@ func issue_squad_regroup() -> void:
 
 func _request_modular_order(command: int, point: Vector3, target: Node = null) -> bool:
 	var world := MissionWorld.of(self)
-	if world == null or not world.has_method(&"apply_airman_order"):
+	if world == null or (squad_slot_id < 0 and not world.has_method(&"apply_airman_order")):
 		return false
 	var path := NodePath()
 	if is_instance_valid(target) and target.is_inside_tree() and MissionWorld.of(target) == world:
 		path = get_path_to(target)
 	if multiplayer.is_server():
-		server_request_airman_order(command, point, path)
+		server_request_airman_order(command, point, path, order_member_slot)
 	elif is_local_authority:
-		server_request_airman_order.rpc_id(1, command, point, path)
+		server_request_airman_order.rpc_id(1, command, point, path, order_member_slot)
 	return true
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func server_request_airman_order(command: int, point: Vector3, target_path: NodePath) -> void:
-	if not _valid_combat_sender() or command < 0 or command > RadialCommandWheel.CMD_CONTEXT_ORDER:
+func server_request_airman_order(command: int, point: Vector3, target_path: NodePath, member_slot: int = -1) -> void:
+	if not _valid_combat_sender() or command < 0 or command > (7 if squad_slot_id >= 0 else RadialCommandWheel.CMD_CONTEXT_ORDER):
 		return
 	var world := MissionWorld.of(self)
 	var net := get_node_or_null("/root/NetworkManager") as SGCNetworkManager
-	if world == null or not world.has_method(&"apply_airman_order"):
+	if world == null or (squad_slot_id < 0 and not world.has_method(&"apply_airman_order")):
 		return
 	if net != null and (net.restart_pending or net.is_player_paused_for_transfer(self)):
 		return
 	var target := get_node_or_null(target_path) if not target_path.is_empty() else null
-	var result: Dictionary = world.apply_airman_order(self, command, point, target)
+	var result: Dictionary = _squad().issue_order(self, command, point, member_slot) if squad_slot_id >= 0 else world.apply_airman_order(self, command, point, target)
 	if result.is_empty():
 		return
 	var location: Vector3 = result.get("point", Vector3.INF)
-	if peer_id == 1:
+	if controller_peer() == 1:
 		_show_airman_order_feedback(command, location, result.message)
 	else:
-		receive_airman_order_feedback.rpc_id(peer_id, command, location, result.message)
+		receive_airman_order_feedback.rpc_id(controller_peer(), command, location, result.message)
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -2791,6 +2948,8 @@ func validate_shield_placement() -> Dictionary:
 
 
 func _spawn_shield() -> void:
+	if not has_squad_item("shield"):
+		return
 	if deployable_shields_count <= 0:
 		_ammo_share_feedback("NO BALLISTIC SHIELDS REMAINING")
 		print("Player %d: No Deployable Ballistic Shields remaining!" % peer_id)
@@ -2817,6 +2976,8 @@ func throw_smoke_grenade() -> void:
 
 
 func _spawn_smoke_grenade() -> void:
+	if not has_squad_item("smoke"):
+		return
 	if smoke_grenades_count <= 0:
 		print("Player %d: No M18 Smoke Grenades remaining!" % peer_id)
 		return
@@ -2845,6 +3006,8 @@ func try_throw_knife() -> bool:
 
 
 func _spawn_thrown_knife() -> void:
+	if not has_squad_item("knife"):
+		return
 	if throwing_knives_count <= 0:
 		return
 	throwing_knives_count -= 1
@@ -3302,7 +3465,7 @@ func server_request_field_aid(sequence: int, incarnation: String, target_path: N
 			return
 	elif MissionWorld.combat_ended(self):
 		return
-	if incarnation != ammo_share_incarnation or sequence <= _last_field_aid_sequence or not is_field_medic():
+	if incarnation != ammo_share_incarnation or sequence <= _last_field_aid_sequence or not is_field_medic() or not has_squad_item("medkit"):
 		return
 	_last_field_aid_sequence = sequence
 	if Time.get_ticks_msec() < _next_field_aid_ms:
@@ -3428,8 +3591,8 @@ func server_request_ammo_share(sequence: int, incarnation: String, recipient: St
 func _ammo_share_feedback(message: String) -> void:
 	if is_local_authority:
 		_show_ammo_share_feedback(message)
-	elif multiplayer.has_multiplayer_peer() and peer_id in multiplayer.get_peers():
-		sync_ammo_share_feedback.rpc_id(peer_id, message)
+	elif multiplayer.has_multiplayer_peer() and controller_peer() in multiplayer.get_peers():
+		sync_ammo_share_feedback.rpc_id(controller_peer(), message)
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -3450,11 +3613,11 @@ func _valid_combat_sender() -> bool:
 
 
 func _combat_peer_allowed(sender: int) -> bool:
-	return sender == 0 or (sender == peer_id and sender in multiplayer.get_peers())
+	return sender == 0 or (sender == controller_peer() and sender in multiplayer.get_peers())
 
 
 func _can_use_weapon(slot: int) -> bool:
-	return health_component != null and not health_component.is_dead and not health_component.is_stunned and (not health_component.is_downed or slot == 2)
+	return has_squad_item(primary_weapon_id if slot == 1 else secondary_weapon_id) and health_component != null and not health_component.is_dead and not health_component.is_stunned and (not health_component.is_downed or slot == 2)
 
 
 func request_weapon_fire() -> bool:
@@ -3524,7 +3687,7 @@ func request_weapon_snapshot() -> void:
 			if not (net.get("mission_ready_peers") as Dictionary).has(sender):
 				return
 		_broadcast_weapon_state(sender)
-		if sender == peer_id:
+		if sender == controller_peer():
 			_send_field_kit_inventory()
 
 
@@ -3540,8 +3703,14 @@ func _broadcast_weapon_state(peer: int = 0) -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func sync_weapon_state(slot: int, weapon_id: String, ammo: int, reserve: int, heat: float, overheated: bool, reloading: bool) -> void:
-	if multiplayer.get_remote_sender_id() != 1:
+	if multiplayer.get_remote_sender_id() != 1 or slot not in [1, 2]:
 		return
+	if squad_slot_id >= 0:
+		if not SquadCatalog.lock_reason(squad_member_id, weapon_id, EquipmentDefinition.Slot.PRIMARY if slot == 1 else EquipmentDefinition.Slot.SIDEARM).is_empty(): return
+		if slot == 1: squad_loadout.primary = weapon_id
+		else: squad_loadout.secondary = weapon_id
+	if slot == 1: primary_weapon_id = weapon_id
+	else: secondary_weapon_id = weapon_id
 	_applying_weapon_state = true
 	_equip_slot_local(slot)
 	_applying_weapon_state = false
@@ -3565,14 +3734,14 @@ func notify_combat_hit(hit_kind: int) -> void:
 	if is_local_authority:
 		combat_hit_confirmed.emit(hit_kind)
 		return
-	if multiplayer.has_multiplayer_peer() and multiplayer.is_server() and peer_id > 1:
+	if multiplayer.has_multiplayer_peer() and multiplayer.is_server() and controller_peer() > 1:
 		var net: Node = get_node_or_null("/root/NetworkManager")
 		if net != null and bool(net.call(&"is_in_active_session")) and multiplayer == net.multiplayer:
-			if not bool(net.call(&"is_peer_transport_connected", peer_id)):
+			if not bool(net.call(&"is_peer_transport_connected", controller_peer())):
 				return
-			if health_component != null and not health_component.replica_peers.has(peer_id):
+			if health_component != null and not health_component.replica_peers.has(controller_peer()):
 				return
-		sync_combat_hit.rpc_id(peer_id, hit_kind)
+		sync_combat_hit.rpc_id(controller_peer(), hit_kind)
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -3695,10 +3864,15 @@ func apply_external_impulse(impulse: Vector3) -> void:
 	if mounted_turret != null and is_instance_valid(mounted_turret):
 		mounted_turret.dismount()
 		mounted_turret = null
-	if is_local_authority or not multiplayer.has_multiplayer_peer():
+	if squad_slot_id >= 0 and controller_peer() == 0:
+		external_impulse_velocity = flat_impulse
+		velocity.x += flat_impulse.x * 0.5
+		velocity.z += flat_impulse.z * 0.5
+		if squad_brain != null: squad_brain.call("command", "hold", global_position)
+	elif is_local_authority or not multiplayer.has_multiplayer_peer():
 		_apply_local_external_impulse(flat_impulse)
-	elif peer_id in multiplayer.get_peers():
-		receive_external_impulse.rpc_id(peer_id, flat_impulse)
+	elif controller_peer() in multiplayer.get_peers():
+		receive_external_impulse.rpc_id(controller_peer(), flat_impulse)
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -3733,8 +3907,8 @@ func apply_disorientation(duration: float, flash_intensity: float = 0.75, speed_
 	disorientation_speed_scale = minf(disorientation_speed_scale, clamped_scale)
 	if is_local_authority or not multiplayer.has_multiplayer_peer():
 		_apply_local_disorientation(clamped_dur, clamped_flash, clamped_scale)
-	elif peer_id in multiplayer.get_peers():
-		receive_disorientation.rpc_id(peer_id, clamped_dur, clamped_flash, clamped_scale)
+	elif controller_peer() in multiplayer.get_peers():
+		receive_disorientation.rpc_id(controller_peer(), clamped_dur, clamped_flash, clamped_scale)
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -3783,3 +3957,35 @@ func _process_footsteps(delta: float) -> void:
 		_footstep_player.pitch_scale = randf_range(0.93, 1.07)
 		_footstep_player.play()
 	_footstep_timer = 0.48 if is_crouching else (0.27 if is_sprinting else 0.36)
+
+
+func _squad() -> SGCSquadManager:
+	return (Engine.get_main_loop() as SceneTree).root.get_node("SquadManager") as SGCSquadManager
+
+
+func _net() -> SGCNetworkManager:
+	return (Engine.get_main_loop() as SceneTree).root.get_node("NetworkManager") as SGCNetworkManager
+
+
+func _send_squad_inventory() -> void:
+	if squad_slot_id < 0 or controller_peer() <= 1 or controller_peer() not in multiplayer.get_peers(): return
+	sync_squad_inventory.rpc_id(controller_peer(), squad_loadout, turret_cooldown, knife_throw_cooldown, melee_cooldown, {
+		"disorientation": disorientation_timer, "speed": disorientation_speed_scale, "impulse": external_impulse_velocity,
+		"aid_ms": maxi(0, _next_field_aid_ms - Time.get_ticks_msec()), "share_ms": maxi(0, _next_ammo_share_ms - Time.get_ticks_msec())})
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func sync_squad_inventory(accepted: Dictionary, turret_timer: float, knife_timer: float, melee_timer: float, effects: Dictionary = {}) -> void:
+	if multiplayer.is_server() or multiplayer.get_remote_sender_id() != 1 or squad_slot_id < 0: return
+	if str(accepted.get("member_id", "")) != squad_member_id or not SquadCatalog.validate_slot(accepted).is_empty(): return
+	squad_loadout = accepted.duplicate(true)
+	primary_weapon_id = str(accepted.primary)
+	secondary_weapon_id = str(accepted.secondary)
+	turret_cooldown = turret_timer
+	knife_throw_cooldown = knife_timer
+	melee_cooldown = melee_timer
+	disorientation_timer = float(effects.get("disorientation", 0.0))
+	disorientation_speed_scale = float(effects.get("speed", 1.0))
+	external_impulse_velocity = effects.get("impulse", Vector3.ZERO)
+	_next_field_aid_ms = Time.get_ticks_msec() + int(effects.get("aid_ms", 0))
+	_next_ammo_share_ms = Time.get_ticks_msec() + int(effects.get("share_ms", 0))

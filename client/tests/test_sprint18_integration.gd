@@ -163,7 +163,7 @@ func _process(_delta: float) -> bool:
 
 		var lobby_btn: Button = lobby.find_child("KeybindingsButton", true, false) as Button
 		assert(lobby_btn != null, "Lobby must contain KeybindingsButton")
-		assert("TACTICAL CONTROLS" in lobby_btn.text, "Button text must reference TACTICAL CONTROLS")
+		assert("CONTROLS" in lobby_btn.text, "Deployment header button must expose CONTROLS")
 		lobby.queue_free()
 
 		print("[TEST 3/6] PASS: Keybindings phosphor terminal, canonical controls, Lobby button & input pause verified.")

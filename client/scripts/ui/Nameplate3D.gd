@@ -46,7 +46,8 @@ func setup(player: CharacterBody3D, is_local: bool) -> void:
 	var callsign: String = str(player.get("player_callsign"))
 	var p_class: String = str(player.get("class_id"))
 	var class_info: Dictionary = SGCNetworkManager.CLASS_PROFILES.get(p_class, {})
-	var class_name_str: String = class_info.get("name", "OPERATIVE").to_upper()
+	var operative := player as PlayerController3D
+	var class_name_str: String = SquadCatalog.member(operative.squad_member_id).role.to_upper() if operative != null and operative.squad_slot_id >= 0 else class_info.get("name", "OPERATIVE").to_upper()
 	set_callsign(callsign, class_name_str)
 
 	# If local player, hide nameplate to keep crosshairs clean, but allow downed beacon

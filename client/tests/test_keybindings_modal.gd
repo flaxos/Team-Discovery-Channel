@@ -71,7 +71,8 @@ func _process(_delta: float) -> bool:
 			assert(modal.binding_buttons.has(action), "Missing action row: " + action)
 			var button: Button = modal.binding_buttons[action]
 			assert(button.text == manager.binding_text(action), "Button must reflect active InputMap")
-		assert(modal.combat_container.get_child_count() == 12, "Combat actions need individual rows")
+		assert(modal.combat_container.get_child_count() == 13, "Combat actions need individual rows")
+		assert(modal.binding_buttons.has("gadget_two"), "Second equipped gadget must be remappable")
 		assert(modal.binding_buttons.has("melee"), "Melee action must have a binding button")
 		assert(modal.binding_buttons.has("throw_knife"), "Throw knife action must have a binding button")
 		print("[TEST 2/5] PASS: Canonical actions and live binding buttons verified.")
@@ -119,8 +120,8 @@ func _process(_delta: float) -> bool:
 
 		assert(lobby.keybindings_button != null, "Lobby must contain KeybindingsButton")
 		assert(
-			lobby.keybindings_button.text == "[ TACTICAL CONTROLS & FIELD MANUAL ]",
-			"Lobby KeybindingsButton text must be '[ TACTICAL CONTROLS & FIELD MANUAL ]' (found: %s)" % lobby.keybindings_button.text
+			lobby.keybindings_button.text == "CONTROLS",
+			"Deployment header must expose CONTROLS (found: %s)" % lobby.keybindings_button.text
 		)
 		assert(lobby.keybindings_modal != null, "Lobby must contain KeybindingsModal")
 		assert(not lobby.keybindings_modal.visible, "Lobby KeybindingsModal must start hidden")

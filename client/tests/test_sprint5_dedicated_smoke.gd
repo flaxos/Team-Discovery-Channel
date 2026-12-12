@@ -47,7 +47,7 @@ func _test_cli_argument_parsing() -> void:
 	print("[TEST 1/5] Testing CLI Launch Argument Parsing...")
 
 	var test_args: PackedStringArray = PackedStringArray([
-		"--server",
+		"--server", "--legacy-class-session",
 		"--port", "7788",
 		"--name", "Teal'c",
 		"--class", "tealc_jaffa",

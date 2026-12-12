@@ -15,6 +15,7 @@ const ACTIONS: Dictionary = {
 	"deploy_shield": {"label": "Deploy ballistic shield", "category": COMBAT, "keys": [KEY_4]},
 	"throw_smoke": {"label": "Throw smoke grenade", "category": COMBAT, "keys": [KEY_5]},
 	"c4_mode": {"label": "Cycle C4 timer mode", "category": COMBAT, "keys": [KEY_T]},
+	"gadget_two": {"label": "Second equipped gadget", "category": COMBAT, "keys": [KEY_Y]},
 	"gadget": {"label": "Class gadget / drag nearby body", "category": COMBAT, "keys": [KEY_G]},
 	"plant_claymore": {"label": "Plant claymore", "category": COMBAT, "keys": [KEY_3]},
 	"melee": {"label": "Slow melee / knife strike", "category": COMBAT, "keys": [KEY_F]},

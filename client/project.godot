@@ -20,6 +20,7 @@ buses/default_bus_layout="res://default_bus_layout.tres"
 KeybindingManager="*res://scripts/input/KeybindingManager.gd"
 CampaignManager="*res://scripts/campaign/CampaignManager.gd"
 NetworkManager="*res://scripts/net/NetworkManager.gd"
+SquadManager="*res://scripts/squad/SquadManager.gd"
 
 [debug]
 

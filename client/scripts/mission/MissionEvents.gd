@@ -336,6 +336,7 @@ func _standing_in_room(room_id: StringName) -> bool:
 	if module == null or item == null or item.module == null:
 		return false
 	for player: PlayerController3D in objectives.standing():
+		if player.squad_slot_id >= 0 and player.controller_peer() == 0: continue
 		if item.module.occupied.has_point(module.to_local(player.global_position + Vector3.UP * 0.25)):
 			return true
 	return false

@@ -212,6 +212,7 @@ func _ready() -> void:
 		home_surv_spawner.spawn_path = NodePath("../Allies")
 		home_surv_spawner.add_spawnable_scene("res://scenes/entities/MissionSurvivor.tscn")
 		add_child(home_surv_spawner)
+	_prepare_spawn_teardown()
 
 	# Connect players container to bind HUD
 	if players_container != null:
@@ -675,7 +676,7 @@ func _update_sector_shrouding(local_sec: String, delta: float = 0.0) -> void:
 
 	var local_player: CharacterBody3D = null
 	if players_container != null:
-		var target_node := players_container.get_node_or_null(str(local_pid)) as CharacterBody3D
+		var target_node := players_container.get_node_or_null(str(_squad().operative_for_peer(local_pid))) as CharacterBody3D
 		if target_node != null:
 			local_player = target_node
 		elif players_container.get_child_count() > 0:
@@ -877,7 +878,7 @@ func _on_player_child_entered(node: Node) -> void:
 		if hud != null:
 			# Check if local player
 			var local_id := multiplayer.get_unique_id() if multiplayer.has_multiplayer_peer() else 1
-			if player.name == str(local_id) or (local_id == 1 and player.name == "1"):
+			if player.controller_peer() > 0 and player.controller_peer() == local_id:
 				hud.bind_local_player(player)
 				# This peer's operative is here, so this is the world it shows.
 				if session != null:
@@ -890,9 +891,9 @@ func _check_squad_status(id: int = 0) -> void:
 		return
 	if not multiplayer.is_server():
 		var local_id: int = multiplayer.get_unique_id()
-		var local: PlayerController3D = players_container.get_node_or_null(str(local_id)) as PlayerController3D
+		var local: PlayerController3D = players_container.get_node_or_null(str(_squad().operative_for_peer(local_id))) as PlayerController3D
 		if local != null and local.health_component != null:
-			report_squad_status.rpc_id(1, local_id, local.health_component.is_dead or local.health_component.is_downed)
+			report_squad_status.rpc_id(1, local.peer_id, local.health_component.is_dead or local.health_component.is_downed)
 		return
 	if id != 0:
 		var operative: PlayerController3D = players_container.get_node_or_null(str(id)) as PlayerController3D
@@ -903,7 +904,7 @@ func _check_squad_status(id: int = 0) -> void:
 
 @rpc("any_peer", "call_local", "reliable")
 func report_squad_status(id: int, neutralized: bool) -> void:
-	if not multiplayer.is_server() or multiplayer.get_remote_sender_id() != id:
+	if not multiplayer.is_server() or multiplayer.get_remote_sender_id() != _squad().peer_for_operative(id):
 		return
 	if players_container.get_node_or_null(str(id)) == null:
 		return
@@ -1132,8 +1133,8 @@ func _on_gate_travel_blocked(player: Node, reason: String) -> void:
 	var operative := player as PlayerController3D
 	if operative == null:
 		return
-	if multiplayer.has_multiplayer_peer() and operative.peer_id != multiplayer.get_unique_id() and multiplayer.get_peers().has(operative.peer_id):
-		sync_gate_travel_blocked.rpc_id(operative.peer_id, reason)
+	if multiplayer.has_multiplayer_peer() and operative.controller_peer() != multiplayer.get_unique_id() and multiplayer.get_peers().has(operative.controller_peer()):
+		sync_gate_travel_blocked.rpc_id(operative.controller_peer(), reason)
 	else:
 		sync_gate_travel_blocked(reason)
 
@@ -1519,6 +1520,14 @@ func _trigger_base_scramble() -> void:
 
 
 func _spawn_all_players() -> void:
+	if _squad().active():
+		var points := _active_spawn_points()
+		for index in range(4):
+			var id := -index - 1
+			if not hosts_peer(id): continue
+			var spot := points[index % points.size()] as Node3D
+			_spawn_player(id, SquadCatalog.member(str(_squad().slot(index).member_id)).archetype, spot.global_position, spot.global_rotation.y if _is_sgc_expedition_active() else 0.0)
+		return
 	var spawn_points: Array[Node] = _active_spawn_points()
 	var spawn_index: int = 0
 	var net: SGCNetworkManager = get_node_or_null("/root/NetworkManager") as SGCNetworkManager
@@ -1744,7 +1753,12 @@ func _on_peer_connected_during_mission(peer_id: int) -> void:
 	var points: Array[Node] = _active_spawn_points()
 	var profile: String = net.peers[peer_id].get("class_id", SGCNetworkManager.CLASS_SG3_HEAVY)
 	var chosen_sp: Node3D = points[peer_id % points.size()] as Node3D
-	_spawn_player(peer_id, profile, chosen_sp.global_position, chosen_sp.global_rotation.y if _is_sgc_expedition_active() else 0.0)
+	if _squad().active():
+		_squad()._apply_live_ownership()
+		if session != null:
+			session.sync_presentation_change.rpc_id(peer_id, session.worlds.find(self))
+	else:
+		_spawn_player(peer_id, profile, chosen_sp.global_position, chosen_sp.global_rotation.y if _is_sgc_expedition_active() else 0.0)
 	if session != null:
 		if session.has_method(&"on_peer_joined_expedition"):
 			session.call(&"on_peer_joined_expedition", peer_id)
@@ -1768,7 +1782,7 @@ func _on_peer_disconnected(peer_id: int) -> void:
 @rpc("authority", "call_remote", "unreliable")
 func play_turret_fx(origin: Vector3, hit_point: Vector3, operator_id: int) -> void:
 	DeployableTurret.show_turret_fx(self, origin, hit_point)
-	if not multiplayer.is_server() and operator_id == multiplayer.get_unique_id():
+	if not multiplayer.is_server() and _squad().peer_for_operative(operator_id) == multiplayer.get_unique_id():
 		var actor := players_container.get_node_or_null(str(operator_id)) as PlayerController3D
 		if actor != null:
 			actor.add_screen_shake(0.20)
@@ -1858,3 +1872,22 @@ func _setup_ambience() -> void:
 		amb.bus = &"Ambience"
 	amb.autoplay = true
 	add_child(amb)
+
+
+func _squad() -> SGCSquadManager:
+	return (Engine.get_main_loop() as SceneTree).root.get_node("SquadManager") as SGCSquadManager
+
+
+## Exit children in an order that keeps spawners alive until actors unregister.
+## Reinsert the guard after late-created air/ally spawners: Godot 4.4.1 exits
+## children by insertion order, so move_child() alone cannot establish this.
+func _prepare_spawn_teardown() -> void:
+	var guard := get_node_or_null("SpawnedActorTeardown")
+	if guard == null:
+		guard = preload("res://scripts/world/SpawnedActorTeardown.gd").new()
+		guard.name = "SpawnedActorTeardown"
+	else:
+		guard.set("armed", false)
+		remove_child(guard)
+	add_child(guard)
+	guard.set("armed", true)

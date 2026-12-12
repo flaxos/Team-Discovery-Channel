@@ -135,6 +135,7 @@ func _perform_ammo_resupply(player: PlayerController3D) -> void:
 	player.smoke_grenades_count = player.MAX_SMOKE_GRENADES
 	player.throwing_knives_count = player.MAX_THROWING_KNIVES
 	player.medkit_charges = player.max_medkit_charges()
+	player.restrict_field_inventory()
 
 	_pulse_indicator(Color(0.1, 1.0, 0.4))
 	_play_resupply_sfx()
@@ -165,6 +166,18 @@ func _perform_weapon_swap(player: PlayerController3D) -> void:
 
 	rack_index = (rack_index + 1) % rack_weapons.size()
 	var new_weapon_id := rack_weapons[rack_index]
+	if player.squad_slot_id >= 0:
+		var found := false
+		for offset in range(rack_weapons.size()):
+			var candidate := str(rack_weapons[(rack_index + offset) % rack_weapons.size()])
+			if SquadCatalog.lock_reason(player.squad_member_id, candidate, EquipmentDefinition.Slot.PRIMARY).is_empty():
+				rack_index = (rack_index + offset) % rack_weapons.size()
+				new_weapon_id = candidate
+				found = true
+				break
+		if not found: return
+		player.squad_loadout.primary = new_weapon_id
+		player._send_field_kit_inventory()
 
 	player.active_slot = 1
 	player.primary_weapon_id = new_weapon_id
@@ -227,7 +240,7 @@ func notify_armoury_note(peer_id: int, message: String) -> void:
 	if hud == null:
 		return
 	var local_id: int = multiplayer.get_unique_id() if multiplayer.has_multiplayer_peer() else 1
-	if peer_id == local_id:
+	if (get_node("/root/SquadManager") as SGCSquadManager).peer_for_operative(peer_id) == local_id:
 		if hud.has_method(&"mark_qualification_armoury_checked"):
 			hud.call(&"mark_qualification_armoury_checked")
 		if hud.has_method(&"show_squad_order_toast"):
@@ -343,3 +356,4 @@ func sync_inventory(player_path: NodePath, primary_id: String, swapped: bool) ->
 		player.smoke_grenades_count = player.MAX_SMOKE_GRENADES
 		player.throwing_knives_count = player.MAX_THROWING_KNIVES
 		player.medkit_charges = player.max_medkit_charges()
+	player.restrict_field_inventory()

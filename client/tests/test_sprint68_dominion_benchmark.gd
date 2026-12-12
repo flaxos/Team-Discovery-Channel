@@ -162,7 +162,7 @@ func _bench_act(spec: Dictionary) -> void:
 	net.disconnect_game(true)
 	net.parse_cli_arguments(PackedStringArray([]))
 	net.set_mission(str(spec["mission_id"]))
-	_check(net.host_game(0) == OK, "Server started for %s" % str(spec["label"]))
+	_check(_host_session(net) == OK, "Server started for %s" % str(spec["label"]))
 
 	var mission: ModularMission
 	var def_path: String = str(spec["def"])
@@ -282,3 +282,9 @@ func _run() -> void:
 		return
 	print("test_sprint68_dominion_benchmark: PASS")
 	await preload("res://tests/support/finish.gd").success(self)
+
+
+## The normal regression retains its exact class-only workload. The deployment
+## performance probe overrides this hook to exercise production vacancy bots too.
+func _host_session(net: SGCNetworkManager) -> Error:
+	return net.host_game(0)

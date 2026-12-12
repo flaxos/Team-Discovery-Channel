@@ -129,6 +129,9 @@ func _recompute_selection() -> void:
 
 
 func _angle_to_slice(deg: float) -> int:
+	if _squad().active():
+		var index := int(floor(fposmod(90.0 + 180.0 / 7.0 - deg, 360.0) / (360.0 / 7.0)))
+		return index if index < 5 else index + 1
 	if deg >= 54.0 and deg < 126.0:
 		return CMD_MOVE_TO_COVER
 	elif deg >= -18.0 and deg < 54.0:
@@ -178,9 +181,10 @@ func _draw() -> void:
 	draw_arc(c, outer_radius + 2.0, 0.0, TAU, 64, Color(0.1, 0.4, 0.3, 0.35), 1.0, true)
 
 	# 2. Highlighted wedge in glowing SGC green/cyan when hovered
-	if selected_command >= 0 and selected_command < 5:
-		var start_d: float = SLICE_START_ANGLES_DEG[selected_command]
-		var wedge_pts: PackedVector2Array = _get_wedge_points(c, start_d, SLICE_SWEEP_DEG, deadzone_radius, outer_radius)
+	if selected_command >= 0 and selected_command < (8 if _squad().active() else 5):
+		var visual_index := selected_command if selected_command < 5 else selected_command - 1
+		var start_d: float = 90.0 - float(visual_index) * (360.0 / 7.0) - 180.0 / 7.0 if _squad().active() else SLICE_START_ANGLES_DEG[selected_command]
+		var wedge_pts: PackedVector2Array = _get_wedge_points(c, start_d, 360.0 / 7.0 if _squad().active() else SLICE_SWEEP_DEG, deadzone_radius, outer_radius)
 		var fill_color := Color(0.2, 0.9, 0.5, 0.4)
 		draw_colored_polygon(wedge_pts, fill_color)
 
@@ -191,8 +195,8 @@ func _draw() -> void:
 
 	# 3. 5 Segment dividers in SGC cyan / amber
 	var divider_color := Color(0.2, 0.8, 0.6, 0.6)
-	for i: int in range(BOUNDARY_ANGLES_DEG.size()):
-		var d: float = BOUNDARY_ANGLES_DEG[i]
+	for i: int in range(7 if _squad().active() else BOUNDARY_ANGLES_DEG.size()):
+		var d: float = 90.0 - float(i) * (360.0 / 7.0) - 180.0 / 7.0 if _squad().active() else BOUNDARY_ANGLES_DEG[i]
 		var rad: float = deg_to_rad(d)
 		var p_in: Vector2 = c + Vector2(cos(rad), -sin(rad)) * deadzone_radius
 		var p_out: Vector2 = c + Vector2(cos(rad), -sin(rad)) * outer_radius
@@ -212,22 +216,32 @@ func _draw() -> void:
 	draw_string(font, Vector2(c.x - cancel_size.x * 0.5, c.y + cancel_size.y * 0.35), cancel_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, cancel_color)
 
 	# 5. Slice labels and icons / chevrons for each order
-	for i: int in range(5):
-		var is_hovered: bool = (selected_command == i)
-		var center_deg: float = SLICE_ANGLES_DEG[i]
+	for i: int in range(7 if _squad().active() else 5):
+		var command := i if i < 5 else i + 1
+		var is_hovered: bool = (selected_command == command)
+		var center_deg: float = 90.0 - float(i) * (360.0 / 7.0) if _squad().active() else SLICE_ANGLES_DEG[i]
 		var rad: float = deg_to_rad(center_deg)
 		var label_r: float = (deadzone_radius + outer_radius) * 0.5
 		var label_pos: Vector2 = c + Vector2(cos(rad), -sin(rad)) * label_r
 
 		var text_color: Color = Color(0.35, 1.0, 0.75, 1.0) if is_hovered else Color(0.85, 0.92, 0.95, 0.85)
 
-		var chev_text: String = SLICE_CHEVRONS[i]
+		var chev_text: String = SLICE_CHEVRONS[i] if i < 5 else str(i - 4)
 		var chev_size: Vector2 = font.get_string_size(chev_text, HORIZONTAL_ALIGNMENT_CENTER, -1, 14)
 		draw_string(font, Vector2(label_pos.x - chev_size.x * 0.5, label_pos.y - 4.0), chev_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, text_color)
 
-		var name_text: String = SLICE_NAMES[i]
+		var name_text: String = SLICE_NAMES[i] if i < 5 else "USE GADGET " + str(i - 4)
 		var name_size: Vector2 = font.get_string_size(name_text, HORIZONTAL_ALIGNMENT_CENTER, -1, 9)
 		draw_string(font, Vector2(label_pos.x - name_size.x * 0.5, label_pos.y + 11.0), name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, text_color)
+
+	if _squad().active():
+		var member_slot := -1
+		var hud := MissionWorld.find(self, "TacticalHUD")
+		var actor := hud.get("local_player") as PlayerController3D if hud != null else null
+		if actor != null: member_slot = actor.order_member_slot
+		var name_text := "ALL / NEAREST AI" if member_slot < 0 else SquadCatalog.member(str(_squad().slot(member_slot).member_id)).label
+		draw_string(font, c + Vector2(-135, outer_radius + 24), "ORDER: " + name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("e0cc9f"))
+		draw_string(font, c + Vector2(-135, outer_radius + 43), "1–4 select member · 0 all", HORIZONTAL_ALIGNMENT_LEFT, -1, 12)
 
 	# 6. Cursor direction pointer if outside deadzone
 	if current_mouse_offset.length() >= deadzone_radius:
@@ -236,3 +250,7 @@ func _draw() -> void:
 		var p_end: Vector2 = c + dir_norm * (outer_radius - 8.0)
 		draw_line(p_start, p_end, Color(0.3, 1.0, 0.7, 0.75), 2.0, true)
 		draw_circle(p_end, 3.5, Color(0.4, 1.0, 0.8, 0.95))
+
+
+func _squad() -> SGCSquadManager:
+	return (Engine.get_main_loop() as SceneTree).root.get_node("SquadManager") as SGCSquadManager

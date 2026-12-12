@@ -352,8 +352,8 @@ func _test_handoff_lobby_retry_and_debrief_fixes() -> void:
 
 	check(lobby.player_name_edit.text == "Carter",
 		"Lobby syncs --name CLI callsign (got '%s')" % lobby.player_name_edit.text)
-	check(lobby.host_button.text == "ESTABLISH SGC BASE (HOST PORT 7788)",
-		"Lobby shows configured server_port on Host button (got '%s')" % lobby.host_button.text)
+	check(lobby.host_button.text == "HOST" and lobby.host_button.tooltip_text.contains("7788"),
+		"Lobby exposes configured server_port on Host control (got '%s')" % lobby.host_button.text)
 	check(lobby.ip_address_edit.text == "127.0.0.1",
 		"Lobby syncs auto_connect_address (got '%s')" % lobby.ip_address_edit.text)
 

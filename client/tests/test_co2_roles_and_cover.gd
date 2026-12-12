@@ -18,45 +18,30 @@ func _init() -> void:
 
 func _verify_lobby_alignment() -> void:
 	var net := root.get_node("NetworkManager") as SGCNetworkManager
+	var squad := root.get_node("SquadManager") as SGCSquadManager
 	var lobby := (preload("res://scenes/main/Lobby.tscn") as PackedScene).instantiate() as LobbyUI
 	var player_scene := preload("res://scenes/entities/Player.tscn") as PackedScene
 	root.add_child(lobby)
-	var viewport := Rect2(Vector2.ZERO, Vector2(1280.0, 720.0))
-	lobby.size = viewport.size
+	squad.configure(SquadCatalog.default_profile())
 	await frames(2)
 	for control: Control in [lobby.class_option_button, lobby.class_desc_label, lobby.difficulty_option_button]:
-		assert(viewport.encloses(control.get_global_rect()), "Lobby control must stay inside 1280x720: " + str(control.name))
-
-	var classes: Array[String] = [
-		SGCNetworkManager.CLASS_SG3_HEAVY,
-		SGCNetworkManager.CLASS_CARTER_TECH,
-		SGCNetworkManager.CLASS_ONEILL_RECON,
-		SGCNetworkManager.CLASS_TEALC_JAFFA,
-	]
-	for idx: int in range(lobby.class_option_button.item_count):
-		lobby.class_option_button.select(idx)
-		lobby.class_option_button.item_selected.emit(idx)
-		var cid: String = str(lobby.class_option_button.get_selected_metadata())
-		assert(cid in classes, "Known class in Lobby selector: " + cid)
-		var p := player_scene.instantiate() as PlayerController3D
-		p.class_id = cid
-		root.add_child(p)
-		p.set_physics_process(false)
-		var text := lobby.class_desc_label.text
-		if cid == SGCNetworkManager.CLASS_CARTER_TECH:
-			assert(p.is_field_medic() and p.medkit_charges == 2 and is_equal_approx(p.revive_duration_s(), 1.25))
-			assert(text.contains("2x revive") and text.contains("2 medkits"))
-		elif cid == SGCNetworkManager.CLASS_SG3_HEAVY:
-			assert(not p.is_field_medic() and p.medkit_charges == 0)
-			assert(text.contains(".50 cal") and text.contains("30s cooldown"))
-		elif cid == SGCNetworkManager.CLASS_ONEILL_RECON:
-			assert(not p.is_field_medic() and p.medkit_charges == 0 and p.c4_charges_remaining == 2)
-			assert(text.contains("2 remote or timed C4 satchels"))
-		elif cid == SGCNetworkManager.CLASS_TEALC_JAFFA:
-			assert(not p.is_field_medic() and p.medkit_charges == 0)
-			assert(text.contains("Heat-based Staff") and text.contains("Goa'uld shields"))
-		p.free()
+		assert(await preload("res://tests/support/deployment_layout.gd").reveal(self, control), "Deployment control must remain reachable at 720p: " + str(control.name))
+	for index: int in [1, 2]:
+		lobby.deployment_controller._select(index)
+		var pawn := player_scene.instantiate() as PlayerController3D
+		pawn.name = str(-index - 1)
+		root.add_child(pawn)
+		pawn.set_physics_process(false)
+		assert(str(lobby.class_option_button.get_selected_metadata()) == pawn.squad_member_id)
+		if index == 1:
+			assert(pawn.is_field_medic() and pawn.medkit_charges == 2 and is_equal_approx(pawn.revive_duration_s(), 1.25))
+			assert(lobby.class_desc_label.text.contains("SCIENCE / ENGINEERING"))
+		else:
+			assert(not pawn.is_field_medic() and pawn.medkit_charges == 0, "Jackson keeps cultural role despite shared tech stat archetype")
+			assert(lobby.class_desc_label.text.contains("ARCHAEOLOGY / LINGUISTICS"))
+		pawn.free()
 	lobby.free()
+	squad.profile = {}
 	net.selected_class_id = SGCNetworkManager.CLASS_SG3_HEAVY
 
 

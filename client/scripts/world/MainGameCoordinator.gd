@@ -48,7 +48,8 @@ func _ready() -> void:
 
 		if net.is_server and not net.is_dedicated_server and net.auto_start_mission:
 			if not net.is_in_active_session():
-				net.host_game(net.server_port)
+				if net.legacy_class_session: net.host_game(net.server_port)
+				else: net.host_squad_game(net.server_port)
 			net.mission_started = true
 			_load_gate_room()
 			return
@@ -240,7 +241,7 @@ func _on_mission_restart_preparing() -> void:
 		# but stop publishing their own operative so nothing is in flight when the host frees it.
 		if net == null or net.is_server:
 			continue
-		var mine: Node = world.get_node_or_null("Players/" + str(net.local_peer_id))
+		var mine: Node = world.get_node_or_null("Players/" + str(_squad().operative_for_peer(net.local_peer_id)))
 		if mine != null and mine.has_node("MultiplayerSynchronizer"):
 			(mine.get_node("MultiplayerSynchronizer") as MultiplayerSynchronizer).public_visibility = false
 
@@ -254,3 +255,7 @@ func _on_mission_restart_released() -> void:
 		if players != null:
 			for player: Node in players.get_children():
 				player.queue_free()
+
+
+func _squad() -> SGCSquadManager:
+	return (Engine.get_main_loop() as SceneTree).root.get_node("SquadManager") as SGCSquadManager

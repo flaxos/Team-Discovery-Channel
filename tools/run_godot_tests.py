@@ -26,6 +26,8 @@ FAST = (
     'test_mission_restart_cleanup',
 )
 MP_SMOKE = (
+    'test_squad_multiplayer',
+    'test_squad_dedicated',
     'test_four_player_join_multiplayer',
     'test_gate_travel_multiplayer',
     'test_gate_return_multiplayer',

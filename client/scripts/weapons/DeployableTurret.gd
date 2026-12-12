@@ -170,7 +170,7 @@ func _request_input(target: Vector3, fire: bool) -> void:
 	if _combat_stopped or not multiplayer.is_server() or not is_instance_valid(mounted_player) or not target.is_finite():
 		return
 	var operative := mounted_player as PlayerController3D
-	if operative == null or multiplayer.get_remote_sender_id() != operative.peer_id:
+	if operative == null or multiplayer.get_remote_sender_id() != operative.controller_peer():
 		return
 	_remote_aim = target
 	_remote_fire = fire
@@ -189,7 +189,7 @@ func _request_mount() -> void:
 		return
 	var world := MissionWorld.of(self) as GateRoom
 	if world != null:
-		var actor := world.players_container.get_node_or_null(str(multiplayer.get_remote_sender_id())) as PlayerController3D
+		var actor := world.players_container.get_node_or_null(str((get_node("/root/SquadManager") as SGCSquadManager).operative_for_peer(multiplayer.get_remote_sender_id()))) as PlayerController3D
 		_mount_in_reach(actor)
 
 
@@ -270,7 +270,7 @@ func dismount() -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func _request_dismount() -> void:
 	if multiplayer.is_server() and is_instance_valid(mounted_player) and mounted_player is PlayerController3D \
-			and (mounted_player as PlayerController3D).peer_id == multiplayer.get_remote_sender_id():
+			and (mounted_player as PlayerController3D).controller_peer() == multiplayer.get_remote_sender_id():
 		dismount()
 
 
