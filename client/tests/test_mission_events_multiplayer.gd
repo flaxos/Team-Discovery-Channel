@@ -3,6 +3,7 @@ extends SceneTree
 ## interaction rejection, earned client console release and a second fresh retry.
 const Fixture = preload("res://tests/support/mission_events_fixture.gd")
 const PORT := 19931
+const PORT_DEDICATED := 19932
 var dedicated_host := false
 var child_pid := -1
 var observer_pid := -1
@@ -17,6 +18,10 @@ func _init() -> void:
 
 func dedicated() -> bool:
 	return false
+
+
+func port() -> int:
+	return PORT_DEDICATED if (dedicated() or OS.get_cmdline_user_args().has("--dedicated-fixture")) else PORT
 
 
 func _finalize() -> void:
@@ -117,7 +122,7 @@ func run() -> void:
 
 func run_host() -> void:
 	net.is_dedicated_server = dedicated_host
-	assert(net.host_game(PORT) == OK)
+	assert(net.host_game(port()) == OK)
 	assert(net.set_mission(SGCNetworkManager.MISSION_GOAULD_INFILTRATION))
 	net.request_start_game()
 	var room := await mission()
@@ -180,13 +185,15 @@ func spawn_peer(observer: bool) -> int:
 	])
 	if observer:
 		args.append("--locked-observer")
+	if dedicated_host:
+		args.append("--dedicated-fixture")
 	return OS.create_process(OS.get_executable_path(), args)
 
 
 func run_client() -> void:
 	net.player_name = "Event Carter"
 	net.selected_class_id = SGCNetworkManager.CLASS_CARTER_TECH
-	assert(net.join_game("127.0.0.1", PORT) == OK)
+	assert(net.join_game("127.0.0.1", port()) == OK)
 	var room := await mission()
 	if OS.get_cmdline_user_args().has("--locked-observer"):
 		await fresh_snapshot(room)

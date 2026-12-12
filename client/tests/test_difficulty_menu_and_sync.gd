@@ -51,11 +51,10 @@ func run_test() -> void:
 	net.set_mission_difficulty(2)
 	await process_frame
 	await process_frame
-	var viewport: Rect2 = root.get_visible_rect()
 	for control: Control in [lobby.difficulty_option_button, lobby.difficulty_description_label, lobby.start_game_button, lobby.class_option_button, lobby.keybindings_button, lobby.host_button, lobby.roster_list]:
-		if not check(viewport.encloses(control.get_global_rect()), "Lobby control clips outside 1280x720 viewport: " + str(control.name)):
+		if not check(await preload("res://tests/support/deployment_layout.gd").reveal(self, control), "Lobby control clips outside 1280x720 viewport: " + str(control.name)):
 			return
-	if not check(lobby.difficulty_description_label.get_global_rect().end.y <= lobby.roster_list.get_global_rect().position.y, "Difficulty description must not overlap the roster"):
+	if not check(preload("res://tests/support/deployment_layout.gd").clipped_above(lobby.difficulty_description_label, lobby.roster_list), "Difficulty description must not overlap the roster"):
 		return
 	if not check(net.join_game("127.0.0.1", TEST_PORT + 1) == OK, "Menu client state must initialize"):
 		return

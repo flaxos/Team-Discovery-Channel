@@ -140,7 +140,7 @@ func run_client() -> void:
 			"--log-file", output_dir.path_join("server.log"),
 			"--script", "res://tests/test_modular_extraction_dedicated.gd",
 			"--", "--dedicated-child", "--result-dir", output_dir,
-			"--server", "--port", str(PORT), "--mission", MISSION
+			"--server", "--legacy-class-session", "--port", str(PORT), "--mission", MISSION
 		]
 	)
 	assert(child_pid > 0)

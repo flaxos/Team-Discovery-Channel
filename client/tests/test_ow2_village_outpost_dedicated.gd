@@ -254,7 +254,7 @@ func run_client() -> void:
 			"--log-file", output_dir.path_join("server.log"),
 			"--script", "res://tests/test_ow2_village_outpost_dedicated.gd",
 			"--", "--ow2-dedicated-child", "--result-dir", output_dir,
-			"--server", "--port", str(PORT), "--mission", MISSION,
+			"--server", "--legacy-class-session", "--port", str(PORT), "--mission", MISSION,
 		]
 	)
 	assert(child_pid > 0)
@@ -443,7 +443,7 @@ func run_travel_client() -> void:
 			"--log-file", output_dir.path_join("travel_server.log"),
 			"--script", "res://tests/test_ow2_village_outpost_dedicated.gd",
 			"--", "--ow2-dedicated-child", "--phase", "travel", "--result-dir", output_dir,
-			"--server", "--port", str(PORT_TRAVEL), "--mission", MISSION_TRAVEL,
+			"--server", "--legacy-class-session", "--port", str(PORT_TRAVEL), "--mission", MISSION_TRAVEL,
 		]
 	)
 	assert(child_pid > 0)

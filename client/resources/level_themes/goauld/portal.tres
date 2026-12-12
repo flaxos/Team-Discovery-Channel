@@ -6,16 +6,14 @@
 
 [resource]
 resource_name = "Goa'uld Sealed Bulkhead Portal"
-albedo_color = Color(0.54, 0.46, 0.38, 1)
+albedo_color = Color(0.62, 0.54, 0.46, 1)
 albedo_texture = ExtResource("albedo")
-metallic = 1.0
-metallic_texture = ExtResource("orm")
-metallic_texture_channel = 2
+metallic = 0.0
 roughness = 1.0
 roughness_texture = ExtResource("orm")
 roughness_texture_channel = 1
 normal_enabled = true
-normal_scale = 0.55
+normal_scale = 0.62
 normal_texture = ExtResource("normal")
 ao_enabled = true
 ao_texture = ExtResource("orm")

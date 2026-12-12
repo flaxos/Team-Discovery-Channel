@@ -29,6 +29,7 @@ func _parse_port() -> int:
 func _run() -> void:
 	_port = _parse_port()
 	var net := root.get_node("NetworkManager") as SGCNetworkManager
+	var squad := root.get_node("SquadManager") as SGCSquadManager
 	var campaign := root.get_node("CampaignManager") as SGCCampaignManager
 	net.disconnect_game(true)
 	net.parse_cli_arguments(PackedStringArray(["--name", "SMOKE_OP", "--class", "carter_tech"]))
@@ -66,7 +67,7 @@ func _run() -> void:
 			and main.current_site != null
 			and net.selected_mission_id == SGCNetworkManager.MISSION_DOMINION_CAMPAIGN
 			and active_cid == "operation_goauld_dominion"
-			and main.current_gate_room.players_container.has_node(str(net.local_peer_id))
+			and main.current_gate_room.players_container.has_node(str(squad.operative_for_peer(net.local_peer_id)))
 		):
 			local_spawned = true
 			break
@@ -86,6 +87,9 @@ func _run() -> void:
 		quit(5)
 		return
 
+	if squad.slot_for_peer(net.local_peer_id) >= 0:
+		assert(main.current_gate_room.players_container.get_child_count() == 4, "Dedicated release supplies four roster operatives")
+		assert(not main.current_gate_room.players_container.has_node("1"), "Dedicated release has no host pawn")
 	net.disconnect_game(true)
 	await _frames(4)
 	if is_instance_valid(main):

@@ -1,0 +1,82 @@
+{
+  "prepared_files": {
+    "client/assets/materials/sgc/command_carpet_albedo.png": {
+      "sha256": "d66cd77f73fb034ad72c11f36beff0d11c64c326eb040114e4981a2083dfb980",
+      "bytes": 1981925,
+      "size": [
+        1024,
+        1024
+      ],
+      "mode": "RGB",
+      "channel_ranges": [
+        [
+          83,
+          208
+        ],
+        [
+          83,
+          198
+        ],
+        [
+          65,
+          177
+        ]
+      ]
+    },
+    "client/assets/materials/sgc/command_carpet_normal.png": {
+      "sha256": "ba704073027ccb7086ef73bd4ed4df90901a9e2a5843d80b4f703367ebf8d510",
+      "bytes": 2431562,
+      "size": [
+        1024,
+        1024
+      ],
+      "mode": "RGB",
+      "channel_ranges": [
+        [
+          7,
+          249
+        ],
+        [
+          0,
+          255
+        ],
+        [
+          173,
+          255
+        ]
+      ]
+    },
+    "client/assets/materials/sgc/command_carpet_orm.png": {
+      "sha256": "2952012278d8f75c9d065a0e2ee2aa35250002a98c0a2d29674ecf8d529c823c",
+      "bytes": 830357,
+      "size": [
+        1024,
+        1024
+      ],
+      "mode": "RGB",
+      "channel_ranges": [
+        [
+          255,
+          255
+        ],
+        [
+          194,
+          250
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    }
+  },
+  "normal_gl_dx_green_max_error": 1,
+  "processing": "Provider 1K PNGs decoded to RGB8/L8, GL orientation retained; ORM R=constant 255 when source AO is absent, G=source roughness, B=constant zero metal. PNG lossless after any 16-to-8-bit decoder quantization. No displacement/collision or downloaded scripts used.",
+  "source_id": "Carpet001",
+  "reproduction": {
+    "identical_prepared_bytes": true,
+    "tool_sha256": "876518f3063f49fa1947d191cdb3ef41f5edc7c380221d6783cdd9b653a9c387",
+    "python": "3.12.3",
+    "pillow": "12.1.1"
+  }
+}

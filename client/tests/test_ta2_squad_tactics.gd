@@ -32,6 +32,10 @@ func _find_bare_room(level: LevelAssembly) -> StringName:
 
 
 func run() -> void:
+	var arguments := OS.get_cmdline_user_args()
+	var seed_arg := arguments.find("--test-seed")
+	if seed_arg >= 0 and seed_arg + 1 < arguments.size():
+		seed(int(arguments[seed_arg + 1]))
 	var net := root.get_node("NetworkManager") as SGCNetworkManager
 	var main := (load("res://scenes/main/Main.tscn") as PackedScene).instantiate() as MainGameCoordinator
 	root.add_child(main)
@@ -257,18 +261,37 @@ func run() -> void:
 	await frames(4)
 
 	# 5. Friendly MP5 suppressive fire triggers TA-2 Jaffa suppression on modular levels
+	# An alarm runner is deliberately ineligible for suppression. Keep this
+	# ballistic-pressure case separate from the alarm assignment system.
+	for index in range(room.alert.disabled.size()):
+		if not room.alert.is_disabled(index):
+			var disabled := room.alert.disable(index)
+			assert(disabled, "Suppression fixture disables working alarms")
 	var guard := (load(JAFFA_SCENE) as PackedScene).instantiate() as JaffaAI
 	guard.position = room.enemies.to_local(cp_entry + Vector3(0.0, 0.05, 4.0))
 	room.enemies.add_child(guard, true)
+	# This case measures suppression, not lethality. Both supporting Airmen can
+	# hit before the next observed physics frame; death clears suppression.
+	guard.health_component.max_health = 10000.0
+	guard.health_component.current_health = 10000.0
 	guard.start_patrol([guard.global_position])
 	reyes.global_position = cp_entry + Vector3(0.0, 0.05, 0.0)
 	reyes.hold_corner(reyes.global_position, Vector3.BACK, "position")
+	var fired := [0]
+	reyes.mp5_visual_fired.connect(func() -> void: fired[0] += 1)
 	reyes.suppress_hallway((guard.global_position - reyes.global_position).normalized(), 2.0)
 	for _i: int in range(180):
 		await physics_frame
 		if guard.is_suppressed:
 			break
-	assert(guard.is_suppressed, "Airman MP5 suppressive bursts suppress modular Jaffa sentry")
+	if not guard.is_suppressed:
+		push_error("Airman MP5 suppression failed: shots=%d ammo=%d reload=%s peek=%.2f airman_state=%d airman_pos=%s guard_pos=%s guard_state=%d guard_health=%.1f eligible=%s profile=%d errand=%s rally=%.2f shield=%s physics=%s" % [
+			fired[0], reyes.mp5_ammo_in_mag, reyes.is_reloading_mp5, reyes.peek_timer,
+			reyes.current_state, reyes.global_position, guard.global_position, guard.current_state,
+			guard.health_component.current_health, guard.can_be_suppressed(), guard.profile,
+			guard.errand, guard._rally_resolve_timer, guard.has_active_shield(), guard.is_physics_processing()])
+		quit(1)
+		return
 
 	net.multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	main.queue_free()

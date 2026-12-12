@@ -269,6 +269,7 @@ func _setup_airman_spawner() -> void:
 	spawner.add_spawnable_scene(AIRMAN)
 	spawner.add_spawnable_scene(SURVIVOR)
 	add_child(spawner)
+	_prepare_spawn_teardown()
 
 
 func _ensure_air_support_spawners() -> void:
@@ -296,6 +297,7 @@ func _ensure_air_support_spawners() -> void:
 		pickup_spawner.spawn_path = NodePath("../Pickups")
 		pickup_spawner.add_spawnable_scene(GLIDER_TRANSPONDER_SCENE_PATH)
 		add_child(pickup_spawner)
+	_prepare_spawn_teardown()
 
 
 func spawn_air_raid(count: int = 1) -> Array[Node]:
@@ -428,6 +430,7 @@ func _can_extract_objective(objective: MissionObjective) -> bool:
 
 
 func _spawn_airman_support(entry: Node3D) -> void:
+	if _squad().active(): return
 	var positions: Array[Vector3] = []
 	for offset: float in [-2.0, 2.0]:
 		var point := entry.to_global(Vector3(offset, 0.0, 0.0))
@@ -1078,6 +1081,8 @@ func _spawn_v3_lights_and_probes() -> void:
 	var min_pt := Vector3(INF, INF, INF)
 	var max_pt := Vector3(-INF, -INF, -INF)
 	var shadow_count := 0
+	var probe_origin := Vector3.ZERO
+	var has_probe_origin := false
 	for item: LevelModuleInstance in level.layout.instances:
 		if item == null or item.module == null or not level.layout.decks.has(str(item.deck)):
 			continue
@@ -1085,34 +1090,62 @@ func _spawn_v3_lights_and_probes() -> void:
 		var xform := item.placement(deck_y)
 		var size := item.module.occupied.size
 		var world_aabb := xform * item.module.occupied
-		var center := Vector3(world_aabb.get_center().x, deck_y + 2.72, world_aabb.get_center().z)
+		var light_y := deck_y + clampf(size.y * 0.55, 2.72, 5.2)
+		var center := Vector3(world_aabb.get_center().x, light_y, world_aabb.get_center().z)
 		min_pt = min_pt.min(world_aabb.position)
 		max_pt = max_pt.max(world_aabb.end)
 		var palette := LevelThemeResolver.lighting(level.layout, item)
+		var base_color: Color = palette.fixture_color if palette != null else Color(0.95, 0.94, 0.90)
+		var base_energy: float = palette.fixture_energy if palette != null else 1.25
+		var is_hero_span := maxf(size.x, size.z) >= 15.0 or size.y >= 6.0
 		var fixture := OmniLight3D.new()
 		fixture.name = "Fixture_%s" % str(item.id)
 		fixture.position = center
-		fixture.light_color = palette.fixture_color if palette != null else Color(0.95, 0.94, 0.90)
-		fixture.light_energy = palette.fixture_energy if palette != null else 1.25
-		fixture.omni_range = clampf(maxf(size.x, size.z) * 0.95 + 3.0, 9.0, 18.0)
+		fixture.light_color = base_color
+		fixture.light_energy = base_energy * (1.25 if is_hero_span else 1.0)
+		fixture.omni_range = clampf(maxf(size.x, size.z) * 0.95 + 3.5, 9.0, 26.0)
 		fixture.omni_attenuation = 1.25
 		var is_chamber := ("chamber" in item.module.tags) or maxf(size.x, size.z) >= 7.5
+		if is_chamber and not has_probe_origin:
+			probe_origin = Vector3(world_aabb.get_center().x, deck_y + 1.8, world_aabb.get_center().z)
+			has_probe_origin = true
 		if is_chamber and shadow_count < 4:
 			fixture.shadow_enabled = true
 			fixture.shadow_bias = 0.08
 			shadow_count += 1
 		lights_root.add_child(fixture)
+		if maxf(world_aabb.size.x, world_aabb.size.z) >= 20.0:
+			var long_axis := (
+				Vector3(world_aabb.size.x * 0.28, 0.0, 0.0)
+				if world_aabb.size.x >= world_aabb.size.z
+				else Vector3(0.0, 0.0, world_aabb.size.z * 0.28)
+			)
+			for fill_idx: int in range(2):
+				var sign_f := -1.0 if fill_idx == 0 else 1.0
+				var fill := OmniLight3D.new()
+				fill.name = "Fixture_%s_Fill%d" % [str(item.id), fill_idx]
+				fill.position = center + long_axis * sign_f
+				fill.light_color = base_color
+				fill.light_energy = base_energy * 0.85
+				fill.omni_range = 18.0
+				fill.omni_attenuation = 1.35
+				lights_root.add_child(fill)
 	if not is_finite(min_pt.x):
 		return
 	var span := max_pt - min_pt
 	var probe := ReflectionProbe.new()
 	probe.name = "MissionReflectionProbe"
-	probe.position = (min_pt + max_pt) * 0.5
+	probe.position = probe_origin if has_probe_origin else (min_pt + max_pt) * 0.5
 	probe.size = Vector3(maxf(span.x + 12.0, 28.0), maxf(span.y + 8.0, 14.0), maxf(span.z + 12.0, 28.0))
 	probe.interior = outdoor == null
 	probe.box_projection = outdoor == null
 	probe.update_mode = ReflectionProbe.UPDATE_ONCE
-	probe.ambient_mode = ReflectionProbe.AMBIENT_ENVIRONMENT
+	if outdoor == null:
+		probe.ambient_mode = ReflectionProbe.AMBIENT_COLOR
+		probe.ambient_color = Color(0.22, 0.19, 0.16)
+		probe.ambient_color_energy = 0.45
+	else:
+		probe.ambient_mode = ReflectionProbe.AMBIENT_ENVIRONMENT
 	probe.intensity = 0.95
 	add_child(probe)
 
@@ -1141,3 +1174,7 @@ func _setup_ambience() -> void:
 		amb.bus = &"Ambience"
 	amb.autoplay = true
 	add_child(amb)
+
+
+func _squad() -> SGCSquadManager:
+	return (Engine.get_main_loop() as SceneTree).root.get_node("SquadManager") as SGCSquadManager

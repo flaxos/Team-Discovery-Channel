@@ -13,6 +13,8 @@ var health_component: HealthComponent
 var label: Label3D
 var is_destroyed: bool = false
 var _handling_c4_bonus: bool = false
+var _has_applied_wreck: bool = false
+var _had_live_state: bool = false
 
 
 func _ready() -> void:
@@ -39,13 +41,17 @@ func _ready() -> void:
 
 	label = Label3D.new()
 	label.name = "HullLabel"
-	label.position = Vector3(0.0, extents.y + 0.55, 0.0)
+	label.position = Vector3(0.0, extents.y + 0.50, 0.0)
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.no_depth_test = true
-	label.font_size = 38
-	label.pixel_size = 0.004
-	label.modulate = Color(1.0, 0.7, 0.25)
+	label.no_depth_test = false
+	label.font_size = 34
+	label.pixel_size = 0.0036
+	label.outline_size = 7
+	label.modulate = Color(1.0, 0.72, 0.28)
 	add_child(label)
+	var bindings := get_node_or_null("/root/KeybindingManager")
+	if bindings != null and bindings.has_method(&"bind_waypoint_label"):
+		bindings.call(&"bind_waypoint_label", self, label)
 
 	collision_mask = 0
 	refresh()
@@ -120,6 +126,7 @@ func _on_died() -> void:
 	is_destroyed = true
 	collision_layer = 0
 	refresh()
+	_apply_destroyed_visuals(true)
 	destroyed.emit()
 	if not multiplayer.has_multiplayer_peer() or multiplayer.is_server():
 		if objectives != null and objective != null:
@@ -147,6 +154,9 @@ func request_snapshot() -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func sync_state(p_hp: float, p_max_hp: float, p_destroyed: bool) -> void:
+	var was_destroyed: bool = is_destroyed
+	if not p_destroyed:
+		_had_live_state = true
 	is_destroyed = p_destroyed
 	if health_component != null:
 		health_component.max_health = maxf(1.0, p_max_hp)
@@ -155,7 +165,124 @@ func sync_state(p_hp: float, p_max_hp: float, p_destroyed: bool) -> void:
 	refresh()
 	hull_changed.emit(p_hp, p_max_hp)
 	if is_destroyed:
+		var animate_blast: bool = (not was_destroyed) and _had_live_state
+		_apply_destroyed_visuals(animate_blast)
 		destroyed.emit()
+
+
+func _apply_destroyed_visuals(animate_blast: bool) -> void:
+	if _has_applied_wreck:
+		return
+	_has_applied_wreck = true
+	var host := get_parent() as Node3D
+	if host == null:
+		return
+	var target_node: Node3D = _resolve_wreck_visual_node(host)
+	if target_node == null:
+		return
+	var visuals := target_node.get_node_or_null("Visuals") as Node3D
+	var scan_root: Node = visuals if visuals != null else target_node
+	for node: Node in scan_root.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		if mi == null or not mi.visible or mi == label:
+			continue
+		if mi.name == "HullLabel" or mi.name == "ObjectiveBeacon":
+			continue
+		var src_mat: Material = mi.material_override if mi.material_override != null else (mi.mesh.surface_get_material(0) if mi.mesh != null and mi.mesh.get_surface_count() > 0 else null)
+		if src_mat is StandardMaterial3D:
+			var charred := (src_mat as StandardMaterial3D).duplicate() as StandardMaterial3D
+			charred.emission_enabled = false
+			charred.albedo_color = Color(
+				charred.albedo_color.r * 0.34,
+				charred.albedo_color.g * 0.32,
+				charred.albedo_color.b * 0.30,
+				charred.albedo_color.a
+			)
+			charred.metallic = minf(charred.metallic, 0.15)
+			charred.roughness = maxf(charred.roughness, 0.90)
+			mi.material_override = charred
+	if visuals != null:
+		visuals.rotation += Vector3(0.05, 0.0, -0.07)
+	if animate_blast and DisplayServer.get_name() != "headless" and is_inside_tree():
+		var fx_pos: Vector3 = target_node.global_position + Vector3(0.0, 0.9, 0.0)
+		_spawn_blast_flash(fx_pos)
+		if ResourceLoader.exists("res://audio/sfx_explosion.wav"):
+			var audio := AudioStreamPlayer3D.new()
+			audio.stream = load("res://audio/sfx_explosion.wav")
+			audio.bus = &"SFX"
+			audio.max_distance = 75.0
+			audio.unit_size = 16.0
+			var fx_parent: Node = MissionWorld.fx_parent(self)
+			if fx_parent == null:
+				fx_parent = get_parent()
+			if fx_parent != null:
+				fx_parent.add_child(audio)
+				audio.global_position = fx_pos
+				audio.finished.connect(audio.queue_free)
+				audio.play()
+			else:
+				audio.free()
+
+
+func _resolve_wreck_visual_node(host: Node3D) -> Node3D:
+	for node: Node in host.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		if mi != null and mi.visible and mi != label and mi.name != "ObjectiveBeacon":
+			return host
+	# Some objectives attach to an empty Marker3D (`system_objective`); char the nearest sibling room prop.
+	var module_node := host.get_parent()
+	while module_node != null and not (module_node is LevelModule):
+		module_node = module_node.get_parent()
+	if module_node == null:
+		return null
+	var room_content := module_node.get_node_or_null("Attachments/RoomContent")
+	if room_content == null:
+		return null
+	var best_prop: Node3D = null
+	var best_dist: float = 4.5
+	for sibling: Node in room_content.get_children():
+		var s3 := sibling as Node3D
+		if s3 == null or s3 == host:
+			continue
+		if s3.get_node_or_null("Visuals") == null:
+			continue
+		var d := s3.global_position.distance_to(host.global_position)
+		if d < best_dist:
+			best_dist = d
+			best_prop = s3
+	return best_prop
+
+
+func _spawn_blast_flash(world_pos: Vector3) -> void:
+	var flash := MeshInstance3D.new()
+	flash.name = "SabotageFlash"
+	var sphere := SphereMesh.new()
+	sphere.radius = 1.65
+	sphere.height = 3.3
+	var mat := StandardMaterial3D.new()
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(1.0, 0.56, 0.18, 0.85)
+	mat.emission_enabled = true
+	mat.emission = Color(1.0, 0.52, 0.15)
+	mat.emission_energy_multiplier = 2.6
+	sphere.material = mat
+	flash.mesh = sphere
+	var flash_parent: Node = MissionWorld.fx_parent(self)
+	if flash_parent == null:
+		flash_parent = get_parent()
+	if flash_parent == null:
+		flash.free()
+		return
+	flash.top_level = true
+	flash_parent.add_child(flash)
+	flash.global_position = world_pos
+	var tw := flash.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(flash, "scale", Vector3.ONE * 1.9, 0.42)
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.42)
+	tw.set_parallel(false)
+	tw.tween_callback(flash.queue_free)
 
 
 func _resolve_extents() -> Vector3:

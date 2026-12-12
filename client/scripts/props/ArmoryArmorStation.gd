@@ -135,7 +135,7 @@ func notify_armor_note(peer_id: int, message: String) -> void:
 	if hud == null:
 		return
 	var local_id: int = multiplayer.get_unique_id() if multiplayer.has_multiplayer_peer() else 1
-	if peer_id == local_id and hud.has_method(&"show_squad_order_toast"):
+	if (get_node("/root/SquadManager") as SGCSquadManager).peer_for_operative(peer_id) == local_id and hud.has_method(&"show_squad_order_toast"):
 		hud.call(&"show_squad_order_toast", message, 3.2)
 
 

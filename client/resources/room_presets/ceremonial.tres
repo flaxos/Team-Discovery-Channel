@@ -1,12 +1,15 @@
 [gd_resource type="Resource" script_class="LevelRoomPreset" format=3]
 [ext_resource type="Script" path="res://scripts/level/LevelRoomPreset.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/level/LevelRoomAttachment.gd" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/props/GoauldThroneDais.tscn" id="GoauldThroneDais"]
+[ext_resource type="PackedScene" path="res://scenes/props/GoauldSystemLordThrone.tscn" id="GoauldSystemLordThrone"]
 [sub_resource type="Resource" id="a0"]
 script = ExtResource("2")
 id = &"dais"
 component = &"equipment"
 local_transform = Transform3D(1,0,0,0,1,0,0,0,1,4,0,12)
 approach = Vector3(0,0,-3)
+scene = ExtResource("GoauldThroneDais")
 placeholder_size = Vector3(3,0.15,3)
 bounds = AABB(-1.5,0,-1.5,3,0.15,3)
 [sub_resource type="Resource" id="a1"]
@@ -15,6 +18,7 @@ id = &"throne"
 component = &"equipment"
 local_transform = Transform3D(1,0,0,0,1,0,0,0,1,4,0.15,12)
 approach = Vector3(0,-0.15,-3)
+scene = ExtResource("GoauldSystemLordThrone")
 placeholder_size = Vector3(1,1.8,1)
 bounds = AABB(-0.5,0,-0.5,1,1.8,1)
 [sub_resource type="Resource" id="a2"]

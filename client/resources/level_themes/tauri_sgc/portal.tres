@@ -6,12 +6,10 @@
 
 [resource]
 resource_name = "Tau'ri Bulkhead Blast Seal"
-albedo_color = Color(0.38, 0.40, 0.41, 1)
+albedo_color = Color(0.46, 0.49, 0.51, 1)
 albedo_texture = ExtResource("albedo")
-metallic = 0.8
-metallic_texture = ExtResource("orm")
-metallic_texture_channel = 2
-roughness = 0.48
+metallic = 0.0
+roughness = 0.82
 roughness_texture = ExtResource("orm")
 roughness_texture_channel = 1
 normal_enabled = true

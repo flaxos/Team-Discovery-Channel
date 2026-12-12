@@ -148,6 +148,8 @@ var is_auto_connect: bool = false
 var auto_connect_address: String = "127.0.0.1"
 var server_port: int = DEFAULT_PORT
 var auto_start_mission: bool = false
+## Explicit adapter for existing class-only UAT/automation; normal launches use squads.
+var legacy_class_session: bool = false
 var auto_reconnect: bool = false
 var reconnect_attempts: int = 0
 const MAX_RECONNECT_ATTEMPTS: int = 5
@@ -261,6 +263,9 @@ func parse_cli_arguments(custom_args: PackedStringArray = PackedStringArray()) -
 	while i < args.size():
 		var a: String = args[i]
 		match a:
+			"--legacy-class-session":
+				legacy_class_session = true
+				result["legacy_class_session"] = true
 			"--server", "--dedicated":
 				result["dedicated"] = true
 				is_dedicated_server = true
@@ -359,19 +364,23 @@ func parse_cli_arguments(custom_args: PackedStringArray = PackedStringArray()) -
 ## Starts dedicated server mode on port, without physical host player controller pawn.
 func start_dedicated_server(port: int = DEFAULT_PORT) -> Error:
 	is_dedicated_server = true
-	var err := host_game(port)
+	var err := host_game(port) if legacy_class_session else host_squad_game(port)
 	if err == OK:
 		print("NetworkManager: SGC Dedicated Server initialized on port %d." % port)
 	return err
 
 
 ## Hosts a 4-player SGC mission server on the specified port.
-func host_game(port: int = DEFAULT_PORT) -> Error:
+func host_game(port: int = DEFAULT_PORT, private_session: bool = false, squad_session: bool = false) -> Error:
 	disconnect_game(false)
+	var squad := get_node_or_null("/root/SquadManager") as SGCSquadManager
+	if squad != null and not squad_session: squad.profile = {}
+
 	if port < 0 or port > 65535:
 		push_warning("NetworkManager: Invalid server port %d" % port)
 		return ERR_INVALID_PARAMETER
 	var new_peer := ENetMultiplayerPeer.new()
+	if private_session: new_peer.set_bind_ip("127.0.0.1")
 	var err := new_peer.create_server(port, MAX_PLAYERS)
 	if err != OK:
 		push_error("NetworkManager: Failed to create server on port %d (Error %d)" % [port, err])
@@ -440,6 +449,8 @@ func disconnect_game(reset_settings: bool = true) -> void:
 		multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	if previous != null:
 		previous.close()
+	var squad := get_node_or_null("/root/SquadManager")
+	if squad != null: squad.clear_session()
 	peers.clear()
 	mission_ready_peers.clear()
 	_scene_ready_peers.clear()
@@ -516,6 +527,8 @@ func sync_run_variation(seed_value: int, modifiers: Array) -> void:
 ## Include the selected mode in the transition RPC: every peer applies it before loading gameplay.
 func request_start_game() -> void:
 	if is_server and not mission_started:
+		var squad := get_node_or_null("/root/SquadManager") as SGCSquadManager
+		if squad != null and not squad.deployment_error().is_empty(): return
 		start_game.rpc(mission_difficulty, selected_mission_id)
 
 
@@ -722,10 +735,18 @@ func register_player(p_name: String, p_class_id: String, p_identity: String = ""
 		"identity": resolved_identity,
 		"node": null
 	}
+	var squad := get_node_or_null("/root/SquadManager")
+	if is_server and squad != null and not bool(squad.call("admit_peer", sender_id, resolved_identity)):
+		peers.erase(sender_id)
+		if _peer != null and sender_id != 1:
+			_peer.disconnect_peer(sender_id)
+		return
 	print("NetworkManager: Registered player '%s' (%s) with Peer ID %d" % [p_name, p_class_id, sender_id])
 	player_list_updated.emit()
 	# If server, sync full roster to new peer
 	if is_server:
+		if squad != null:
+			squad.call("send_to_peer", sender_id)
 		# Transport is a star: the host owns roster announcements, not a client's
 		# broadcast arriving before other clients know that peer exists.
 		sync_peer_info.rpc(sender_id, p_name, p_class_id)
@@ -775,6 +796,9 @@ func _on_peer_connected(id: int) -> void:
 
 func _on_peer_disconnected(id: int) -> void:
 	print("NetworkManager: Peer disconnected with ID: %d" % id)
+	var squad := get_node_or_null("/root/SquadManager")
+	if squad != null:
+		squad.call("release_peer", id)
 	peers.erase(id)
 	mission_ready_peers.erase(id)
 	_scene_ready_peers.erase(id)
@@ -788,12 +812,31 @@ func _on_peer_disconnected(id: int) -> void:
 		_broadcast_departure.call_deferred(id, _session_generation)
 
 
+## Returns true when `peer_id` has a live ENet link ready to accept outgoing packets.
+func is_peer_transport_connected(peer_id: int) -> bool:
+	if not is_inside_tree() or multiplayer == null or not multiplayer.has_multiplayer_peer():
+		return false
+	if not (peer_id in multiplayer.get_peers()):
+		return false
+	if _peer != null and multiplayer.multiplayer_peer == _peer:
+		var packet_peer: ENetPacketPeer = _peer.get_peer(peer_id)
+		if packet_peer == null or not packet_peer.is_active():
+			return false
+		if packet_peer.get_state() != ENetPacketPeer.STATE_CONNECTED or packet_peer.get_channels() <= 0:
+			return false
+	return true
+
+
 func _broadcast_departure(id: int, generation: int) -> void:
 	if generation != _session_generation or not is_server or not is_in_active_session() or peers.has(id):
 		return
 	# ENet must finish draining a loss burst before we send to its survivors.
-	sync_peer_removed.rpc(id)
-	sync_mission_readiness.rpc(mission_ready_peers.keys())
+	var readiness: Array = mission_ready_peers.keys()
+	for survivor_id: int in multiplayer.get_peers():
+		if survivor_id == 1 or not is_peer_transport_connected(survivor_id):
+			continue
+		sync_peer_removed.rpc_id(survivor_id, id)
+		sync_mission_readiness.rpc_id(survivor_id, readiness)
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -938,7 +981,11 @@ func configure_player_relay(sync: MultiplayerSynchronizer, owner: int) -> void:
 		return
 	sync.public_visibility = true
 	configure_mission_sync(sync)
-	sync.add_visibility_filter(_movement_observer_visible.bind(owner))
+	if sync.has_meta("squad_owner_filter"):
+		sync.remove_visibility_filter(sync.get_meta("squad_owner_filter"))
+	var filter := _movement_observer_visible.bind(owner)
+	sync.set_meta("squad_owner_filter", filter)
+	sync.add_visibility_filter(filter)
 	sync.update_visibility()
 
 
@@ -1074,6 +1121,8 @@ static func mission_rpc(node: Node, method: StringName, args: Array = [], actor:
 		if gated and id != 1:
 			if not ready_peers.has(id):
 				continue
+			if not bool(net.call(&"is_peer_transport_connected", id)):
+				continue
 			if actor != null and not (actor.get("replica_peers") as Dictionary).has(id):
 				continue
 		node.callv(&"rpc_id", [id, method] + args)
@@ -1167,3 +1216,9 @@ func sync_mission_selection(mission_id: String) -> void:
 	if not MISSIONS.has(mission_id) or mission_started: return
 	selected_mission_id = mission_id
 	mission_selection_changed.emit(mission_id)
+
+
+func host_squad_game(port: int = DEFAULT_PORT, private_session: bool = false) -> Error:
+	var squad := get_node_or_null("/root/SquadManager") as SGCSquadManager
+	if squad != null and not squad.active(): squad.configure(SquadCatalog.default_profile())
+	return host_game(port, private_session, true)

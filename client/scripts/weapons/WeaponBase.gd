@@ -63,6 +63,8 @@ signal heat_changed(current_heat: float, is_overheated: bool)
 
 @onready var muzzle_point: Marker3D = $MuzzlePoint if has_node("MuzzlePoint") else null
 var audio_player: AudioStreamPlayer3D = null
+var _reload_audio: AudioStreamPlayer3D = null
+var _last_dry_fire_msec: int = 0
 
 
 func _ready() -> void:
@@ -201,12 +203,20 @@ static func _sanitize_glb_materials(root_node: Node, ignore_vertex_colors: bool 
 
 
 func _build_weapon_visual_mesh() -> void:
-	if has_node("WeaponModel"):
-		return
+	if has_node("WeaponModel"): return
+	var model := create_visual(weapon_id, muzzle_point.position if muzzle_point != null else Vector3.INF)
+	add_child(model)
+	if muzzle_point == null:
+		muzzle_point = Marker3D.new()
+		muzzle_point.name = "MuzzlePoint"
+		muzzle_point.position = model.get_meta("muzzle_offset")
+		add_child(muzzle_point)
 
+
+## Cosmetic only: no timers, input, physics, damage or network nodes.
+static func create_visual(weapon_id: String, muzzle_position: Vector3 = Vector3.INF) -> Node3D:
 	var model_root := Node3D.new()
 	model_root.name = "WeaponModel"
-	add_child(model_root)
 
 	var muzzle_offset := Vector3(0, 0, -0.45)
 
@@ -322,7 +332,7 @@ func _build_weapon_visual_mesh() -> void:
 
 		"staff_weapon":
 			muzzle_offset = Vector3(0, 0, -1.05)
-			var staff_muzzle := muzzle_point.position if muzzle_point != null else muzzle_offset
+			var staff_muzzle := muzzle_position if muzzle_position.is_finite() else muzzle_offset
 			if not attach_staff_visual(model_root, staff_muzzle):
 				# Long Goa'uld Naquadah bronze polearm with flared plasma head
 				var shaft := MeshInstance3D.new()
@@ -356,7 +366,7 @@ func _build_weapon_visual_mesh() -> void:
 			muzzle_offset = Vector3(0, 0.05, -0.20)
 			var zat_visual := load_glb_model(GLB_MODELS["zat"])
 			if zat_visual != null:
-				var zat_muzzle := muzzle_point.position if muzzle_point != null else muzzle_offset
+				var zat_muzzle := muzzle_position if muzzle_position.is_finite() else muzzle_offset
 				zat_visual.position = zat_muzzle - ZAT_MODEL_EMITTER
 				model_root.add_child(zat_visual)
 			else:
@@ -417,12 +427,8 @@ func _build_weapon_visual_mesh() -> void:
 				grip.rotation_degrees.x = 12.0
 				model_root.add_child(grip)
 
-	if muzzle_point == null:
-		var mp := Marker3D.new()
-		mp.name = "MuzzlePoint"
-		mp.position = muzzle_offset
-		add_child(mp)
-		muzzle_point = mp
+	model_root.set_meta("muzzle_offset", muzzle_offset)
+	return model_root
 
 
 func _process(delta: float) -> void:
@@ -473,6 +479,8 @@ func consume_shot() -> bool:
 		if current_ammo <= 0:
 			if not is_reloading and reserve_ammo > 0:
 				reload()
+			elif not is_reloading:
+				_play_dry_fire_sfx()
 			return false
 		current_ammo -= 1
 		ammo_changed.emit(current_ammo, reserve_ammo)
@@ -624,6 +632,7 @@ func reload() -> void:
 	if uses_heat or is_reloading or current_ammo >= mag_capacity or reserve_ammo <= 0:
 		return
 	is_reloading = true
+	play_reload_sfx()
 	_notify_operative_state()
 	var timer := get_tree().create_timer(reload_time_s)
 	timer.timeout.connect(func() -> void:
@@ -650,3 +659,41 @@ func _notify_operative_state() -> void:
 	var actor: Node = _operative()
 	if actor != null and actor.has_method("_broadcast_weapon_state"):
 		actor._broadcast_weapon_state()
+
+
+func _ensure_fx_audio() -> AudioStreamPlayer3D:
+	if DisplayServer.get_name() == "headless" or not is_inside_tree():
+		return null
+	if _reload_audio == null or not is_instance_valid(_reload_audio):
+		_reload_audio = AudioStreamPlayer3D.new()
+		_reload_audio.name = "ReloadAudio"
+		if AudioServer.get_bus_index(&"SFX") != -1:
+			_reload_audio.bus = &"SFX"
+		_reload_audio.max_distance = 22.0
+		_reload_audio.unit_size = 6.0
+		add_child(_reload_audio)
+	return _reload_audio
+
+
+func play_reload_sfx() -> void:
+	var asp := _ensure_fx_audio()
+	if asp == null or not ResourceLoader.exists("res://audio/sfx_reload.wav"):
+		return
+	asp.stream = load("res://audio/sfx_reload.wav")
+	asp.volume_db = -2.0
+	asp.pitch_scale = randf_range(0.96, 1.04)
+	asp.play()
+
+
+func _play_dry_fire_sfx() -> void:
+	var now_msec: int = Time.get_ticks_msec()
+	if now_msec - _last_dry_fire_msec < 280:
+		return
+	var asp := _ensure_fx_audio()
+	if asp == null or not ResourceLoader.exists("res://audio/sfx_hitmarker.wav"):
+		return
+	_last_dry_fire_msec = now_msec
+	asp.stream = load("res://audio/sfx_hitmarker.wav")
+	asp.volume_db = -8.0
+	asp.pitch_scale = 0.72
+	asp.play()

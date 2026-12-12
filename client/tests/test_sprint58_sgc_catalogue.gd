@@ -137,8 +137,8 @@ func _verify_resources_and_lobby() -> void:
 		check(mid == expected_public[idx], "Public slot %d == %s (got %s)" % [idx, expected_public[idx], mid])
 		lobby._on_mission_selected(idx)
 		await _frames(1)
-		check(root.get_visible_rect().encloses(lobby.mission_option_button.get_global_rect()), "OptionButton inside 1280x720")
-		check(root.get_visible_rect().encloses(lobby.mission_description_label.get_global_rect()), "Description inside 1280x720 for " + mid)
+		check(await preload("res://tests/support/deployment_layout.gd").reveal(self, lobby.mission_option_button), "OptionButton inside 1280x720")
+		check(await preload("res://tests/support/deployment_layout.gd").reveal(self, lobby.mission_description_label), "Description inside 1280x720 for " + mid)
 		check(not ("Greybox" in lobby.mission_option_button.get_item_text(idx)), "No Greybox label")
 	lobby.show_dev_missions_check.button_pressed = true
 	await _frames(1)

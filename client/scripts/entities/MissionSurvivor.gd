@@ -307,7 +307,7 @@ func _is_authoritative() -> bool:
 
 
 func _resolve_leader() -> PlayerController3D:
-	if leader_peer_id <= 0:
+	if leader_peer_id == 0:
 		return null
 	var players_container: Node = MissionWorld.find(self, "Players")
 	if players_container == null:

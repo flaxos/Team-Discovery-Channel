@@ -163,6 +163,7 @@ static func add_doors(layout: LevelLayout, parent: Node3D) -> void:
 		)
 		door.set("width", socket.width)
 		door.set("height", socket.height)
+		door.set("visual_theme", layout.default_theme)
 		door.set("is_security", edge.state == "security_door")
 		door.set(
 			"security_id",

@@ -38,6 +38,7 @@ var _revision: int = 0
 var _last_revision: int = -1
 var _recharge_sync_clock: float = 0.0
 var _snapshot_timer: float = 0.0
+var _last_deflect_sfx_msec: int = 0
 
 
 func _enter_tree() -> void:
@@ -281,6 +282,10 @@ func _play_deflect_fx(impact_pos: Vector3) -> void:
 	var st := spark.create_tween()
 	st.tween_property(spark, "light_energy", 0.0, 0.12)
 	st.tween_callback(spark.queue_free)
+	var now_msec: int = Time.get_ticks_msec()
+	if now_msec - _last_deflect_sfx_msec >= 90:
+		_last_deflect_sfx_msec = now_msec
+		_play_world_sfx("res://audio/sfx_shield_deflect.wav", impact_pos, -3.0, randf_range(0.94, 1.08), 32.0)
 
 
 func _play_overload_fx() -> void:
@@ -299,23 +304,36 @@ func _play_overload_fx() -> void:
 		)
 	if DisplayServer.get_name() == "headless" or not is_inside_tree():
 		return
+	var burst_pos := global_position + Vector3(0.0, 1.1, 0.0)
 	var burst := OmniLight3D.new()
 	burst.light_color = Color(0.35, 0.85, 1.0)
 	burst.light_energy = 6.0
 	burst.omni_range = 4.0
 	add_child(burst)
-	burst.global_position = global_position + Vector3(0.0, 1.1, 0.0)
+	burst.global_position = burst_pos
 	var bt := burst.create_tween()
 	bt.tween_property(burst, "light_energy", 0.0, 0.22)
 	bt.tween_callback(burst.queue_free)
-	if ResourceLoader.exists("res://audio/sfx_zat.wav"):
-		var audio := AudioStreamPlayer3D.new()
-		audio.stream = load("res://audio/sfx_zat.wav")
+	_play_world_sfx("res://audio/sfx_zat.wav", burst_pos, 0.0, 1.0, 35.0)
+
+
+func _play_world_sfx(res_path: String, world_pos: Vector3, volume_db: float, pitch: float, max_dist: float) -> void:
+	if not ResourceLoader.exists(res_path):
+		return
+	var fx_parent: Node = MissionWorld.fx_parent(self)
+	if fx_parent == null:
+		fx_parent = self
+	var audio := AudioStreamPlayer3D.new()
+	audio.stream = load(res_path)
+	if AudioServer.get_bus_index(&"SFX") != -1:
 		audio.bus = &"SFX"
-		audio.max_distance = 35.0
-		add_child(audio)
-		audio.finished.connect(audio.queue_free)
-		audio.play()
+	audio.volume_db = volume_db
+	audio.pitch_scale = pitch
+	audio.max_distance = max_dist
+	fx_parent.add_child(audio)
+	audio.global_position = world_pos
+	audio.finished.connect(audio.queue_free)
+	audio.play()
 
 
 func _impact_point_for(source: Node) -> Vector3:

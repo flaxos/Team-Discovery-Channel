@@ -436,10 +436,8 @@ func _play_klaxon() -> void:
 		return
 	var audio := AudioStreamPlayer.new()
 	audio.stream = load("res://audio/sfx_klaxon.wav")
-	for bus: StringName in [&"Klaxons / Ambience", &"Ambience"]:
-		if AudioServer.get_bus_index(bus) != -1:
-			audio.bus = bus
-			break
+	if AudioServer.get_bus_index(&"Ambience") != -1:
+		audio.bus = &"Ambience"
 	add_child(audio)
 	audio.finished.connect(audio.queue_free)
 	audio.play()

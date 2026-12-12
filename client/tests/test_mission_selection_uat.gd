@@ -74,11 +74,11 @@ func run() -> void:
 			lobby.keybindings_button
 		]:
 			assert(
-				root.get_visible_rect().encloses(ctrl.get_global_rect()),
+				await preload("res://tests/support/deployment_layout.gd").reveal(self, ctrl),
 				"OW-2 Lobby controls must fit viewport: " + str(ctrl.name)
 			)
 		assert(
-			lobby.difficulty_description_label.get_global_rect().end.y <= lobby.roster_list.get_global_rect().position.y,
+			preload("res://tests/support/deployment_layout.gd").clipped_above(lobby.difficulty_description_label, lobby.roster_list),
 			"Difficulty description must not overlap roster for " + String(ow2_check["mission_id"])
 		)
 	# Sprint 41/58: Fresh campaign lobby description names Stage 1 target, intel wanted, and deployment point
@@ -89,9 +89,9 @@ func run() -> void:
 	var camp_desc: String = lobby.mission_description_label.text
 	assert("Goa'uld outpost" in camp_desc and "ring access codes" in camp_desc and "Control Room" in camp_desc,
 		"Fresh campaign lobby briefing must name target, intel wanted, and deployment point: %s" % camp_desc)
-	assert(root.get_visible_rect().encloses(lobby.mission_description_label.get_global_rect()), "Campaign description must fit viewport")
+	assert(await preload("res://tests/support/deployment_layout.gd").reveal(self, lobby.mission_description_label), "Campaign description must fit viewport")
 	assert(
-		lobby.difficulty_description_label.get_global_rect().end.y <= lobby.roster_list.get_global_rect().position.y,
+		preload("res://tests/support/deployment_layout.gd").clipped_above(lobby.difficulty_description_label, lobby.roster_list),
 		"Campaign lobby description must not push difficulty text into roster"
 	)
 	assert(lobby.select_mission_by_id(SGCNetworkManager.MISSION_GOAULD_INFILTRATION))
@@ -110,7 +110,7 @@ func run() -> void:
 		lobby.keybindings_button
 	]:
 		assert(
-			root.get_visible_rect().encloses(control.get_global_rect()),
+			await preload("res://tests/support/deployment_layout.gd").reveal(self, control),
 			"Mission controls must fit lobby viewport: " + str(control.name)
 		)
 	assert(not net.set_mission("unknown"))

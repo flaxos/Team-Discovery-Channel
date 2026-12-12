@@ -3,12 +3,15 @@
 [ext_resource type="Script" path="res://scripts/level/LevelRoomAttachment.gd" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/props/ArmoryArmorStation.tscn" id="ArmoryArmorStation"]
 [ext_resource type="PackedScene" path="res://scenes/props/ArmoryResupplyStation.tscn" id="ArmoryResupplyStation"]
+[ext_resource type="PackedScene" path="res://scenes/props/GoauldSecurityConsole.tscn" id="GoauldSecurityConsole"]
+[ext_resource type="PackedScene" path="res://scenes/props/GoauldWeaponRack.tscn" id="GoauldWeaponRack"]
 [sub_resource type="Resource" id="a0"]
 script = ExtResource("2")
 id = &"console"
 component = &"console"
-local_transform = Transform3D(1,0,0,0,1,0,0,0,1,2.6,0,-2.6)
+local_transform = Transform3D(1,0,0,0,1,0,0,0,1,3.3,0,-3.4)
 approach = Vector3(-1.2,0,1.2)
+scene = ExtResource("GoauldSecurityConsole")
 placeholder_size = Vector3(1,1,0.8)
 bounds = AABB(-0.5,0,-0.4,1,1,0.8)
 references = PackedStringArray("systems.control")
@@ -28,8 +31,8 @@ approach = Vector3(0,0,0)
 script = ExtResource("2")
 id = &"armour_station"
 component = &"equipment"
-local_transform = Transform3D(1,0,0,0,1,0,0,0,1,2.6,0,2.6)
-approach = Vector3(-1.2,0,-1.2)
+local_transform = Transform3D(1,0,0,0,1,0,0,0,1,3.1,0,3.45)
+approach = Vector3(-1.2,0,-1.4)
 scene = ExtResource("ArmoryArmorStation")
 blocks_movement = true
 bounds = AABB(-0.7,0,-0.35,1.4,2.1,0.7)
@@ -37,16 +40,17 @@ bounds = AABB(-0.7,0,-0.35,1.4,2.1,0.7)
 script = ExtResource("2")
 id = &"weapon_rack"
 component = &"prop"
-local_transform = Transform3D(1,0,0,0,1,0,0,0,1,-2.6,0,-2.6)
-approach = Vector3(1.2,0,1.2)
+local_transform = Transform3D(1,0,0,0,1,0,0,0,1,-3.3,0,-3.55)
+approach = Vector3(1.2,0,1.1)
+scene = ExtResource("GoauldWeaponRack")
 placeholder_size = Vector3(1,1.8,0.5)
 bounds = AABB(-0.5,0,-0.25,1,1.8,0.5)
 [sub_resource type="Resource" id="a5"]
 script = ExtResource("2")
 id = &"inventory"
 component = &"equipment"
-local_transform = Transform3D(1,0,0,0,1,0,0,0,1,-2.6,0,2.6)
-approach = Vector3(1.2,0,-1.2)
+local_transform = Transform3D(1,0,0,0,1,0,0,0,1,-3.0,0,3.2)
+approach = Vector3(1.2,0,-1.4)
 scene = ExtResource("ArmoryResupplyStation")
 blocks_movement = true
 bounds = AABB(-0.8,0,-0.6,1.6,1.0,1.2)

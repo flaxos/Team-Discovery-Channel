@@ -157,9 +157,9 @@ func run_host() -> void:
 	# Host interacts with both stations using actual station.interact with host in range.
 	# Demonstrably runs while client has not built its station or player.
 	# Any raw RPC would emit an error on the unready client; mission_rpc protects it.
-	place(me, resupply_station.global_position + Vector3(0.5, 0.0, 0.5))
+	place(me, resupply_station.global_position.move_toward(armoury_module.global_position, 1.4))
 	resupply_station.interact(me)
-	place(me, armor_station.global_position + Vector3(0.5, 0.0, 0.5))
+	place(me, armor_station.global_position.move_toward(armoury_module.global_position, 1.3))
 	armor_station.interact(me)
 	assert(armor_station.current_cooldown > 0.0 and resupply_station.current_cooldown > 0.0, "Host live interaction must put stations on cooldown")
 	# Keep simulation clock slow while late-joining client loads the mission and fetches cooldown snapshots.
@@ -303,7 +303,7 @@ func run_client() -> void:
 	mark("out_of_reach_tested")
 
 	# 2. Move into armoury room in reach of stations
-	place(me, armor_station.global_position + Vector3(0.5, 0.0, 0.5))
+	place(me, armor_station.global_position.move_toward(armoury_module.global_position, 1.3))
 	await frames(20)
 
 	# 3. Forged other-operative interaction request in reach:
@@ -326,7 +326,7 @@ func run_client() -> void:
 	assert(armor_station.current_cooldown > 0.0, "Armor station cooldown synced to client")
 
 	# 5. In-reach interaction with resupply station:
-	place(me, resupply_station.global_position + Vector3(0.5, 0.0, 0.5))
+	place(me, resupply_station.global_position.move_toward(armoury_module.global_position, 1.4))
 	await frames(20)
 	resupply_station.interact(me)
 	await wait_until(func() -> bool:

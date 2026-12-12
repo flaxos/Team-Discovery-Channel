@@ -23,7 +23,7 @@ signal withdrawn(drop_pos: Vector3, transponder: Node)
 const MODEL_PATH: String = "res://assets/vehicles/death_glider.glb"
 const PLASMA_BOLT_PATH: String = "res://scenes/entities/PlasmaBolt.tscn"
 const TRANSPONDER_SCENE_PATH: String = "res://scenes/props/GliderTransponder.tscn"
-const SFX_SHRIEK_PATH: String = "res://audio/sfx_kawoosh.wav"
+const SFX_SHRIEK_PATH: String = "res://audio/sfx_glider_shriek.wav"
 const SFX_EXPLOSION_PATH: String = "res://audio/sfx_explosion.wav"
 const SFX_GLIDER_PLASMA_PATH: String = "res://audio/sfx_glider_plasma.wav"
 const SYNC_INTERVAL_S: float = 0.068  # ~14.7 Hz (strictly <= 15 Hz sync cap).
@@ -907,7 +907,7 @@ func play_dive_shriek_fx(p_pos: Vector3) -> void:
 	var audio := AudioStreamPlayer3D.new()
 	audio.stream = load(SFX_SHRIEK_PATH)
 	audio.bus = &"SFX"
-	audio.pitch_scale = 1.65
+	audio.pitch_scale = randf_range(0.96, 1.04)
 	audio.max_distance = 140.0
 	audio.unit_size = 24.0
 	ctx.add_child(audio)

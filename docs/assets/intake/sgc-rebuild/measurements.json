@@ -1,0 +1,87 @@
+{
+  "baseline_sha": "9c4d31b",
+  "source": "Runtime SGCMap bodies and native scene primitive bounds, Godot 4.4.1",
+  "slots": [
+    {
+      "dimensions": [
+        24.0,
+        12.0,
+        0.300000011920929
+      ],
+      "id": "GATE_ROOMWall0_-12.0_0.0",
+      "material": "res://resources/materials/sgc/embarkation_wall.tres",
+      "status": "replaced",
+      "style": "bunker",
+      "visual": "res://scenes/props/SGCWallRelief.tscn",
+      "world_position": [
+        0.0,
+        6.0,
+        -22.0
+      ],
+      "world_transform": "[X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (0.0, 6.0, -22.0)]"
+    },
+    {
+      "dimensions": [
+        12.0,
+        0.300000011920929,
+        14.0
+      ],
+      "id": "GENERALS_OFFICEFloor",
+      "material": "",
+      "status": "placeholder",
+      "style": "office",
+      "visual": "",
+      "world_position": [
+        13.0,
+        5.34999990463257,
+        15.0
+      ],
+      "world_transform": "[X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (13.0, 5.35, 15.0)]"
+    },
+    {
+      "dimensions": [
+        14.0,
+        0.699999988079071,
+        0.400000005960464
+      ],
+      "id": "ControlFrontHeader",
+      "material": "",
+      "status": "replaced",
+      "style": "bunker",
+      "visual": "res://scenes/props/SGCWallRelief.tscn",
+      "world_position": [
+        0.0,
+        4.94999980926514,
+        7.80000019073486
+      ],
+      "world_transform": "[X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (0.0, 4.95, 7.8)]"
+    }
+  ],
+  "console": {
+    "scene": "res://scenes/props/SGCDialingConsole.tscn",
+    "local_bounds_m": {
+      "min_m": [
+        -1.3,
+        0,
+        -0.6
+      ],
+      "max_m": [
+        1.3,
+        1.47,
+        0.6
+      ]
+    },
+    "world_origin_m": [
+      -2.2,
+      1.5,
+      14
+    ],
+    "preserve": [
+      "InteractArea",
+      "CRTScreenCenter/StatusReadout",
+      "StatusLight",
+      "ConsoleLight"
+    ]
+  },
+  "evidence": "Runtime slot envelopes: build/sgc-rebuild/candidate-captures/manifest.json. test_sgc_rebuild_visuals verifies 188 installed reliefs (23700 total triangles), original colliders, nested oversize rejection, housing fallback and runtime atlas/channel swatches. Snapshot is evidence, not an editable map."
+}

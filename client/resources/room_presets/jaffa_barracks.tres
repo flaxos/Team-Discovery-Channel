@@ -1,12 +1,16 @@
 [gd_resource type="Resource" script_class="LevelRoomPreset" format=3]
 [ext_resource type="Script" path="res://scripts/level/LevelRoomPreset.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/level/LevelRoomAttachment.gd" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/props/GoauldSecurityConsole.tscn" id="GoauldSecurityConsole"]
+[ext_resource type="PackedScene" path="res://scenes/props/JaffaBarracksCot.tscn" id="JaffaBarracksCot"]
+[ext_resource type="PackedScene" path="res://scenes/props/GoauldWeaponRack.tscn" id="GoauldWeaponRack"]
 [sub_resource type="Resource" id="a0"]
 script = ExtResource("2")
 id = &"console"
 component = &"console"
-local_transform = Transform3D(1,0,0,0,1,0,0,0,1,2.6,0,-2.6)
+local_transform = Transform3D(1,0,0,0,1,0,0,0,1,3.3,0,-3.4)
 approach = Vector3(-1.2,0,1.2)
+scene = ExtResource("GoauldSecurityConsole")
 placeholder_size = Vector3(1,1,0.8)
 bounds = AABB(-0.5,0,-0.4,1,1,0.8)
 references = PackedStringArray("systems.control")
@@ -26,24 +30,27 @@ approach = Vector3(0,0,0)
 script = ExtResource("2")
 id = &"bed_01"
 component = &"prop"
-local_transform = Transform3D(1,0,0,0,1,0,0,0,1,-2.7,0,-2.5)
-approach = Vector3(1.3,0,1.1)
+local_transform = Transform3D(1,0,0,0,1,0,0,0,1,-3.15,0,-2.9)
+approach = Vector3(1.3,0,0.9)
+scene = ExtResource("JaffaBarracksCot")
 placeholder_size = Vector3(1.3,0.5,1.8)
 bounds = AABB(-0.65,0,-0.9,1.3,0.5,1.8)
 [sub_resource type="Resource" id="a4"]
 script = ExtResource("2")
 id = &"bed_02"
 component = &"prop"
-local_transform = Transform3D(1,0,0,0,1,0,0,0,1,-2.7,0,2.5)
-approach = Vector3(1.3,0,-1.1)
+local_transform = Transform3D(1,0,0,0,1,0,0,0,1,-3.15,0,2.9)
+approach = Vector3(1.3,0,-0.9)
+scene = ExtResource("JaffaBarracksCot")
 placeholder_size = Vector3(1.3,0.5,1.8)
 bounds = AABB(-0.65,0,-0.9,1.3,0.5,1.8)
 [sub_resource type="Resource" id="a5"]
 script = ExtResource("2")
 id = &"weapon_rack"
 component = &"prop"
-local_transform = Transform3D(1,0,0,0,1,0,0,0,1,2.7,0,2.7)
-approach = Vector3(-1.3,0,-1.3)
+local_transform = Transform3D(1,0,0,0,1,0,0,0,1,3.3,0,3.55)
+approach = Vector3(-1.2,0,-1.2)
+scene = ExtResource("GoauldWeaponRack")
 placeholder_size = Vector3(1,1.8,0.5)
 bounds = AABB(-0.5,0,-0.25,1,1.8,0.5)
 [sub_resource type="Resource" id="a6"]

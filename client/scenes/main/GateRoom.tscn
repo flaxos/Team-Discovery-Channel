@@ -1,4 +1,4 @@
-[gd_scene load_steps=39 format=3 uid="uid://c8sgcgateroom01"]
+[gd_scene load_steps=40 format=3 uid="uid://c8sgcgateroom01"]
 
 [ext_resource type="Script" path="res://scripts/map/SGCMap.gd" id="30_map"]
 [ext_resource type="Script" path="res://scripts/props/SGCIrisConsole.gd" id="36_iris_console"]
@@ -38,6 +38,8 @@
 
 [ext_resource type="PackedScene" path="res://scenes/props/SGCGateTrim.tscn" id="32_gate_trim"]
 [ext_resource type="PackedScene" path="res://scenes/entities/SGCCivilian.tscn" id="35_civilian"]
+
+[ext_resource type="Script" path="res://scripts/props/SGCRebuildDetails.gd" id="rebuild_details"]
 
 [sub_resource type="StandardMaterial3D" id="Mat_Door"]
 albedo_color = Color(0.88, 0.90, 0.92, 1)
@@ -257,7 +259,7 @@ omni_attenuation = 0.9
 
 [node name="BriefingRoomFill" type="OmniLight3D" parent="CeilingFloodlights"]
 position = Vector3(0, 8.9, 15.0)
-light_color = Color(0.92, 0.94, 0.96, 1)
+light_color = Color(1.0, 0.87, 0.71, 1)
 light_energy = 3.0
 omni_range = 16.0
 omni_attenuation = 0.9
@@ -802,3 +804,6 @@ intensity = 0.95
 interior = true
 box_projection = true
 size = Vector3(52, 16, 62)
+
+[node name="SGCRebuildDetails" type="Node3D" parent="."]
+script = ExtResource("rebuild_details")

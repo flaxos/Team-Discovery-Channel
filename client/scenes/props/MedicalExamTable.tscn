@@ -1,0 +1,103 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/level/RoomPlaceholder.tscn" id="base"]
+[ext_resource type="Texture2D" path="res://assets/materials/goauld/basalt_albedo.png" id="basalt_albedo"]
+[ext_resource type="Texture2D" path="res://assets/materials/goauld/basalt_normal.png" id="basalt_normal"]
+[ext_resource type="Texture2D" path="res://assets/materials/goauld/basalt_orm.png" id="basalt_orm"]
+
+[sub_resource type="StandardMaterial3D" id="mat_med_steel"]
+albedo_color = Color(0.340, 0.380, 0.420, 1)
+metallic = 0.25
+roughness = 0.52
+
+[sub_resource type="StandardMaterial3D" id="mat_med_pad"]
+albedo_color = Color(0.160, 0.300, 0.340, 1)
+metallic = 0.00
+roughness = 0.76
+
+[sub_resource type="StandardMaterial3D" id="mat_basalt"]
+albedo_color = Color(0.760, 0.720, 0.680, 1)
+albedo_texture = ExtResource("basalt_albedo")
+metallic = 0.00
+roughness = 1.0
+roughness_texture = ExtResource("basalt_orm")
+roughness_texture_channel = 1
+normal_enabled = true
+normal_scale = 0.70
+normal_texture = ExtResource("basalt_normal")
+ao_enabled = true
+ao_texture = ExtResource("basalt_orm")
+ao_texture_channel = 0
+uv1_scale = Vector3(0.38, 0.38, 0.38)
+uv1_triplanar = true
+texture_filter = 5
+
+[sub_resource type="StandardMaterial3D" id="mat_teal_glow"]
+albedo_color = Color(0.140, 0.660, 0.620, 1)
+metallic = 0.00
+roughness = 0.26
+emission_enabled = true
+emission = Color(0.180, 0.840, 0.780, 1)
+emission_energy_multiplier = 1.40
+
+[sub_resource type="BoxMesh" id="mesh_0"]
+material = SubResource("mat_basalt")
+size = Vector3(0.94, 0.1, 1.62)
+
+[sub_resource type="BoxMesh" id="mesh_1"]
+material = SubResource("mat_med_steel")
+size = Vector3(0.56, 0.5, 1.12)
+
+[sub_resource type="BoxMesh" id="mesh_2"]
+material = SubResource("mat_med_steel")
+size = Vector3(1.08, 0.12, 2.06)
+
+[sub_resource type="BoxMesh" id="mesh_3"]
+material = SubResource("mat_med_pad")
+size = Vector3(0.96, 0.1, 1.88)
+
+[sub_resource type="BoxMesh" id="mesh_4"]
+material = SubResource("mat_med_pad")
+size = Vector3(0.76, 0.07, 0.32)
+
+[sub_resource type="BoxMesh" id="mesh_5"]
+material = SubResource("mat_teal_glow")
+size = Vector3(0.03, 0.05, 0.72)
+
+[sub_resource type="BoxMesh" id="mesh_6"]
+material = SubResource("mat_teal_glow")
+size = Vector3(0.03, 0.05, 0.72)
+
+[node name="MedicalExamTable" instance=ExtResource("base")]
+size = Vector3(1.2, 0.9, 2.2)
+
+[node name="Mesh" parent="Visuals" index="0"]
+visible = false
+
+[node name="BasePlate" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(0, 0.05, 0)
+mesh = SubResource("mesh_0")
+
+[node name="Column" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(0, 0.34, 0)
+mesh = SubResource("mesh_1")
+
+[node name="TableDeck" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(0, 0.65, 0)
+mesh = SubResource("mesh_2")
+
+[node name="ExamPad" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(0, 0.76, 0.04)
+mesh = SubResource("mesh_3")
+
+[node name="HeadBolster" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(0, 0.84, -0.72)
+mesh = SubResource("mesh_4")
+
+[node name="VitalsRailL" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(-0.56, 0.66, -0.35)
+mesh = SubResource("mesh_5")
+
+[node name="VitalsRailR" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(0.56, 0.66, -0.35)
+mesh = SubResource("mesh_6")

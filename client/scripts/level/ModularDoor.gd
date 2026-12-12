@@ -4,12 +4,16 @@ signal access_changed(access_id: StringName, is_locked: bool)
 @export var security_id: StringName
 @export var is_security := false
 @export var locked := false
+@export var visual_theme: StringName = &""
 @export var width: float = 3.0
 @export var height: float = 2.8
 ## Seconds after an AI clears the door; zero leaves AI-opened doors open.
 @export var auto_close_delay: float = 2.5
 var is_open := false
 var prompt: Label3D
+var _status_strips: Array[MeshInstance3D] = []
+var _locked_status_mat: StandardMaterial3D
+var _unlocked_status_mat: StandardMaterial3D
 var _ai_auto_close_timer: float = 0.0
 var _last_ai_actor: Node3D = null
 var _waiting_navigation := false
@@ -28,17 +32,7 @@ func _ready() -> void:
 	collision.shape = shape
 	collision.position.y = height / 2
 	add_child(collision)
-	var visual := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	# Oversize visual panel slightly so closed doors seal jambs, lintel, and threshold without distant slits.
-	box.size = Vector3(width + 0.06, height + 0.04, 0.22)
-	visual.mesh = box
-	visual.position = Vector3(0.0, height * 0.5 + 0.01, 0.0)
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.45, 0.32, 0.2) if is_security else Color(0.23, 0.32, 0.35)
-	material.metallic = 0.4
-	visual.material_override = material
-	visual.name = "Panel"
+	var visual := _build_panel_visuals(_resolve_visual_theme())
 	add_child(visual)
 	prompt = Label3D.new()
 	prompt.position = Vector3(0, height + 0.25, 0)
@@ -257,9 +251,141 @@ func _apply_open(open: bool) -> void:
 	collision_layer = 0 if open else 1
 	if has_node("Panel"):
 		get_node("Panel").visible = not open
+	_update_security_visuals()
 	if prompt != null:
 		var label := (
 			"Locked security door" if locked else ("[E] Close door" if open else "[E] Open door")
 		)
 		var bindings := get_node_or_null("/root/KeybindingManager")
 		prompt.text = bindings.format_prompt(label) if bindings != null else label
+
+
+func _resolve_visual_theme() -> StringName:
+	if visual_theme != &"":
+		return visual_theme
+	var parent := get_parent()
+	if parent != null and parent.get("layout") is LevelLayout:
+		var layout := parent.get("layout") as LevelLayout
+		if layout.default_theme != &"":
+			return layout.default_theme
+	return &"neutral"
+
+
+func _make_box_part(
+	part_name: String, size: Vector3, pos: Vector3, mat: Material
+) -> MeshInstance3D:
+	var mesh_node := MeshInstance3D.new()
+	mesh_node.name = part_name
+	var box := BoxMesh.new()
+	box.size = size
+	box.material = mat
+	mesh_node.mesh = box
+	mesh_node.position = pos
+	return mesh_node
+
+
+func _make_textured_door_mat(
+	tex_prefix: String, tint: Color, normal_scale: float, roughness_fallback: float
+) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = tint
+	mat.metallic = 0.0
+	mat.roughness = roughness_fallback
+	var base := "res://assets/materials/goauld/%s_" % tex_prefix
+	if ResourceLoader.exists(base + "albedo.png"):
+		mat.albedo_texture = load(base + "albedo.png") as Texture2D
+		mat.uv1_scale = Vector3(0.45, 0.45, 0.45)
+		mat.uv1_triplanar = true
+		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	if ResourceLoader.exists(base + "normal.png"):
+		mat.normal_enabled = true
+		mat.normal_scale = normal_scale
+		mat.normal_texture = load(base + "normal.png") as Texture2D
+	if ResourceLoader.exists(base + "orm.png"):
+		var orm := load(base + "orm.png") as Texture2D
+		mat.roughness = 1.0
+		mat.roughness_texture = orm
+		mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+		mat.ao_enabled = true
+		mat.ao_texture = orm
+		mat.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+	return mat
+
+
+func _build_panel_visuals(theme_id: StringName) -> MeshInstance3D:
+	var panel := MeshInstance3D.new()
+	panel.name = "Panel"
+	var panel_h := height + 0.04
+	var box := BoxMesh.new()
+	# Oversize visual panel slightly so closed doors seal jambs, lintel, and threshold without distant slits.
+	box.size = Vector3(width + 0.06, panel_h, 0.22)
+	panel.mesh = box
+	panel.position = Vector3(0.0, height * 0.5 + 0.01, 0.0)
+
+	var is_goauld := theme_id == &"goauld"
+	var seam_mat: StandardMaterial3D
+	var leaf_mat: StandardMaterial3D
+	var trim_mat: StandardMaterial3D
+	if is_goauld:
+		seam_mat = _make_textured_door_mat("basalt", Color(0.55, 0.50, 0.46), 0.7, 0.85)
+		var leaf_tint := Color(0.76, 0.62, 0.48) if is_security else Color(0.68, 0.58, 0.46)
+		leaf_mat = _make_textured_door_mat("bronze", leaf_tint, 0.62, 0.65)
+		trim_mat = _make_textured_door_mat("basalt", Color(0.78, 0.72, 0.66), 0.75, 0.82)
+	else:
+		seam_mat = StandardMaterial3D.new()
+		seam_mat.albedo_color = Color(0.16, 0.19, 0.22)
+		seam_mat.roughness = 0.78
+		leaf_mat = StandardMaterial3D.new()
+		leaf_mat.albedo_color = Color(0.38, 0.30, 0.22) if is_security else Color(0.27, 0.34, 0.39)
+		leaf_mat.metallic = 0.25
+		leaf_mat.roughness = 0.58
+		trim_mat = StandardMaterial3D.new()
+		trim_mat.albedo_color = Color(0.20, 0.24, 0.28)
+		trim_mat.metallic = 0.20
+		trim_mat.roughness = 0.65
+	panel.material_override = seam_mat
+
+	var leaf_w := maxf((width - 0.14) * 0.5, 0.42)
+	var leaf_x := leaf_w * 0.5 + 0.045
+	var leaf_h := maxf(height - 0.12, 1.0)
+	panel.add_child(_make_box_part("LeafL", Vector3(leaf_w, leaf_h, 0.248), Vector3(-leaf_x, 0.0, 0.0), leaf_mat))
+	panel.add_child(_make_box_part("LeafR", Vector3(leaf_w, leaf_h, 0.248), Vector3(leaf_x, 0.0, 0.0), leaf_mat))
+	panel.add_child(_make_box_part("PlinthBeam", Vector3(width - 0.04, 0.52, 0.264), Vector3(0.0, -panel_h * 0.5 + 0.27, 0.0), trim_mat))
+	panel.add_child(_make_box_part("MidCrossbar", Vector3(width - 0.10, 0.14, 0.258), Vector3(0.0, -0.06, 0.0), trim_mat))
+	panel.add_child(_make_box_part("HeaderBeam", Vector3(width - 0.04, 0.24, 0.264), Vector3(0.0, panel_h * 0.5 - 0.16, 0.0), trim_mat))
+
+	_locked_status_mat = StandardMaterial3D.new()
+	_locked_status_mat.albedo_color = Color(0.92, 0.24, 0.12)
+	_locked_status_mat.emission_enabled = true
+	_locked_status_mat.emission = Color(1.0, 0.28, 0.14)
+	_locked_status_mat.emission_energy_multiplier = 1.4
+
+	_unlocked_status_mat = StandardMaterial3D.new()
+	if is_security:
+		_unlocked_status_mat.albedo_color = Color(0.16, 0.80, 0.58)
+		_unlocked_status_mat.emission_enabled = true
+		_unlocked_status_mat.emission = Color(0.20, 0.88, 0.64)
+		_unlocked_status_mat.emission_energy_multiplier = 1.1
+	else:
+		_unlocked_status_mat.albedo_color = Color(0.42, 0.34, 0.20) if is_goauld else Color(0.32, 0.56, 0.64)
+		_unlocked_status_mat.emission_enabled = true
+		_unlocked_status_mat.emission = Color(0.76, 0.56, 0.22) if is_goauld else Color(0.24, 0.62, 0.72)
+		_unlocked_status_mat.emission_energy_multiplier = 0.45
+
+	_status_strips.clear()
+	for face_idx: int in range(2):
+		var z_sign := -1.0 if face_idx == 0 else 1.0
+		panel.add_child(_make_box_part("LockHousing_%d" % face_idx, Vector3(0.20, 0.52, 0.022), Vector3(0.0, -0.04, z_sign * 0.132), trim_mat))
+		var strip := _make_box_part("StatusStrip_%d" % face_idx, Vector3(0.075, 0.36, 0.024), Vector3(0.0, -0.04, z_sign * 0.138), _unlocked_status_mat)
+		_status_strips.append(strip)
+		panel.add_child(strip)
+	return panel
+
+
+func _update_security_visuals() -> void:
+	if _status_strips.is_empty():
+		return
+	var active_mat := _locked_status_mat if (is_security and locked) else _unlocked_status_mat
+	for strip: MeshInstance3D in _status_strips:
+		if is_instance_valid(strip):
+			strip.material_override = active_mat

@@ -163,7 +163,7 @@ func run_peer_a() -> void:
 			"--headless", "--fixed-fps", "60", "--path", ProjectSettings.globalize_path("res://"),
 			"--log-file", output_dir.path_join("server.log"),
 			"--script", "res://tests/test_sprint56_sgc_expedition_dedicated.gd",
-			"--", "--server", "--mission", MISSION, "--port", str(PORT), "--sprint56-dedi-server", "--result-dir", output_dir
+			"--", "--server", "--legacy-class-session", "--mission", MISSION, "--port", str(PORT), "--sprint56-dedi-server", "--result-dir", output_dir
 		]
 	)
 	assert(server_pid > 0)

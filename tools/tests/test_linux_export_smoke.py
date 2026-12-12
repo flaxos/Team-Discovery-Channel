@@ -10,8 +10,9 @@ import time
 import unittest
 
 REPO = Path(__file__).resolve().parents[2]
-EXPORT_BIN = REPO / "build" / "sprint68-export" / "stargate-sg-extraction.x86_64"
-EXPORT_PCK = REPO / "build" / "sprint68-export" / "stargate-sg-extraction.pck"
+EXPORT_DIR = Path(os.environ.get("TDC_EXPORT_SMOKE_DIR", REPO / "build" / "sprint68-export")).resolve()
+EXPORT_BIN = EXPORT_DIR / "stargate-sg-extraction.x86_64"
+EXPORT_PCK = EXPORT_DIR / "stargate-sg-extraction.pck"
 CLIENT_DIR = REPO / "client"
 SMOKE_CLIENT_SCRIPT = "res://tests/support/linux_export_smoke_client.gd"
 PORT = 19971
@@ -30,7 +31,7 @@ def _find_godot() -> str | None:
 class LinuxExportSmokeTest(unittest.TestCase):
     @unittest.skipUnless(
         EXPORT_BIN.exists() and EXPORT_PCK.exists(),
-        "Linux release export artifacts missing in build/sprint68-export (run --export-release \"Linux\" locally)",
+        f"Linux release export artifacts missing in {EXPORT_DIR} (run --export-release \"Linux\" locally)",
     )
     def test_exported_dedicated_server_accepts_client_and_shuts_down(self) -> None:
         godot_bin = _find_godot()

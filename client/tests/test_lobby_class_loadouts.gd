@@ -1,46 +1,38 @@
 extends SceneTree
-
-
-func _init() -> void:
-	call_deferred("run")
-
-
+## Deployment personnel cards describe the same four operative pawns; old archetype API remains usable.
+func _init() -> void: call_deferred("run")
 func run() -> void:
 	var net := root.get_node("NetworkManager") as SGCNetworkManager
+	var squad := root.get_node("SquadManager") as SGCSquadManager
 	var scene := preload("res://scenes/main/Lobby.tscn")
 	var player_scene := preload("res://scenes/entities/Player.tscn")
-	var saved_class := SGCNetworkManager.CLASS_TEALC_JAFFA
-	net.selected_class_id = saved_class
 	var lobby := scene.instantiate() as LobbyUI
 	root.add_child(lobby)
-	var picker := lobby.class_option_button
-	assert(picker.get_selected_metadata() == saved_class)
-	assert(lobby.class_desc_label.text.contains("Ma'Tok Staff Weapon"), "The initial card describes the retained class")
-	assert(picker.item_count == SGCNetworkManager.CLASS_PROFILES.size())
-
-	for index in range(picker.item_count):
-		picker.select(index)
-		picker.item_selected.emit(index)
+	squad.configure(SquadCatalog.default_profile())
+	for index in range(4):
+		lobby.deployment_controller._select(index)
+		var slot := squad.slot(index)
 		var player := player_scene.instantiate() as PlayerController3D
-		player.class_id = net.selected_class_id
-		assert(player.class_id == picker.get_selected_metadata())
+		player.name = str(-index - 1)
 		root.add_child(player)
 		player.set_physics_process(false)
-		var details := lobby.class_desc_label.text
-		assert(details.contains("Primary  " + player.current_weapon.display_name))
-		player.switch_slot(2)
-		assert(details.contains("Sidearm  " + player.current_weapon.display_name))
-		assert(details.contains("%.0f HP  ·  %.1f m/s base speed" % [player.health_component.max_health, player.base_speed]))
-		assert(details.contains("%d claymores, %d smoke grenades, %d deployable shield" % [
-			player.claymore_charges, player.smoke_grenades_count, player.deployable_shields_count,
-		]))
+		assert(lobby.class_option_button.get_selected_metadata() == player.squad_member_id)
+		assert(lobby.class_desc_label.text.contains(SquadCatalog.member(player.squad_member_id).role.to_upper()))
+		assert((lobby.get_node("%PrimaryOption") as OptionButton).get_selected_metadata() == player.current_weapon.weapon_id)
+		assert(player.primary_weapon_id == slot.primary and player.secondary_weapon_id == slot.secondary)
+		assert(lobby.class_desc_label.text.contains("%.0f HP  •  %.1f m/s" % [player.health_component.max_health, player.base_speed]))
 		player.free()
-
-	var last_class := net.selected_class_id
 	lobby.free()
-	lobby = scene.instantiate() as LobbyUI
-	root.add_child(lobby)
-	assert(lobby.class_option_button.get_selected_metadata() == last_class)
-	lobby.free()
-	print("PASS four lobby loadout cards match starting operatives and restore the selection")
+	squad.profile = {}
+	net.disconnect_game()
+	for id: String in SGCNetworkManager.CLASS_PROFILES:
+		var player := player_scene.instantiate() as PlayerController3D
+		player.class_id = id
+		root.add_child(player)
+		player.set_physics_process(false)
+		var stats: Dictionary = SGCNetworkManager.CLASS_PROFILES[id]
+		assert(player.squad_slot_id == -1 and player.current_weapon.weapon_id == stats.primary)
+		assert(player.health_component.max_health == stats.health and player.base_speed == stats.speed)
+		player.free()
+	print("PASS deployment cards match actual squad loadouts; legacy class stat API remains intact")
 	await preload("res://tests/support/finish.gd").success(self)

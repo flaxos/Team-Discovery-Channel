@@ -220,7 +220,7 @@ func run() -> void:
 	assert(lobby.start_fresh_campaign_button != null and lobby.start_fresh_campaign_button.visible, "Lobby must show Start New Campaign button when save exists")
 	assert(lobby.difficulty_option_button.disabled, "Difficulty selector stays locked while resuming saved campaign")
 	var vp := root.get_visible_rect()
-	assert(vp.encloses(lobby.start_game_button.get_global_rect()) and vp.encloses(lobby.start_fresh_campaign_button.get_global_rect()),
+	assert(vp.encloses(lobby.start_game_button.get_global_rect()) and await preload("res://tests/support/deployment_layout.gd").reveal(self, lobby.start_fresh_campaign_button),
 		"Resume and Start New Campaign buttons must fit inside viewport %s (start=%s fresh=%s)" % [str(vp), str(lobby.start_game_button.get_global_rect()), str(lobby.start_fresh_campaign_button.get_global_rect())])
 
 	# Resume from disk and test returning guest carryover with a DIFFERENT transient ENet peer_id (99999 vs 22222)

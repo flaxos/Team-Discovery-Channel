@@ -31,7 +31,13 @@ func run() -> void:
 		var mesh := body.get_child(0) as MeshInstance3D
 		if slot.id == &"GATE_EAST_ACCESSWall0_12.0_0.0":
 			wall_mesh = mesh
-		assert(mesh.material_override == slot.pbr_material and mesh.visible)
+		assert(mesh.material_override == slot.pbr_material)
+		var relief := body.get_node_or_null("ReplacementVisual") as MeshInstance3D
+		if relief != null and slot.visual_scene.resource_path.ends_with("SGCWallRelief.tscn"):
+			assert(not mesh.visible and relief.visible and relief.material_override == slot.pbr_material)
+			assert(AABB(-slot.dimensions / 2, slot.dimensions).grow(0.002).encloses(relief.get_aabb()))
+		else:
+			assert(mesh.visible)
 		assert(mesh.get_aabb().size.is_equal_approx(slot.dimensions))
 		materials[slot.pbr_material] = true
 		slot_count += 1

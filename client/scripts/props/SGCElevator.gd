@@ -375,7 +375,7 @@ func _request_allowed() -> bool:
 	if sender == 0:
 		return true
 	var room: Node = get_parent()
-	var player: Node = room.get_node_or_null("Players/" + str(sender))
+	var player: Node = room.get_node_or_null("Players/" + str((get_node("/root/SquadManager") as SGCSquadManager).operative_for_peer(sender)))
 	return player != null and _can_interact_with_elevator(player)
 
 

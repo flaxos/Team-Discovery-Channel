@@ -111,7 +111,7 @@ func run_test() -> void:
 	print("✓ Host out-of-range interact rejection verified.")
 
 	# Move operative to armor station approach
-	place(player, armor_station.global_position + Vector3(0.5, 0.0, 0.5))
+	place(player, armor_station.global_position.move_toward(armoury_module.global_position, 1.3))
 	await frames(10)
 
 	# Verify in-game prompt updates
@@ -152,7 +152,7 @@ func run_test() -> void:
 	player.smoke_grenades_count = 0
 
 	# Move operative to resupply station approach
-	place(player, resupply_station.global_position + Vector3(0.5, 0.0, 0.5))
+	place(player, resupply_station.global_position.move_toward(armoury_module.global_position, 1.4))
 	await frames(10)
 
 	assert(resupply_station.prompt_label.text.contains("RESUPPLY"), "Prompt label must show RESUPPLY prompt on approach")

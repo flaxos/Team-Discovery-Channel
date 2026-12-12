@@ -899,12 +899,24 @@ func _build_tell() -> void:
 ## Overhead tell on every peer, from the replicated awareness: "?" fills as suspicion builds,
 ## a red "!" once alerted.
 func _process(_delta: float) -> void:
-	var badge_visible := _role_badge != null and not role_label().is_empty() and current_state != State.DEAD
+	var has_role_badge := _role_badge != null and not role_label().is_empty() and current_state != State.DEAD
+	var badge_visible := has_role_badge
 	if _role_badge != null:
+		if badge_visible:
+			var cam := get_viewport().get_camera_3d() if get_viewport() != null else null
+			if cam != null:
+				var cam_dist := cam.global_position.distance_to(_role_badge.global_position)
+				if cam_dist < 1.6 or cam_dist > 26.0:
+					badge_visible = false
+				else:
+					var fade := clampf(minf((cam_dist - 1.6) / 0.9, (26.0 - cam_dist) / 5.0), 0.0, 1.0)
+					_role_badge.modulate.a = fade
+			else:
+				_role_badge.modulate.a = 1.0
 		_role_badge.visible = badge_visible
 	if _tell == null:
 		return
-	_tell.position.y = 2.78 if badge_visible else 2.45
+	_tell.position.y = 2.78 if has_role_badge else 2.45
 	_tell.visible = (
 		(raising_alarm or is_suppressed or awareness_level != JaffaPerception.Level.UNAWARE)
 		and current_state != State.DEAD
@@ -1445,7 +1457,8 @@ func _process_cover(delta: float) -> void:
 
 	var dist_to_dest: float = Vector2(global_position.x - tactical_destination.x, global_position.z - tactical_destination.z).length()
 
-	if dist_to_dest > 1.2:
+	var cover_arrival_radius: float = 0.35 if (cover_prop != null and is_instance_valid(cover_prop)) else 1.2
+	if dist_to_dest > cover_arrival_radius:
 		_set_crouching(false)
 		var to_dest: Vector3 = (_get_hallway_destination(tactical_destination) - global_position)
 		to_dest.y = 0.0
